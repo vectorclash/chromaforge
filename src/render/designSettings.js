@@ -139,7 +139,13 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   // Mosaic and Flower: extra six-fold clusters out past the figure from Symmetry 0.5 up (see
   // GenerateGeometricShape's OUTER RING). Part of a design's identity. Off here so every stored
   // design keeps its figure; new studio work gets it on (STUDIO_DEFAULT_GEOMETRY_OUTER_RING).
-  outerRing: false
+  outerRing: false,
+  // Flower: build it as a BLOOM (GenerateGeometricShape.buildBloom, 2026-12-01) -- one body of
+  // petals grown from the centre through a symmetry group, with a half-size bloom in its heart --
+  // instead of the original scattered rosettes. Part of a design's identity. Off here so every
+  // stored Flower design keeps its figure; new studio work gets it on
+  // (STUDIO_DEFAULT_GEOMETRY_BLOOM). Means nothing to the other styles.
+  bloom: false
   // A `frontOnly` field used to live here (whether the geometry layer was suppressed on
   // non-front merch placements) but was removed 2026-07 -- baking that choice into the
   // saved design meant it was permanent for every product the design was ever printed on.
@@ -232,6 +238,9 @@ export const STUDIO_DEFAULT_GEOMETRY_MODEL = 'lattice';
 // New work gets Mosaic's outer ring; stored designs, which never state it, keep the DNA default.
 // Like starsOnTop, test it for `undefined`, never for falsiness.
 export const STUDIO_DEFAULT_GEOMETRY_OUTER_RING = true;
+// New Flower work is a bloom; stored Flower designs, which never state it, keep the original.
+// Test it for `undefined`, never for falsiness (as outerRing).
+export const STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 
 export const STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   ...DEFAULT_GEOMETRY_SETTINGS,
@@ -239,7 +248,8 @@ export const STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   chance: STUDIO_DEFAULT_GEOMETRY_CHANCE,
   spread: STUDIO_DEFAULT_GEOMETRY_SPREAD,
   starsOnTop: STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP,
-  outerRing: STUDIO_DEFAULT_GEOMETRY_OUTER_RING
+  outerRing: STUDIO_DEFAULT_GEOMETRY_OUTER_RING,
+  bloom: STUDIO_DEFAULT_GEOMETRY_BLOOM
 };
 
 // The geometry styles a design can have, in the studio selector's order.
@@ -307,6 +317,7 @@ export function getStudioGeometrySettings(settings) {
   // it; only a stored 'classic' (someone who chose it) stays classic.
   if (settings?.geometry?.model === undefined) resolved.model = STUDIO_DEFAULT_GEOMETRY_MODEL;
   if (settings?.geometry?.outerRing === undefined) resolved.outerRing = STUDIO_DEFAULT_GEOMETRY_OUTER_RING;
+  if (settings?.geometry?.bloom === undefined) resolved.bloom = STUDIO_DEFAULT_GEOMETRY_BLOOM;
   return resolved;
 }
 

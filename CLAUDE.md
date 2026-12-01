@@ -354,6 +354,29 @@ the actual print, generated the same deterministic way.
   byte-identical through that refactor.
   **Deploy render-service BEFORE the frontend** (it ignores an unknown key and would print
   without the ring). No version bump, no thumbnail backfill.
+  **Flower is the original plus a mandala that grows in with Symmetry (2026-12-01, Aaron: Flower
+  "rarely seems to create a composition that I actually want to save"; after a day of rounds:
+  "I can't imagine we can get it any better than this now").** `buildBloom` in
+  GenerateGeometricShape.js, gated on the new key `settings.geometry.bloom` (DNA default false,
+  studio default true, tested for `undefined` like outerRing), so every stored Flower is
+  byte-identical by construction. It runs the original `buildFlower` FIRST, thinned through Shapes
+  by (1 - Symmetry), so **at Symmetry 0 Flower is the original seed for seed** (verified 120/120
+  geometry configs). On top, from nothing at 0 to all of it at 1: a body of petals (a petal is a
+  lattice EDGE) grown from the centre, copied through six-fold turns AND mirrors, a half-size bloom
+  in its heart, and the outer ring from 0.5 (91% of the outer band at Symmetry 1, against 93% for
+  the original's ring). Each copy's hue drifts up to `BLOOM_COLOUR_DRIFT` (90) from its petal's
+  colours, keyed by lattice position rather than the rng, so no shape moves with it. Every
+  distance test is in lattice units derived from Scale alone, never via pixels: a round trip
+  through `short / R` rounded differently per canvas size and `check-render-density.mjs` (which
+  now covers bloom at five Symmetry values) caught mockup/print count mismatches.
+  **Rejected that day, don't re-propose:** vines (petals chained tip to tip) in every form ("the
+  entire concept of vines just doesn't work"); a compact asymmetric clump at low Symmetry; the
+  mandala alone at every Symmetry ("fully symmetrical at any symmetry setting just doesn't make
+  sense"); copies sharing one colour set ("too uniform and boring"); fully independent colours
+  (the mandala dissolves); the original's rosettes thinned around a shrunken core. Every round is
+  on https://claude.ai/artifact/3b31fqzqbdq7tkNx16ShgV. At default settings Flower still covers
+  ~56% of the frame (Mosaic ~29%); accepted, since he preferred the original's density.
+  Render-service went first (release 45); no version bump, no thumbnail backfill.
   **The Style selector's "Random" is not a style** (`resolveGeometryStyle` in designSettings.js,
   2026-11-20): `generateArtwork` and `createTunnelScene` swap it for one of `GEOMETRY_STYLES`,
   drawn from the design's own `${seed}-style` stream, before anything reads the settings, so no

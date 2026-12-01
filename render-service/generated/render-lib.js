@@ -473,7 +473,13 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   // Mosaic and Flower: extra six-fold clusters out past the figure from Symmetry 0.5 up (see
   // GenerateGeometricShape's OUTER RING). Part of a design's identity. Off here so every stored
   // design keeps its figure; new studio work gets it on (STUDIO_DEFAULT_GEOMETRY_OUTER_RING).
-  outerRing: false
+  outerRing: false,
+  // Flower: build it as a BLOOM (GenerateGeometricShape.buildBloom, 2026-12-01) -- one body of
+  // petals grown from the centre through a symmetry group, with a half-size bloom in its heart --
+  // instead of the original scattered rosettes. Part of a design's identity. Off here so every
+  // stored Flower design keeps its figure; new studio work gets it on
+  // (STUDIO_DEFAULT_GEOMETRY_BLOOM). Means nothing to the other styles.
+  bloom: false
   // A `frontOnly` field used to live here (whether the geometry layer was suppressed on
   // non-front merch placements) but was removed 2026-07 -- baking that choice into the
   // saved design meant it was permanent for every product the design was ever printed on.
@@ -488,13 +494,15 @@ var STUDIO_DEFAULT_GEOMETRY_SPREAD = 0.7;
 var STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP = true;
 var STUDIO_DEFAULT_GEOMETRY_MODEL = "lattice";
 var STUDIO_DEFAULT_GEOMETRY_OUTER_RING = true;
+var STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 var STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   ...DEFAULT_GEOMETRY_SETTINGS,
   model: STUDIO_DEFAULT_GEOMETRY_MODEL,
   chance: STUDIO_DEFAULT_GEOMETRY_CHANCE,
   spread: STUDIO_DEFAULT_GEOMETRY_SPREAD,
   starsOnTop: STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP,
-  outerRing: STUDIO_DEFAULT_GEOMETRY_OUTER_RING
+  outerRing: STUDIO_DEFAULT_GEOMETRY_OUTER_RING,
+  bloom: STUDIO_DEFAULT_GEOMETRY_BLOOM
 };
 var GEOMETRY_STYLES = ["lattice", "mosaic", "flower", "golden"];
 function resolveGeometryStyle(seed, settings) {
@@ -561,6 +569,7 @@ var OUTER_BODY = 0.75;
 var OUTER_CAP = 0.45;
 var OUTER_OUT = 1.3;
 var OUTER_CLUSTER = 3;
+var BLOOM_COLOUR_DRIFT = 90;
 var GenerateGeometricShape = class {
   constructor(width, height, shapeNum, colors = [], rng = Math.random, settings = null, geometryLayout = null, sizeFrame = null, geometryScale = 1, latticeRng = null) {
     const geometry = getGeometrySettings(settings);
@@ -702,7 +711,8 @@ var GenerateGeometricShape = class {
       this.rng = side;
       const short = half * 2 * geometryScale;
       if (g.style === "mosaic") config.shapes = this.buildMosaic(width, height, scale, short, g);
-      else if (g.style === "flower") config.shapes = this.buildFlower(width, height, scale, short, g);
+      else if (g.style === "flower")
+        config.shapes = g.bloom ? this.buildBloom(width, height, scale, short, g) : this.buildFlower(width, height, scale, short, g);
       else config.shapes = this.buildGolden(width, height, scale, short, g);
       return config;
     }
@@ -938,6 +948,234 @@ var GenerateGeometricShape = class {
       layer.petals(chosen, outer);
     }
     return outer.concat(shapes);
+  }
+  // FLOWER: THE ORIGINAL, WITH A MANDALA GROWING IN AS SYMMETRY RISES (2026-12-01). Gated on
+  // `settings.geometry.bloom`, which no stored design carries, so every saved Flower keeps the
+  // original (buildFlower) by construction. Aaron started from "rarely ... a composition that I
+  // actually want to save"; a day of rounds on real renders
+  // (https://claude.ai/artifact/3b31fqzqbdq7tkNx16ShgV) ended at "I still think I prefer the old
+  // flower mode ... can we take some of the new full symmetry and add it to what we had before?"
+  //   - THE ORIGINAL IS THE BASE. buildFlower runs first, thinned through Shapes by (1 -
+  //     Symmetry), so at Symmetry 0 Flower is exactly what it always was, seed for seed.
+  //   - THE MANDALA GROWS IN ON TOP, from nothing at 0 to all of it at 1. A petal is a lattice
+  //     EDGE (the lens between two neighbouring circle centres); the body starts on a petal
+  //     touching the centre and grows petal by petal next to those already placed, leaning to
+  //     the middle. Every petal is copied through six-fold turns AND mirrors (the original only
+  //     turns, which gives a pinwheel). A half-size bloom grows in its heart on the same group;
+  //     half-size shares every other centre of the big lattice, where the original's third-size
+  //     layer muddied across the big petals. Aaron, on the mandala alone at full Symmetry: "really
+  //     fun sacred geometry designs".
+  //   - COLOUR: a petal's copies start from one colour set (gradient from the inner tip to the
+  //     outer) and each drifts in hue by up to BLOOM_COLOUR_DRIFT. One set shared exactly was
+  //     "too uniform and boring"; independent colours dissolved the mandala.
+  //   Tried and rejected on the way, don't re-propose: the mandala at every Symmetry with no
+  //   asymmetric part; a compact asymmetric clump; vines (petals chained tip to tip) in every
+  //   form; the original's rosettes scattered thinly around a shrunken core.
+  // OUTER RING as buildFlower's (same constants, gated on outerRing, from Symmetry 0.5 up):
+  // petal clusters in the annulus past the mandala, copied through the same group, drawn behind.
+  // Measured at Symmetry 1 over 24 seeds: 91% of the frame's outer band covered, against 93%
+  // for buildFlower with its ring and 19% for the mandala without one.
+  // Every decision is made on integer lattice coordinates around the centre (STYLE_DOMAIN), so
+  // a mockup and its print grow the same figure.
+  //   Scale    -> petal circle radius (both parts).
+  //   Shapes   -> how much each part grows to.
+  //   Symmetry -> the original's own symmetry and how much of it is left; how much of the
+  //               mandala has grown in; from 0.5, the outer ring.
+  buildBloom(width, height, scale, short, g) {
+    const r = this.rng;
+    const keep = 1 - g.coherence;
+    const original = keep > 0 ? this.buildFlower(width, height, scale, short, { ...g, density: g.density * keep }) : [];
+    if (g.coherence <= 0) return original;
+    const turned = r() < 0.5;
+    const H = Math.sqrt(3) / 2;
+    const radius = 0.08 + 0.25 * scale;
+    const layers = [
+      { k: radius, fill: (0.3 + r() * 0.2) * g.density, ring: true },
+      { k: radius / 2, fill: (0.1 + r() * 0.08) * g.density, ring: false }
+    ];
+    const folds = 6;
+    const mirrored = true;
+    const growth = g.coherence;
+    const drift = BLOOM_COLOUR_DRIFT;
+    const mirror = turned ? [-1, 0, 0, 1] : [1, 0, 0, -1];
+    const mul = (A, B) => [
+      A[0] * B[0] + A[1] * B[2],
+      A[0] * B[1] + A[1] * B[3],
+      A[2] * B[0] + A[3] * B[2],
+      A[2] * B[1] + A[3] * B[3]
+    ];
+    const group = [];
+    for (let k = 0; k < folds; k++) {
+      const t = k * Math.PI * 2 / folds;
+      const rot = [Math.cos(t), -Math.sin(t), Math.sin(t), Math.cos(t)];
+      group.push(rot);
+      if (mirrored) group.push(mul(rot, mirror));
+    }
+    const apply = (M, [x, y]) => [M[0] * x + M[1] * y, M[2] * x + M[3] * y];
+    const cart = (a, b) => [a + b / 2, b * H];
+    const axial = ([x, y]) => {
+      const b = Math.round(y / H);
+      return [Math.round(x - b / 2), b];
+    };
+    const DIRS = [
+      [1, 0],
+      [0, 1],
+      [-1, 1],
+      [-1, 0],
+      [0, -1],
+      [1, -1]
+    ];
+    const edgeKey = (p, q) => [`${p[0]},${p[1]}`, `${q[0]},${q[1]}`].sort().join("|");
+    const behind = [];
+    const body = [];
+    const heart = [];
+    for (const layer of layers) {
+      const R = short * layer.k;
+      const domain = (layer.ring ? STYLE_DOMAIN : STYLE_RING) / layer.k + 1;
+      const n = Math.ceil(domain / H) + Math.ceil(domain) + 2;
+      const edges = /* @__PURE__ */ new Map();
+      for (let b = -n; b <= n; b++) {
+        for (let a = -n; a <= n; a++) {
+          for (const [da, db] of DIRS.slice(0, 3)) {
+            const p = [a, b];
+            const q = [a + da, b + db];
+            const [mx, my] = cart((p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+            const d = Math.hypot(mx, my);
+            if (d <= domain) edges.set(edgeKey(p, q), { p, q, d });
+          }
+        }
+      }
+      const core = STYLE_CORE / layer.k;
+      let coreCount = 0;
+      for (const e of edges.values()) if (e.d <= core) coreCount++;
+      const want = Math.max(1, Math.round(coreCount * layer.fill * growth));
+      const taken = /* @__PURE__ */ new Set();
+      const frontier = [];
+      const free = (e) => {
+        const out = [];
+        for (const c of [e.p, e.q]) {
+          for (const [da, db] of DIRS) {
+            const k = edgeKey(c, [c[0] + da, c[1] + db]);
+            if (edges.has(k) && !taken.has(k)) out.push(k);
+          }
+        }
+        return out;
+      };
+      const take = (key) => {
+        const e = edges.get(key);
+        const P2 = cart(...e.p);
+        const Q = cart(...e.q);
+        const copies = [];
+        const seen = /* @__PURE__ */ new Set();
+        for (const M of group) {
+          const k = edgeKey(axial(apply(M, P2)), axial(apply(M, Q)));
+          if (seen.has(k) || taken.has(k)) continue;
+          seen.add(k);
+          if (!edges.has(k)) continue;
+          taken.add(k);
+          frontier.push(k);
+          copies.push(M);
+        }
+        return copies.length ? { e, P: P2, Q, copies } : null;
+      };
+      const orbits = [];
+      const first = take(edgeKey([0, 0], DIRS[Math.floor(r() * 6)]));
+      if (first) orbits.push(first);
+      for (let guard = 0; taken.size < want && guard < 5e3; guard++) {
+        let best = null;
+        let bestScore = Infinity;
+        for (let t = 0; t < 3 && frontier.length; t++) {
+          const fi = Math.floor(r() * frontier.length);
+          const next = free(edges.get(frontier[fi]));
+          if (!next.length) {
+            frontier.splice(fi, 1);
+            continue;
+          }
+          const k = next[Math.floor(r() * next.length)];
+          const score = edges.get(k).d + r() * 2;
+          if (score < bestScore) {
+            bestScore = score;
+            best = k;
+          }
+        }
+        if (!best) break;
+        const o = take(best);
+        if (o) orbits.push(o);
+      }
+      const ringOrbits = [];
+      if (layer.ring && g.outerRing && g.coherence > OUTER_FROM) {
+        const t = Math.min(1, (g.coherence - OUTER_FROM) / (1 - OUTER_FROM));
+        const ds = orbits.map((o) => o.e.d).sort((x, y) => x - y);
+        const reach = ds.length ? ds[Math.min(ds.length - 1, Math.floor(ds.length * OUTER_BODY))] : 0;
+        const from = reach * layer.k <= OUTER_CAP ? reach : OUTER_CAP / layer.k;
+        const to = Math.max(from * layer.k + 0.3, OUTER_OUT) / layer.k;
+        const inBand = (k) => {
+          const d = edges.get(k).d;
+          return d >= from && d <= to;
+        };
+        const band2 = [...edges.keys()].filter((k) => inBand(k) && !taken.has(k));
+        const target = Math.round(band2.length * layer.fill * t);
+        let got = 0;
+        for (let guard = 0; got < target && band2.length && guard < 400; guard++) {
+          let k = band2[Math.floor(r() * band2.length)];
+          for (let c = 0; c < OUTER_CLUSTER && k; c++) {
+            if (!taken.has(k)) {
+              const before = taken.size;
+              const o = take(k);
+              if (o) ringOrbits.push(o);
+              got += taken.size - before;
+            }
+            const next = free(edges.get(k)).filter(inBand);
+            k = next.length ? next[Math.floor(r() * next.length)] : null;
+          }
+        }
+      }
+      const draw = (list, out) => {
+        for (const { P: P2, Q, copies } of list) {
+          const M0 = [(P2[0] + Q[0]) / 2, (P2[1] + Q[1]) / 2];
+          const px = -(Q[1] - P2[1]);
+          const py = Q[0] - P2[0];
+          let T1 = [M0[0] + px * H, M0[1] + py * H];
+          let T2 = [M0[0] - px * H, M0[1] - py * H];
+          if (Math.hypot(...T1) > Math.hypot(...T2)) [T1, T2] = [T2, T1];
+          const { colors } = this.buildShape([
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]);
+          for (const M of copies) {
+            let own = colors.slice();
+            if (drift > 0) {
+              const copyKey = edgeKey(axial(apply(M, P2)), axial(apply(M, Q)));
+              const hue = makeRng(`${colors.join(",")}|${copyKey}`);
+              own = colors.map(
+                (c) => tinycolor2(c).spin((hue() * 2 - 1) * drift).toHexString()
+              );
+            }
+            const at = (pt) => {
+              const [x, y] = apply(M, pt);
+              return turned ? [-y * R, x * R] : [x * R, y * R];
+            };
+            const A = at(P2), B = at(Q), P1 = at(T1), Mid = at(M0), P22 = at(T2);
+            out.push({
+              colors: own,
+              points: [P1, Mid, P22],
+              path: [["M", P1[0], P1[1]], shortArc(A, R, P1, P22), shortArc(B, R, P22, P1)],
+              curve: {
+                discs: [
+                  [A, R],
+                  [B, R]
+                ]
+              }
+              // see render/shapePath.js
+            });
+          }
+        }
+      };
+      draw(ringOrbits, behind);
+      draw(orbits, layer.ring ? body : heart);
+    }
+    return original.concat(behind, body, heart);
   }
   // GOLDEN STYLE (2026-11-20, Aaron; "Nautilus" in the mockups, renamed for the golden ratio).
   // A golden spiral: quarter-circle wedges, each smaller than the last by the golden ratio and
