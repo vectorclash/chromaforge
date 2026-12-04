@@ -841,6 +841,8 @@ export default function ProductPage() {
   // the strip, "feels weird"). A choice another configuration does not have (a size photographed
   // from other angles) falls back to that too.
   const [instantViewChoice, setInstantViewChoice] = useState(null);
+  // The hero ProductPhoto's { prepare(view, url) }.
+  const heroPhotoRef = useRef(null);
   // A new print is on its way to this page's photos: from the design changing (the studio's, while
   // its tile is the one selected) until every view of it is made. The hero and every thumbnail
   // wait on this one signal, so the print changes on all of them together.
@@ -2090,7 +2092,7 @@ export default function ProductPage() {
               view={instantViewId ?? 'card'}
               config={instantMode ? instantConfig : false}
               lazy={false}
-              warm={instantSet.views ? { urls: instantSet.views.map(v => v.url), views: instantSet.views.map(v => v.id) } : null}
+              ref={heroPhotoRef}
               facetOrigin="[data-instant-thumb][aria-pressed='true']"
             />
             {!instantMode && (
@@ -2298,6 +2300,10 @@ export default function ProductPage() {
                   type="button"
                   data-instant-thumb
                   onClick={() => setInstantViewChoice(v.id)}
+                  // Decode the view's photo while the press is still down, so the facets never
+                  // wait on it (FacetSwap's header); focus covers the keyboard.
+                  onPointerDown={() => heroPhotoRef.current?.prepare(v.id, v.url)}
+                  onFocus={() => heroPhotoRef.current?.prepare(v.id, v.url)}
                   aria-pressed={v.id === instantViewId}
                   title={v.name}
                   style={{ animationDelay: `${80 + Math.min(i, 10) * 40}ms` }}
@@ -2318,6 +2324,7 @@ export default function ProductPage() {
                     config={instantConfig}
                     lazy={false}
                     shimmer={false}
+                    thumb
                     className="transition-transform duration-300 ease-out group-hover:scale-[1.2]"
                   />
                 </button>

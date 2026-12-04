@@ -449,6 +449,60 @@ async function composeView(productId, configId, viewId, manifest, sources) {
   return encode(view.width, view.height, composeInstantMockup(view, pixels));
 }
 
+// SMALL COPIES for the product page's filmstrip (2026-12-03). A thumbnail is the same ProductPhoto
+// as the hero, and it showed the full 1000px blank garment, photo and fabric mask in a 64px tile:
+// three 4MB decoded images per tile, ~100MB for the hoodie's strip of eight, on the page an iPhone
+// kept killing. A tile now shows THUMB_PX copies (64px x the 1.2 hover zoom x a phone's 3x pixel
+// density = 230). A photo's copy is made before the photo is handed out, so a thumbnail never
+// waits on it and the strip still changes on the hero's beat; a blank's only when a thumbnail asks.
+const THUMB_PX = 256;
+const thumbOf = new Map(); // full-size object URL -> its small copy's object URL
+export function instantThumbOf(url) {
+  return (url && thumbOf.get(url)) || null;
+}
+async function shrink(blob) {
+  // resizeWidth lets the browser decode straight to the small size; where it is ignored, the
+  // drawImage below does the scaling.
+  const bitmap = await createImageBitmap(blob, { resizeWidth: THUMB_PX, resizeQuality: 'high' });
+  const width = THUMB_PX;
+  const height = Math.max(1, Math.round((bitmap.height * THUMB_PX) / bitmap.width));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  // PNG for the fabric mask, whose alpha is the point; JPEG for photos.
+  const type = blob.type === 'image/png' ? 'image/png' : 'image/jpeg';
+  try {
+    return await new Promise((resolve, reject) =>
+      canvas.toBlob(b => (b ? resolve(b) : reject(new Error('instant thumbnail encode failed'))), type, 0.9)
+    );
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+// A small copy of an object URL's image, recorded against it. A failure leaves none, and the
+// thumbnail shows the full-size image as it always did.
+async function addThumb(url, blob) {
+  try {
+    const small = await shrink(blob || (await (await fetch(url)).blob()));
+    thumbOf.set(url, URL.createObjectURL(small));
+  } catch (err) {
+    console.warn('instant thumbnail failed', err);
+  }
+}
+function revokeWithThumb(url) {
+  URL.revokeObjectURL(url);
+  const small = thumbOf.get(url);
+  if (small) {
+    URL.revokeObjectURL(small);
+    thumbOf.delete(url);
+  }
+}
+
 // The view with no print at all -- the blank shirt -- and a mask of where the fabric is, both made
 // from the calibration alone (no render), once per view. A design change shows the blank shirt
 // between two prints, and the "printing" shimmer is confined to the fabric by the mask.
@@ -461,11 +515,32 @@ function blankKey(productId, viewOrSurface, configId) {
   return viewId ? `${productId}:${config.id}:${viewId}` : null;
 }
 // The blank and mask if they are already made, else null -- so a card mounts showing its blank.
-export function peekInstantBlank(productId, viewOrSurface = 'card', configId = null) {
+export function peekInstantBlank(productId, viewOrSurface = 'card', configId = null, thumb = false) {
   const key = blankKey(productId, viewOrSurface, configId);
-  return (key && blanksReady.get(key)) || null;
+  const ready = (key && blanksReady.get(key)) || null;
+  if (!ready || !thumb) return ready;
+  const blank = instantThumbOf(ready.blank);
+  const mask = instantThumbOf(ready.mask);
+  return blank && mask ? { blank, mask } : null;
 }
-export function requestInstantBlank(productId, viewOrSurface = 'card', configId = null) {
+// `thumb`: the small copies (see THUMB_PX), made the first time a thumbnail asks.
+const blankThumbs = new Map();
+export function requestInstantBlank(productId, viewOrSurface = 'card', configId = null, thumb = false) {
+  if (thumb) {
+    const key = blankKey(productId, viewOrSurface, configId);
+    if (!key) return Promise.resolve(null);
+    if (!blankThumbs.has(key)) {
+      blankThumbs.set(
+        key,
+        requestInstantBlank(productId, viewOrSurface, configId).then(async full => {
+          if (!full) return null;
+          await Promise.all([addThumb(full.blank), addThumb(full.mask)]);
+          return { blank: instantThumbOf(full.blank) || full.blank, mask: instantThumbOf(full.mask) || full.mask };
+        })
+      );
+    }
+    return blankThumbs.get(key);
+  }
   const config = configOf(productId, configId);
   const viewId = resolveView(productId, viewOrSurface, config?.id);
   if (!viewId) return Promise.resolve(null);
@@ -570,8 +645,16 @@ export function requestInstantMockup(
     const blob = await composeView(productId, config.id, viewId, manifest, sources);
     // Evicted while it was being made: nothing would ever release it.
     if (photos.get(key) !== entry) return null;
+    const url = URL.createObjectURL(blob);
+    // The product page's photos are also its filmstrip's thumbnails: small copy first.
+    if (detail) await addThumb(url, blob);
+    // Evicted while the copy was being made.
+    if (photos.get(key) !== entry) {
+      revokeWithThumb(url);
+      return null;
+    }
     entry.blob = blob;
-    entry.url = URL.createObjectURL(blob);
+    entry.url = url;
     return entry.url;
   })();
   photos.set(key, entry);
@@ -586,7 +669,7 @@ export function requestInstantMockup(
   while (photos.size > MAX_PHOTOS) {
     const [oldKey, old] = photos.entries().next().value;
     photos.delete(oldKey);
-    if (old.url) URL.revokeObjectURL(old.url);
+    if (old.url) revokeWithThumb(old.url);
   }
   return entry.promise.catch(() => null);
 }

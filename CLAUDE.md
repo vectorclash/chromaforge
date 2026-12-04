@@ -3645,8 +3645,9 @@ browser. The outgoing photo is now its own decoded image element over the slot f
 (pixel-identical, measured in WebKit) and a finished run fades the canvas out (180ms). Applies to the
 Printful mockup filmstrip too.
 **Nothing is decoded inside a run** (same day, Aaron: frames dropped "now and again" during it): the
-hero passes every view's photo (`warm`) and FacetSwap decodes them ahead with `img.decode()`, and the
-hero decodes every view's blank garment the same way. Measured in WebKit, the run's first frame went
+photo a run will show, and its blank garment, are decoded ahead with `img.decode()` -- every view's,
+up front, until 2026-12-03; now only the one being switched to, from the moment its thumbnail is
+PRESSED (`prepare`, see (8g)). Measured in WebKit, the run's first frame went
 from 4-5ms of JS (the incoming photo decoded by its first draw) to 1ms; no frame of a run costs more.
 No drop reproduced in headless Chromium or WebKit, even at 4x CPU -- so `?renderlog=1` now logs each
 run (size, first-frame cost, worst frame gap) beside its stall list, for a device that does drop.
@@ -3657,7 +3658,7 @@ of times"). Every run drew its incoming photo into a NEW full-size canvas (6.5MB
 131 after 120 swaps, measured, in memory the JS heap does not count and the collector frees late. Now
 three are kept and the least recent is REDRAWN for a new photo -- going round eight views in order
 misses any small cache every time, so recycling, not caching, is what stopped it (14 canvases made in
-120 swaps, flat). Decoded photos are held only for the design on screen (`warm` prunes the rest).
+120 swaps, flat). Only the photo on screen and the one or two prepared stay referenced (`prune`).
 `scratchpad`-style harnesses for this: 120 swaps in a row, and 12 Generates with swaps after each,
 tracking canvases made, live object URLs and heap per block -- all flat now.
 **THE ACTUAL CAUSE WAS SAFARI REDRAWING A 2D CANVAS, and the transition is now drawn with WebGL**
@@ -3783,6 +3784,22 @@ The visit log showed the kill ~1s after the hoodie page opened, and that session
 - **A debug line can cause the leak it is looking for.** Referencing DisplayCanvas's throwaway
   `imageLoader` from inside its own load listener kept every decoded 3840x2160 hero alive (+33MB per
   Generate, 5x master). Keep that closure free of the element.
+- **The filmstrip shows 256px copies and the hero decodes only the view it is switching to** (same
+  day, Aaron: "change how the images load again as long as we can try to prevent frame drops").
+  Thumbnails were showing the full 1000px photo, blank garment and fabric mask in a 64px tile
+  (`thumb` on ProductPhoto; the store makes each detail photo's copy before handing the photo out, so
+  the strip still changes on the hero's beat). And the hero's `warm` -- every view's photo and blank
+  decoded up front -- is gone: a thumbnail's `pointerdown`/`focus` calls the hero's
+  `prepare(view, url)`, which decodes that one photo and its blank; measured, the press lands ~90ms
+  before the click and both decodes start on it. Hoodie, cold, iPhone profile in WebKit: settled
+  ~325 -> ~280MB, load peak ~407 -> ~373MB (mean of 3); each switch still waits ~10ms and its worst
+  frame is 19ms, same as before, 14 of 14 runs played. Either half alone saved nothing (thumbnails
+  first: the hero was decoding the same images anyway). **Decoded images are not the cost they
+  look like on Apple platforms**: `footprint` files them as "Image IO", RECLAIMABLE, i.e. excluded
+  from the footprint jetsam kills on; the saving lands in graphics surfaces and malloc. What the
+  hoodie page's footprint actually is: ~170MB "WebAssembly Memory" (JavaScriptCore's ArrayBuffer
+  storage -- the worker's decoded calibration maps and renders), ~60-70MB GPU surfaces. The maps,
+  stored RGBA even where a map is one channel, are the next lever.
 The restore bug is NOT explained: the code path restores on a manual reload, and the crash reload
 had its storage. The first `page_view` of every page load now carries `load` (navigate / reload /
 back_forward) and `restore` (restored / empty / unreadable / fresh-path / no-storage), so the next

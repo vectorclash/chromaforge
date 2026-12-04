@@ -44,14 +44,24 @@ import { createFacetGl } from './facetGl';
 //
 // NOTHING IS DECODED INSIDE A RUN (2026-11-15, Aaron: frames dropped "now and again" during the
 // transition). A photo only loaded is decoded by its first draw, on the main thread, in the run's
-// first frame -- 4-5ms measured in WebKit for a 1000px photo, more on a phone. Every photo this
-// layer may be asked to show (`warm`: the other views of the product) is decoded ahead with
-// img.decode(), off the main thread, and a run waits a frame or two for a decode still under way
-// rather than forcing it. Under ?renderlog=1 each run logs its size, first-frame cost and worst
-// frame gap beside the log's own stall list.
+// first frame -- 4-5ms measured in WebKit for a 1000px photo, more on a phone. Every photo is
+// decoded with img.decode(), off the main thread, and a run waits for a decode still under way
+// rather than forcing it.
+//
+// ...BUT ONLY THE PHOTO ABOUT TO BE SHOWN (2026-12-03, the hoodie page iOS kept killing). Every
+// view's photo used to be decoded the moment it was made (`warm`), and every photo a run had shown
+// stayed decoded: ~4MB each, all seven of the hoodie's held at once for as long as the page was
+// open. Now a thumbnail calls `prepare(url)` when it is PRESSED (ProductPhoto's `prepare`), which
+// is roughly a tenth of a second before its click lands, and the decode is done by the time the run
+// asks for it; only the photo on screen and the one or two prepared stay referenced. Under
+// ?renderlog=1 each run logs its size, how long it waited, first-frame cost and worst frame gap
+// beside the log's own stall list.
 const FADE_OUT_MS = 180;
-// How long a run waits for its photo's decode before drawing it anyway.
-const DECODE_WAIT_MS = 120;
+// How long a run waits for its photo's decode before drawing it anyway. A run that waits shows the
+// outgoing photo, unchanged, so a wait costs a little latency and nothing visible; under LOAD_TIMEOUT_MS.
+const DECODE_WAIT_MS = 200;
+// Photos prepared ahead and still kept (a quick second press before the first lands).
+const PREPARED_KEEP = 2;
 //
 // NOTHING ACCUMULATES ACROSS RUNS (same day: "it seems to happen after i've changed the image a
 // bunch of times"). Each run used to draw its incoming photo into a NEW full-size canvas
@@ -98,12 +108,13 @@ function drawCover(img, W, H, canvas) {
 const drawable = img => img && img.complete && img.naturalWidth > 0;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-// `ref` (optional) gets { assemble(url, maskUrl, onLanded) -> cancel, release() }: a NEW PRINT
+// `ref` (optional) gets { assemble(url, maskUrl, onLanded) -> cancel, release(), prepare(url) }:
+// `prepare` decodes a photo a swap is about to be asked for (see the header). `assemble`, a NEW PRINT
 // arriving (ProductPhoto under `?printfx=facet`) -- the photo at `url` assembling from the centre
 // over whatever is beneath, confined to `maskUrl`'s opaque pixels (the fabric) so the model and
 // background never move. `onLanded` runs when the last triangle has landed; the canvas then holds
 // that frame until `release()`, which fades it away over the photo the caller has put underneath.
-export default function FacetSwap({ src, enabled, intro = false, onIntroEnd, originSelector, warm = null, ref = null }) {
+export default function FacetSwap({ src, enabled, intro = false, onIntroEnd, originSelector, ref = null }) {
   const canvasRef = useRef(null);
   // The WebGL canvas and its drawing (null: not tried yet; false: unavailable -- the 2D canvas then).
   const glCanvasRef = useRef(null);
@@ -140,6 +151,8 @@ export default function FacetSwap({ src, enabled, intro = false, onIntroEnd, ori
   // -- so every URL this layer shows gets an Image here when it arrives, and is long loaded by the
   // time it is the one being swapped away from.
   const imagesRef = useRef(new Map());
+  // The photos prepared ahead, most recent first.
+  const preparedRef = useRef([]);
   // Cover-fitted copies of photos at the run's canvas size, by `${url}|${W}x${H}` (see header).
   const coversRef = useRef(new Map());
   const coverFor = (img, W, H) => {
@@ -180,10 +193,16 @@ export default function FacetSwap({ src, enabled, intro = false, onIntroEnd, ori
       if (decoded) decoded.then(() => (img.decoded = true), () => (img.decoded = true));
       else img.decoded = true;
       cache.set(url, img);
-      // A product shows at most sixteen views (two designs on the hat); a little over that.
-      if (cache.size > 20) cache.delete(cache.keys().next().value);
     }
     return img;
+  };
+  // Lets go of every photo but the one on screen and the ones prepared, so the browser can drop
+  // their decoded pixels. Not mid-run: the run holds its two.
+  const prune = () => {
+    if (runRef.current) return;
+    const keep = new Set([prevSrcRef.current, ...preparedRef.current]);
+    for (const url of [...imagesRef.current.keys()]) if (!keep.has(url)) imagesRef.current.delete(url);
+    releaseCovers(url => keep.has(url));
   };
 
   const hide = () => {
@@ -201,6 +220,7 @@ export default function FacetSwap({ src, enabled, intro = false, onIntroEnd, ori
       canvasRef.current.width = 0;
       canvasRef.current.height = 0;
     }
+    prune();
   };
 
   const reportIntroEnd = (run, played) => {
@@ -372,6 +392,12 @@ export default function FacetSwap({ src, enabled, intro = false, onIntroEnd, ori
       },
       release() {
         if (runRef.current?.kind === 'assemble') finishSoftly();
+      },
+      prepare(url) {
+        if (!url) return;
+        preparedRef.current = [url, ...preparedRef.current.filter(u => u !== url)].slice(0, PREPARED_KEEP);
+        imageFor(url);
+        prune();
       }
     }),
     // imageFor/finish/play/finishSoftly only touch refs.
@@ -388,12 +414,15 @@ export default function FacetSwap({ src, enabled, intro = false, onIntroEnd, ori
 
   useLayoutEffect(() => {
     const prev = prevSrcRef.current;
+    // Read before finish(), whose prune lets go of everything but the new photo; the run holds it.
+    const fromImg = prev ? imagesRef.current.get(prev) : null;
     prevSrcRef.current = src;
     finish();
-    if (!src) return;
-    const toImg = imageFor(src);
-    const fromImg = prev ? imagesRef.current.get(prev) : null;
-    if (!canvasRef.current || !enabledRef.current || !drawable(fromImg) || reducedMotion()) return;
+    const toImg = src ? imageFor(src) : null;
+    if (!toImg || !canvasRef.current || !enabledRef.current || !drawable(fromImg) || reducedMotion()) {
+      prune();
+      return;
+    }
     play('swap', fromImg, toImg);
     // imageFor/finish/play only touch refs; originSelector is a constant at the one call site.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -413,20 +442,6 @@ export default function FacetSwap({ src, enabled, intro = false, onIntroEnd, ori
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intro]);
-
-  // Decode the photos a swap may be asked to show before it is (see the header).
-  const warmKey = warm ? warm.filter(Boolean).join('\n') : '';
-  useEffect(() => {
-    if (!warmKey) return;
-    const urls = warmKey.split('\n');
-    // Only this set's photos (and whatever is on screen or running) stay decoded.
-    const keep = new Set([...urls, prevSrcRef.current]);
-    for (const url of [...imagesRef.current.keys()]) {
-      if (!keep.has(url) && !runRef.current) imagesRef.current.delete(url);
-    }
-    releaseCovers(url => keep.has(url));
-    for (const url of urls) imageFor(url);
-  }, [warmKey]);
 
   useEffect(
     () => () => {

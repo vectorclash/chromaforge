@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { DURATION_SLOW } from '../../utils/motionTokens';
 import { printIn } from '../../utils/printArrival';
 import FadeImage from './FadeImage';
@@ -10,6 +10,7 @@ import {
   hasInstantMockup,
   instantContentKey,
   instantMockupKey,
+  instantThumbOf,
   peekInstantMockup,
   requestInstantBlank
 } from '../../lib/instantMockupStore';
@@ -46,17 +47,23 @@ import FacetSwap from './FacetSwap';
 // is the thing the visitor is looking at, so its renders do not wait behind everything else), the
 // `view` its filmstrip has selected, `lazy={false}`, and `facetOrigin`: a selector for the selected
 // thumbnail, from which a change of ANGLE assembles in facets (FacetSwap), the transition this slot
-// has always used between photos. Thumbnails pass `shimmer={false}`: at 64px the band is noise.
-// Decoded images kept alive by URL, so the browser keeps their pixels (a blank garment the hero may
-// switch to; see `warm`).
+// has always used between photos, and a `ref` whose `prepare(view, url)` its thumbnails call when
+// pressed. Thumbnails pass `shimmer={false}`: at 64px the band is noise, and `thumb`.
+//
+// Decoded images kept alive by URL, so the browser keeps their pixels: the blank garment of a view
+// the hero is about to switch to (`prepare`). Only the last few: every view's used to be decoded
+// up front and held for the whole visit (see FacetSwap's header, 2026-12-03).
 const DECODED = new Map();
 function decodeAhead(url) {
-  if (!url || DECODED.has(url)) return;
-  const img = new Image();
-  img.src = url;
-  img.decode?.().catch(() => {});
+  if (!url) return;
+  const img = DECODED.get(url) || new Image();
+  DECODED.delete(url);
   DECODED.set(url, img);
-  if (DECODED.size > 24) DECODED.delete(DECODED.keys().next().value);
+  if (!img.src) {
+    img.src = url;
+    img.decode?.().catch(() => {});
+  }
+  if (DECODED.size > 3) DECODED.delete(DECODED.keys().next().value);
 }
 
 export default function ProductPhoto({
@@ -76,9 +83,12 @@ export default function ProductPhoto({
   // Follow the design only while near the screen (the shop grid, the homepage carousel). The
   // product page passes false.
   lazy = true,
-  // The product page's hero: the other views' photos and view ids, so switching to one has
-  // nothing left to decode (FacetSwap's `warm`, and the blank garment under each).
-  warm = null
+  // The product page's hero: { prepare(view, url) }, decoding a view's photo and blank garment
+  // just before the hero switches to it (FacetSwap's `prepare`).
+  ref = null,
+  // A filmstrip thumbnail: shows the store's small copies (instantMockupStore's THUMB_PX) of the
+  // same photo, blank garment and fabric mask, not the full-size images.
+  thumb = false
 }) {
   const calibrated = config !== false && hasInstantMockup(product.id);
   const { currentDesign, designChanging } = useStudio();
@@ -121,15 +131,6 @@ export default function ProductPhoto({
     config: config || null,
     detail: !lazy
   });
-  const warmViews = warm?.views?.join('\n') || '';
-  useEffect(() => {
-    if (!warmViews || !productId) return;
-    for (const v of warmViews.split('\n')) {
-      requestInstantBlank(productId, v, config || null).then(b => decodeAhead(b?.blank));
-    }
-    // `warmViews` covers the views; config and product are fixed for one hero.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [warmViews, productId]);
   // What the most recent change was: the same design and options from another angle ('view'), or
   // anything else ('content'). Kept across renders, because the new view's photo can land a render
   // or more after the view itself changed.
@@ -149,7 +150,7 @@ export default function ProductPhoto({
     lastChangeRef.current = { contentKey, view, change: shown ? 'view' : 'content', shown };
   }
   const angleSwitch = lastChangeRef.current.change === 'view';
-  const blank = useInstantBlank(supported ? productId : null, view, config || null);
+  const blank = useInstantBlank(supported ? productId : null, view, config || null, thumb);
   // The fabric mask, for the facet arrival below.
   const maskRef = useRef(null);
   maskRef.current = blank?.mask || null;
@@ -164,6 +165,16 @@ export default function ProductPhoto({
   // calibration's mask so the model and background never move. Every other surface resolves
   // (utils/printArrival.js).
   const facetRef = useRef(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      prepare(nextView, photoUrl) {
+        facetRef.current?.prepare(photoUrl);
+        if (productId) requestInstantBlank(productId, nextView, config || null).then(b => decodeAhead(b?.blank));
+      }
+    }),
+    [productId, config]
+  );
   const facetArrival = !!facetOrigin && !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const facetReveal = (wrap, done) => {
     const img = wrap?.firstElementChild;
@@ -185,15 +196,18 @@ export default function ProductPhoto({
       wrap.style.opacity = '1';
     };
   };
-  const fade = useCrossfadeImage(url, { instant: angleSwitch, pending: waiting, reveal: facetArrival ? facetReveal : 'print' });
+  // A thumbnail's small copy is made before its photo is handed out, so it is there whenever `url`
+  // is; the full-size photo stands in only if making it failed.
+  const photoUrl = thumb ? instantThumbOf(url) || url : url;
+  const fade = useCrossfadeImage(photoUrl, { instant: angleSwitch, pending: waiting, reveal: facetArrival ? facetReveal : 'print' });
   // Shown means ON SCREEN, settled: not merely made. A size whose photos were already made (cached
   // from an earlier visit) is ready the moment it is picked, while the old size's photo is still
   // fading out; counted as shown then, the next pick became an angle switch, which snapped that
   // fading photo back to full and assembled the new view out of it.
-  if (settled && url && fade.shown === url && !fade.incoming && !fade.holding) lastChangeRef.current.shown = true;
+  if (settled && photoUrl && fade.shown === photoUrl && !fade.incoming && !fade.holding) lastChangeRef.current.shown = true;
   // The FIRST print arrives the same way, onto the blank garment. A photo already made when the card
   // mounted just appears.
-  const [firstArrival, setFirstArrival] = useState(() => (url ? 'done' : 'pending'));
+  const [firstArrival, setFirstArrival] = useState(() => (photoUrl ? 'done' : 'pending'));
   useLayoutEffect(() => {
     const el = fade.shownRef.current;
     if (!fade.shown || !el || firstArrival !== 'pending') return undefined;
@@ -253,7 +267,7 @@ export default function ProductPhoto({
         </div>
       )}
       {facetOrigin && (
-        <FacetSwap ref={facetRef} src={fade.shown} enabled={angleSwitch} originSelector={facetOrigin} warm={warm?.urls} />
+        <FacetSwap ref={facetRef} src={fade.shown} enabled={angleSwitch} originSelector={facetOrigin} />
       )}
     </div>
   );

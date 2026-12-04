@@ -87,10 +87,10 @@ export function useInstantMockupSet(productId, design, options = null, config = 
 
 // The view's blank shirt and fabric mask ({ blank, mask } object URLs), made from the calibration
 // alone, or null until ready / for a product with no calibration. See requestInstantBlank.
-export function useInstantBlank(productId, view = 'card', config = null) {
-  const key = productId && hasInstantMockup(productId) ? `${productId}:${config}:${view}` : null;
+export function useInstantBlank(productId, view = 'card', config = null, thumb = false) {
+  const key = productId && hasInstantMockup(productId) ? `${productId}:${config}:${view}:${thumb}` : null;
   const [state, setState] = useState(() => {
-    const ready = key ? peekInstantBlank(productId, view, config) : null;
+    const ready = key ? peekInstantBlank(productId, view, config, thumb) : null;
     return ready ? { key, ...ready } : null;
   });
   useEffect(() => {
@@ -99,7 +99,7 @@ export function useInstantBlank(productId, view = 'card', config = null) {
       return undefined;
     }
     let live = true;
-    requestInstantBlank(productId, view, config).then(b => {
+    requestInstantBlank(productId, view, config, thumb).then(b => {
       if (live) setState(b ? { key, ...b } : null);
     });
     return () => {
