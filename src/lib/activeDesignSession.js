@@ -72,21 +72,38 @@ export function writeActiveDesign(design, saved = {}) {
  */
 export function readActiveDesign() {
   const store = storage();
-  if (!store || FRESH_PATHS.has(window.location.pathname)) return null;
+  if (!store) return outcome('no-storage');
+  if (FRESH_PATHS.has(window.location.pathname)) return outcome('fresh-path');
   try {
-    const value = JSON.parse(store.getItem(KEY) || 'null');
-    if (!value || value.v !== VERSION || typeof value.seed !== 'string' || !value.seed) return null;
+    const raw = store.getItem(KEY);
+    if (!raw) return outcome('empty');
+    const value = JSON.parse(raw);
+    if (!value || value.v !== VERSION || typeof value.seed !== 'string' || !value.seed) return outcome('unreadable');
     const colors = Array.isArray(value.colors) ? value.colors : [];
-    if (colors.length > 6 || !colors.every(c => typeof c === 'string' && HEX.test(c))) return null;
+    if (colors.length > 6 || !colors.every(c => typeof c === 'string' && HEX.test(c))) return outcome('unreadable');
     const settings = value.settings && typeof value.settings === 'object' ? value.settings : null;
     const design = generateArtwork(value.seed, 1080, 1080, colors, settings);
     if (value.autoPalette) design.autoPalette = true;
     lastWritten = JSON.stringify(value);
     const savedId = typeof value.savedId === 'string' && ID.test(value.savedId) ? value.savedId : null;
     const savedTitle = savedId && typeof value.savedTitle === 'string' ? value.savedTitle.slice(0, 200) : null;
+    restoreOutcome = 'restored';
     return { design, savedId, savedTitle };
   } catch (err) {
     console.warn('Could not restore the active design:', err?.message || err);
-    return null;
+    return outcome('unreadable');
   }
+}
+
+// What the last readActiveDesign did, for the page load's first page_view (App.jsx): a crash
+// reload on a phone came back on new artwork once and on the right one after a manual refresh
+// (Aaron, 2026-12-03), and the visit log could show the reload but not why the design did not
+// come back with it. Null before anything has asked.
+let restoreOutcome = null;
+function outcome(value) {
+  restoreOutcome = value;
+  return null;
+}
+export function activeDesignRestoreOutcome() {
+  return restoreOutcome;
 }

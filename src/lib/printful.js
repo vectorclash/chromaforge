@@ -521,7 +521,13 @@ export async function renderAndUploadPrintFiles(
     // artwork it is printed over. Without it a label rendered on its own always took the dark ink
     // (Aaron, 2026-11-15: "our label light/dark swap doesn't seem to be working now"). Checkout
     // and the Printful mockup pass every placement, so for them this is `entries` itself.
-    allEntries = null
+    allEntries = null,
+    // The long edge each placement needs rendered at (placement key -> px), for a strategy that
+    // takes one (capRenderStrategy): the instant mockup's product page, whose close-ups need some
+    // panels far larger than others. Every render gets the LARGEST size any placement sharing it
+    // needs -- the hoodie's front, sleeves and hood are one composition and stay one render -- and
+    // a pocket follows its front, whose render it is cropped from. Null: the strategy's own cap.
+    renderEdges = null
   }
 ) {
   // rendered[cacheKey] holds the in-flight PROMISE, not the resolved URL -- what makes this
@@ -558,6 +564,69 @@ export async function renderAndUploadPrintFiles(
     ? printfileSpecs.printfiles.find(f => f.printfile_id === insideFaceEntry[1])
     : null;
 
+  // What one placement renders, and the key its render is shared under: placements with the
+  // same key are the same image (a t-shirt's front and back, the hoodie's front, sleeves and hood).
+  const renderOf = (placementKey, printfileId) => {
+    const includeGeometry = includesGeometry(placementKey, frontKey, geometryPlacements);
+    const regionsConfig =
+      placementKey === 'pocket' && pocketCrop && frontSpec
+        ? { regions: pocketCrop.regions, sourceSpec: frontSpec }
+        : null;
+    const useSecondary = hasSecondary && !!secondaryPlacements?.includes(placementKey);
+    const mirrorX = !!mirrorPlacements?.includes(placementKey);
+    // Only the faces the product names, so a label placement on the same product can never be
+    // wrapped -- the geometry describes crown and brim pieces it has nothing to do with.
+    const wrap = hatWrap?.placements?.includes(placementKey) ? hatWrap : null;
+    // Same discipline as `wrap`: only the faces the product itself names, so a label placement
+    // on the same product can never be wrapped onto a geometry that describes leg panels.
+    const legs = legWrap?.placements?.includes(placementKey) ? legWrap : null;
+    // The design is part of the cache key, not just the printfile/geometry/layout: on the
+    // bucket hat all four face placements share ONE printfile id, so without this the inside
+    // would collide with the outside's entry and silently be served the outside's render --
+    // the exact bug this feature is here to avoid. ':b' only ever appears when a genuinely
+    // different second design is in play, so every other product's keys are unchanged.
+    // mirrorX belongs in the key for the same reason the design discriminator does: a
+    // mirrored back panel shares its front's printfile id, so without it the back would be
+    // served the front's unmirrored render and the seam fix would silently do nothing.
+    const cacheKey =
+      `${printfileId}:${includeGeometry}:${geometryLayout || 'center'}` +
+      `${regionsConfig ? ':pocket-regions' : ''}${useSecondary ? ':b' : ''}${mirrorX ? ':mirror' : ''}` +
+      // Same reasoning as mirrorX: front and back share one printfile id on these products,
+      // so without this the panel-scaled render would be served the sheet-scaled one and the
+      // customer's choice would silently do nothing. Only ever appended when a frame is
+      // actually in play, so every other product's keys are byte-identical.
+      `${sizeFrame ? `:panel${sizeFrame.width}x${sizeFrame.height}` : ''}` +
+      `${legSymmetry ? ':legsym' : ''}` +
+      // A wrapped face and an unwrapped one would otherwise collide on printfile id alone.
+      // Only ever appended for a product that declares hatWrap, so every other product's keys
+      // stay byte-identical.
+      `${wrap ? ':hatwrap' : ''}` +
+      // A wrapped face and a flat one would otherwise collide on printfile id alone, and on
+      // these products front and back share one -- so without this the flat mode would be
+      // served the wrapped render (or the reverse) and the Artwork choice would silently do
+      // nothing. Only ever appended when the customer is actually in the wrapped mode.
+      `${legs ? ':legwrap' : ''}` +
+      // Same as sizeFrame: only appended when the geometry is actually rescaled, so every other
+      // product's keys stay byte-identical.
+      `${geometryScale !== 1 ? `:geo${geometryScale}` : ''}`;
+    return { cacheKey, includeGeometry, regionsConfig, useSecondary, mirrorX, wrap, legs };
+  };
+  // The size each shared render is drawn at (see renderEdges above). A pocket is cropped from its
+  // front's render, so it takes the front's size and the two keep sharing one render.
+  const edgeOfKey = {};
+  if (renderEdges) {
+    const placed = entries
+      .filter(([key]) => !LABEL_MARK_PLACEMENTS.has(key))
+      .map(([key, id]) => [key, renderOf(key, id).cacheKey]);
+    for (const [key, cacheKey] of placed)
+      if (renderEdges[key]) edgeOfKey[cacheKey] = Math.max(edgeOfKey[cacheKey] || 0, renderEdges[key]);
+    const front = frontKey && known.find(([k]) => k === frontKey);
+    const frontEdge = front
+      ? Math.max(renderEdges[frontKey] || 0, edgeOfKey[renderOf(...front).cacheKey] || 0)
+      : 0;
+    for (const [key, cacheKey] of placed)
+      if (key === 'pocket' && pocketCrop && frontEdge) edgeOfKey[cacheKey] = Math.max(edgeOfKey[cacheKey] || 0, frontEdge);
+  }
   const tasks = entries.map(([placementKey, printfileId]) => {
     if (LABEL_MARK_PLACEMENTS.has(placementKey)) {
       const cacheKey = `label:${placementKey}`;
@@ -608,48 +677,10 @@ export async function renderAndUploadPrintFiles(
       return [placementKey, rendered[cacheKey]];
     }
 
-    const includeGeometry = includesGeometry(placementKey, frontKey, geometryPlacements);
-    const regionsConfig =
-      placementKey === 'pocket' && pocketCrop && frontSpec
-        ? { regions: pocketCrop.regions, sourceSpec: frontSpec }
-        : null;
-    const useSecondary = hasSecondary && !!secondaryPlacements?.includes(placementKey);
-    const mirrorX = !!mirrorPlacements?.includes(placementKey);
-    // Only the faces the product names, so a label placement on the same product can never be
-    // wrapped -- the geometry describes crown and brim pieces it has nothing to do with.
-    const wrap = hatWrap?.placements?.includes(placementKey) ? hatWrap : null;
-    // Same discipline as `wrap`: only the faces the product itself names, so a label placement
-    // on the same product can never be wrapped onto a geometry that describes leg panels.
-    const legs = legWrap?.placements?.includes(placementKey) ? legWrap : null;
-    // The design is part of the cache key, not just the printfile/geometry/layout: on the
-    // bucket hat all four face placements share ONE printfile id, so without this the inside
-    // would collide with the outside's entry and silently be served the outside's render --
-    // the exact bug this feature is here to avoid. ':b' only ever appears when a genuinely
-    // different second design is in play, so every other product's keys are unchanged.
-    // mirrorX belongs in the key for the same reason the design discriminator does: a
-    // mirrored back panel shares its front's printfile id, so without it the back would be
-    // served the front's unmirrored render and the seam fix would silently do nothing.
-    const cacheKey =
-      `${printfileId}:${includeGeometry}:${geometryLayout || 'center'}` +
-      `${regionsConfig ? ':pocket-regions' : ''}${useSecondary ? ':b' : ''}${mirrorX ? ':mirror' : ''}` +
-      // Same reasoning as mirrorX: front and back share one printfile id on these products,
-      // so without this the panel-scaled render would be served the sheet-scaled one and the
-      // customer's choice would silently do nothing. Only ever appended when a frame is
-      // actually in play, so every other product's keys are byte-identical.
-      `${sizeFrame ? `:panel${sizeFrame.width}x${sizeFrame.height}` : ''}` +
-      `${legSymmetry ? ':legsym' : ''}` +
-      // A wrapped face and an unwrapped one would otherwise collide on printfile id alone.
-      // Only ever appended for a product that declares hatWrap, so every other product's keys
-      // stay byte-identical.
-      `${wrap ? ':hatwrap' : ''}` +
-      // A wrapped face and a flat one would otherwise collide on printfile id alone, and on
-      // these products front and back share one -- so without this the flat mode would be
-      // served the wrapped render (or the reverse) and the Artwork choice would silently do
-      // nothing. Only ever appended when the customer is actually in the wrapped mode.
-      `${legs ? ':legwrap' : ''}` +
-      // Same as sizeFrame: only appended when the geometry is actually rescaled, so every other
-      // product's keys stay byte-identical.
-      `${geometryScale !== 1 ? `:geo${geometryScale}` : ''}`;
+    const { cacheKey, includeGeometry, regionsConfig, useSecondary, mirrorX, wrap, legs } = renderOf(
+      placementKey,
+      printfileId
+    );
     if (!rendered[cacheKey]) {
       const spec = printfileSpecs.printfiles.find(f => f.printfile_id === printfileId);
       rendered[cacheKey] = spec
@@ -665,7 +696,8 @@ export async function renderAndUploadPrintFiles(
             legSymmetry,
             wrap,
             legs,
-            geometryScale
+            geometryScale,
+            edgeOfKey[cacheKey] || null
           )
         : Promise.resolve(null);
     }
@@ -898,7 +930,8 @@ export function capRenderStrategy(
     }
     return byDesign.get(key);
   };
-  const sized = (width, height) => capMockupRenderSize(width, height, cap);
+  // `edge`, when the caller sizes this placement itself (renderAndUploadPrintFiles' renderEdges).
+  const sized = (width, height, edge = null) => capMockupRenderSize(width, height, edge || cap);
   return async (
     design,
     spec,
@@ -911,9 +944,10 @@ export function capRenderStrategy(
     legSymmetry = false,
     hatWrap = null,
     legWrap = null,
-    geometryScale = 1
+    geometryScale = 1,
+    edge = null
   ) => {
-    const { width, height } = sized(spec.width, spec.height);
+    const { width, height } = sized(spec.width, spec.height, edge);
     // Lays one composition across the assembled front (see src/render/legWrap.js). Same two
     // properties that make the hat wrap below safe: the source is sized from the geometry, so
     // its ASPECT is identical here and at true print resolution and this capped mockup shows
@@ -981,7 +1015,7 @@ export function capRenderStrategy(
     // keeps the pocket's content a true continuation of whatever the front actually shows,
     // geometry included or not, rather than assuming the front always has geometry on.
     const { regions, sourceSpec } = regionsConfig;
-    const { width: srcW, height: srcH } = sized(sourceSpec.width, sourceSpec.height);
+    const { width: srcW, height: srcH } = sized(sourceSpec.width, sourceSpec.height, edge);
     // mirrorX rides along here too, so a mirrored placement's pocket crop would be taken
     // from the same mirrored composition its own panel shows. No current product combines
     // the two (the one product with mirrorPlacements has no pocket), so this is consistency

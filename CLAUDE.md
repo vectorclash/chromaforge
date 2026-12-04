@@ -3758,6 +3758,36 @@ a refresh on a product page, and Stripe's cancel link (a full page load, which u
 design on EVERY backed-out checkout). Not on `/` or `/studio` (a refresh there asks for new art),
 not across tabs, and a `?id=` link still wins. A saved design comes back with its row id, so it
 reads "Saved".
+(8g) **Third round, 2026-12-03 (Aaron: still killed now and then, usually on the hoodie after
+working in the studio; the reload came back on NEW artwork and only a second refresh restored it).**
+The visit log showed the kill ~1s after the hoodie page opened, and that sessionStorage survived it
+(no `landing` on the reload). Four things worth not re-deriving:
+- **Measure WebKit memory as FOOTPRINT, never RSS.** `footprint <pid>` on the Playwright WebKit
+  `com.apple.WebKit.WebContent.Development` process (~35ms). RSS keeps freed allocator pages and
+  read 521MB where footprint read 268MB, and it never comes back down, so every early conclusion
+  drawn from it was wrong. `footprint`'s categories say WHAT grew ("Untagged (graphics)" = GPU-side
+  surfaces). `page.requestGC()` collects the page (not workers). Pin `Math.random` in an init
+  script or runs Generate different designs and vary 2-3x.
+- **Product-page renders are sized per SHARED RENDER, not per print file**
+  (`renderAndUploadPrintFiles`' `renderEdges`, the store's `renderEdges`). The hoodie prints every
+  panel from one 6000px sheet, so all three of its different renders (front, mirrored back, lining)
+  were drawn at the close-up's 2500px. Now 2500/1300/1000. Front photos byte-identical, the rest
+  under 1/255 mean (visually checked at 3x); the zip hoodie goes 4 renders -> 3 (its pocket now
+  shares the front's). Bucket hat and shorts unchanged. The worker keeps 80MB of decoded renders on
+  phones (160 elsewhere).
+- **Measured on Aaron's route** (homepage Generates, studio, shop, hoodie; WebKit with an iPhone UA,
+  402x874@3, peak footprint): hoodie 670-697MB on master -> 584-599MB. A cold hoodie alone is
+  ~250MB with instant mockups off, so they are most of that page. The homepage does grow ~6MB of
+  GPU memory per Generate, but it is ALL released on leaving it (570 -> 186MB measured), so it is
+  not what the shop inherits.
+- **A debug line can cause the leak it is looking for.** Referencing DisplayCanvas's throwaway
+  `imageLoader` from inside its own load listener kept every decoded 3840x2160 hero alive (+33MB per
+  Generate, 5x master). Keep that closure free of the element.
+The restore bug is NOT explained: the code path restores on a manual reload, and the crash reload
+had its storage. The first `page_view` of every page load now carries `load` (navigate / reload /
+back_forward) and `restore` (restored / empty / unreadable / fresh-path / no-storage), so the next
+one says which. Privacy now mentions session storage holding the active design (it had not since
+11/27).
 (9) **Known gaps**: none -- since 2026-11-16 every product, variant and stitch colour Printful offers
 has a photo set, all 36 MagSafe options included (each Matte is shading-only off its Glossy; the
 mappings measured identical) (checked against the live catalog

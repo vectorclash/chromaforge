@@ -11,6 +11,7 @@
 // view. Sources are keyed so a render shared by several views is decoded once.
 import { composeInstantMockup } from './instantMockup';
 import { fetchRetry } from '../utils/fetchRetry';
+import { isMobileDevice } from '../utils/device';
 
 async function pixelsOf(blob) {
   const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -19,7 +20,9 @@ async function pixelsOf(blob) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(bitmap, 0, 0);
   bitmap.close();
-  return { width, height, data: ctx.getImageData(0, 0, width, height).data };
+  const data = ctx.getImageData(0, 0, width, height).data;
+  canvas.width = canvas.height = 0;
+  return { width, height, data };
 }
 
 const MAPS = ['base', 'gain', 'gamma', 'place', 'uv', 'uvplace', 'underplace', 'underuv', 'edge'];
@@ -79,9 +82,12 @@ function trimViews(keep) {
 
 // Decoded renders by key, kept for a few designs' worth of views -- bounded by BYTES, not count:
 // a product page's renders are up to 2500px (about 25MB decoded, a third more with its mip
-// levels), a shop card's 1000px.
+// levels), a shop card's 1000px. A phone keeps about one product page's worth (the most any page
+// needs at once is two 2500px renders, ~67MB): once a page's photos are made its renders are not
+// read again -- a new design is new renders, and finished photos are cached on the page -- and
+// they were sitting beside everything else on the hoodie page iOS kept killing (2026-12-03).
 const sources = new Map();
-const SOURCE_BUDGET = 160e6;
+const SOURCE_BUDGET = isMobileDevice() ? 80e6 : 160e6;
 let sourceBytes = 0;
 function sourcePixels(source) {
   if (!source) return Promise.resolve(null);
@@ -109,7 +115,9 @@ function sourcePixels(source) {
 async function encode(width, height, data, type, quality) {
   const canvas = new OffscreenCanvas(width, height);
   canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
-  return canvas.convertToBlob({ type, quality });
+  const blob = await canvas.convertToBlob({ type, quality });
+  canvas.width = canvas.height = 0;
+  return blob;
 }
 
 const WHITE = { width: 1, height: 1, data: new Uint8ClampedArray([255, 255, 255, 255]) };

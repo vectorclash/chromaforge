@@ -206,24 +206,26 @@ export function instantMockupKey(productId, design, options, viewOrSurface = 'ca
 }
 
 // The long edge each placement is rendered at. Shop cards and the carousel: RENDER_LONG_EDGE. The
-// product page: the most any view of the configuration needs (the calibration's `need` -- a
-// close-up enlarges a print file several times, and drawn from a 1000px render it came out soft
-// and blocky), so one render per print file serves every view of the filmstrip.
+// product page: what that placement's own views need (the calibration's `need` -- a close-up
+// enlarges a print file several times, and drawn from a 1000px render it came out soft and
+// blocky). renderAndUploadPrintFiles then draws each SHARED render at the largest size any
+// placement sharing it needs, so one composition is still drawn once. It used to be the most any
+// placement of the same PRINT FILE needed, which on the hoodie (every panel cut from one 6000px
+// sheet) drew all three of its different renders -- front, mirrored back, lining -- at the
+// close-up's 2500px when only the front is ever seen that close: ~100MB more decoded pixels on the
+// page an iPhone kept killing (2026-12-03). Now the back is 1300px and the lining 1000px; compared
+// photo by photo, the front's are identical and the rest move under 1/255 on average.
 const edgesMemo = new WeakMap();
 function renderEdges(c, detail) {
   if (!detail) return null;
   if (!edgesMemo.has(c)) {
-    // Per print file, so placements cut from one sheet (every panel of the track jacket) share
-    // one render instead of drawing the sheet at two sizes.
-    const byFile = {};
+    const edges = {};
     for (const v of Object.values(c.views)) {
       for (const [i, edge] of Object.entries(v.need || {})) {
-        const file = c.placements[i].printfileId;
-        byFile[file] = Math.max(byFile[file] || RENDER_LONG_EDGE, edge);
+        const key = c.placements[i].key;
+        edges[key] = Math.max(edges[key] || RENDER_LONG_EDGE, edge);
       }
     }
-    const edges = {};
-    for (const p of c.placements) if (byFile[p.printfileId]) edges[p.key] = byFile[p.printfileId];
     edgesMemo.set(c, edges);
   }
   return edgesMemo.get(c);
@@ -274,7 +276,7 @@ function placementSources(productId, config, design, options, keys, renderDesign
     while (renderSets.size >= MAX_RENDER_SETS) renderSets.delete(renderSets.keys().next().value);
   }
   renderSets.set(setKey, set);
-  // Each placement at its render size (`edges`, else RENDER_LONG_EDGE): one batch per size.
+  // Each placement keyed by the size it needs (`edges`, else RENDER_LONG_EDGE).
   const edgeOf = k => (edges && edges[k]) || RENDER_LONG_EDGE;
   const slot = k => `${k}@${edgeOf(k)}`;
   const missing = keys.filter(k => !set.has(slot(k)));
@@ -291,8 +293,9 @@ function placementSources(productId, config, design, options, keys, renderDesign
     const owner = missing.includes(k) ? null : sourceWork.get(set.get(slot(k)));
     if (owner) hold(owner.work, holder, owner.drop);
   }
-  for (const edge of new Set(missing.map(edgeOf))) {
-    const group = missing.filter(k => edgeOf(k) === edge);
+  // One batch for everything missing, so placements sharing a render share it at its one size.
+  if (missing.length) {
+    const group = missing;
     const work = heldWork();
     const wanted = new Set(group);
     // A pocket is cropped from the front's render, so its batch needs the front's entry.
@@ -303,7 +306,7 @@ function placementSources(productId, config, design, options, keys, renderDesign
       design,
       renderOne: capRenderStrategy(renderDesignBlob, {
         sink: keep,
-        cap: edge,
+        cap: RENDER_LONG_EDGE,
         renderOptions: { priority, nebulaPixels: NEBULA_PIXELS_LITE, signal: work.abort.signal }
       }),
       labelSink: keep,
@@ -312,6 +315,7 @@ function placementSources(productId, config, design, options, keys, renderDesign
       // With no file at all those pixels would be left as the blank garment -- a white patch.
       hiddenLogo: clearMark,
       allEntries: all,
+      renderEdges: edges,
       // Fixed properties of the PRODUCT, never per-order choices, so they are read here exactly as
       // useMockup reads them rather than carried in `options`. Leaving them out rendered the
       // hoodies' pouch as the whole front shrunk onto it and the bucket hat's faces unwrapped

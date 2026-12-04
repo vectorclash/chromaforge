@@ -11,6 +11,7 @@ import HomePage from './pages/HomePage';
 import StudioPage from './pages/StudioPage';
 import lazyWithReload from './utils/lazyWithReload';
 import { track } from './lib/track';
+import { activeDesignRestoreOutcome } from './lib/activeDesignSession';
 
 // Lazy: none of these are needed for the initial "/" or "/studio" load, and each pulls in
 // its own real weight (Printful catalog/mockup code, Supabase designs/checkout/profiles
@@ -47,12 +48,29 @@ const NotFoundPage = lazyWithReload(() => import('./pages/NotFoundPage'), 'NotFo
 // useNavigate itself -- needed to route a landed password-recovery link straight to
 // /account regardless of which route it happened to redirect back to (see AuthContext's
 // recoveryMode handling).
+function navigationType() {
+  try {
+    return performance.getEntriesByType('navigation')[0]?.type || null;
+  } catch {
+    return null;
+  }
+}
+
 // One page_view per route change (pathname only -- a ?id= share link and the same page without
 // it are the same page). See lib/track.js.
+let firstPageView = true;
 function TrackPageViews() {
   const { pathname } = useLocation();
   useEffect(() => {
-    track('page_view');
+    // The page load's own first view says how it was loaded (a reload -- which is what an iPhone
+    // does after killing a tab for memory -- or a fresh load or back/forward) and what became of
+    // the tab's active design (lib/activeDesignSession.js). Neither carries the design itself.
+    if (firstPageView) {
+      firstPageView = false;
+      track('page_view', { load: navigationType(), restore: activeDesignRestoreOutcome() });
+    } else {
+      track('page_view');
+    }
   }, [pathname]);
   // The first time the visitor leaves or switches away, and how long they had been here. Hidden
   // is the last moment a phone reliably runs anything; Instagram's browser closing, a tab

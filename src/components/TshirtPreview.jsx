@@ -801,17 +801,32 @@ export default function TshirtPreview({
 
         let currentSheet = initialSheet;
         let crossfadeTween = null;
+        // The sheet a running crossfade is dissolving FROM. Every replaced sheet is released
+        // (width 0) the moment nothing draws it any more, rather than left for the garbage
+        // collector: WebKit collects on JS heap pressure and barely counts canvas pixels, so on
+        // an iPhone a homepage session's worth of dropped sheets piled up (2026-12-03).
+        let fadingFrom = null;
+        const release = c => {
+          if (c && c !== currentSheet) c.width = c.height = 0;
+        };
         const setSheet = (sheet, { animate }) => {
           crossfadeTween?.kill();
+          crossfadeTween = null;
+          // A crossfade cut short: its source is no longer drawn (the next one starts from the
+          // sheet it was heading to).
+          release(fadingFrom);
+          fadingFrom = null;
           const from = currentSheet;
           currentSheet = sheet;
           if (!animate || !from) {
             textureCtx.globalAlpha = 1;
             textureCtx.drawImage(sheet, 0, 0);
             texture.needsUpdate = true;
+            release(from);
             stateRef.current.wake?.();
             return;
           }
+          fadingFrom = from;
           const f = { t: 0 };
           crossfadeTween = gsap.to(f, {
             t: 1,
@@ -829,6 +844,8 @@ export default function TshirtPreview({
               textureCtx.drawImage(sheet, 0, 0);
               texture.needsUpdate = true;
               crossfadeTween = null;
+              release(from);
+              fadingFrom = null;
               // The final frame of the crossfade is drawn here, after the loop's last render;
               // one more frame is needed to actually show it.
               stateRef.current.wake?.();
@@ -1651,9 +1668,18 @@ export default function TshirtPreview({
         const [base, body, sleeve] = await Promise.all(
           [baseBlob, bodyBlob, sleeveBlob].map(b => createImageBitmap(b))
         );
-        if (cancelled) return;
+        // Closed on every path, a superseded design's included: a decoded bitmap left for the
+        // garbage collector holds its pixels until WebKit gets round to it (2026-12-03).
+        if (cancelled) {
+          [base, body, sleeve].forEach(b => b.close());
+          return;
+        }
         const canvas = composeShirtSheet(base, body, sleeve);
         [base, body, sleeve].forEach(b => b.close());
+        // A sheet staged but never committed (a newer design landed first) is dropped here, so
+        // release its pixels now (see setSheet's release).
+        const stale = stateRef.current.stagedSheet;
+        if (stale) stale.width = stale.height = 0;
         stateRef.current.stagedSheet = canvas;
         stateRef.current.stagedPalette = resolvedPalette(currentDesign);
         commitStagedSheet();
