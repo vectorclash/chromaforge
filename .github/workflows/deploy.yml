@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - master
+  # A "Run workflow" button in the Actions tab (and `gh workflow run deploy.yml`), for when GitHub
+  # drops a push event and never starts a run -- it did on 2026-12-04, two pushes in a row, with
+  # Actions reporting operational. Deploys whatever master is at.
+  workflow_dispatch:
 
 # Serializes deploys instead of letting back-to-back pushes fire near-simultaneous SSH
 # connections at Hostinger -- suspected trigger of a real failure (2026-07-17) where two
