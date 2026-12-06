@@ -26,7 +26,7 @@ export default function PrivacyPage() {
   });
   return (
     <PageContainer title="Privacy Policy">
-      <p className="text-xs text-text-muted">Last updated: December 3, 2026</p>
+      <p className="text-xs text-text-muted">Last updated: December 5, 2026</p>
 
       {/* intro-skip AND intro-stagger: the cascade nests. This block opts out of being a
           single item in the page's own cascade (a dozen sections arriving as one slab was
@@ -71,7 +71,8 @@ export default function PrivacyPage() {
             <Item label="Site usage">
               an anonymous record of what happens during a visit: which pages are viewed, how far
               down the homepage you scroll, and when buttons like Generate, Save, product
-              previews and Buy now are pressed. Each record carries a random visit ID that lasts
+              previews and Buy now are pressed, how long a page stays open and on screen, and
+              whether it was on screen when it loaded. Each record carries a random visit ID that lasts
               only until you close the tab, where the visit came from (for example Instagram or
               a link with a campaign tag), whether you're on a phone, tablet or computer, and
               whether you're signed in. It doesn't include your account, email, IP address or

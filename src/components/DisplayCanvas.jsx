@@ -81,7 +81,7 @@ import AddColorButton from './buttons/AddColorButton';
 import ShirtIcon from './buttons/ShirtIcon';
 import ArrowIcon from './buttons/ArrowIcon';
 import ColorField from './ColorField';
-import { track } from '../lib/track';
+import { track, visibleMs } from '../lib/track';
 
 import { StudioWordmark } from './ui/Wordmark';
 import {
@@ -1555,7 +1555,13 @@ export default class DisplayCanvas extends React.Component {
           // How long a visitor waited for the first artwork (lib/track.js): here, at the real
           // paint, not in startHeroReveal, which a timeout or a failed build can also open.
           if (this.props.compact) {
-            track('hero_shown', { ms: Math.round(performance.now()) }, { once: 'hero_shown' });
+            // `visible_ms`: how much of that wait was on screen -- a page loaded or held hidden
+            // (Instagram's in-app browser) pauses its frames, so `ms` alone overstates the wait.
+            track(
+              'hero_shown',
+              { ms: Math.round(performance.now()), visible_ms: visibleMs() },
+              { once: 'hero_shown' }
+            );
           }
         });
       };

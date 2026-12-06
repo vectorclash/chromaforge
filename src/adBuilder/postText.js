@@ -38,8 +38,9 @@ export const DEFAULT_POST = { caption: null, tagSet: 'art' };
 // The ad's link for its own call to action: the shop, or one product page, opening already wearing
 // the ad's design (`?id=`, lib/linkedDesign.js). `target` is 'shop' or a product id. A design with no
 // saved row cannot be linked; the bare shop is the honest fallback.
+// `target`: 'home' (the homepage's hero, which loads `?id=` itself), 'shop', or a product id.
 export function shopLink(design, target = 'shop') {
-  const path = target === 'shop' ? '/shop' : `/shop/${target}`;
+  const path = target === 'home' ? '/' : target === 'shop' ? '/shop' : `/shop/${target}`;
   return `https://chromaforge.app${path}${design?.id ? `?id=${design.id}` : ''}`;
 }
 

@@ -10,7 +10,7 @@ import SiteLayout from './components/ui/SiteLayout';
 import HomePage from './pages/HomePage';
 import StudioPage from './pages/StudioPage';
 import lazyWithReload from './utils/lazyWithReload';
-import { track } from './lib/track';
+import { track, loadVisibility, hasBeenSeen, visibleMs } from './lib/track';
 import { activeDesignRestoreOutcome } from './lib/activeDesignSession';
 
 // Lazy: none of these are needed for the initial "/" or "/studio" load, and each pulls in
@@ -67,17 +67,39 @@ function TrackPageViews() {
     // the tab's active design (lib/activeDesignSession.js). Neither carries the design itself.
     if (firstPageView) {
       firstPageView = false;
-      track('page_view', { load: navigationType(), restore: activeDesignRestoreOutcome() });
+      track('page_view', {
+        load: navigationType(),
+        restore: activeDesignRestoreOutcome(),
+        ...loadVisibility()
+      });
     } else {
       track('page_view');
     }
   }, [pathname]);
-  // The first time the visitor leaves or switches away, and how long they had been here. Hidden
-  // is the last moment a phone reliably runs anything; Instagram's browser closing, a tab
-  // switch and locking the phone all pass through it. Sent with keepalive, so it survives the
-  // page going away. Once per page load: coming back and leaving again says nothing new.
+  // Each time the page goes off screen after having been SEEN: how long since it loaded
+  // (`seconds`), how long it has actually been on screen (`visible_seconds`), and which time this
+  // is (`n`). Hidden is the last moment a phone reliably runs anything; Instagram's browser
+  // closing, a tab switch and locking the phone all pass through it. Sent with keepalive, so it
+  // survives the page going away.
+  // Not once per load any more, and never before the page has been on screen (2026-12-05):
+  // Instagram's in-app browser hides pages that are still open, so the FIRST hide was often not a
+  // leave at all. Read a visit's last `leave` (its largest `visible_seconds`) as the real one.
   useEffect(() => {
-    const leave = () => track('leave', { seconds: Math.round(performance.now() / 1000) }, { once: 'leave' });
+    let sent = 0;
+    let lastAt = -1;
+    const leave = () => {
+      if (!hasBeenSeen() || sent >= 20) return;
+      const now = performance.now();
+      // visibilitychange and pagehide both fire on a close: one event for the pair.
+      if (now - lastAt < 500) return;
+      lastAt = now;
+      sent += 1;
+      track('leave', {
+        seconds: Math.round(now / 1000),
+        visible_seconds: Math.round(visibleMs() / 1000),
+        n: sent
+      });
+    };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') leave();
     };

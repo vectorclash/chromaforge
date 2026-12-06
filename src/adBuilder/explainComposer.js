@@ -6,7 +6,7 @@ import { makeRng } from '../render/prng';
 import { drawStarSprite } from '../render/starSprite';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { PALETTE_PRESETS } from '../render/palettePresets';
-import { AD_FPS, SCENE_DURATION, SAFE_TOP, adLayout } from './adTimeline';
+import { AD_FPS, SCENE_DURATION, SAFE_TOP, LOCKUP_BAND, adLayout } from './adTimeline';
 import { createFlightLoop } from './feedPost';
 import { createLockup } from './lockup';
 import { createExplainShirt } from './explainShirt';
@@ -67,6 +67,11 @@ const WALL_ROWS = [-3, -2, -1, 0, 1, 2, 3];
 // Motion blur, as a camera shutter makes it: each frame is the average of several moments spread
 // across its exposure, so only what moves blurs, and by exactly how fast it moves. The open time
 // as a fraction of a frame: light is film's 180 degree shutter, heavy a full 360.
+// Where each garment's silhouette sits in its square render box, as fractions of the box from its
+// centre (top negative), measured on real renders facing front: the tee's hem is almost at the box's
+// bottom edge. Used to centre what is SEEN, not the box, in the 4:5 and 1:1 layouts.
+const GARMENT_EXTENT = { tee: { top: -0.441, bottom: 0.497 }, hoodie: { top: -0.43, bottom: 0.468 } };
+
 export const MOTION_BLUR = [
   ['off', 'Off'],
   ['light', 'Light'],
@@ -283,15 +288,33 @@ export async function createExplainComposer({
   // The frame's layout (see adLayout): a 9:16 frame is laid out exactly as before sizes. On the
   // others the text (captions, then the lockup) and the garment are placed to suit the frame:
   //   landscape -- the text in the left column, the garment standing in the right
-  //   4:5, 1:1  -- the text at the top, the garment fitted under it to the bottom edge
+  //   4:5, 1:1  -- the text at the top, the garment centred in the space left under it
   // Tap and Keep fill the frame at every size; only Wear's garment and the text move.
   const tall = height / width > 1.5;
   const frame = adLayout(width, height);
+  // Off 9:16 the garment's SILHOUETTE (not its square render box) is centred in the room it has,
+  // as large as fits with clear space around it (Aaron, 2026-12-05: at 4:5 it sat on the bottom
+  // edge with its hem and shadow cut, 1:1 was cramped under the text, and 16:9 ran edge to edge).
+  //   4:5, 1:1  -- between the text band (plus a gap) and a bottom margin, at most 0.9 of the width
+  //   landscape -- the right column, 0.76 of the height, a little above centre to leave its shadow room
+  const square = !tall && !frame.landscape;
+  const silhouette = GARMENT_EXTENT[garment] ?? GARMENT_EXTENT.tee;
+  const roomTop = frame.landscape
+    ? 0.11 * height
+    : 0.05 * height + LOCKUP_BAND * 1920 * frame.unit + 0.06 * height;
+  const roomBottom = frame.landscape ? 0.87 * height : 0.92 * height;
   const shirtSize = Math.round(
-    tall ? 0.9 * width : frame.landscape ? 0.95 * height : Math.min(0.9 * width, 0.8 * height)
+    tall
+      ? 0.9 * width
+      : Math.min(
+          square ? 0.9 * width : frame.product.x1 - frame.product.x0,
+          (roomBottom - roomTop) / (silhouette.bottom - silhouette.top)
+        )
   );
   const SHIRT_X = frame.landscape ? (frame.product.x0 + frame.product.x1) / 2 : width / 2;
-  const SHIRT_Y = tall || frame.landscape ? 0.5 * height : height - 0.5 * shirtSize;
+  const SHIRT_Y = tall
+    ? 0.5 * height
+    : (roomTop + roomBottom) / 2 - ((silhouette.top + silhouette.bottom) / 2) * shirtSize;
   const textTop = tall ? 0.15 * height : frame.landscape ? 0.5 * height - 76 * frame.unit * 1.12 : 0.05 * height;
   const lockupTop = tall ? (SAFE_TOP + 0.004) * height : frame.landscape ? frame.lockup.top : 0.05 * height;
   const fresh = freshDesigns(design, salt);

@@ -2692,7 +2692,7 @@ it." FIRST, since a Reel shows only the first line, then the design and products
 a post at 5 (Dec 2025), caption and first comment together; every set leads with #chromaforge. Saved
 with the ad as `post`. **The store link is in section 1 · Design** (`ShopLink.jsx`; moved there 2026-11-21,
 Aaron had missed it at the bottom of Post under a studio link he never asked for, now removed): a picker
-(the shop, or any product -- the ad's own first) builds `chromaforge.app/shop[/<id>]?id=<design>` for an
+(the homepage, the shop, or any product -- the ad's own first) builds `chromaforge.app[/shop[/<id>]]?id=<design>` for an
 ad's Shop Now button, landing already wearing the design (`lib/linkedDesign.js`); saved on
 `post.linkTarget`. Only a saved design (one with a row id) can be linked. The Explainer offers its garment
 (tee 257, hoodie 388) first. The helper file is `postText.js`, not `postCopy.js`: macOS's case-insensitive
@@ -2847,7 +2847,7 @@ with a note at the others). Things worth not re-deriving:
 - **The explainer**: Tap and Keep fill the frame at every size; Wear's garment and the text move.
   Landscape stands the garment in the right column at 0.95 of the height and puts the captions,
   then the lockup, in the left (captions at 0.9 of the lockup's scale, so "Keep the ones you love."
-  holds one line); 4:5 and 1:1 put the text at the top and fit the garment under it. The card flies
+  holds one line); 4:5 and 1:1 put the text at the top. Off 9:16 the garment's SILHOUETTE (measured per garment, `GARMENT_EXTENT`; the tee fills its render box almost to the bottom) is centred in clear space: under the text with a 6% gap and an 8% bottom margin, or in landscape 0.76 of the height (2026-12-05, Aaron: 4:5 sat on the bottom edge, 1:1 was cramped, 16:9 ran edge to edge). The card flies
   to the garment's chest wherever it stands.
 - **The preview is half the export size** in a frame of its shape (as tall as the window for 9:16,
   4:5, 1:1; as wide as it for 16:9); the layered preview's lockup layer is at the export's size
@@ -4547,8 +4547,14 @@ visit does. Rules worth not re-deriving:
   generate / save_click (`surface`), shop_click (hero shirt), product_view, mockup_click,
   mockup_ready / mockup_failed (`seconds`), buy_click (`needs_signin` from "Sign in to buy"),
   checkout_redirect, signup_submit / signin_submit (`result`), google_click (`webview`),
-  hero_shown (`ms` from page load to the first artwork; 0026), leave (`seconds` on page, first
-  time the tab is hidden or closed; 0026), scroll_cue_click.
+  hero_shown (`ms` from page load to the first artwork, `visible_ms` of it on screen; 0026), leave
+  (each time the page goes off screen AFTER having been seen: `seconds` since load,
+  `visible_seconds`, `n`; read a visit's largest `visible_seconds`; 0026), scroll_cue_click.
+  The load's first page_view also carries `visible_at_load` (and `prerendered` when true).
+  **Why (2026-12-05):** `leave` used to fire once, on the first hide, and the first ad run read as
+  "everyone left in ~2s". It was mostly Instagram's in-app browser hiding pages that were still
+  open: 7 of 47 visits showed the artwork 9-35s AFTER their "leave", and two pairs of loads began
+  within half a second of each other. Events before this date cannot tell a hide from a leave.
   Purchases are in `orders` already.
 - Deleted after 180 days (cron `delete-old-events`).
 

@@ -119,6 +119,8 @@ export function createInstagramPoster({ root, mode }) {
       // (10, 2xx) codes.
       err.authError =
         r.status === 401 || [10, 102, 190].includes(e.code) || (e.code >= 200 && e.code < 300);
+      err.code = e.code;
+      err.subcode = e.error_subcode;
       throw err;
     }
     return body;
@@ -223,6 +225,24 @@ export function createInstagramPoster({ root, mode }) {
   }
 
   // Instagram's own fetch fails with an unhelpful error, so prove each URL works first.
+  // A container can report FINISHED and still be refused by media_publish for a while: "The media is
+  // not ready for publishing, please wait for a moment" (code 9007, subcode 2207027; hit 2026-12-05
+  // on a Reel). Instagram's own advice is to wait, so the publish is retried for up to ~3 minutes.
+  // A refusal publishes nothing, so retrying cannot post twice.
+  async function publishWhenReady(accountId, containerId, job) {
+    const started = Date.now();
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await graph('POST', `${accountId}/media_publish`, { creation_id: containerId });
+      } catch (e) {
+        const notReady = e.code === 9007 || e.subcode === 2207027 || /not ready for publishing/i.test(e.message);
+        if (!notReady || Date.now() - started > 3 * 60_000) throw e;
+        job.stage = `Instagram is still preparing it (try ${attempt + 1})`;
+        await sleep(Math.min(5000 * attempt, 30_000));
+      }
+    }
+  }
+
   async function checkPublic(url, type) {
     const head = await fetch(url, { method: 'HEAD' });
     if (!head.ok || !(head.headers.get('content-type') || '').includes(type)) {
@@ -336,9 +356,7 @@ export function createInstagramPoster({ root, mode }) {
         }
 
         job.stage = 'Publishing';
-        const published = await graph('POST', `${a.id}/media_publish`, {
-          creation_id: containerId
-        });
+        const published = await publishWhenReady(a.id, containerId, job);
         const media = await graph('GET', published.id, { fields: 'permalink' }).catch(() => ({}));
         job.permalink = media.permalink || null;
         job.mediaId = published.id;

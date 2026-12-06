@@ -25,6 +25,50 @@ const FORCE_KEY = 'cf-track';
 let state = null;
 const onceSent = new Set();
 
+// How much of this page load the visitor could actually SEE (2026-12-05). The first Instagram ad
+// run looked like everyone left within ~2s, and the events said otherwise: pages kept running and
+// showed the artwork 9-35s after their "leave", and some loaded twice in the same half second.
+// Instagram's in-app browser hides (or loads hidden) a page that is still open, and `leave` fired
+// on the first hide. So visibility is timed from the moment this module loads, and reported:
+// whether the page was on screen when it loaded, and how many seconds it has been on screen.
+const vis = { atLoad: null, since: null, total: 0, seenAt: null };
+function onVisibility() {
+  const now = performance.now();
+  if (document.visibilityState === 'visible') {
+    if (vis.since === null) vis.since = now;
+    if (vis.seenAt === null) vis.seenAt = now;
+  } else if (vis.since !== null) {
+    vis.total += now - vis.since;
+    vis.since = null;
+  }
+}
+if (typeof document !== 'undefined') {
+  vis.atLoad = document.visibilityState;
+  onVisibility();
+  document.addEventListener('visibilitychange', onVisibility, true);
+}
+
+/** Milliseconds this page load has been on screen so far. */
+export function visibleMs() {
+  return Math.round(vis.total + (vis.since === null ? 0 : performance.now() - vis.since));
+}
+
+/** Whether this page load has been on screen at all. */
+export const hasBeenSeen = () => vis.seenAt !== null;
+
+/** Facts about how the page was loaded, for the page load's first page_view. */
+export function loadVisibility() {
+  const out = { visible_at_load: vis.atLoad === 'visible' };
+  try {
+    // Chrome's speculative prerender: the page is built before anyone opens it.
+    const nav = /** @type {any} */ (performance.getEntriesByType('navigation')[0]);
+    if (/** @type {any} */ (document).prerendering || nav?.activationStart > 0) out.prerendered = true;
+  } catch {
+    // No navigation timing: nothing to add.
+  }
+  return out;
+}
+
 function readSession() {
   try {
     return JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || 'null');
