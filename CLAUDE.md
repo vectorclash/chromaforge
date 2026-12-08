@@ -2403,6 +2403,20 @@ The logo mark's accent comes from `resolveDesignPalette` like 2D's; `scenePalett
 - **Nothing pops in at the far end because of the depth warp, the haze and sub-pixel coverage**
   -- see (11) above.
 
+**A tab older than the last deploy cannot load the 3D code, and that is NOT a WebGL failure
+(`utils/staleChunk.js`, 2026-12-08, Aaron: on iOS Safari the Animation tab "always" said
+"Animations need WebGL", and a refresh fixed it).** three.js and tunnelScene load on demand, every
+deploy deletes the previous build's chunks, and StudioPage is eager, so homepage -> studio never
+loads a fresh route chunk that would trigger lazyWithReload. iOS keeps tabs alive for days across
+near-daily deploys. Animation3DPreview's init and first-build catches both called `onInitError`,
+whose alert blamed WebGL for ANY failure. Now: a failed dynamic import reloads the page once (guard
+cleared once a scene builds) and comes back on the same design (`cf-keep-design-once`, honoured by
+activeDesignSession even on /studio); a refused WebGL context is retried once after 600ms; only a
+second refusal says "needs WebGL", anything else says to reload. Reproduced with a production
+build by deleting the tunnelScene chunk mid-visit: the old code showed the WebGL alert, the new
+code reloads, keeps the design, and the Animation tab plays. Not tested on an iPhone; if the alert
+still appears there, it is now a genuine context refusal, which is a different bug.
+
 **3D is the DEFAULT animation mode as of 2026-09-30** (Aaron: "it really captures the artwork
 perfectly now"). `DEFAULT_VIDEO_PREFS.threeDMode` is true. The trap: the Video-tab mirror writes EVERY
 key, so every existing `cf-studio:video` entry says `threeDMode: false` whether or not anyone chose 2D.

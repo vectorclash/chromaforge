@@ -21,6 +21,7 @@
 // as a saved row is. Anything unreadable is ignored and the visit opens on a fresh design.
 import { toCompactDesign } from '../render/compactDesign';
 import { generateArtwork } from '../render/generateArtwork';
+import { takeKeepDesignOnce } from '../utils/staleChunk';
 
 const KEY = 'cf-active-design';
 const VERSION = 1;
@@ -73,7 +74,10 @@ export function writeActiveDesign(design, saved = {}) {
 export function readActiveDesign() {
   const store = storage();
   if (!store) return outcome('no-storage');
-  if (FRESH_PATHS.has(window.location.pathname)) return outcome('fresh-path');
+  // A reload the site made itself to pick up a new build (utils/staleChunk.js) keeps the design
+  // even on the studio: nobody asked for new art.
+  const keep = takeKeepDesignOnce();
+  if (FRESH_PATHS.has(window.location.pathname) && !keep) return outcome('fresh-path');
   try {
     const raw = store.getItem(KEY);
     if (!raw) return outcome('empty');

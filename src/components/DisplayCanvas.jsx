@@ -3684,10 +3684,16 @@ export default class DisplayCanvas extends React.Component {
               if (this.state.threeDBuilding) this.setState({ threeDBuilding: false, animationPaused: false });
             }}
             onSceneRevealed={() => this.releaseLoader('3d')}
-            onInitError={() => {
-              // No WebGL (a GPU blocklist, a locked-down browser): there is no animation to show,
-              // so the studio goes back to the still.
-              alert('Animations need WebGL, which is unavailable in this browser.');
+            onInitError={err => {
+              // No animation to show, so the studio goes back to the still. Only a refused WebGL
+              // context is blamed on WebGL: every other failure (a scene that would not build, a
+              // code file that would not load) used to say the same, which sent Aaron looking at
+              // his browser for what was a stale tab (2026-12-08, utils/staleChunk.js).
+              alert(
+                err?.webglUnavailable
+                  ? 'Animations need WebGL, which is unavailable in this browser.'
+                  : "We couldn't load the animation. Reloading the page should fix it."
+              );
               this.setState({ threeDBuilding: false, loaderHeld: null }, () => this.onModeToggle(false));
             }}
           />

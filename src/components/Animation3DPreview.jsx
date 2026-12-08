@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
 import { gsap } from 'gsap';
 import { DURATION_FAST, DURATION_SLOW } from '../utils/motionTokens';
 import { rampTime, rampRush, RAMP_FLOOR_3D } from '../utils/speedRamp';
+import { isChunkLoadError, reloadForNewBuild, staleChunkRecovered } from '../utils/staleChunk';
 
 // The animation preview: mounts a WebGL canvas and drives the deterministic tunnel scene
 // (src/animation3d/tunnelScene.js) with a single looping GSAP timeline (paused/onClick, atomic
@@ -144,7 +145,23 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
         // No canvas MSAA: the frame is assembled in render targets and the canvas only ever
         // receives a full-screen copy and the logo plane (whose texture has transparent padding),
         // so multisampling it bought nothing but GPU memory and a resolve per frame.
-        const renderer = new WebGLRenderer({ antialias: false });
+        // A context can be refused for a moment and granted a moment later (a page that has just
+        // released the previous page's contexts and canvases, which the browser frees lazily), so
+        // one refusal is retried before the studio is told there is no WebGL.
+        let renderer;
+        try {
+          renderer = new WebGLRenderer({ antialias: false });
+        } catch (first) {
+          console.warn('[Chromaforge 3D] WebGL context refused, retrying:', first);
+          await new Promise(r => setTimeout(r, 600));
+          if (cancelled || !containerRef.current) return;
+          try {
+            renderer = new WebGLRenderer({ antialias: false });
+          } catch (second) {
+            second.webglUnavailable = true;
+            throw second;
+          }
+        }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.setSize(container.clientWidth, container.clientHeight);
         renderer.domElement.classList.add('absolute', 'top-0', 'left-0', 'h-full', 'w-full');
@@ -174,7 +191,11 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
         // sessions, exhausted contexts) -- without this, the user gets a black screen and
         // an unhandled rejection. Let the parent fall back to 2D mode instead.
         console.error('[Chromaforge 3D] preview init failed:', e);
-        if (!cancelled) onInitErrorRef.current?.(e);
+        if (cancelled) return;
+        // A tab older than the last deploy: its three.js chunk is gone from the server. A reload
+        // picks up the current build (utils/staleChunk.js); the error below would blame WebGL.
+        if (isChunkLoadError(e) && reloadForNewBuild('animation3d')) return;
+        onInitErrorRef.current?.(e);
       }
     })();
 
@@ -311,6 +332,7 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
         } else {
           old?.dispose();
         }
+        staleChunkRecovered('animation3d');
         s.world = built;
         s.worldDuration = cycleDuration;
         s.worldLogo = logoMark;
@@ -337,6 +359,7 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
           if (!pausedRef.current) s.tl?.play();
           gsap.to(container, { opacity: 1, duration: DURATION_SLOW, ease: 'power2.inOut' });
         }
+        if (!cancelled && isChunkLoadError(e) && reloadForNewBuild('animation3d')) return;
         if (!cancelled && first) onInitErrorRef.current?.(e);
       }
     }, first || newDesign ? 0 : REBUILD_DEBOUNCE_MS);
