@@ -14,6 +14,7 @@ import { loadLinkedDesign, linkedDesignPending, waitForLinkedDesign, designFromR
 import { compactAnimationData, is3DAnimation, storedVideo } from '../lib/savedAnimation';
 import { readDesignPrefs, writeDesignPrefs } from '../lib/studioPrefs';
 import { readActiveDesign, writeActiveDesign } from '../lib/activeDesignSession';
+import { isChunkLoadError } from '../utils/staleChunk';
 import { colorsForNewWork } from '../render/autoPalette';
 import {
   readRecentDesigns,
@@ -82,10 +83,50 @@ const THUMBNAIL_RETRY_MS = 2000;
 // true once the thumbnail is in Storage, false if it gave up; it never rejects.
 const THUMBNAIL_JOBS = new Map();
 
-function makeThumbnail(designId, render) {
+// A 3D thumbnail is drawn by code the page loads on demand, and a tab older than the last deploy
+// cannot load it (utils/staleChunk.js): the file is gone, so retrying in this tab fails the same
+// way. The row is already saved, so the page is not reloaded under the visitor for it; the job is
+// written down here instead and made by the next page load that has this owner signed in
+// (`runPendingThumbnails`). Kept in localStorage so a closed tab still gets it on the next visit.
+const PENDING_THUMBS_KEY = 'cf-thumb-pending';
+const PENDING_THUMBS_MAX = 20;
+
+function readPendingThumbs() {
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_THUMBS_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(e => e && typeof e.id === 'string' && typeof e.userId === 'string' && e.data) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePendingThumbs(list) {
+  try {
+    if (list.length) localStorage.setItem(PENDING_THUMBS_KEY, JSON.stringify(list.slice(-PENDING_THUMBS_MAX)));
+    else localStorage.removeItem(PENDING_THUMBS_KEY);
+  } catch {
+    // Full or blocked: the owner's gallery card repairs it instead, once it is seen empty
+  }
+}
+
+function queuePendingThumb(entry) {
+  writePendingThumbs([...readPendingThumbs().filter(e => e.id !== entry.id), entry]);
+}
+
+/**
+ * @param {string} designId
+ * @param {() => Promise<Blob>} render
+ * @param {{ data?: any, userId?: string }} [pending] what to write down if this tab is stale
+ */
+function makeThumbnail(designId, render, pending = {}) {
   const attempt = () => render().then(blob => uploadDesignThumbnail(designId, blob));
   const job = attempt()
     .catch(err => {
+      if (isChunkLoadError(err)) {
+        console.warn('Thumbnail needs a newer build; queued for the next page load:', err);
+        if (pending.data && pending.userId) queuePendingThumb({ id: designId, data: pending.data, userId: pending.userId });
+        throw err;
+      }
       console.warn('Thumbnail failed, retrying once:', err);
       return new Promise(resolve => setTimeout(resolve, THUMBNAIL_RETRY_MS)).then(attempt);
     })
@@ -117,7 +158,7 @@ function thumbnailRender(data, renderDesignBlob) {
 
 // Repairs run one at a time: an owner's gallery with several empty cards must not start several
 // full renders (and WebGL contexts) at once.
-let repairQueue = Promise.resolve();
+let repairQueue = /** @type {Promise<any>} */ (Promise.resolve());
 
 const StudioContext = createContext(null);
 
@@ -516,7 +557,7 @@ export function StudioProvider({ children }) {
       }
       // Best-effort: a thumbnail failure shouldn't undo the save that already succeeded.
       const render = thumbnailRender(compactData, renderDesignBlob);
-      if (render) makeThumbnail(row.id, render);
+      if (render) makeThumbnail(row.id, render, { data: compactData, userId: user.id });
       return row;
     },
     [user, renderDesignBlob]
@@ -533,13 +574,33 @@ export function StudioProvider({ children }) {
       if (existing) return existing;
       const render = thumbnailRender(design.data, renderDesignBlob);
       if (!render) return Promise.resolve(false);
-      const job = repairQueue.then(() => makeThumbnail(design.id, render));
+      const job = repairQueue.then(() => makeThumbnail(design.id, render, { data: design.data, userId: user.id }));
       THUMBNAIL_JOBS.set(design.id, job);
       repairQueue = job;
       return job;
     },
     [user, renderDesignBlob]
   );
+
+  // Thumbnails a stale tab could not make (see PENDING_THUMBS_KEY), made once this owner is signed
+  // in on a page load that has the current build. Each is taken off the list before it runs, so
+  // one that fails for any other reason is not retried on every load; a stale tab puts it back.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const all = readPendingThumbs();
+    const mine = all.filter(e => e.userId === userId);
+    if (!mine.length) return;
+    writePendingThumbs(all.filter(e => e.userId !== userId));
+    for (const entry of mine) {
+      if (THUMBNAIL_JOBS.has(entry.id)) continue;
+      const render = thumbnailRender(entry.data, renderDesignBlob);
+      if (!render) continue;
+      const job = repairQueue.then(() => makeThumbnail(entry.id, render, entry));
+      THUMBNAIL_JOBS.set(entry.id, job);
+      repairQueue = job;
+    }
+  }, [userId, renderDesignBlob]);
 
   // Record an EXISTING gallery row as the saved design, for the load-by-id path (a gallery
   // "Open in studio", or a share link). saveCurrentDesign is the only other thing that sets

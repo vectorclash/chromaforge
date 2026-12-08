@@ -84,6 +84,7 @@ import ColorField from './ColorField';
 import { track, visibleMs } from '../lib/track';
 
 import { StudioWordmark } from './ui/Wordmark';
+import { isChunkLoadError, reloadForNewBuild } from '../utils/staleChunk';
 import {
   HERO_WAIT,
   HERO_REVEAL,
@@ -1877,6 +1878,9 @@ export default class DisplayCanvas extends React.Component {
       }
     } catch (e) {
       console.warn('[Chromaforge] Download preview failed:', e);
+      // A tab older than the last deploy: the frame renderer's code file is gone from the server.
+      // The reload keeps the design (utils/staleChunk.js); without it the preview stays empty.
+      if (isChunkLoadError(e) && reloadForNewBuild('animation3d')) return;
     }
     if (this.unmounted || token !== this.downloadPreviewToken) return;
     const old = this.downloadPreviewUrl;
@@ -2085,7 +2089,11 @@ export default class DisplayCanvas extends React.Component {
     } catch (e) {
       ok = false;
       console.error('[Chromaforge] Export failed:', e);
-      alert('The download didn\u2019t finish. Please try again.');
+      // A stale tab cannot load the 3D code, and trying again would fail the same way: reload
+      // for the current build instead, keeping the design (utils/staleChunk.js)
+      if (!(isChunkLoadError(e) && reloadForNewBuild('animation3d'))) {
+        alert('The download didn\u2019t finish. Please try again.');
+      }
     } finally {
       for (const release of releases.reverse()) {
         try {

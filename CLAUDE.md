@@ -2416,6 +2416,15 @@ second refusal says "needs WebGL", anything else says to reload. Reproduced with
 build by deleting the tunnelScene chunk mid-visit: the old code showed the WebGL alert, the new
 code reloads, keeps the design, and the Animation tab plays. Not tested on an iPhone; if the alert
 still appears there, it is now a genuine context refusal, which is a different bug.
+The other on-demand 3D loads follow one rule: **what the visitor is waiting on reloads, background
+work is queued.** A failed MP4 export and the Download panel's 3D preview (`renderStill`, its own
+chunk, so it can be missing even while the flight plays) reload the same way. A 3D thumbnail is made
+AFTER its row is saved, so the page is never reloaded under a save: StudioContext writes the job to
+`cf-thumb-pending` (localStorage, per owner) and the next page load with that owner signed in makes
+it. Verified against a production build with a faked Supabase: with renderStill deleted the job
+stays queued and nothing uploads; with it present the thumbnail uploads and the queue empties.
+Logo ink (`logoBackdrop3D`) still swallows the failure and keeps the light mark, deliberately: the
+Download preview always runs first and reloads, so an export never gets that far in a stale tab.
 
 **3D is the DEFAULT animation mode as of 2026-09-30** (Aaron: "it really captures the artwork
 perfectly now"). `DEFAULT_VIDEO_PREFS.threeDMode` is true. The trap: the Video-tab mirror writes EVERY
