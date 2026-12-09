@@ -48,14 +48,14 @@ function clamp(n, min, max) {
 function expandMonochromePalette(baseColor, rng, count = 3) {
   const base = tinycolor(baseColor);
   const { h, s, l } = base.toHsl();
-  const isGrey = s === 0;
+  const isGrey2 = s === 0;
   const colors = [base.toHexString()];
   for (let i = 1; i < count; i++) {
     const dir = i % 2 === 1 ? 1 : -1;
     const step = Math.ceil(i / 2);
-    const hue = isGrey ? h : (h + dir * (8 + rng() * 14) * step + 360) % 360;
+    const hue = isGrey2 ? h : (h + dir * (8 + rng() * 14) * step + 360) % 360;
     const lightness = clamp(l * 100 + dir * (10 + rng() * 14) * step, 12, 88);
-    const saturation = isGrey ? 0 : clamp(s * 100 + (rng() - 0.5) * 20, 20, 95);
+    const saturation = isGrey2 ? 0 : clamp(s * 100 + (rng() - 0.5) * 20, 20, 95);
     colors.push(tinycolor({ h: hue, s: saturation, l: lightness }).toHexString());
   }
   return colors;
@@ -1569,29 +1569,46 @@ var GenerateGeometricShape = class {
 import tinycolor3 from "tinycolor2";
 var TINT_BLENDS = ["soft-light", "overlay", "hue", "color"];
 var FINISH_STEPS = 4;
-function wheelStops(colors) {
-  const hsl = colors.map((c) => tinycolor3(c).toHsl());
+function wheelStops(colors, { hueOnly = false } = {}) {
+  const raw = colors.map((c) => tinycolor3(c).toHsl());
+  const hsl = hueOnly ? hueThroughGreys(raw) : raw;
   const n = colors.length;
   const out = [];
   for (let j = 0; j < FINISH_STEPS * n; j++) {
     const i = Math.floor(j / FINISH_STEPS);
     if (i >= n - 1) {
-      out.push(tinycolor3(colors[n - 1]).toHexString());
+      out.push(hsl[n - 1] === raw[n - 1] ? tinycolor3(colors[n - 1]).toHexString() : tinycolor3(hsl[n - 1]).toHexString());
       continue;
     }
     const t = j % FINISH_STEPS / FINISH_STEPS;
     const a = hsl[i];
     const b = hsl[i + 1];
-    const ha = a.s < 0.05 ? b.h : a.h;
-    const hb = b.s < 0.05 ? a.h : b.h;
-    let dh = hb - ha;
-    if (dh > 180) dh -= 360;
-    if (dh < -180) dh += 360;
-    out.push(
-      tinycolor3({ h: (ha + dh * t + 360) % 360, s: a.s + (b.s - a.s) * t, l: a.l + (b.l - a.l) * t }).toHexString()
-    );
+    const ha = isGrey(a) ? b.h : a.h;
+    const hb = isGrey(b) ? a.h : b.h;
+    out.push(tinycolor3({ h: (ha + hueStep(ha, hb) * t + 360) % 360, s: a.s + (b.s - a.s) * t, l: a.l + (b.l - a.l) * t }).toHexString());
   }
   return out;
+}
+var isGrey = (c) => c.s < 0.05;
+function hueStep(a, b) {
+  let d = b - a;
+  if (d > 180) d -= 360;
+  if (d < -180) d += 360;
+  return d;
+}
+function hueThroughGreys(hsl) {
+  const coloured = hsl.map((c, i) => isGrey(c) ? -1 : i).filter((i) => i >= 0);
+  if (coloured.length === 0 || coloured.length === hsl.length) return hsl;
+  return hsl.map((c, i) => {
+    if (!isGrey(c)) return c;
+    const before = coloured.filter((k) => k < i).pop();
+    const after = coloured.find((k) => k > i);
+    let h;
+    if (before === void 0) h = hsl[after].h;
+    else if (after === void 0) h = hsl[before].h;
+    else h = hsl[before].h + hueStep(hsl[before].h, hsl[after].h) * ((i - before) / (after - before));
+    return { h: (h + 360) % 360, s: 1, l: 0.5 };
+  });
 }
 var lerp = (r, lo, hi) => lo + (hi - lo) * r();
 function generateFinish(seed, kind, palette, width, height) {
@@ -1619,7 +1636,7 @@ function generateFinish(seed, kind, palette, width, height) {
     return null;
   }
   const gradientDirection = r() > 0.5 ? { x1: 0, y1: r() * height, x2: width, y2: r() * height } : { x1: r() * width, y1: 0, x2: r() * width, y2: height };
-  return { kind, blend, alpha, gradient: { width, height, gradientDirection, colors: wheelStops(colors) } };
+  return { kind, blend, alpha, gradient: { width, height, gradientDirection, colors: wheelStops(colors, { hueOnly: blend === "hue" }) } };
 }
 
 // ../src/render/nebula.js

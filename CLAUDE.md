@@ -1074,7 +1074,12 @@ the actual print, generated the same deterministic way.
   is "a betrayal". On Auto the palette is the one the background rolled.
   (2) **Gradients step round the colour wheel** (`wheelStops`, 4 steps a colour): a hue/color blend
   takes only the gradient's hue, and an RGB blend between distant colours passes through grey,
-  which has no hue -- a hard seam across the piece in the first trial.
+  which has no hue -- a hard seam across the piece in the first trial. **For a HUE blend a grey
+  stop glides from its neighbours' hues** (`hueOnly`, 2026-12-08, Aaron: a hard line in the
+  Chromaforge palette's recolour): borrowing the neighbour's hue on each side still switched the
+  hue in one pixel AT the grey (green to blue, ~110 degrees). Color and RGB blends keep the grey
+  (no jump there); palettes with no grey are byte-identical (1600/1600). Moved 3 stored designs,
+  all Chromaforge-palette legacy finishes; their thumbnails were re-rendered by `--id`.
   (3) **It is a design setting, `settings.geometry.finish`**: 'none' or a kind, stated by every new
   design; the studio's Random (the default, like Style's) is resolved per seed in
   `resolveGeometryStyle` (`${seed}-finish`, 30% finished). Absent = **'legacy'**: finished exactly

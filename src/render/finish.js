@@ -35,14 +35,24 @@ export const FINISH_STEPS = 4;
 // The palette as evenly spaced gradient stops, interpolated round the colour wheel (shorter arc).
 // The list is FINISH_STEPS * n long and the last colour repeats to its end, so that
 // LinearGradient's stop-at-i/length placement puts colour i at exactly i/n, as it always has.
-export function wheelStops(colors) {
-  const hsl = colors.map(c => tinycolor(c).toHsl());
+//
+// `hueOnly` is for a HUE blend, which keeps nothing of the gradient but its hue. A grey stop has
+// no hue to give, so there it glides from the colour before it to the colour after it instead
+// (2026-12-08, Aaron: a hard line across the Chromaforge palette's recolour). Without that, the
+// stops either side of a grey kept their own neighbour's hue right up to it and the hue switched
+// in one pixel AT the grey: white between green and blue turned everything on one side green and
+// on the other blue, ~110 degrees apart. Only the hue blend shows that jump -- a color blend takes
+// the gradient's saturation too, which is zero at the grey, and the RGB blends see the colour
+// itself -- so the other kinds keep the grey as it is. A palette with no grey is unchanged.
+export function wheelStops(colors, { hueOnly = false } = {}) {
+  const raw = colors.map(c => tinycolor(c).toHsl());
+  const hsl = hueOnly ? hueThroughGreys(raw) : raw;
   const n = colors.length;
   const out = [];
   for (let j = 0; j < FINISH_STEPS * n; j++) {
     const i = Math.floor(j / FINISH_STEPS);
     if (i >= n - 1) {
-      out.push(tinycolor(colors[n - 1]).toHexString());
+      out.push(hsl[n - 1] === raw[n - 1] ? tinycolor(colors[n - 1]).toHexString() : tinycolor(hsl[n - 1]).toHexString());
       continue;
     }
     const t = (j % FINISH_STEPS) / FINISH_STEPS;
@@ -50,16 +60,41 @@ export function wheelStops(colors) {
     const b = hsl[i + 1];
     // A grey has no hue of its own (tinycolor says 0, red): take its neighbour's, or a step from
     // a grey to a blue would detour through magenta.
-    const ha = a.s < 0.05 ? b.h : a.h;
-    const hb = b.s < 0.05 ? a.h : b.h;
-    let dh = hb - ha;
-    if (dh > 180) dh -= 360;
-    if (dh < -180) dh += 360;
-    out.push(
-      tinycolor({ h: (ha + dh * t + 360) % 360, s: a.s + (b.s - a.s) * t, l: a.l + (b.l - a.l) * t }).toHexString()
-    );
+    const ha = isGrey(a) ? b.h : a.h;
+    const hb = isGrey(b) ? a.h : b.h;
+    out.push(tinycolor({ h: (ha + hueStep(ha, hb) * t + 360) % 360, s: a.s + (b.s - a.s) * t, l: a.l + (b.l - a.l) * t }).toHexString());
   }
   return out;
+}
+
+const isGrey = c => c.s < 0.05;
+
+// The shorter way round the wheel from a to b, in degrees (-180..180).
+function hueStep(a, b) {
+  let d = b - a;
+  if (d > 180) d -= 360;
+  if (d < -180) d += 360;
+  return d;
+}
+
+// For a hue blend: each grey stop becomes a full colour whose hue sits on the way from the nearest
+// coloured stop before it to the nearest one after (spread evenly over a run of greys); at an end
+// of the palette it takes its one coloured neighbour's hue. Saturation and lightness are irrelevant
+// to a hue blend, so they are set where the hex value carries the hue exactly. A palette that is
+// all grey has no hue anywhere and is returned as it is.
+function hueThroughGreys(hsl) {
+  const coloured = hsl.map((c, i) => (isGrey(c) ? -1 : i)).filter(i => i >= 0);
+  if (coloured.length === 0 || coloured.length === hsl.length) return hsl;
+  return hsl.map((c, i) => {
+    if (!isGrey(c)) return c;
+    const before = coloured.filter(k => k < i).pop();
+    const after = coloured.find(k => k > i);
+    let h;
+    if (before === undefined) h = hsl[after].h;
+    else if (after === undefined) h = hsl[before].h;
+    else h = hsl[before].h + hueStep(hsl[before].h, hsl[after].h) * ((i - before) / (after - before));
+    return { h: (h + 360) % 360, s: 1, l: 0.5 };
+  });
 }
 
 const lerp = (r, lo, hi) => lo + (hi - lo) * r();
@@ -95,5 +130,5 @@ export function generateFinish(seed, kind, palette, width, height) {
     r() > 0.5
       ? { x1: 0, y1: r() * height, x2: width, y2: r() * height }
       : { x1: r() * width, y1: 0, x2: r() * width, y2: height };
-  return { kind, blend, alpha, gradient: { width, height, gradientDirection, colors: wheelStops(colors) } };
+  return { kind, blend, alpha, gradient: { width, height, gradientDirection, colors: wheelStops(colors, { hueOnly: blend === 'hue' }) } };
 }
