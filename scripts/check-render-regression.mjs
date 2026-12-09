@@ -88,7 +88,9 @@ const COMPOSITION_FIELDS = [
   'geometryConfig',
   'overlayBlend',
   'overlayAlpha',
-  'overlayConfig'
+  'overlayConfig',
+  // v16: the overlay became the finish (render/finish.js).
+  'finishConfig'
 ];
 
 function buildBundle(dir, label) {

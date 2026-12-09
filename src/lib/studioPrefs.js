@@ -23,6 +23,9 @@ import {
   STUDIO_DEFAULT_GEOMETRY_BLOOM,
   STUDIO_DEFAULT_GEOMETRY_SPREAD,
   STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP,
+  STUDIO_DEFAULT_GEOMETRY_STYLE,
+  STUDIO_DEFAULT_GEOMETRY_FINISH,
+  FINISHES,
   getGeometrySettings
 } from '../render/designSettings';
 
@@ -80,7 +83,7 @@ function clampInt(value, min, max, fallback) {
 // Clamp ranges mirror the sliders in DisplayCanvas's Geometry tab exactly, so a restored
 // value can always be represented by the control that produced it -- a stored value outside
 // a slider's range would show a thumb pinned at an end while rendering something else.
-function sanitizeGeometry(geometry) {
+function sanitizeGeometry(geometry, randomDefaults = true) {
   if (!geometry || typeof geometry !== 'object') return null;
   const d = DEFAULT_GEOMETRY_SETTINGS;
   const pointsMin = clampInt(geometry.pointsMin, 3, 12, d.pointsMin);
@@ -117,7 +120,17 @@ function sanitizeGeometry(geometry) {
     ringsMax: Math.max(clampInt(geometry.ringsMin, 1, 6, d.ringsMin), clampInt(geometry.ringsMax, 1, 6, d.ringsMax)),
     scaleMin: Math.min(clampNumber(geometry.scaleMin, 0, 1, d.scaleMin), clampNumber(geometry.scaleMax, 0, 1, d.scaleMax)),
     scaleMax: Math.max(clampNumber(geometry.scaleMin, 0, 1, d.scaleMin), clampNumber(geometry.scaleMax, 0, 1, d.scaleMax)),
-    style: ['mosaic', 'flower', 'golden', 'random'].includes(geometry.style) ? geometry.style : 'lattice'
+    // Random became the studio's Style on 2026-12-08. Every entry written before then holds a
+    // style, because the mirror writes every key, and almost all of them hold 'lattice' only
+    // because that was the default -- so an entry without the `randomDefaults` stamp that says
+    // 'lattice' reads as Random. Anyone who chose another style keeps it; someone who had
+    // deliberately chosen Lattice is moved to Random once, which the same stamp then stops.
+    style: ['lattice', 'mosaic', 'flower', 'golden', 'random'].includes(geometry.style) &&
+      !(geometry.style === 'lattice' && !randomDefaults)
+      ? geometry.style
+      : STUDIO_DEFAULT_GEOMETRY_STYLE,
+    // Newer than every entry it reads, so an absent or unknown value takes the studio's Random.
+    finish: ['none', 'random', ...FINISHES].includes(geometry.finish) ? geometry.finish : STUDIO_DEFAULT_GEOMETRY_FINISH
   };
 }
 
@@ -131,7 +144,7 @@ export function readDesignPrefs() {
   const colors = Array.isArray(stored.colors)
     ? stored.colors.filter(c => typeof c === 'string' && HEX.test(c)).slice(0, MAX_COLORS)
     : [];
-  const geometry = sanitizeGeometry(stored.settings?.geometry);
+  const geometry = sanitizeGeometry(stored.settings?.geometry, stored.randomDefaults === 1);
   return { colors, settings: geometry ? { geometry } : undefined };
 }
 
@@ -145,7 +158,9 @@ export function readDesignPrefs() {
 export function writeDesignPrefs({ colors, settings }) {
   writeKey(DESIGN_KEY, {
     colors: Array.isArray(colors) ? colors.slice(0, MAX_COLORS) : [],
-    settings: { geometry: getGeometrySettings(settings) }
+    settings: { geometry: getGeometrySettings(settings) },
+    // Written since Style defaulted to Random: a 'lattice' here was chosen (see sanitizeGeometry).
+    randomDefaults: 1
   });
 }
 

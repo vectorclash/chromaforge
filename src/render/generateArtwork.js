@@ -10,7 +10,15 @@ import GenerateLargeRadialField from '../components/Canvas/GenerateLargeRadialFi
 import GenerateStarField from '../components/Canvas/GenerateStarField';
 import GenerateGeometricShape from '../components/Canvas/GenerateGeometricShape';
 import { makeRng, randomSeed, expandMonochromePalette, meanLuminance, BRIGHT_BACKDROP } from './prng';
-import { getGeometrySettings, getGeometryPresence, compactSettings, resolveGeometryStyle } from './designSettings';
+import {
+  getGeometrySettings,
+  getGeometryPresence,
+  compactSettings,
+  resolveGeometryStyle,
+  FINISHES,
+  pickFinish
+} from './designSettings';
+import { generateFinish } from './finish';
 import { generateNebula } from './nebula';
 
 // Bump when the generation algorithm changes in a way that alters output for a given
@@ -222,7 +230,18 @@ import { generateNebula } from './nebula';
 // Operationally: redeploy render-service (it must have the CPU nebula), re-run
 // backfill-thumbnails.mjs with NO --generator-version filter, and pause the store for the window
 // -- the mismatch check is a strict equality, so EITHER deploy order fails live checkout.
-export const GENERATOR_VERSION = 15;
+//
+// v16 (2026-12-08) -- THE OVERLAY BECOMES THE FINISH (render/finish.js). The overlay picked any
+// blend at any opacity, and buried a friend's saved design under a 93% normal-blend copy of its own
+// background. A finish is one of four palette-only treatments, each held to a safe strength, and a
+// design states its own (settings.geometry.finish; the studio's Random picks per seed). Stored
+// designs say nothing, which means 'legacy': a finish exactly where the old overlay rolled one (20
+// of 244 saved designs on the day), so every other stored design is byte-identical. The bump is
+// what lets render-service's mismatch check hold an order rather than print an overlay the mockup
+// no longer showed. Operationally the v14/v15 sequence: pause the store, redeploy render-service,
+// ship the frontend, re-run backfill-thumbnails.mjs (no filter needed for correctness, but only
+// the overlay designs change).
+export const GENERATOR_VERSION = 16;
 
 const BLEND_MODES = [
   'screen',
@@ -501,18 +520,24 @@ export function generateArtwork(
   });
   if (compactedSettings) config.settings = compactedSettings;
 
-  let overlayChance = rng();
-
-  if (overlayChance >= 0.7 && paletteColors.length > 0) {
-    config.overlayBlend = randomBlendMode(rng);
-    config.overlayAlpha = rng().toFixed(2);
-    config.overlayConfig = new GenerateLinearGradient(
-      width,
-      height,
-      Math.round(rng() * 2),
-      paletteColors.slice(),
-      rng
-    );
+  // The finish (v16, render/finish.js), in the old overlay's slot. The overlay's chance draw is
+  // still taken, because a design saved before v16 ('legacy') is finished exactly when it rolled an
+  // overlay: those 20 or so designs get a finish in place of their overlay, and every other stored
+  // design is untouched. The overlay's own blend/alpha/gradient draws are gone, which is safe only
+  // because they were the LAST draws on the shared stream: nothing generated after them can move.
+  // New work states its finish ('none' included; Random is resolved per seed at the top).
+  const overlayChance = rng();
+  let finish = geometry.finish;
+  if (finish === 'legacy') {
+    finish =
+      overlayChance >= 0.7 && paletteColors.length > 0
+        ? pickFinish(makeRng(`${seed}-finish-kind`)())
+        : 'none';
+  }
+  if (FINISHES.includes(finish)) {
+    // The design's own palette: the chosen colours, or on Auto the ones the background rolled.
+    const finishPalette = paletteColors.length > 0 ? paletteColors : config.gradientBackgroundConfig.colors;
+    config.finishConfig = generateFinish(seed, finish, finishPalette, width, height);
   }
 
   // The exact call, kept so the render worker (render/renderOffThread.js) can rebuild this

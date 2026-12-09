@@ -22,7 +22,9 @@ import {
   getGeometrySettings,
   getGeometryPresence,
   getStudioGeometrySettings,
-  resolveGeometryStyle
+  resolveGeometryStyle,
+  FINISHES,
+  randomFinish
 } from '../render/designSettings';
 import { DURATION_FAST, DURATION_BASE, DURATION_SLOW } from '../utils/motionTokens';
 import { rampTime, rampRush, RAMP_FLOOR_3D } from '../utils/speedRamp';
@@ -70,6 +72,14 @@ import CloseButton from './buttons/CloseButton';
 import SettingsRange from './ui/SettingsRange';
 
 // The Geometry tab's lattice controls; editing any of them switches a design to that model.
+// The Finish row's names (render/finish.js describes each).
+const FINISH_NAMES = {
+  partial: 'Partial recolour',
+  tint: 'Tint',
+  saturate: 'Saturation boost',
+  recolour: 'Recolour'
+};
+
 const LATTICE_KEYS = ['pointsMin', 'pointsMax', 'ringsMin', 'ringsMax', 'scaleMin', 'scaleMax', 'style', 'density', 'coherence'];
 import PalettePicker from './ui/PalettePicker';
 import ConfirmDialog from './ui/ConfirmDialog';
@@ -1305,6 +1315,22 @@ export default class DisplayCanvas extends React.Component {
   // MiniGenerator elsewhere still offers Save for a design already in the gallery.
   // The panel's geometry as a design reproduces it: while a loaded design is showing, plus that
   // design's own stated geometry (designFact), so reshaping it never re-flips its coin.
+  // The Finish row's readout: what the piece on screen got, when the select itself doesn't say
+  // (Random, or a design saved before finishes, which keeps what its old overlay roll gives it).
+  finishNote(finish) {
+    if (finish !== 'random' && finish !== 'legacy') return '';
+    const seed = this.state.animationMode ? this.state.threeDDesign?.seed : this.mainConfig?.seed;
+    if (!seed) return '';
+    const kind =
+      finish === 'random'
+        ? randomFinish(seed)
+        : this.state.animationMode
+          ? null
+          : this.mainConfig?.finishConfig?.kind || 'none';
+    if (!kind) return '';
+    return kind === 'none' ? 'none' : FINISH_NAMES[kind].toLowerCase();
+  }
+
   panelGeometry(s = this.state) {
     return s.showingDesign && s.designFact ? { ...s.geometrySettings, ...s.designFact } : s.geometrySettings;
   }
@@ -4054,6 +4080,35 @@ export default class DisplayCanvas extends React.Component {
                   >
                     <span className="settings-toggle-thumb" />
                   </button>
+                </div>
+                {/* The finish (render/finish.js), the last pass over the piece, built from its
+                    own palette. Random picks per design, from its seed, like Style; the note then
+                    says what this piece got. A design saved before finishes existed keeps the
+                    finish its old overlay roll gives it ('legacy', shown as "As saved"). */}
+                <div className="settings-field">
+                  <span className="settings-label">
+                    Finish
+                    <span className="settings-label-note"> {this.finishNote(geometrySettings.finish)}</span>
+                  </span>
+                  <select
+                    className="settings-select"
+                    value={geometrySettings.finish}
+                    onChange={e => this.onGeometrySettingChange({ finish: e.target.value })}
+                    aria-label="Finish"
+                  >
+                    {geometrySettings.finish === 'legacy' && (
+                      <option value="legacy" hidden>
+                        As saved
+                      </option>
+                    )}
+                    <option value="none">None</option>
+                    {FINISHES.map(kind => (
+                      <option key={kind} value={kind}>
+                        {FINISH_NAMES[kind]}
+                      </option>
+                    ))}
+                    <option value="random">Random</option>
+                  </select>
                 </div>
               </>
             )}

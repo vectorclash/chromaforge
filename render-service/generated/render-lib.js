@@ -1,5 +1,5 @@
 // ../src/render/generateArtwork.js
-import tinycolor4 from "tinycolor2";
+import tinycolor5 from "tinycolor2";
 
 // ../src/render/prng.js
 import tinycolor from "tinycolor2";
@@ -479,7 +479,14 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   // instead of the original scattered rosettes. Part of a design's identity. Off here so every
   // stored Flower design keeps its figure; new studio work gets it on
   // (STUDIO_DEFAULT_GEOMETRY_BLOOM). Means nothing to the other styles.
-  bloom: false
+  bloom: false,
+  // The FINISH (2026-12-08): a last gradient pass over the whole piece, built from the design's own
+  // palette -- see FINISHES below and generateArtwork's finish block, which replaced the old
+  // overlay layer. 'legacy' is what every design saved before it means: its finish follows the old
+  // overlay roll (only a design that rolled an overlay has one, so every design without one is
+  // byte-identical), with the kind picked from the seed. New work states a concrete finish,
+  // 'none' included; the studio's 'random' is resolved per seed like Style (resolveGeometryStyle).
+  finish: "legacy"
   // A `frontOnly` field used to live here (whether the geometry layer was suppressed on
   // non-front merch placements) but was removed 2026-07 -- baking that choice into the
   // saved design meant it was permanent for every product the design was ever printed on.
@@ -495,8 +502,12 @@ var STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP = true;
 var STUDIO_DEFAULT_GEOMETRY_MODEL = "lattice";
 var STUDIO_DEFAULT_GEOMETRY_OUTER_RING = true;
 var STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
+var STUDIO_DEFAULT_GEOMETRY_STYLE = "random";
+var STUDIO_DEFAULT_GEOMETRY_FINISH = "random";
 var STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   ...DEFAULT_GEOMETRY_SETTINGS,
+  style: STUDIO_DEFAULT_GEOMETRY_STYLE,
+  finish: STUDIO_DEFAULT_GEOMETRY_FINISH,
   model: STUDIO_DEFAULT_GEOMETRY_MODEL,
   chance: STUDIO_DEFAULT_GEOMETRY_CHANCE,
   spread: STUDIO_DEFAULT_GEOMETRY_SPREAD,
@@ -505,10 +516,38 @@ var STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   bloom: STUDIO_DEFAULT_GEOMETRY_BLOOM
 };
 var GEOMETRY_STYLES = ["lattice", "mosaic", "flower", "golden"];
+var GEOMETRY_STYLE_WEIGHTS = { lattice: 0.4, mosaic: 0.2, flower: 0.2, golden: 0.2 };
+function pickStyle(u) {
+  let acc = 0;
+  for (const style of GEOMETRY_STYLES) {
+    acc += GEOMETRY_STYLE_WEIGHTS[style];
+    if (u < acc) return style;
+  }
+  return GEOMETRY_STYLES[0];
+}
 function resolveGeometryStyle(seed, settings) {
-  if (settings?.geometry?.style !== "random") return settings;
-  const style = GEOMETRY_STYLES[Math.floor(makeRng(`${seed}-style`)() * GEOMETRY_STYLES.length)];
-  return { ...settings, geometry: { ...settings.geometry, style } };
+  const g = settings?.geometry;
+  if (g?.style !== "random" && g?.finish !== "random") return settings;
+  const geometry = { ...g };
+  if (g.style === "random") geometry.style = pickStyle(makeRng(`${seed}-style`)());
+  if (g.finish === "random") geometry.finish = randomFinish(seed);
+  return { ...settings, geometry };
+}
+var FINISHES = ["partial", "tint", "saturate", "recolour"];
+var FINISH_WEIGHTS = { partial: 0.5, tint: 0.3, saturate: 0.1, recolour: 0.1 };
+var RANDOM_FINISH_CHANCE = 0.3;
+function pickFinish(u) {
+  let acc = 0;
+  for (const kind of FINISHES) {
+    acc += FINISH_WEIGHTS[kind];
+    if (u < acc) return kind;
+  }
+  return FINISHES[0];
+}
+function randomFinish(seed) {
+  const r = makeRng(`${seed}-finish`);
+  if (r() >= RANDOM_FINISH_CHANCE) return "none";
+  return pickFinish(r());
 }
 function getGeometrySettings(settings) {
   const resolved = { ...DEFAULT_GEOMETRY_SETTINGS, chance: LEGACY_GEOMETRY_CHANCE };
@@ -1526,8 +1565,65 @@ var GenerateGeometricShape = class {
   }
 };
 
-// ../src/render/nebula.js
+// ../src/render/finish.js
 import tinycolor3 from "tinycolor2";
+var TINT_BLENDS = ["soft-light", "overlay", "hue", "color"];
+var FINISH_STEPS = 4;
+function wheelStops(colors) {
+  const hsl = colors.map((c) => tinycolor3(c).toHsl());
+  const n = colors.length;
+  const out = [];
+  for (let j = 0; j < FINISH_STEPS * n; j++) {
+    const i = Math.floor(j / FINISH_STEPS);
+    if (i >= n - 1) {
+      out.push(tinycolor3(colors[n - 1]).toHexString());
+      continue;
+    }
+    const t = j % FINISH_STEPS / FINISH_STEPS;
+    const a = hsl[i];
+    const b = hsl[i + 1];
+    const ha = a.s < 0.05 ? b.h : a.h;
+    const hb = b.s < 0.05 ? a.h : b.h;
+    let dh = hb - ha;
+    if (dh > 180) dh -= 360;
+    if (dh < -180) dh += 360;
+    out.push(
+      tinycolor3({ h: (ha + dh * t + 360) % 360, s: a.s + (b.s - a.s) * t, l: a.l + (b.l - a.l) * t }).toHexString()
+    );
+  }
+  return out;
+}
+var lerp = (r, lo, hi) => lo + (hi - lo) * r();
+function generateFinish(seed, kind, palette, width, height) {
+  const r = makeRng(`${seed}-finish-look`);
+  let blend;
+  let alpha;
+  let colors;
+  if (kind === "partial") {
+    blend = "hue";
+    alpha = lerp(r, 0.4, 0.7);
+    colors = palette.slice(1).concat(palette[0]);
+  } else if (kind === "tint") {
+    blend = TINT_BLENDS[Math.floor(r() * TINT_BLENDS.length)];
+    alpha = lerp(r, 0.25, 0.5);
+    colors = palette.slice();
+  } else if (kind === "saturate") {
+    blend = "saturation";
+    alpha = lerp(r, 0.5, 0.8);
+    colors = palette.map((c) => tinycolor3(c).saturate(100).toHexString());
+  } else if (kind === "recolour") {
+    blend = "hue";
+    alpha = lerp(r, 0.85, 1);
+    colors = palette.slice().reverse();
+  } else {
+    return null;
+  }
+  const gradientDirection = r() > 0.5 ? { x1: 0, y1: r() * height, x2: width, y2: r() * height } : { x1: r() * width, y1: 0, x2: r() * width, y2: height };
+  return { kind, blend, alpha, gradient: { width, height, gradientDirection, colors: wheelStops(colors) } };
+}
+
+// ../src/render/nebula.js
+import tinycolor4 from "tinycolor2";
 
 // ../src/render/nebula2dCpu.js
 var NOISE_OFFSETS = [[186.03127584467438, 114.9559537682114, 154.44750347045425], [199.8400018782914, 162.2925926843408, 154.048234399885], [111.63384265071569, 157.36939531224067, 199.0881114730351], [165.44527757573996, 162.76821379148592, 193.4084041028769], [155.58091529076475, 177.15463090621742, 138.140034568063]].map((o) => o.map((v) => Math.fround(v)));
@@ -1922,7 +2018,7 @@ function nebulaColour(config, linked) {
     const off = Math.floor(palRng() * user.length);
     colors = user.map((_, i) => user[(i + off) % user.length]);
   } else {
-    const bg = config.gradientBackgroundConfig.colors.map((c) => tinycolor3(c).toHsl());
+    const bg = config.gradientBackgroundConfig.colors.map((c) => tinycolor4(c).toHsl());
     let sx = 0, sy = 0;
     for (const c of bg) {
       sx += Math.cos(c.h * Math.PI / 180) * c.s;
@@ -2184,7 +2280,7 @@ function drawNebula(ctx, config) {
 }
 
 // ../src/render/generateArtwork.js
-var GENERATOR_VERSION = 15;
+var GENERATOR_VERSION = 16;
 var BLEND_MODES = [
   "screen",
   "overlay",
@@ -2267,7 +2363,7 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
   }
   const backgroundLuminance = meanLuminance(config.gradientBackgroundConfig.colors);
   config.secondBlend = starBlendMode(rng, backgroundLuminance);
-  const backgroundHue = paletteColors.length === 0 ? tinycolor4(config.gradientBackgroundConfig.colors[0]).toHsl().h : null;
+  const backgroundHue = paletteColors.length === 0 ? tinycolor5(config.gradientBackgroundConfig.colors[0]).toHsl().h : null;
   config.starFieldConfig = new GenerateStarField(
     width,
     height,
@@ -2306,17 +2402,14 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
     geometry: { ...geometry, present: hasGeometry }
   });
   if (compactedSettings) config.settings = compactedSettings;
-  let overlayChance = rng();
-  if (overlayChance >= 0.7 && paletteColors.length > 0) {
-    config.overlayBlend = randomBlendMode(rng);
-    config.overlayAlpha = rng().toFixed(2);
-    config.overlayConfig = new GenerateLinearGradient(
-      width,
-      height,
-      Math.round(rng() * 2),
-      paletteColors.slice(),
-      rng
-    );
+  const overlayChance = rng();
+  let finish2 = geometry.finish;
+  if (finish2 === "legacy") {
+    finish2 = overlayChance >= 0.7 && paletteColors.length > 0 ? pickFinish(makeRng(`${seed}-finish-kind`)()) : "none";
+  }
+  if (FINISHES.includes(finish2)) {
+    const finishPalette = paletteColors.length > 0 ? paletteColors : config.gradientBackgroundConfig.colors;
+    config.finishConfig = generateFinish(seed, finish2, finishPalette, width, height);
   }
   Object.defineProperty(config, "generatedBy", {
     value: [seed, width, height, colorValues.slice(), settings, { includeGeometry, geometryLayout, mirrorX, sizeFrame, legSymmetry, geometryScale, nebulaPixels }]
@@ -2713,12 +2806,13 @@ function renderArtwork(config) {
     drawStars();
     drawGeometry();
   }
-  if (config.overlayConfig) {
-    ctx.globalCompositeOperation = config.overlayBlend;
-    ctx.globalAlpha = Number(config.overlayAlpha);
-    const gradientOverlay = LinearGradient(config.overlayConfig);
-    ctx.drawImage(gradientOverlay, 0, 0);
-    clearElement(gradientOverlay);
+  if (config.finishConfig) {
+    const finish2 = config.finishConfig;
+    ctx.globalCompositeOperation = finish2.blend;
+    ctx.globalAlpha = finish2.alpha;
+    const gradient = LinearGradient(finish2.gradient);
+    ctx.drawImage(gradient, 0, 0);
+    clearElement(gradient);
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "source-over";

@@ -85,12 +85,14 @@ export default function renderArtwork(config) {
     drawGeometry();
   }
 
-  if (config.overlayConfig) {
-    ctx.globalCompositeOperation = config.overlayBlend;
-    ctx.globalAlpha = Number(config.overlayAlpha);
-    const gradientOverlay = LinearGradient(config.overlayConfig);
-    ctx.drawImage(gradientOverlay, 0, 0);
-    clearElement(gradientOverlay);
+  // The finish (render/finish.js), last over everything, where the old overlay was.
+  if (config.finishConfig) {
+    const finish = config.finishConfig;
+    ctx.globalCompositeOperation = finish.blend;
+    ctx.globalAlpha = finish.alpha;
+    const gradient = LinearGradient(finish.gradient);
+    ctx.drawImage(gradient, 0, 0);
+    clearElement(gradient);
   }
 
   ctx.globalAlpha = 1;

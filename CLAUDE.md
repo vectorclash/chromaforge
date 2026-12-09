@@ -38,7 +38,7 @@ the actual print, generated the same deterministic way.
 - `src/render/generateArtwork.js` / `src/render/renderArtwork.js` — pure, React-free
   generation/compositing, so the same code can eventually run server-side (Node/headless)
   for print resolution. `GENERATOR_VERSION` bumps when the algorithm changes in a way that
-  alters output for a given seed. **It is currently 14** (per-bump history lives in the
+  alters output for a given seed. **It is currently 16** (per-bump history lives in the
   comment block directly above the constant in `generateArtwork.js` — read that, not this
   file, for what each bump changed).
 - **What `generatorVersion` does and does NOT do** (clarified 2026-07-24 after a live bug —
@@ -1058,6 +1058,39 @@ the actual print, generated the same deterministic way.
   ~1/6 by depth 150, so a cloud spanning depth is drawn as a stack of shrinking copies -- geometry,
   not sampling, so mipmaps cannot remove it. Partial strengths only soften it. Built in 15c75a2,
   reverted in the commit after it. Don't re-propose.
+- **The overlay became the FINISH -- `GENERATOR_VERSION = 16` (2026-12-08, `render/finish.js`).**
+  Found from a friend's saved design (Sofia's QuantumCaustic-3f54) that came out a flat pale
+  rainbow: the overlay rolled a normal blend at 93%, painting a copy of the background over the
+  lattice and stars. Its history explains it: a 2020 hue recolour that could never bury anything,
+  made fully random (any of 8 blends, 0-100%) three days later, and fed the user's own palette from
+  the June 2026 rewrite. A finish is one of four palette-only treatments, each held to a safe
+  strength: **partial recolour** (hue 40-70%, palette shifted), **tint** (soft light/overlay/hue/
+  color 25-50%), **saturation boost** (50-80%), **recolour** (hue 85-100%, palette reversed),
+  weighted 50/30/10/10 -- Aaron's picks from two rendered rounds
+  (https://claude.ai/artifact/3deQpoeDgB2H1wNjvVQbeN, https://claude.ai/artifact/K2C2i8qidG18ZddJU4XsaP).
+  Capped wash, sweep and complement were tried and dropped as doing almost nothing (mean change
+  8-9/255 against 32 for partial). Five things worth not re-deriving:
+  (1) **Never a colour the palette lacks**: Aaron, recolouring a chosen palette with other colours
+  is "a betrayal". On Auto the palette is the one the background rolled.
+  (2) **Gradients step round the colour wheel** (`wheelStops`, 4 steps a colour): a hue/color blend
+  takes only the gradient's hue, and an RGB blend between distant colours passes through grey,
+  which has no hue -- a hard seam across the piece in the first trial.
+  (3) **It is a design setting, `settings.geometry.finish`**: 'none' or a kind, stated by every new
+  design; the studio's Random (the default, like Style's) is resolved per seed in
+  `resolveGeometryStyle` (`${seed}-finish`, 30% finished). Absent = **'legacy'**: finished exactly
+  where the old overlay rolled (its chance draw is still taken), kind from `${seed}-finish-kind`.
+  So 20 of 244 saved designs changed and 224 are byte-identical (check-render-regression).
+  (4) **The overlay's blend/alpha/gradient draws are gone**, safe only because they were the LAST
+  draws on the shared stream. Everything a finish draws is on side streams.
+  (5) **The 3D flight composites it too**: its compositor gained the non-separable hue/saturation/
+  color modes (9/10/11) and MAX_STOPS went 6 -> 24 for the wheel stops.
+  The Color tab's Finish row (last, after Nebula colors) reads what Random gave the piece; a legacy
+  design shows "As saved". **Style also defaults to Random for new work now, weighted 40% Lattice / 20% each other**
+  (`GEOMETRY_STYLE_WEIGHTS`; Lattice is the core look), and the Explainer's style rotation repeats
+  Lattice to match (it took the four evenly, so three pieces in four were newer styles); old `cf-studio:design`
+  entries say 'lattice' only because the mirror writes every key, so one without the
+  `randomDefaults` stamp reads as Random. The row costs the Color tab 24px at 360x640 and 96px at
+  320x568 with six colours (reachable by scrolling); 390 and up still fit.
 - **Generators are now ratio-aware** (this was the `GENERATOR_VERSION = 3` bump — the
   constant has since advanced to 7, `src/render/scale.js`):
   sizes scale off `min(width, height)` instead of `width` alone (a tall/narrow print was

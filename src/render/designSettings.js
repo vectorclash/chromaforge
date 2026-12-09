@@ -145,7 +145,14 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   // instead of the original scattered rosettes. Part of a design's identity. Off here so every
   // stored Flower design keeps its figure; new studio work gets it on
   // (STUDIO_DEFAULT_GEOMETRY_BLOOM). Means nothing to the other styles.
-  bloom: false
+  bloom: false,
+  // The FINISH (2026-12-08): a last gradient pass over the whole piece, built from the design's own
+  // palette -- see FINISHES below and generateArtwork's finish block, which replaced the old
+  // overlay layer. 'legacy' is what every design saved before it means: its finish follows the old
+  // overlay roll (only a design that rolled an overlay has one, so every design without one is
+  // byte-identical), with the kind picked from the seed. New work states a concrete finish,
+  // 'none' included; the studio's 'random' is resolved per seed like Style (resolveGeometryStyle).
+  finish: 'legacy'
   // A `frontOnly` field used to live here (whether the geometry layer was suppressed on
   // non-front merch placements) but was removed 2026-07 -- baking that choice into the
   // saved design meant it was permanent for every product the design was ever printed on.
@@ -242,8 +249,15 @@ export const STUDIO_DEFAULT_GEOMETRY_OUTER_RING = true;
 // Test it for `undefined`, never for falsiness (as outerRing).
 export const STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 
+// New work picks its Style and its Finish per design (2026-12-08, Aaron: "a lot of people are
+// probably never going to touch the studio, and it would be nice for people to get those options").
+export const STUDIO_DEFAULT_GEOMETRY_STYLE = 'random';
+export const STUDIO_DEFAULT_GEOMETRY_FINISH = 'random';
+
 export const STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   ...DEFAULT_GEOMETRY_SETTINGS,
+  style: STUDIO_DEFAULT_GEOMETRY_STYLE,
+  finish: STUDIO_DEFAULT_GEOMETRY_FINISH,
   model: STUDIO_DEFAULT_GEOMETRY_MODEL,
   chance: STUDIO_DEFAULT_GEOMETRY_CHANCE,
   spread: STUDIO_DEFAULT_GEOMETRY_SPREAD,
@@ -255,6 +269,23 @@ export const STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
 // The geometry styles a design can have, in the studio selector's order.
 export const GEOMETRY_STYLES = ['lattice', 'mosaic', 'flower', 'golden'];
 
+// How often Random lands on each (2026-12-08). Lattice is the core look and the most likely single
+// style; the other three still turn up within a few Generates for someone who never opens the
+// studio (Aaron: "I don't like the idea of people that don't ever go into the studio, never seeing
+// it"). It was an even 25% each until Random became the studio default. Changing these reaches
+// nothing stored: a saved design always states its own style.
+export const GEOMETRY_STYLE_WEIGHTS = { lattice: 0.4, mosaic: 0.2, flower: 0.2, golden: 0.2 };
+
+// Which style, from a variate in [0, 1).
+export function pickStyle(u) {
+  let acc = 0;
+  for (const style of GEOMETRY_STYLES) {
+    acc += GEOMETRY_STYLE_WEIGHTS[style];
+    if (u < acc) return style;
+  }
+  return GEOMETRY_STYLES[0];
+}
+
 // The selector's "Random" (2026-11-20): the style is picked per design, from the design's own
 // seed. It is a choice about making NEW work, like `chance`, never a style a design has --
 // generateArtwork (and the 3D flight) resolve it before anything is built, so a generated
@@ -265,10 +296,44 @@ export const GEOMETRY_STYLES = ['lattice', 'mosaic', 'flower', 'golden'];
 //   - A stored design never says 'random', so adding a style to GEOMETRY_STYLES (which re-deals
 //     every seed's pick) cannot reach anything already made. Should a stray 'random' ever be
 //     stored, it still renders deterministically.
+//
+// It resolves the Finish's 'random' the same way, for the same reasons (its own `${seed}-finish`
+// stream, never stored). Every caller that needs one resolved needs both, so it is one function.
 export function resolveGeometryStyle(seed, settings) {
-  if (settings?.geometry?.style !== 'random') return settings;
-  const style = GEOMETRY_STYLES[Math.floor(makeRng(`${seed}-style`)() * GEOMETRY_STYLES.length)];
-  return { ...settings, geometry: { ...settings.geometry, style } };
+  const g = settings?.geometry;
+  if (g?.style !== 'random' && g?.finish !== 'random') return settings;
+  const geometry = { ...g };
+  if (g.style === 'random') geometry.style = pickStyle(makeRng(`${seed}-style`)());
+  if (g.finish === 'random') geometry.finish = randomFinish(seed);
+  return { ...settings, geometry };
+}
+
+// ── Finishes ──────────────────────────────────────────────────────────────────────────────
+// The kinds a design can be finished with, in the selector's order, and how often Random (and a
+// legacy overlay) lands on each. Chosen by Aaron from rendered comparisons of every saved design
+// with an overlay (2026-12-08); capped wash, sweep and complement were also tried and dropped as
+// doing almost nothing (mean change 8-9/255 against 32 for partial recolour). Every kind is built
+// from the design's OWN palette: recolouring a chosen palette with foreign colours was ruled out.
+export const FINISHES = ['partial', 'tint', 'saturate', 'recolour'];
+export const FINISH_WEIGHTS = { partial: 0.5, tint: 0.3, saturate: 0.1, recolour: 0.1 };
+// How often Random finishes a design at all: the old overlay's 30%, so a finish stays a surprise.
+export const RANDOM_FINISH_CHANCE = 0.3;
+
+// Which finish, from a variate in [0, 1).
+export function pickFinish(u) {
+  let acc = 0;
+  for (const kind of FINISHES) {
+    acc += FINISH_WEIGHTS[kind];
+    if (u < acc) return kind;
+  }
+  return FINISHES[0];
+}
+
+// Random's answer for this seed: 'none' most of the time, else a weighted pick.
+export function randomFinish(seed) {
+  const r = makeRng(`${seed}-finish`);
+  if (r() >= RANDOM_FINISH_CHANCE) return 'none';
+  return pickFinish(r());
 }
 
 // Resolve a design's stored `settings` (possibly missing/partial) to a full geometry
@@ -318,6 +383,11 @@ export function getStudioGeometrySettings(settings) {
   if (settings?.geometry?.model === undefined) resolved.model = STUDIO_DEFAULT_GEOMETRY_MODEL;
   if (settings?.geometry?.outerRing === undefined) resolved.outerRing = STUDIO_DEFAULT_GEOMETRY_OUTER_RING;
   if (settings?.geometry?.bloom === undefined) resolved.bloom = STUDIO_DEFAULT_GEOMETRY_BLOOM;
+  if (settings?.geometry?.style === undefined) resolved.style = STUDIO_DEFAULT_GEOMETRY_STYLE;
+  // 'legacy' means "follow the old overlay roll", which only a stored design can mean; new work
+  // starts on Random.
+  const finish = settings?.geometry?.finish;
+  if (finish === undefined || finish === 'legacy') resolved.finish = STUDIO_DEFAULT_GEOMETRY_FINISH;
   return resolved;
 }
 
@@ -336,6 +406,8 @@ export function getGenerationSettings(config) {
   return {
     geometry: {
       ...dna,
+      // 'legacy' belongs to a stored design (the old overlay roll); new work finishes at random.
+      finish: dna.finish === 'legacy' ? STUDIO_DEFAULT_GEOMETRY_FINISH : dna.finish,
       chance:
         typeof config?.geometryChance === 'number'
           ? config.geometryChance

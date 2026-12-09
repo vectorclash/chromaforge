@@ -293,7 +293,9 @@ const BLEND_FUNCS = /* glsl */ `
 // LinearGradient.js does -- stops at i/n, clamped at both ends -- mapped onto the viewport
 // by covering it with the 16:9 reference canvas, so the ground of the flight IS the
 // design's ground at any export ratio. It sways slowly about the centre (periodic).
-const MAX_STOPS = 6;
+// 24, not 6: the finish's gradient steps round the colour wheel between palette colours
+// (render/finish.js, FINISH_STEPS per colour, six colours at most).
+const MAX_STOPS = 24;
 const GRADIENT_VERT = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -1586,8 +1588,26 @@ const COMPOSITE_FRAG = /* glsl */ `
   uniform sampler2D uBack;
   uniform sampler2D uLayer;
   uniform int uBlend; // 0 source-over 1 screen 2 multiply 3 hard-light 4 overlay 5 soft-light 6 lighten 7 darken
+                      // 9 hue 10 saturation 11 color (the finish's non-separable modes)
   uniform float uAlpha;
   vec3 screenB(vec3 b, vec3 s) { return b + s - b * s; }
+  // Canvas's non-separable blend modes (Compositing and Blending Level 1), for the finish.
+  float lumN(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
+  vec3 clipColor(vec3 c) {
+    float l = lumN(c);
+    float n = min(min(c.r, c.g), c.b);
+    float x = max(max(c.r, c.g), c.b);
+    if (n < 0.0) c = l + (c - l) * l / max(l - n, 1e-6);
+    if (x > 1.0) c = l + (c - l) * (1.0 - l) / max(x - l, 1e-6);
+    return c;
+  }
+  vec3 setLum(vec3 c, float l) { return clipColor(c + (l - lumN(c))); }
+  float satN(vec3 c) { return max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b); }
+  vec3 setSat(vec3 c, float s) {
+    float mn = min(min(c.r, c.g), c.b);
+    float mx = max(max(c.r, c.g), c.b);
+    return mx > mn ? (c - mn) * s / (mx - mn) : vec3(0.0);
+  }
   vec3 hardLight(vec3 b, vec3 s) {
     return mix(screenB(b, 2.0 * s - 1.0), 2.0 * s * b, step(s, vec3(0.5)));
   }
@@ -1609,6 +1629,9 @@ const COMPOSITE_FRAG = /* glsl */ `
     else if (uBlend == 5) B = softLight(cb, cs);
     else if (uBlend == 6) B = max(cb, cs);
     else if (uBlend == 7) B = min(cb, cs);
+    else if (uBlend == 9) B = setLum(setSat(cs, satN(cb)), lumN(cb));
+    else if (uBlend == 10) B = setLum(setSat(cb, satN(cs)), lumN(cb));
+    else if (uBlend == 11) B = setLum(cs, lumN(cb));
     else if (uBlend == 8) {
       // Legible anywhere (the cage's lines): light over a dark backdrop, darkened over a
       // bright one, crossfading on the backdrop's own luminance under this pixel.
@@ -1627,7 +1650,10 @@ const BLEND_INDEX = {
   overlay: 4,
   'soft-light': 5,
   lighten: 6,
-  darken: 7
+  darken: 7,
+  hue: 9,
+  saturation: 10,
+  color: 11
 };
 const COPY_FRAG = /* glsl */ `
   varying vec2 vUv;
@@ -2358,12 +2384,12 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
   const cacheOf = new Map(); // plate -> { rt, dz, tan }
   let visiblePlates = [];
 
-  // ── Overlay layer
+  // ── The finish (render/finish.js), last over everything, as in 2D
   let overlayScene = null;
   let overlayUniforms = null;
-  if (art.overlayConfig) {
+  if (art.finishConfig) {
     overlayScene = new THREE.Scene();
-    overlayUniforms = gradientUniforms(art.overlayConfig, 1);
+    overlayUniforms = gradientUniforms(art.finishConfig.gradient, 1);
     overlayUniforms.uView.value = view;
     overlayScene.add(screenQuad(passMaterial(BLEND_GLSL + GRADIENT_FRAG, { ...overlayUniforms, uMode: { value: 0 } })));
   }
@@ -2443,8 +2469,8 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
     }
   }
   const starsBlend = blendOf(art.secondBlend);
-  const overlayBlend = blendOf(art.overlayBlend);
-  const overlayAlpha = Number(art.overlayAlpha) || 0;
+  const overlayBlend = blendOf(art.finishConfig?.blend);
+  const overlayAlpha = art.finishConfig?.alpha || 0;
 
   const _col = new THREE.Color();
   // Star colours are written as raw sRGB (setHSL's colour-space argument says "no

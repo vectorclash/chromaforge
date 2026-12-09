@@ -203,16 +203,19 @@ function blurCanvas(c, radius, { saturate = 1, brightness = 1 } = {}) {
   ctx.putImageData(img, 0, 0);
 }
 
-// The geometry styles the studio offers. Every part of the Explainer shows all of them (Aaron,
-// 2026-11-20: "it should probably build artworks from all geometry types").
-const GEOMETRY_STYLES = ['lattice', 'mosaic', 'flower', 'golden'];
+// The geometry styles the studio offers, in the order the Explainer takes them. Every part of it
+// shows all of them (Aaron, 2026-11-20: "it should probably build artworks from all geometry
+// types"), but Lattice comes round twice, matching Random's weights (GEOMETRY_STYLE_WEIGHTS: 40%
+// Lattice, 20% each other): taken evenly, three pieces in four were the newer styles (Aaron,
+// 2026-12-08: the explainer seemed to "weight more towards the newer styles").
+const GEOMETRY_STYLES = ['lattice', 'mosaic', 'lattice', 'flower', 'golden'];
 
 // The studio's defaults in one style: what a tap gives you with only Style changed. `present`
 // pins the geometry layer on: the studio's odds leave about one design in ten without one, which
 // on the site is part of the range but in an ad about the geometry is a wasted beat. Stating it
 // overrides the coin without moving anything else in the design (see designSettings).
 const tapSettings = style => ({ geometry: { ...STUDIO_DEFAULT_GEOMETRY_SETTINGS, style, present: true } });
-const styleFrom = key => GEOMETRY_STYLES[Math.floor(makeRng(key)() * GEOMETRY_STYLES.length)];
+const firstTurn = key => Math.floor(makeRng(key)() * GEOMETRY_STYLES.length);
 
 /**
  * The fresh designs for this ad: the tapped ones, then the wall's. `salt` reshuffles them.
@@ -222,7 +225,7 @@ const styleFrom = key => GEOMETRY_STYLES[Math.floor(makeRng(key)() * GEOMETRY_ST
  * palette and the geometry -- at the defaults alone, a wall of them read as one look repeated.
  */
 function freshDesigns(design, salt) {
-  const first = GEOMETRY_STYLES.indexOf(styleFrom(`${design.seed}-${salt}-styles`));
+  const first = firstTurn(`${design.seed}-${salt}-styles`);
   return Array.from({ length: TAPPED_FRESH + WALL_EXTRAS }, (_, k) => {
     const seed = `${design.seed}-${salt}-${k}`;
     const style = GEOMETRY_STYLES[(first + k) % GEOMETRY_STYLES.length];
@@ -338,7 +341,7 @@ export async function createExplainComposer({
   // the way the studio itself works, which always has a piece up when you first tap (Aaron,
   // 2026-10-27). A fresh piece at the studio's defaults, like the tapped ones.
   const opener = renderArtwork(
-    generateArtwork(`${design.seed}-${salt}-open`, width, height, [], tapSettings(styleFrom(`${design.seed}-${salt}-open-style`)))
+    generateArtwork(`${design.seed}-${salt}-open`, width, height, [], tapSettings(GEOMETRY_STYLES[firstTurn(`${design.seed}-${salt}-open-style`)]))
   );
 
   // Behind everything once the wall appears: the kept piece, blurred and dimmed.
