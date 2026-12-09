@@ -74,7 +74,8 @@ export async function listTopLikedDesigns({ limit = 8 } = {}) {
   return data;
 }
 
-// The homepage's hand-picked designs (migration 0027), in the order they were picked. The table
+// The homepage's hand-picked designs (migration 0027), in the admin's chosen order (`position`,
+// 0028; created_at breaks a tie, e.g. a half-finished reorder). The table
 // caps itself at 8 and only accepts public images; a design made private after being picked comes
 // back with a null embed (designs' own RLS) and is dropped here.
 export const MAX_FEATURED = 8;
@@ -82,7 +83,8 @@ export const MAX_FEATURED = 8;
 export async function listFeaturedDesigns() {
   const { data, error } = await client()
     .from('featured_designs')
-    .select('created_at, designs(*, profiles!designs_user_id_fkey(username, display_name, avatar_url))')
+    .select('position, created_at, designs(*, profiles!designs_user_id_fkey(username, display_name, avatar_url))')
+    .order('position', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: true });
   if (error) throw error;
   return data.map(row => row.designs).filter(Boolean);
@@ -93,6 +95,21 @@ export async function listFeaturedIds() {
   const { data, error } = await client().from('featured_designs').select('design_id');
   if (error) throw error;
   return data.map(row => row.design_id);
+}
+
+// Admin only (RLS, 0028): writes the homepage order, `ids` first to last. Every pick is written,
+// not just the two that swapped, so one call also repairs any tie a failed earlier write left.
+export async function setFeaturedOrder(ids) {
+  const sb = client();
+  const results = await Promise.all(
+    ids.map((id, i) =>
+      sb.from('featured_designs').update({ position: i + 1 }).eq('design_id', id).select('design_id')
+    )
+  );
+  const failed = results.find(r => r.error);
+  if (failed) throw failed.error;
+  // RLS refuses an update by matching no rows, not with an error.
+  if (results.some(r => !r.data?.length)) throw new Error('The featured order was not saved.');
 }
 
 // Admin only -- RLS refuses anyone else, and the table refuses a 9th pick or an animation.

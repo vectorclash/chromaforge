@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
+import { Flip } from 'gsap/Flip';
 import { Link, useNavigate } from 'react-router-dom';
 import PageContainer from '../components/ui/PageContainer';
 import Button from '../components/ui/Button';
@@ -16,6 +18,7 @@ import { useCrossfadeImage } from '../hooks/useCrossfadeImage';
 import ShirtIcon from '../components/buttons/ShirtIcon';
 import HeartIcon from '../components/buttons/HeartIcon';
 import AnimationIcon from '../components/buttons/AnimationIcon';
+import ArrowIcon from '../components/buttons/ArrowIcon';
 import {
   listPublicDesigns,
   listMyDesigns,
@@ -24,6 +27,8 @@ import {
   deleteDesign,
   getThumbnailUrl,
   listFeaturedIds,
+  listFeaturedDesigns,
+  setFeaturedOrder,
   setDesignFeatured,
   MAX_FEATURED
 } from '../lib/designs';
@@ -33,7 +38,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { introStyle } from '../utils/routeIntro';
 import AuthorBadge from '../components/ui/AuthorBadge';
 import { preloadImages } from '../utils/preloadImages';
-import { DURATION_SLOW } from '../utils/motionTokens';
+import { DURATION_BASE, DURATION_SLOW } from '../utils/motionTokens';
 import { humanError } from '../lib/errorMessage';
 import { printableRow } from '../lib/savedAnimation';
 
@@ -61,7 +66,9 @@ const PRELOAD_COUNT = 8;
 // genuinely don't know how many cards are coming. Public is exact whenever the feed has a
 // full page (it asks for PAGE_SIZE and gets it); `mine` is a guess for one render, and is
 // replaced by the real count for every subsequent visit -- see lastCountRef.
-const INITIAL_SKELETON_COUNT = { public: PAGE_SIZE, mine: 8 };
+gsap.registerPlugin(Flip);
+
+const INITIAL_SKELETON_COUNT = { public: PAGE_SIZE, mine: 8, featured: MAX_FEATURED };
 
 export default function GalleryPage() {
   usePageMeta({
@@ -107,6 +114,14 @@ export default function GalleryPage() {
   // them, from the modal's Feature button. Null until loaded, so the button waits for the real
   // count rather than offering a 9th pick the table would refuse.
   const [featuredIds, setFeaturedIds] = useState(null);
+  // Reordering the Featured tab. Moving a card re-inserts its DOM node, which restarts any CSS
+  // animation on it -- so once the order has been touched the cards drop their entrance
+  // (`.intro-item`, by then long finished) rather than replaying it on every move.
+  const [orderEdited, setOrderEdited] = useState(false);
+  const gridRef = useRef(null);
+  const flipStateRef = useRef(null);
+  // Order writes run one after another, so two quick moves cannot land out of order.
+  const orderWriteRef = useRef(Promise.resolve());
   // The id, not the object -- so the modal always shows fresh data (e.g. a like-count
   // bump) from `designs` instead of a stale snapshot taken when it was opened.
   const [openDesignId, setOpenDesignId] = useState(null);
@@ -135,11 +150,16 @@ export default function GalleryPage() {
       setError(null);
       setHasMore(false);
       setMineShown(PAGE_SIZE);
+      setOrderEdited(false);
       try {
+        // Featured (admin only) is every homepage pick in one place, whoever made it: Public
+        // leaves out your own designs, so picks were otherwise split across two tabs.
         const rows =
           which === 'mine'
             ? await listMyDesigns()
-            : await listPublicDesigns({ limit: PAGE_SIZE, excludeUserId: user?.id });
+            : which === 'featured'
+              ? await listFeaturedDesigns()
+              : await listPublicDesigns({ limit: PAGE_SIZE, excludeUserId: user?.id });
         if (isStale()) return;
         setDesigns(rows);
         lastCountRef.current[which] = rows.length;
@@ -267,6 +287,9 @@ export default function GalleryPage() {
   useEffect(() => {
     if (!isAdmin) {
       setFeaturedIds(null);
+      // Signing out (or the flag lapsing) while on the Featured tab must not leave a tab with
+      // no button selected.
+      setTab(t => (t === 'featured' ? 'public' : t));
       return;
     }
     let cancelled = false;
@@ -300,6 +323,56 @@ export default function GalleryPage() {
       setError(humanError(err, "We couldn't update the homepage picks."));
     }
   };
+
+  // Featured tab: swap a pick with the neighbouring PICK (a card unfeatured this visit stays in
+  // the list but is skipped -- it has no slot on the homepage), then save the whole order.
+  const onMoveFeatured = (design, dir, e) => {
+    e.stopPropagation();
+    const picks = designs.filter(d => featuredIds?.has(d.id));
+    const at = picks.findIndex(d => d.id === design.id);
+    const other = picks[at + dir];
+    if (at < 0 || !other) return;
+    const before = designs;
+    const next = designs.slice();
+    const a = next.findIndex(d => d.id === design.id);
+    const b = next.findIndex(d => d.id === other.id);
+    [next[a], next[b]] = [next[b], next[a]];
+    captureFlip();
+    setOrderEdited(true);
+    setDesigns(next);
+    const ids = next.filter(d => featuredIds.has(d.id)).map(d => d.id);
+    orderWriteRef.current = orderWriteRef.current
+      .then(() => setFeaturedOrder(ids))
+      .catch(err => {
+        captureFlip();
+        setDesigns(before);
+        setError(humanError(err, "We couldn't save the new homepage order."));
+      });
+  };
+
+  // The cards glide to their new places (GSAP Flip): measure before the reorder commits, animate
+  // from there once it has.
+  const captureFlip = () => {
+    const cards = gridRef.current?.querySelectorAll('[data-flip-id]');
+    if (cards?.length) flipStateRef.current = Flip.getState(cards);
+  };
+  useLayoutEffect(() => {
+    const state = flipStateRef.current;
+    if (!state) return;
+    flipStateRef.current = null;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const cards = gridRef.current?.querySelectorAll('[data-flip-id]');
+    if (!cards?.length) return;
+    // .cf-card transitions `transform` for its hover lift, which would smear every frame GSAP
+    // writes (the ShopCarousel lesson); .flip-moving drops it for the length of the move.
+    cards.forEach(c => c.classList.add('flip-moving'));
+    Flip.from(state, {
+      targets: cards,
+      duration: DURATION_BASE,
+      ease: 'power2.inOut',
+      onComplete: () => cards.forEach(c => c.classList.remove('flip-moving'))
+    });
+  }, [designs]);
 
   // "Print this" -- make the design the ACTIVE one, then go to the catalog, exactly as a
   // homepage Featured card does (2026-11-23, Aaron: it landed on the shop wearing a different
@@ -349,6 +422,11 @@ export default function GalleryPage() {
     }
   };
 
+  // Each pick's 1-based homepage slot, in the order the cards are shown.
+  const featuredSlots = new Map(
+    designs.filter(d => featuredIds?.has(d.id)).map((d, i) => [d.id, i + 1])
+  );
+
   const tabClass = active =>
     'cursor-pointer font-quicksand text-sm pb-2 border-b-2 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-interactive ' +
     (active ? 'border-accent text-text' : 'border-transparent text-text-muted hover:text-text');
@@ -364,6 +442,19 @@ export default function GalleryPage() {
         {user && (
           <button className={tabClass(tab === 'mine')} onClick={() => setTab('mine')}>
             My designs
+          </button>
+        )}
+        {/* Admin only: every homepage pick in one place. Unfeaturing one here leaves its card
+            in the list (just without the badge) until the next visit, so a mis-click can be
+            undone from the same card. */}
+        {isAdmin && (
+          <button className={tabClass(tab === 'featured')} onClick={() => setTab('featured')}>
+            Featured
+            {featuredIds && (
+              <span className="ml-1.5 text-xs text-text-muted">
+                {featuredIds.size}/{MAX_FEATURED}
+              </span>
+            )}
           </button>
         )}
       </div>
@@ -435,7 +526,9 @@ export default function GalleryPage() {
           <p className="text-text-secondary">
             {tab === 'mine'
               ? 'You haven’t saved any designs yet.'
-              : user
+              : tab === 'featured'
+                ? 'Nothing is featured yet. Open a design and press Feature to put it on the homepage.'
+                : user
                 ? 'No public designs from other artists yet.'
                 : 'No public designs yet.'}
           </p>
@@ -448,12 +541,13 @@ export default function GalleryPage() {
       )}
 
       {revealed && designs.length > 0 && (
-        <div className={`intro-skip ${GRID_CLASS}`}>
+        <div ref={gridRef} className={`intro-skip ${GRID_CLASS}`}>
           {visibleDesigns.map((design, i) => (
             <Card
               key={design.id}
-              className="group cursor-pointer intro-item"
-              style={introStyle(GRID_SECTION, Math.min(i, 10))}
+              data-flip-id={design.id}
+              className={`group cursor-pointer ${orderEdited ? '' : 'intro-item'}`}
+              style={orderEdited ? undefined : introStyle(GRID_SECTION, Math.min(i, 10))}
               onClick={() => setOpenDesignId(design.id)}
             >
               <div className="relative aspect-square overflow-hidden bg-ink-900">
@@ -483,8 +577,15 @@ export default function GalleryPage() {
                     <AnimationIcon size={12} />
                   </div>
                 )}
-                {/* Admin only: which designs are on the homepage, visible while browsing. */}
-                {featuredIds?.has(design.id) && (
+                {/* Featured tab: the pick's homepage slot, with arrows to move it. */}
+                {tab === 'featured' && featuredIds?.has(design.id) ? (
+                  <FeaturedOrderPill
+                    slot={featuredSlots.get(design.id)}
+                    count={featuredSlots.size}
+                    onMove={(dir, e) => onMoveFeatured(design, dir, e)}
+                  />
+                ) : /* Admin only: which designs are on the homepage, visible while browsing. */
+                featuredIds?.has(design.id) && (
                   <div
                     className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/40 px-2 py-1 font-quicksand text-[10px] font-bold uppercase tracking-[0.12em] text-accent backdrop-blur-sm"
                     title="Featured on the homepage"
@@ -591,5 +692,43 @@ export default function GalleryPage() {
         onCancel={() => setPendingDelete(null)}
       />
     </PageContainer>
+  );
+}
+
+// The order control on a Featured-tab card. Always visible (not hover-gated like the quick-action
+// pill): it is an admin tool, and on a phone there is no hover to reveal it.
+function FeaturedOrderPill({ slot, count, onMove }) {
+  const arrow =
+    'flex cursor-pointer items-center justify-center rounded-full p-1.5 text-text transition-colors hover:text-accent disabled:cursor-default disabled:opacity-30 disabled:hover:text-text';
+  return (
+    <div
+      className="absolute left-2 top-2 flex items-center rounded-full bg-black/40 backdrop-blur-sm"
+      onClick={e => e.stopPropagation()}
+    >
+      <button
+        className={arrow}
+        disabled={slot <= 1}
+        onClick={e => onMove(-1, e)}
+        aria-label="Move earlier on the homepage"
+        title="Move earlier"
+      >
+        <ArrowIcon direction="left" size={12} />
+      </button>
+      <span
+        className="min-w-[1.1em] text-center font-quicksand text-[10px] font-bold tabular-nums text-accent"
+        title="Position on the homepage"
+      >
+        {slot}
+      </span>
+      <button
+        className={arrow}
+        disabled={slot >= count}
+        onClick={e => onMove(1, e)}
+        aria-label="Move later on the homepage"
+        title="Move later"
+      >
+        <ArrowIcon size={12} />
+      </button>
+    </div>
   );
 }

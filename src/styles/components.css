@@ -285,6 +285,11 @@
   transition: box-shadow 0.2s;
 }
 
+/* A gallery Featured-tab card being moved by GSAP Flip -- same reason as the carousel above. */
+.cf-card.flip-moving {
+  transition: box-shadow 0.2s;
+}
+
 /* ShopCarousel's two edge-fade gradients, held on their own GPU layer permanently.
    macOS Safari only (Aaron, 2026-08-11 -- after the pointer-events fix below, which was a
    real but SEPARATE bug found in Chromium): hovering a card runs its image `scale`

@@ -3892,7 +3892,12 @@ home_section event is continuous). Four things worth not re-deriving:
 (1) **Picks live in `featured_designs` (0027)**, set from an admin-only Feature button in the gallery
 modal (GalleryPage passes `onToggleFeatured` only for `isAdmin`; picked cards show a Featured badge
 to the admin). RLS lets only `profiles.is_admin` insert/delete, and a trigger refuses a 9th pick or
-anything but a public image -- the UI's limits are not the gate. Shown in pick order.
+anything but a public image -- the UI's limits are not the gate. Shown in `position` order (0028,
+2026-12-09): the gallery's admin-only **Featured** tab lists every pick (Public hides your own, so
+picks were split across two tabs) with arrows that swap a pick with its neighbour (GSAP Flip) and
+rewrite every pick's position; a new pick goes last (set in the insert trigger). **0028 must be
+live before the frontend**: the homepage orders by `position`, and without the column it gets a 400
+and shows no picks.
 (2) **Fewer than 8 picks are topped up with the most-liked public images**, so the grid is never
 short or empty.
 (3) **A card does not open the modal: `activateSavedDesign` makes the row the ACTIVE design and goes
