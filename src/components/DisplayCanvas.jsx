@@ -295,7 +295,7 @@ export default class DisplayCanvas extends React.Component {
       animationPaused: false,
       settingsTab: 'color',
       // The Layers tab: which section is open, and which have their Fine-tune rows out. Every
-      // opening of the panel starts with all of them closed (onSettingsCloseButtonClick).
+      // opening of the panel starts with all of them closed (onSettingsButtonClick).
       openLayer: null,
       fineTune: {},
       // Studio defaults, not the resolution defaults: this is the panel about to make NEW
@@ -2924,15 +2924,16 @@ export default class DisplayCanvas extends React.Component {
   onSettingsButtonClick(e) {
     this.stepMainPanelBack();
 
-    gsap.killTweensOf('#controls-settings');
-    gsap.set('#controls-settings', { clearProps: 'opacity,transform,pointerEvents' });
     gsap.from('#controls-settings', {
       duration: DURATION_FAST,
       alpha: 0,
-      scale: 1.2, ease: 'back.out(1.7)'
+      scale: 1.2,
+      ease: 'back.out(1.7)'
     });
 
-    this.setState({ controlsBlurred: true }, () => this.animateSettingsTab());
+    // The Layers tab's sections start closed every time it opens (Aaron, 2026-12-10); the tab
+    // itself is kept
+    this.setState({ controlsBlurred: true, openLayer: null, fineTune: {} }, () => this.animateSettingsTab());
   }
 
   // The main controls while another panel is up: half faded and blurred behind it
@@ -2942,43 +2943,24 @@ export default class DisplayCanvas extends React.Component {
       alpha: 0.5,
       scale: 0.9,
       filter: 'blur(3px)',
-      ease: 'back.out(1.7)',
-      overwrite: 'auto'
+      ease: 'back.out(1.7)'
     });
   }
 
   onSettingsCloseButtonClick(e) {
     gsap.to('#controls-main', {
       duration: DURATION_FAST,
-      autoAlpha: 0.9,
+      alpha: 0.9,
       scale: 1,
       filter: 'blur(0px)',
       ease: 'back.out(1.7)',
-      overwrite: 'auto',
       onComplete: () => {
         this.updateColors();
       }
     });
 
-    // The settings panel leaves the way it came rather than vanishing
-    if (this.state.controlsBlurred) {
-      gsap.to('#controls-settings', {
-        duration: DURATION_FAST,
-        alpha: 0,
-        pointerEvents: 'none',
-        scale: 1.1,
-        ease: 'power2.in',
-        overwrite: true,
-        onComplete: () =>
-          // The Layers tab's sections close with it, once it is out of sight, so the panel always
-          // opens on their summaries (Aaron, 2026-12-10). The tab itself is kept.
-          this.setState({ controlsBlurred: false, openLayer: null, fineTune: {} }, () =>
-            gsap.set('#controls-settings', { clearProps: 'opacity,transform,pointerEvents' })
-          )
-      });
-    }
-
     this.setState({
+      controlsBlurred: false,
       saveVisible: false,
       downloadVisible: false,
       recentVisible: false,
@@ -4878,16 +4860,6 @@ export default class DisplayCanvas extends React.Component {
             )}
             </div>
 
-            {/* Generate, so settings can be changed and new pieces rolled without going back and
-                forth to the main panel, which is out of sight while this one is up. */}
-            <div className="row settings-generate">
-              <button
-                onClick={this.onGenerateTap}
-                className={'button-large' + (generateDisabled || this.isBuilding3D() ? ' disabled' : ' enabled')}
-              >
-                <ScrambleText text={this.isBuilding3D() || generateDisabled ? 'Generating' : 'Generate'} />
-              </button>
-            </div>
 
             {/* Two .button-small halves rather than one full-width .button-medium: BACK
                 never needed the whole rail, and the 48.5% pair is the split the Color tab's

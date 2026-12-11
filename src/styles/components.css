@@ -1873,16 +1873,6 @@
   }
 }
 
-/* The settings panel's own Generate */
-.display-canvas .controls-inner .settings-generate {
-  margin-top: 14px;
-}
-.display-canvas .controls-inner .settings-generate .button-large {
-  height: 56px;
-}
-.display-canvas .controls-inner .settings-generate + .row:last-child {
-  margin-top: 0;
-}
 
 /* Settings on/off toggle switch (3D, Speed Ramp, Logo, Stars in front) */
 .display-canvas .controls-inner .settings-toggle {
