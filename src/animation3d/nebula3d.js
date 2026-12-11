@@ -593,10 +593,14 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
   bakeScene.add(quad(bakeMat));
   // A drawn style's smooth copy of the volume, filtered from it once it is baked
   let smoothNext = 0;
-  const SX = 48, SZ = form ? Math.max(32, Math.round(L / 8)) : 0;
+  // Fine (an export's Style detail, O.formDetail; 2026-12-11, Aaron; FORMS' fine): for most styles
+  // twice as sharp a copy, blurred half as far, so the drawing follows more of the cloud's structure
+  const fine = form && O.formDetail ? form.fine : null;
+  const sharp = !!fine?.sharp;
+  const SX = sharp ? 96 : 48, SZ = form ? Math.max(32, Math.round(L / (sharp ? 4 : 8))) : 0;
   const smoothRt = form ? new THREE.WebGL3DRenderTarget(SX, SX, SZ, { format: THREE.RedFormat, type: THREE.HalfFloatType, depthBuffer: false }) : null;
   const smoothScene = form ? new THREE.Scene() : null;
-  const smoothU = { uVol: { value: rt.texture }, uRes: { value: new THREE.Vector2(1 / SX, 0) }, uTap: { value: new THREE.Vector3(6 / (2 * R), 6 / (2 * R), 6 / L) }, uNil: { value: 0 } };
+  const smoothU = { uVol: { value: rt.texture }, uRes: { value: new THREE.Vector2(1 / SX, 0) }, uTap: { value: new THREE.Vector3((sharp ? 3 : 6) / (2 * R), (sharp ? 3 : 6) / (2 * R), (sharp ? 3 : 6) / L) }, uNil: { value: 0 } };
   if (smoothRt) {
     smoothRt.texture.minFilter = smoothRt.texture.magFilter = THREE.LinearFilter;
     smoothRt.texture.wrapR = THREE.RepeatWrapping;
@@ -751,10 +755,12 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     const frag = finish(MARCH_FRAG.slice(0, MARCH_FRAG.indexOf('  void main() {')) + (form ? formMain(form.id) : styleMain(style)));
     if (form) {
       // Whole cells and whole lines to a loop (an even number of bead and paper layers: they alternate)
-      const cell = sheet.cell / (plan.warp?.zoom ?? 1);
+      // Fine draws smaller: lines closer, beads, columns and paper layers smaller, more contour shells
+      const cellBase = sheet.cell * (fine?.cellScale ?? 1);
+      const cell = cellBase / (plan.warp?.zoom ?? 1);
       const layers = 2 * Math.max(1, Math.round(L / cell / 2));
       const beads = form.id === 3;
-      const step = beads ? L / layers / 3 : L / Math.round(L / (space.exact ? sheet.step : sheet.previewStep ?? sheet.step));
+      const step = beads ? L / layers / 3 : L / Math.round(L / ((space.exact ? sheet.step : sheet.previewStep ?? sheet.step) * (fine?.stepScale ?? 1)));
       const vrf = makeRng(`${seed}-nebula3d-form`);
       const lean = (vrf() - 0.5) * 1.2;
       Object.assign(uniforms, {
@@ -763,7 +769,8 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
         uThresh: { value: (blender ? O.threshold ?? 0 : 0) + (folded ? (blender ? -0.02 : 0.08) : 0) },
         uStep: { value: step },
         uPlanes: { value: Math.ceil(215 / step) },
-        uBands: { value: form.id === 4 ? L / Math.round(L / (sheet.cell * 3)) : beads ? layers : Math.round((L / cell) * 0.35) },
+        uShells: { value: fine?.shells ?? 3.5 },
+        uBands: { value: form.id === 4 ? L / Math.round(L / (cellBase * 3)) : beads ? layers : Math.round((L / cell) * 0.35) },
         uBandDir: { value: new THREE.Vector2(Math.sin(lean), Math.cos(lean)) },
         uNil: { value: 0 }
       });

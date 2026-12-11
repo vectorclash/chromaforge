@@ -33,7 +33,7 @@ function Row({ label, children }) {
   );
 }
 
-/** @param {{ value: { nebula: string, stars: string, blur: number }, onChange: (v: any) => void }} props */
+/** @param {{ value: { nebula: string, stars: string, blur: number, detail?: string }, onChange: (v: any) => void }} props */
 export default function FlightQualityPanel({ value, onChange }) {
   const set = patch => onChange({ ...value, ...patch });
   return (
@@ -50,6 +50,20 @@ export default function FlightQualityPanel({ value, onChange }) {
           options={[['site', 'Site'], ['high', 'High'], ['ultra', 'Ultra'], ['blender', 'New']]}
         />
       </Row>
+      <div>
+        <Row label="Style detail">
+          <Choice
+            label="Nebula style detail"
+            value={value.detail ?? 'standard'}
+            onChange={detail => set({ detail })}
+            options={[['standard', 'Standard'], ['fine', 'Fine']]}
+          />
+        </Row>
+        <p className="mt-1 text-xs text-neutral-500">
+          For a drawn nebula (Contours, Lines, Halftone, Columns, Cut paper): Fine follows more of the cloud and
+          draws smaller.
+        </p>
+      </div>
       <Row label="Stars">
         <Choice
           label="Stars"

@@ -14,7 +14,9 @@
 import { NEBULA_PROFILES, STAR_PROFILES } from '../animation3d/stockProfiles';
 
 const KEY = 'cf-ads:flight-quality';
-export const QUALITY_DEFAULTS = { nebula: 'blender', stars: 'deep', blur: 180 };
+//   detail: a drawn nebula style's detail, 'standard' or 'fine' (2026-12-11, Aaron): fine traces it
+//           from a sharper copy of the cloud and draws it smaller. Means nothing to Photo.
+export const QUALITY_DEFAULTS = { nebula: 'blender', stars: 'deep', blur: 180, detail: 'standard' };
 
 export function readFlightQuality() {
   try {
@@ -33,7 +35,9 @@ export function writeFlightQuality(q) {
 
 // tunnelScene's `quality` for these settings, or null when everything is the site's own.
 export function sceneQuality(q) {
-  const nebula = NEBULA_PROFILES[q?.nebula] ?? null;
+  const fine = q?.detail === 'fine';
+  const profile = NEBULA_PROFILES[q?.nebula] ?? null;
+  const nebula = fine ? { ...(profile || {}), formDetail: true } : profile;
   const stars = STAR_PROFILES[q?.stars] ?? null;
   return nebula || stars ? { float: true, nebula, stars } : null;
 }

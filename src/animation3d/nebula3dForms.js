@@ -13,12 +13,16 @@
 // rules (no derivatives, textureLod, loops whose count the compiler cannot know).
 // step: between sample planes, world units. previewStep: a coarser one for the live preview, where
 // a phone could not keep up with Contours' fine one; an export always takes step.
+// fine: an export's Style detail Fine (the ad builder's Flight quality; 2026-12-11, Aaron): sharp
+// traces from a sharper copy of the volume, cellScale draws smaller, shells and stepScale give
+// Contours more shells on closer planes. Contours keeps the smooth copy: traced from the sharper one
+// its shells broke into streaks, and past ~4.5 shells they thin out to nothing (compared at 1080p).
 export const FORMS = {
-  contours: { id: 1, step: 1.6, previewStep: 2.2, cell: 1, gas: 0.4 },
-  lines: { id: 2, step: 2.4, cell: 5, gas: 0.4 },
-  halftone: { id: 3, step: 2.7, cell: 8, gas: 0.35 },
-  hexagons: { id: 4, step: 2.7, cell: 7, gas: 0.35, shade: 0.4 },
-  paper: { id: 5, step: 2, cell: 7, gas: 0.3, shade: 0.45 }
+  contours: { id: 1, step: 1.6, previewStep: 2.2, cell: 1, gas: 0.4, fine: { shells: 4.5, stepScale: 0.65 } },
+  lines: { id: 2, step: 2.4, cell: 5, gas: 0.4, fine: { sharp: true, cellScale: 0.6 } },
+  halftone: { id: 3, step: 2.7, cell: 8, gas: 0.35, fine: { sharp: true, cellScale: 0.7 } },
+  hexagons: { id: 4, step: 2.7, cell: 7, gas: 0.35, shade: 0.4, fine: { sharp: true, cellScale: 0.6 } },
+  paper: { id: 5, step: 2, cell: 7, gas: 0.3, shade: 0.45, fine: { sharp: true, cellScale: 0.6 } }
 };
 
 // The volume, blurred (~6 world units): 27 taps, each between voxels so linear filtering averages
@@ -54,6 +58,7 @@ export const formMain = n => /* glsl */ `
   uniform float uEdge;    // the Edges setting, -1 soft .. 1 sharp
   uniform float uBands;   // lines: how many to a loop, along the flight
   uniform vec2 uBandDir;  // and their direction across it
+  uniform float uShells;  // contours: how many shells from skin to heart
   uniform sampler2D uGas;
   uniform vec2 uGasTexel;
   uniform float uGasAmt;
@@ -132,7 +137,7 @@ export const formMain = n => /* glsl */ `
 #if FORM == 1
       // How much of the way between the two planes lies inside a shell, exactly (the field taken as
       // straight between them): a shell seen edge-on is crossed for longer, which is its bright rim
-      float n = 3.5 * (1.0 + 0.4 * uEdge), w = 0.1;
+      float n = uShells * (1.0 + 0.4 * uEdge), w = 0.1;
       float x0 = max(0.0, min(f, prev)) * n, x1 = max(f, prev) * n;
       float full = max((max(f, prev) - min(f, prev)) * n, 1e-3);
       x0 += 1.0 - 0.5 * w; x1 += 1.0 - 0.5 * w; // the first shell is the skin

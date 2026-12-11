@@ -222,7 +222,7 @@ export default function StockQueue({ design, designTitle, options, width, height
           {[
             ['geometry', 'Geometry', 'The geometry style, each in turn'],
             ['stars', 'Stars', 'Telescope and star style'],
-            ['nebula', 'Nebula', 'Nebula shape and style. The drawn styles use the site nebula, not the New one'],
+            ['nebula', 'Nebula', 'Nebula shape and style'],
             ['colors', 'Colors', 'A palette of its own']
           ].map(([k, label, title]) => (
             <label key={k} className="flex items-center gap-1.5 text-neutral-300" title={title}>

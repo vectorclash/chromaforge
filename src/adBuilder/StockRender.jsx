@@ -6,6 +6,7 @@ import { flightSceneDesign, renderFlightFrame } from './feedPost';
 import ExportProgress from './ExportProgress';
 import { renderStockJob, StockCancelled, MAX_RESETS } from './stockJob';
 import StockQueue from './StockQueue';
+import { sceneQuality } from './flightQuality';
 
 // The Flight mode's stock-video master (animation3d/stockRender.js): the same flight, rendered
 // offline at stock quality and written by ffmpeg as ProRes or 10-bit HEVC into .ads/stock. Silent:
@@ -139,7 +140,8 @@ export default function StockRender({
     seconds: options.seconds,
     ramp: options.ramp,
     fps: prefs.fps,
-    nebula: quality.nebula,
+    // a profile name, or (Style detail Fine) the profile with formDetail on
+    nebula: sceneQuality(quality)?.nebula ?? quality.nebula,
     stars: quality.stars,
     samples: prefs.samples,
     shutter: Number(quality.blur) || 0,
