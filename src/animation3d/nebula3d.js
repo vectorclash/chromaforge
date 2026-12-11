@@ -81,7 +81,7 @@ function readOpts() {
   }
 }
 
-const PREVIEW_STYLE_PIXELS = 1.6e6;
+const PREVIEW_STYLE_PIXELS = 0.9e6; // a phone's preview (786x1704) included
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -754,7 +754,7 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
       const cell = sheet.cell / (plan.warp?.zoom ?? 1);
       const layers = 2 * Math.max(1, Math.round(L / cell / 2));
       const beads = form.id === 3;
-      const step = beads ? L / layers / 3 : L / Math.round(L / sheet.step);
+      const step = beads ? L / layers / 3 : L / Math.round(L / (space.exact ? sheet.step : sheet.previewStep ?? sheet.step));
       const vrf = makeRng(`${seed}-nebula3d-form`);
       const lean = (vrf() - 0.5) * 1.2;
       Object.assign(uniforms, {
@@ -869,7 +869,7 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
         uniforms.uGas.value = low.texture;
         uniforms.uGasTexel.value.set(1 / w, 1 / h);
         // The live preview draws a style at no more than PREVIEW_STYLE_PIXELS and scales it up: at
-        // full retina resolution it dropped frames on a laptop. An export (exact) is never scaled.
+        // full retina resolution it dropped frames on a laptop, and on a phone. An export (exact) is never scaled.
         const k = space.exact || !form ? 1 : Math.min(1, Math.sqrt(PREVIEW_STYLE_PIXELS / (target.width * target.height)));
         if (k >= 0.999) {
           renderer.setRenderTarget(target);

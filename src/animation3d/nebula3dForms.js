@@ -11,8 +11,10 @@
 //
 // formMain(n) takes the place of the march's main(), as nebula3dStyles' styleMain does, under the same
 // rules (no derivatives, textureLod, loops whose count the compiler cannot know).
+// step: between sample planes, world units. previewStep: a coarser one for the live preview, where
+// a phone could not keep up with Contours' fine one; an export always takes step.
 export const FORMS = {
-  contours: { id: 1, step: 1.6, cell: 1, gas: 0.4 },
+  contours: { id: 1, step: 1.6, previewStep: 2.2, cell: 1, gas: 0.4 },
   lines: { id: 2, step: 2.4, cell: 5, gas: 0.4 },
   halftone: { id: 3, step: 2.7, cell: 8, gas: 0.35 },
   hexagons: { id: 4, step: 2.7, cell: 7, gas: 0.35, shade: 0.4 },
@@ -89,9 +91,14 @@ export const formMain = n => /* glsl */ `
     float T = 1.0, A = 0.0, Sh = 0.0, was = -1.0, tWas = 0.0;
     vec3 cellWas = vec3(1e6);
     float first = ceil((uCamZ + 10.0) / uStep);
+    // Planes are counted in k, which strides over the empty space well outside the cloud (skip):
+    // most of a frame's rays cross mostly nothing, and every plane costs a read of the volume
+    float k = -1.0, skip = 0.0;
     for (int i = 0; i < 400; i++) {
-      if (float(i) >= uPlanes || T < 0.02) break;
-      float t = (first + float(i) + 0.5) * uStep - uCamZ;
+      k += 1.0 + skip;
+      skip = 0.0;
+      if (k >= uPlanes || T < 0.02) break;
+      float t = (first + k + 0.5) * uStep - uCamZ;
       float a = 0.0, at = t, shade = 0.0;
       vec2 lat = ray * t;
 #if FORM == 3
@@ -118,6 +125,7 @@ export const formMain = n => /* glsl */ `
 #else
 #if FORM != 4 && FORM != 5
       float f = cloud(lat, uCamZ + t);
+      skip = f < -0.9 ? 2.0 : f < -0.4 ? 1.0 : 0.0;
       float prev = was, tPrev = tWas;
       was = f; tWas = t;
       if (i == 0 || max(f, prev) <= 0.0) continue;
@@ -199,6 +207,7 @@ export const formMain = n => /* glsl */ `
 #endif
 #if FORM == 5
       float f = cut(lat, t);
+      skip = f < -0.9 ? 2.0 : f < -0.4 ? 1.0 : 0.0;
       float prev = was, tPrev = tWas;
       was = f; tWas = t;
       if (i == 0 || f <= 0.0 || prev > 0.0) continue;
