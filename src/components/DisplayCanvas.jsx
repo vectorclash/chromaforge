@@ -296,9 +296,9 @@ export default class DisplayCanvas extends React.Component {
       logoMark: videoPrefs.logoMark,
       animationPaused: false,
       settingsTab: 'color',
-      // The Layers tab: which section is open (a phone starts with all three closed, the panel
-      // being a sheet there), and which have their Fine-tune rows out.
-      openLayer: isMobileDevice() ? null : 'geometry',
+      // The Layers tab: which section is open, and which have their Fine-tune rows out. Every
+      // opening of the panel starts with all of them closed (onSettingsCloseButtonClick).
+      openLayer: null,
       fineTune: {},
       // Studio defaults, not the resolution defaults: this is the panel about to make NEW
       // work, and nothing stored is being reproduced here.
@@ -2979,7 +2979,9 @@ export default class DisplayCanvas extends React.Component {
         ease: 'power2.in',
         overwrite: true,
         onComplete: () =>
-          this.setState({ controlsBlurred: false }, () =>
+          // The Layers tab's sections close with it, once it is out of sight, so the panel always
+          // opens on their summaries (Aaron, 2026-12-10). The tab itself is kept.
+          this.setState({ controlsBlurred: false, openLayer: null, fineTune: {} }, () =>
             gsap.set('#controls-settings', { clearProps: 'opacity,transform,pointerEvents' })
           )
       });
