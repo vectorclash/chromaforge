@@ -11,6 +11,7 @@ import { randomSeed } from '../render/prng';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { generateArtwork } from '../render/generateArtwork';
 import { rollAutoPalette, colorsForNewWork, chosenColors } from '../render/autoPalette';
+import { shuffleDesign } from '../render/shuffleDesign';
 import renderArtwork from '../render/renderArtwork';
 import { prepareNebula } from '../render/nebula';
 import { renderConfigOffThread, isRenderCancelled } from '../render/renderOffThread';
@@ -70,6 +71,7 @@ const HERO_MIN_RINGS = 2;
 import HexagonLoader, { HEXAGON_DRAWN, HEXAGON_CYCLE } from './HexagonLoader';
 import Animation3DPreview from './Animation3DPreview';
 import TshirtPreview from './TshirtPreview';
+import ShuffleBurst from './ShuffleBurst';
 import CloseButton from './buttons/CloseButton';
 import SettingsRange from './ui/SettingsRange';
 
@@ -306,6 +308,10 @@ export default class DisplayCanvas extends React.Component {
       // odds for a legacy row), so editing it never re-flips its coin with the visitor's odds.
       showingDesign: false,
       designFact: null,
+      // The hero's Shuffle: presses (its icon's spin and its burst), and bursts that have reached
+      // the shirt (its glitch).
+      shuffles: 0,
+      shirtHits: 0,
       // Which points-slider thumb was most recently grabbed -- the two thumbs are separate
       // native range inputs stacked on one track, so when their values sit close together
       // they visually overlap and only the higher-z-index one is hit-testable. Tracking the
@@ -1007,8 +1013,9 @@ export default class DisplayCanvas extends React.Component {
     // A Generate clicked while this artwork was fading in runs now, under a fresh loader
     this.setState({ loaderHeld: null }, () => {
       if (!this.pendingGenerate) return;
-      this.pendingGenerate = false;
-      this.onGenerateButtonClick();
+      const { shuffled } = this.pendingGenerate;
+      this.pendingGenerate = null;
+      this.onGenerateButtonClick(null, shuffled);
     });
   }
 
@@ -1245,6 +1252,9 @@ export default class DisplayCanvas extends React.Component {
       backgroundImage: buttonGradient,
       color: buttonColor
     });
+
+    // Shuffle is a section of the hero's Generate button, so its arrows take the label's colour
+    gsap.set('.hero-shuffle', { color: buttonColor });
 
     let borderColor = colors[Math.floor(Math.random() * colors.length)];
 
@@ -2498,12 +2508,24 @@ export default class DisplayCanvas extends React.Component {
     this.onGenerateButtonClick(e);
   };
 
+  // The hero's Shuffle: one piece from settings of its own (render/shuffleDesign.js). Nothing is
+  // written to the visitor's settings, so the next Generate is theirs again; in the studio the piece
+  // shows its own, like any design that arrives with them (designPanelState).
+  onShuffleTap = () => {
+    track('generate', { surface: 'hero_shuffle' });
+    if (this.state.generateDisabled) return;
+    // Before the build below replaces it
+    this.shufflePalette = this.mainConfig?.gradientBackgroundConfig?.colors;
+    this.setState(s => ({ shuffles: s.shuffles + 1 }));
+    this.onGenerateButtonClick(null, shuffleDesign(this.chosen));
+  };
+
   onSaveTap = e => {
     track('save_click', { surface: this.props.compact ? 'hero' : 'studio' });
     this.onSaveButtonClick(e);
   };
 
-  onGenerateButtonClick(e) {
+  onGenerateButtonClick(e, shuffled = null) {
     const { generateDisabled, animationMode } = this.state;
 
     // Held until the last artwork has finished fading in over the loader, so every Generate gets a
@@ -2513,14 +2535,14 @@ export default class DisplayCanvas extends React.Component {
     // 2026-10-10). Held on "Generating" instead, the button came back after the image it belonged
     // to and read as out of sync; ignoring the click instead swallowed half of a quick run of them.
     if (!generateDisabled && !this.isBuilding3D() && this.loaderRevealing()) {
-      this.pendingGenerate = true;
+      this.pendingGenerate = { shuffled };
       return;
     }
     if (!generateDisabled && !this.isBuilding3D() && this.state.showingDesign) {
       // New work is made from the visitor's own settings: put the panel back on them first, then
       // generate (Aaron, 2026-11-18: "returning to generate should always go back to your chosen
       // settings").
-      this.setState(this.chosenPanelState(), () => this.onGenerateButtonClick(e));
+      this.setState(this.chosenPanelState(), () => this.onGenerateButtonClick(e, shuffled));
       return;
     }
     if (!generateDisabled && !this.isBuilding3D()) {
@@ -2565,7 +2587,9 @@ export default class DisplayCanvas extends React.Component {
           showBranchNotice: false
         });
 
-        const config = this.buildConfig();
+        const config = shuffled
+          ? this.buildConfig(null, this.props.width, this.props.height, shuffled.colors, { geometry: shuffled.geometry })
+          : this.buildConfig();
         this.buildImage(config);
       }
     }
@@ -2574,7 +2598,7 @@ export default class DisplayCanvas extends React.Component {
   onModeToggle(mode) {
     const { animationMode, isSaved } = this.state;
     // A Generate remembered from the fade-in belonged to the mode being left
-    this.pendingGenerate = false;
+    this.pendingGenerate = null;
 
     if (mode === animationMode) return;
 
@@ -4486,9 +4510,10 @@ export default class DisplayCanvas extends React.Component {
                   is loading, however long that is, and the last ones run out to the edge
                   instead of being cut off by an unmount. See DotRipple. */}
               <DotRipple active={isLoading} onBeat={this.onHeroRippleBeat} introDelay={heroPhase === 'wait' ? HERO_WAIT.grid : null} />
-              <div className="hero-compact-row flex flex-row items-center gap-4">
+              <div className="hero-compact-row relative flex flex-row items-center gap-4">
                 <TshirtPreview
                   size={190}
+                  hits={this.state.shirtHits}
                   waiting={isLoading}
                   revealDelay={heroPhase === 'off' ? null : HERO_REVEAL.shirt}
                   revealed={heroPhase === 'reveal' || heroPhase === 'off'}
@@ -4508,18 +4533,28 @@ export default class DisplayCanvas extends React.Component {
                       needed, and the same reason the rule is worth keeping. */}
                   {/* Save is an icon, so the hero stays two rows tall, which matters on short
                       phones where the Scroll cue measures the space under it (Aaron, 2026-11-15).
-                      Generate has the top row to itself; Save sits beside Print it (2026-11-18). */}
+                      Generate has the top row to itself (2026-11-18), as one split button:
+                      Shuffle is the section at its right end (2026-12-10). The entrance rides the
+                      pair, which has no backdrop-filter to break. */}
                   <div className="row">
-                    <button
-                      onClick={this.onGenerateTap}
-                      {...heroBeat(
-                        'reveal',
-                        HERO_REVEAL.generate,
-                        'button-large' + (generateDisabled ? ' disabled' : ' enabled')
-                      )}
-                    >
-                      <ScrambleText text={generateDisabled ? 'Generating' : 'Generate'} />
-                    </button>
+                    <div {...heroBeat('reveal', HERO_REVEAL.generate, 'hero-split')}>
+                      <button
+                        onClick={this.onGenerateTap}
+                        className={'button-large' + (generateDisabled ? ' disabled' : ' enabled')}
+                      >
+                        <ScrambleText text={generateDisabled ? 'Generating' : 'Generate'} />
+                      </button>
+                      <button
+                        onClick={this.onShuffleTap}
+                        className={'hero-shuffle' + (generateDisabled ? ' disabled' : '')}
+                        aria-label="Shuffle"
+                        title="Shuffle: something different"
+                      >
+                        <svg key={this.state.shuffles} className={this.state.shuffles ? 'is-spinning' : undefined} viewBox="0 0 24 24" width="20" height="20" strokeLinecap="round" aria-hidden="true">
+                          <path d="M16 4h4v4M4 20 20 4M20 16v4h-4M14.5 14.5 20 20M4 4l5.5 5.5" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                   <div className="row hero-print-row">
                     {/* The whole shop, not one product: a link to the tee alone read as
@@ -4557,6 +4592,11 @@ export default class DisplayCanvas extends React.Component {
                     Go to studio <ArrowIcon />
                   </button>
                 </div>
+                <ShuffleBurst
+                  press={this.state.shuffles}
+                  palette={this.shufflePalette}
+                  onImpact={() => this.setState(s => ({ shirtHits: s.shirtHits + 1 }))}
+                />
               </div>
             </div>
           ) : (

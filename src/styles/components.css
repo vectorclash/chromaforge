@@ -697,6 +697,58 @@
   flex: 1;
   min-width: 0;
 }
+/* Generate and Shuffle are one split button: Generate's gradient runs under both, and Shuffle is a
+   darker section over its right end. They lift and press together. */
+.display-canvas .controls-inner.controls-compact .hero-split {
+  position: relative;
+  width: 100%;
+  transition: transform 0.2s ease-out;
+}
+.display-canvas .controls-inner.controls-compact .hero-split button,
+.display-canvas .controls-inner.controls-compact .hero-split button:hover {
+  transform: none;
+}
+.display-canvas .controls-inner.controls-compact .hero-split .button-large {
+  padding-right: 56px;
+}
+.display-canvas .controls-inner.controls-compact .row .hero-shuffle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 100%;
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 0 8px 8px 0;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--color-text);
+  filter: none;
+  box-shadow: none;
+}
+.display-canvas .controls-inner.controls-compact .hero-shuffle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+@media (hover: hover) {
+  .display-canvas .controls-inner.controls-compact .hero-split:hover {
+    transform: translateY(-2px);
+  }
+  .display-canvas .controls-inner.controls-compact .row .hero-shuffle:hover {
+    background: rgba(0, 0, 0, 0.38);
+  }
+}
+.display-canvas .controls-inner.controls-compact .hero-shuffle svg.is-spinning {
+  animation: layer-shuffle 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .display-canvas .controls-inner.controls-compact .hero-shuffle svg.is-spinning {
+    animation: none;
+  }
+}
 .display-canvas .controls-inner.controls-compact .row .hero-save-icon {
   flex: 0 0 50px;
   width: 50px;

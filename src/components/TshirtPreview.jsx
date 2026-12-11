@@ -537,6 +537,7 @@ export default function TshirtPreview({
   waiting = false,
   revealDelay = null,
   revealed = true,
+  hits = 0,
   onShopClick
 }) {
   const mountRef = useRef(null);
@@ -659,6 +660,11 @@ export default function TshirtPreview({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting]);
+
+  // Shuffle's burst reaching the shirt (ShuffleBurst).
+  useEffect(() => {
+    if (hits) stateRef.current.api?.hit();
+  }, [hits]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -1051,6 +1057,7 @@ export default function TshirtPreview({
         let snapS = 0;
         let snapGlow = 0;
         let glitchFlick = 0;
+        let faulty = 0; // 1 while a Shuffle hit is settling: more snaps than an overload's
         let fullFlash = 0;
         let wasFull = false;
         // Spark swarms launched by play rather than by a generate (see stepPlay).
@@ -1309,6 +1316,28 @@ export default function TshirtPreview({
           pitchVel -= 3.2 * (pressV - 0.5) * 2;
         };
 
+        // Shuffle's burst landing: the overload's faulty settle (see KICK_MIN) with more snaps, under
+        // a harder tear than a plain Generate gives it.
+        const hit = () => {
+          if (reducedMotion) return;
+          const u = aberrationPass.uniforms;
+          u.uStrikeOrigin.value = [-1, -1];
+          u.uStrikeShape.value = [Math.random(), Math.random(), 1, 1];
+          strikePending = true;
+          burstTween?.kill();
+          burstFx.value = 1.8;
+          burstTween = gsap.to(burstFx, { value: 0, duration: 0.8, ease: 'power2.out' });
+          overload = Math.max(overload, 0.6);
+          popVel += 2.5;
+          wobbleVel -= 0.8 * WOBBLE_KICK;
+          swayVel += (Math.random() < 0.5 ? -1 : 1) * 1.2 * sphere.radius;
+          kickTimer = 0;
+          loose = 1;
+          faulty = 1;
+          shake = 1;
+          stateRef.current.wake?.();
+        };
+
         // One frame of play (see PLAY above). Returns true while anything is still moving.
         let spinFx = 0;
         let swarmReleasing = false;
@@ -1373,6 +1402,7 @@ export default function TshirtPreview({
 
           // Tilt. Loosened for a while after an overload, so the knock-back rocks.
           loose = Math.max(0, loose - dt / LOOSE_FOR);
+          if (loose === 0) faulty = 0;
           const pitchC = PITCH_C + (PITCH_C_LOOSE - PITCH_C) * loose;
           pitchVel += (PITCH_K * (pitchTarget - pitch) - pitchC * pitchVel) * dt;
           pitch += pitchVel * dt;
@@ -1398,7 +1428,7 @@ export default function TshirtPreview({
               swayVel += r() * 1.3 * k * sphere.radius;
               rollVel += r() * 1.0 * k;
               if (Math.random() < 0.35 * loose) holdFor = (1 + Math.floor(Math.random() * 3)) / 60;
-              if (Math.random() < 0.5 * loose) {
+              if (Math.random() < (0.5 + 0.45 * faulty) * loose) {
                 snapFor = (2 + Math.floor(Math.random() * 3)) / 60;
                 snapX = r() * 0.07 * sphere.radius * (0.4 + 0.6 * k);
                 snapS = r() * 0.07 * (0.4 + 0.6 * k);
@@ -1600,7 +1630,7 @@ export default function TshirtPreview({
 
         // Crossfades over the same span as setSheet's texture crossfade.
         const setSparkPalette = colors => swirl.setPalette(colors, DURATION_SLOW);
-        stateRef.current.api = { setSheet, setAberration, setSparkPalette };
+        stateRef.current.api = { setSheet, setAberration, setSparkPalette, hit };
         // If a generate is already in flight when the scene comes up, join it mid-state.
         if (stateRef.current.waiting) setAberration(ABERRATION_PEAK, DURATION_FAST);
         // The white tee is already on the canvas -- show the shirt now. hasTexture is set
