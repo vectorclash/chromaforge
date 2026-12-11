@@ -1096,6 +1096,47 @@ the actual print, generated the same deterministic way.
   entries say 'lattice' only because the mirror writes every key, so one without the
   `randomDefaults` stamp reads as Random. The row costs the Color tab 24px at 360x640 and 96px at
   320x568 with six colours (reachable by scrolling); 390 and up still fit.
+- **Layered stars, nebula shapes and styles, and a Layers tab (branch `star-layers`, live
+  2026-12-11; no `GENERATOR_VERSION` bump).** New `settings.geometry` keys, every one DNA-default to
+  what a stored design already meant, so every saved design is unchanged by construction
+  (`check-render-regression.mjs`: 249 designs, composition unchanged on all, 0 geometry moved):
+  `starType` ('classic' = the old star; the studio default is 'hubble', with 'webb'/'roman') and
+  `starStyle` plus the STAR_TUNING keys (render/starLayers.js: detail grows with a star's size);
+  `starColors` (more than one hue on Auto, own stream); `nebulaShape` (cloud/swirl/spiral/
+  kaleidoscope/mirror/streaks, render/nebulaShapes.js), `nebulaStyle` (photo/contours/lines/
+  halftone/hexagons(Columns)/paper, render/nebulaStyles.js), `nebulaSize`, `nebulaEdges`,
+  `nebulaFront`, `nebulaAmount`. Studio "Random" for style/shape is resolved per seed in
+  `resolveGeometryStyle`, like geometry Style. Drawing only: no shared rng() draw moves. Things
+  worth not re-deriving:
+  (1) **Mockup equals print, measured** for every new option: same design at the t-shirt mockup
+  cap and true printfile matches as closely as master's art does, and Chromium (mockup) vs
+  `@napi-rs/canvas` (Fly) agree within ~1/255 mean. Lines/Halftone show a bit more difference only
+  when both sizes are shrunk for comparison (fine patterns resampling), not in the art.
+  (2) **2D styles are generators** (`styleSteps`): `drawNebulaStyle` runs one pass (render-service);
+  the render worker runs `drawNebulaStyleInPieces` (yields every ~8ms behind a 1px read-back) via
+  `prepareNebulaStyle`, pixel-identical. Contours traces a half-size field. Phones took 250-430ms in
+  one task at 4x CPU otherwise.
+  (3) **3D draws the styles INTO THE CLOUD** (`animation3d/nebula3dForms.js`, Aaron: sheets felt
+  like "2d addons", in video "a noisy mess"): traced from a SMOOTH 48-across copy of the baked
+  volume (filtered in 48-slice chunks), on sample planes fixed in the world, the path ahead kept
+  open, whole cells/lines per loop (and an EVEN layer count where tones alternate) so the seam
+  closes. The preview draws a style at <= `PREVIEW_STYLE_PIXELS` (0.9 MP) and scales up; exports
+  (`space.exact`) never. Phone frame cost 4.2-5.6ms -> 2.9-4.2ms (Photo ~2ms). Rejected hexagon
+  variants (honeycomb, scales, tiles): Aaron, "columns still looks better". Dev switch
+  `?nebulaforms=off` shows the old sheets.
+  (4) **The ad builder's Flight quality "Style detail: Fine"** (exports only, `formDetail` ->
+  FORMS' `fine`): Lines/Halftone/Columns/Paper trace from a 96-across copy and draw smaller;
+  Contours keeps the smooth copy and gets 4.5 shells on closer planes (traced sharp, its shells
+  broke into streaks). Standard is pixel-identical to before. "New" (the Blender recipe) only
+  changes a styled nebula's large shape and the soft gas behind the drawing.
+  (5) Studio UI on the branch: the Layers tab (sections start closed each open), panels capped at
+  `100dvh - 64px` with a scroll-timeline fade at the list's edges, a hero **Shuffle**, a small
+  **Generate pill** (`.mini-generate`) shown only while the UI is put away, and a reshaped still
+  on return to Image arriving through the loader instead of popping. A phone bottom-sheet settings
+  panel and a Generate inside the settings panel were built and REVERTED (Aaron: "doesn't feel
+  cohesive" / never asked for); settings open/close is master's motion exactly.
+  **Deploy render-service BEFORE the frontend** (it ignores unknown keys and would print without
+  them). No thumbnail backfill.
 - **Generators are now ratio-aware** (this was the `GENERATOR_VERSION = 3` bump — the
   constant has since advanced to 7, `src/render/scale.js`):
   sizes scale off `min(width, height)` instead of `width` alone (a tall/narrow print was

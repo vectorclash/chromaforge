@@ -183,7 +183,8 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   // The rest of the nebula (2026-12-10): over the geometry instead of behind it, where the gas goes
   // and how big its clouds are (nebulaShapes.js), how it is drawn (nebulaStyles.js), and its edges,
   // -1 softest to 1 sharpest. Drawing only. Shape and style may be 'random' in the studio, resolved
-  // per seed (resolveGeometryStyle). 2D only: the 3D flight keeps its own gas.
+  // per seed (resolveGeometryStyle). The 3D flight draws the styles into its own volume
+  // (animation3d/nebula3dForms.js).
   nebulaFront: false,
   nebulaShape: 'cloud',
   nebulaStyle: 'photo',
