@@ -37,7 +37,7 @@ import { makeRng, randomPalette } from './prng';
 import { nebula2dRows } from './nebula2dCpu';
 import { nebulaFieldGpu, nebulaFieldGpuBanded } from './nebulaGpu';
 import { nebulaWarp } from './nebulaShapes';
-import { blurField, drawNebulaStyle, isDrawnStyle } from './nebulaStyles';
+import { blurField, drawNebulaStyle, drawNebulaStyleInPieces, isDrawnStyle } from './nebulaStyles';
 import LinearGradient from '../components/Canvas/LinearGradient';
 
 export const NEBULA_PIXELS = 960 * 540;
@@ -442,10 +442,9 @@ export async function prepareNebulaHere(config) {
   if (!MASKS.has(key)) storeMask(key, rgba, w, h);
 }
 
-/** Composite the design's nebula onto ctx (the radial field's old slot). */
-export function drawNebula(ctx, config) {
+// The nebula layer, drawn and tinted, at the output's size
+function tintedLayer(config, draw) {
   const plan = config.nebulaConfig;
-  if (!plan || plan.strength === 0) return;
   const mask = maskCanvas(config);
   const tinted = document.createElement('canvas');
   tinted.width = config.width;
@@ -453,13 +452,38 @@ export function drawNebula(ctx, config) {
   const tx = tinted.getContext('2d');
   tx.imageSmoothingEnabled = true;
   tx.imageSmoothingQuality = 'high';
-  if (plan.style) drawNebulaStyle(tx, plan.style, MASK_DATA.get(mask), mask, config.width, config.height);
-  else tx.drawImage(mask, 0, 0, config.width, config.height);
-  tx.globalCompositeOperation = 'source-in';
-  const gradient = LinearGradient(plan.colour.gradient || config.starFieldConfig.gradientConfig);
-  tx.drawImage(gradient, 0, 0);
-  gradient.width = 0;
-  gradient.height = 0;
+  const done = () => {
+    tx.globalCompositeOperation = 'source-in';
+    const gradient = LinearGradient(plan.colour.gradient || config.starFieldConfig.gradientConfig);
+    tx.drawImage(gradient, 0, 0);
+    gradient.width = 0;
+    gradient.height = 0;
+    return tinted;
+  };
+  if (plan.style) {
+    const out = draw(tx, plan.style, MASK_DATA.get(mask), mask, config.width, config.height);
+    return out && out.then ? out.then(done) : done();
+  }
+  tx.drawImage(mask, 0, 0, config.width, config.height);
+  return done();
+}
+
+// A drawn style's layer, made ahead of time in pieces by prepareNebulaStyle, keyed by its config
+const PREPARED_STYLE = new WeakMap();
+/** For the render worker: draws a drawn style's layer in pieces (drawNebulaStyleInPieces), for
+ * drawNebula to use. Needs the mask (prepareNebula) first. A config without one is left alone. */
+export async function prepareNebulaStyle(config) {
+  const plan = config.nebulaConfig;
+  if (!plan || !plan.strength || !plan.style || PREPARED_STYLE.has(config)) return;
+  PREPARED_STYLE.set(config, await tintedLayer(config, drawNebulaStyleInPieces));
+}
+
+/** Composite the design's nebula onto ctx (the radial field's old slot). */
+export function drawNebula(ctx, config) {
+  const plan = config.nebulaConfig;
+  if (!plan || plan.strength === 0) return;
+  const tinted = PREPARED_STYLE.get(config) || tintedLayer(config, drawNebulaStyle);
+  PREPARED_STYLE.delete(config);
   ctx.globalCompositeOperation = 'source-over';
   // Thin lines at a faint nebula's own strength could hardly be seen, so a drawn style starts higher
   ctx.globalAlpha = plan.style ? 0.4 + 0.6 * plan.strength : 1;

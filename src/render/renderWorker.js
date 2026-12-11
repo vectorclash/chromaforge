@@ -55,13 +55,13 @@ function load(createjsUrl) {
       const src = await (await fetch(createjsUrl)).text();
       (0, eval)(src); // global scope, as a <script> tag would run it
       // Imported only after the shim and createjs are in place.
-      const [{ generateArtwork }, { default: renderArtwork }, { prepareNebulaHere }, { drawGeometryInBatches }] = await Promise.all([
+      const [{ generateArtwork }, { default: renderArtwork }, { prepareNebulaHere, prepareNebulaStyle }, { drawGeometryInBatches }] = await Promise.all([
         import('./generateArtwork'),
         import('./renderArtwork'),
         import('./nebula'),
         import('../components/Canvas/GeometricShape')
       ]);
-      return { generateArtwork, renderArtwork, prepareNebulaHere, drawGeometryInBatches };
+      return { generateArtwork, renderArtwork, prepareNebulaHere, prepareNebulaStyle, drawGeometryInBatches };
     })();
   return ready;
 }
@@ -104,11 +104,13 @@ async function pump() {
 async function handle({ id, createjsUrl, args, out, recvAt }) {
   try {
     const startAt = now();
-    const { generateArtwork, renderArtwork, prepareNebulaHere, drawGeometryInBatches } = await load(createjsUrl);
+    const { generateArtwork, renderArtwork, prepareNebulaHere, prepareNebulaStyle, drawGeometryInBatches } = await load(createjsUrl);
     const t1 = now();
     const config = generateArtwork(...args);
     const t2 = now();
     await prepareNebulaHere(config);
+    // a drawn nebula style, also in pieces
+    await prepareNebulaStyle(config);
     const t2b = now();
     // big geometry layers in pieces, so the GPU this canvas shares with the page is never held long
     await drawGeometryInBatches(config.geometryConfig);

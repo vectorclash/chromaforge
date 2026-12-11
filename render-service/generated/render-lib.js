@@ -1050,6 +1050,15 @@ vec2 bend(vec2 q) {
 
 // ../src/render/nebulaStyles.js
 var NEBULA_STYLES = ["photo", "contours", "lines", "halftone", "hexagons", "paper"];
+function halve(a, w, h) {
+  const W = w >> 1, H = h >> 1, out = new Float32Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = y * 2 * w + x * 2;
+      out[y * W + x] = (a[i] + a[i + 1] + a[i + w] + a[i + w + 1]) / 4;
+    }
+  return { a: out, w: W, h: H };
+}
 function blurField(a, w, h, r) {
   const tmp = new Float32Array(a.length), out = Float32Array.from(a);
   for (let it = 0; it < 3; it++) {
@@ -1106,7 +1115,7 @@ function outlines(a, w, h, levels) {
     for (let x = 1; x < W - 1; x++) b[y * W + x] = a[sy * w + Math.min(w - 1, Math.max(0, x - PAD))];
   }
   const next = new Int32Array(W * H * 2).fill(-1);
-  return levels.map((level) => {
+  const trace = (level) => {
     const starts = [];
     for (let y = 0; y < H - 1; y++) {
       for (let x = 0, i = y * W; x < W - 1; x++, i++) {
@@ -1138,7 +1147,8 @@ function outlines(a, w, h, levels) {
       loops.push(pts);
     }
     return loops;
-  });
+  };
+  return levels ? levels.map(trace) : trace;
 }
 function curve(ctx, pts, sx, sy) {
   const n = pts.length / 2;
@@ -1149,33 +1159,38 @@ function curve(ctx, pts, sx, sy) {
   ctx.closePath();
 }
 var STEPS = 18;
-function contours(ctx, f, W, H, S, mask) {
+function* contours(ctx, f, W, H, S, mask) {
   ctx.globalAlpha = 0.28;
   ctx.drawImage(mask, 0, 0, W, H);
   ctx.globalAlpha = 1;
   const levels = Array.from({ length: STEPS - 1 }, (_, i) => (i + 1) / STEPS);
-  const loops = outlines(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 180))), f.w, f.h, levels);
+  const h2 = halve(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 180))), f.w, f.h);
+  const trace = outlines(h2.a, h2.w, h2.h);
   const w = S * 14e-4, px = Math.max(MIN_LINE2, w);
   ctx.lineWidth = px;
   ctx.lineJoin = "round";
-  levels.forEach((v, i) => {
+  for (let i = 0; i < levels.length; i++) {
+    if (i) yield;
+    const v = levels[i];
+    const loops = trace(v);
     ctx.beginPath();
-    for (const pts of loops[i]) curve(ctx, pts, W / f.w, H / f.h);
+    for (const pts of loops) curve(ctx, pts, W / h2.w, H / h2.h);
     ctx.strokeStyle = white2(Math.min(1, 0.5 + v) * Math.max(0.5, w / px));
     ctx.stroke();
-  });
+  }
 }
 var SHEETS = [0.22, 0.4, 0.58, 0.76];
-function paper(ctx, f, W, H) {
+function* paper(ctx, f, W, H) {
   const sheets = outlines(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, SHEETS);
   ctx.fillStyle = white2(0.42);
   for (const loops of sheets) {
     ctx.beginPath();
     for (const pts of loops) curve(ctx, pts, W / f.w, H / f.h);
     ctx.fill();
+    yield;
   }
 }
-function lines(ctx, f, W, H, S) {
+function* lines(ctx, f, W, H, S) {
   const c = S / 130;
   const at2 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H);
   const N = Math.max(24, Math.round(W / (c * 0.9))), STOPS = 48;
@@ -1200,15 +1215,21 @@ function lines(ctx, f, W, H, S) {
     ctx.closePath();
     ctx.fillStyle = g;
     ctx.fill();
+    if (row % 6 === 0) yield;
   }
 }
-function halftone(ctx, f, W, H, S) {
+function* halftone(ctx, f, W, H, S) {
   const c = S / 135, cs = Math.cos(0.35), sn = Math.sin(0.35);
   const at2 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H);
   const reach = Math.ceil(Math.hypot(W, H) / c / 2) + 1;
   ctx.fillStyle = white2(1);
   ctx.beginPath();
-  for (let j = -reach; j <= reach; j++)
+  for (let j = -reach; j <= reach; j++) {
+    if (j > -reach && (j + reach) % 8 === 0) {
+      ctx.fill();
+      yield;
+      ctx.beginPath();
+    }
     for (let i = -reach; i <= reach; i++) {
       const x = W / 2 + (i * cs - j * sn) * c, y = H / 2 + (i * sn + j * cs) * c;
       if (x < -c || x > W + c || y < -c || y > H + c) continue;
@@ -1217,13 +1238,15 @@ function halftone(ctx, f, W, H, S) {
       ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, Math.PI * 2);
     }
+  }
   ctx.fill();
 }
-function hexagons(ctx, f, W, H, S) {
+function* hexagons(ctx, f, W, H, S) {
   const s = S / 56, dx = s * Math.sqrt(3), dy = s * 1.5;
   const at2 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 170))), f.w, f.h, W, H);
   const rows = Math.ceil(H / dy / 2) + 1, cols = Math.ceil(W / dx / 2) + 1;
-  for (let j = -rows; j <= rows; j++)
+  for (let j = -rows; j <= rows; j++) {
+    if (j > -rows && (j + rows) % 4 === 0) yield;
     for (let i = -cols; i <= cols; i++) {
       const x = W / 2 + (i + (j & 1) / 2) * dx, y = H / 2 + j * dy;
       const v = at2(x, y);
@@ -1234,15 +1257,19 @@ function hexagons(ctx, f, W, H, S) {
       ctx.fillStyle = white2(v * Math.min(1, 0.35 + Math.max(0, v - 0.08) * 8));
       ctx.fill();
     }
+  }
 }
 var STYLES2 = { contours, lines, halftone, hexagons, paper };
 var isDrawnStyle = (style) => style in STYLES2;
-function drawNebulaStyle(ctx, style, field, mask, W, H) {
+function styleSteps(ctx, style, field, mask, W, H) {
   const { rgba, w, h } = field;
   const a = new Float32Array(w * h);
   for (let k = 0; k < a.length; k++) a[k] = rgba[k * 4 + 3] / 255;
+  return STYLES2[style](ctx, { a, w, h, short: Math.min(w, h) }, W, H, Math.min(W, H), mask);
+}
+function drawNebulaStyle(ctx, style, field, mask, W, H) {
   ctx.save();
-  STYLES2[style](ctx, { a, w, h, short: Math.min(w, h) }, W, H, Math.min(W, H), mask);
+  for (const _ of styleSteps(ctx, style, field, mask, W, H)) ;
   ctx.restore();
 }
 
@@ -3217,9 +3244,8 @@ function maskCanvas(config) {
   const { rgba, w, h } = nebulaRGBA(config);
   return storeMask(key, rgba, w, h);
 }
-function drawNebula(ctx, config) {
+function tintedLayer(config, draw) {
   const plan = config.nebulaConfig;
-  if (!plan || plan.strength === 0) return;
   const mask = maskCanvas(config);
   const tinted = document.createElement("canvas");
   tinted.width = config.width;
@@ -3227,13 +3253,27 @@ function drawNebula(ctx, config) {
   const tx = tinted.getContext("2d");
   tx.imageSmoothingEnabled = true;
   tx.imageSmoothingQuality = "high";
-  if (plan.style) drawNebulaStyle(tx, plan.style, MASK_DATA.get(mask), mask, config.width, config.height);
-  else tx.drawImage(mask, 0, 0, config.width, config.height);
-  tx.globalCompositeOperation = "source-in";
-  const gradient = LinearGradient(plan.colour.gradient || config.starFieldConfig.gradientConfig);
-  tx.drawImage(gradient, 0, 0);
-  gradient.width = 0;
-  gradient.height = 0;
+  const done = () => {
+    tx.globalCompositeOperation = "source-in";
+    const gradient = LinearGradient(plan.colour.gradient || config.starFieldConfig.gradientConfig);
+    tx.drawImage(gradient, 0, 0);
+    gradient.width = 0;
+    gradient.height = 0;
+    return tinted;
+  };
+  if (plan.style) {
+    const out = draw(tx, plan.style, MASK_DATA.get(mask), mask, config.width, config.height);
+    return out && out.then ? out.then(done) : done();
+  }
+  tx.drawImage(mask, 0, 0, config.width, config.height);
+  return done();
+}
+var PREPARED_STYLE = /* @__PURE__ */ new WeakMap();
+function drawNebula(ctx, config) {
+  const plan = config.nebulaConfig;
+  if (!plan || plan.strength === 0) return;
+  const tinted = PREPARED_STYLE.get(config) || tintedLayer(config, drawNebulaStyle);
+  PREPARED_STYLE.delete(config);
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = plan.style ? 0.4 + 0.6 * plan.strength : 1;
   ctx.drawImage(tinted, 0, 0);
