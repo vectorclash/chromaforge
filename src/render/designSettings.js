@@ -163,6 +163,10 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   // identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
   starType: 'classic',
   starStyle: 'photo',
+  // On Auto colours, more than one hue of star on most pieces (GenerateStarField's colourfulStops).
+  // False is what every design saved before it means; all new work has it (there is no control).
+  // Part of a design's identity; draws from its own stream, so nothing else moves.
+  starColors: false,
   // Lines joining neighbouring stars (drawStarLinks).
   starLinks: false,
   // How the layered stars are drawn (render/starLayers.js): what STAR_TUNING holds, as a design's
@@ -294,6 +298,7 @@ export const STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   style: STUDIO_DEFAULT_GEOMETRY_STYLE,
   finish: STUDIO_DEFAULT_GEOMETRY_FINISH,
   starType: STUDIO_DEFAULT_STAR_TYPE,
+  starColors: true,
   model: STUDIO_DEFAULT_GEOMETRY_MODEL,
   chance: STUDIO_DEFAULT_GEOMETRY_CHANCE,
   spread: STUDIO_DEFAULT_GEOMETRY_SPREAD,
@@ -431,6 +436,7 @@ export function getStudioGeometrySettings(settings) {
   const finish = settings?.geometry?.finish;
   if (finish === undefined || finish === 'legacy') resolved.finish = STUDIO_DEFAULT_GEOMETRY_FINISH;
   if (resolved.starType === 'classic') resolved.starType = STUDIO_DEFAULT_STAR_TYPE;
+  resolved.starColors = true;
   return resolved;
 }
 
@@ -452,6 +458,7 @@ export function getGenerationSettings(config) {
       // 'legacy' belongs to a stored design (the old overlay roll); new work finishes at random.
       finish: dna.finish === 'legacy' ? STUDIO_DEFAULT_GEOMETRY_FINISH : dna.finish,
       starType: dna.starType === 'classic' ? STUDIO_DEFAULT_STAR_TYPE : dna.starType,
+      starColors: true,
       chance:
         typeof config?.geometryChance === 'number'
           ? config.geometryChance

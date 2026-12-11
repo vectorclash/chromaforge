@@ -1,6 +1,6 @@
 import GenerateLinearGradient from './GenerateLinearGradient';
 import { getElementSizeScale } from '../../render/scale';
-import { contrastPalette, makeRng } from '../../render/prng';
+import { contrastPalette, makeRng, wheelPalette } from '../../render/prng';
 import { valueNoise } from '../../render/valueNoise';
 
 // _BASE = how many stars v9 generated from the shared rng; _TOTAL = how many v10 draws in all.
@@ -74,6 +74,31 @@ function fineFieldAt(u, v, offset) {
   return Math.min(1, Math.max(0, (unit - FIELD_LO) / FIELD_SPAN));
 }
 
+// What the stars are coloured with on Auto (the `colourful` setting, 2026-12-10, Aaron: "most
+// compositions, the star layer is very monochrome or duochrome"): a sweep of the wheel, two or three
+// clearly different hues, or (the rest) the narrow cluster below. Hues stay off the background's own:
+// every one is within 130 degrees of its complement.
+const SWEEP_CHANCE = 0.5;
+const HUES_CHANCE = 0.3;
+
+function colourfulStops(r, hue) {
+  const roll = r();
+  if (roll < SWEEP_CHANCE) {
+    const span = 160 + r() * 100;
+    const from = r() < 0.5 ? -0.5 : 0.5;
+    return wheelPalette(r, [0, 1, 2, 3, 4, 5].map(i => hue + span * (from - (Math.sign(from) * i) / 5)));
+  }
+  if (roll < SWEEP_CHANCE + HUES_CHANCE) {
+    const gap = 75 + r() * 45;
+    const turn = r() < 0.5 ? -1 : 1;
+    const hues = r() < 0.5 ? [-0.5, 0.5] : [-1, 0, 1];
+    // Each hue held for three stops: blended all the way across, far-apart hues pass through grey,
+    // and the stars in between lost their colour.
+    return wheelPalette(r, hues.flatMap(k => Array(3).fill(hue + k * gap * turn)));
+  }
+  return null;
+}
+
 export default class GenerateStarField {
   constructor(
     width,
@@ -84,7 +109,8 @@ export default class GenerateStarField {
     sizeFrame = null,
     backgroundLuminance = 0.5,
     seed = '',
-    exact = false
+    exact = false,
+    colourful = false
   ) {
     let config = {};
 
@@ -149,6 +175,7 @@ export default class GenerateStarField {
     // always staying a clear contrast. Only meaningful when colors is empty (a real user
     // palette takes GenerateLinearGradient's colors.length > 0 branch instead, where
     // hueBias has no effect) -- see generateArtwork.js's call site.
+    const auto = colors.length === 0;
     const starHueBias =
       backgroundHue === null ? null : (backgroundHue + 180 + (rng() - 0.5) * 60 + 360) % 360;
     // SPECTRUM ROLL (Aaron, 2026-08-02: "the stars gradient never seem to get too colorful...
@@ -189,6 +216,12 @@ export default class GenerateStarField {
         hueSpread: spectrum ? { min: 130, max: 260 } : { min: 10, max: 35 }
       }
     );
+
+    // Replaces the stops just drawn, so the shared stream is spent exactly as before. Its own stream
+    // too, rather than starRng: that one goes on to place the stars, and colour must not move them.
+    if (colourful && auto && starHueBias !== null)
+      gradientConfig.colors =
+        colourfulStops(makeRng(`${seed}-star-colors`), starHueBias) || gradientConfig.colors;
 
     // The stars are TINTED by this gradient (StarField composites it through the sprite
     // alpha with destination-atop), so its colours are the stars' colours -- and with a user

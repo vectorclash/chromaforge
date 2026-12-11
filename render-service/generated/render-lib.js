@@ -75,6 +75,11 @@ function randomPalette(rng, count, { minSpread = 8, maxSpread = 180, baseHue = n
   }
   return colors;
 }
+function wheelPalette(rng, hues) {
+  return hues.map(
+    (hue) => tinycolor({ h: (hue % 360 + 360) % 360, s: 70 + rng() * 20, l: 45 + rng() * 15 }).toHexString()
+  );
+}
 var SAT_TARGET = 96;
 var LIGHT_MIN = 30;
 var LIGHT_MAX = 56;
@@ -251,14 +256,32 @@ function fineFieldAt(u, v, offset) {
   const unit = n / (FINE_FIELD.ampLarge + FINE_FIELD.ampMid + FINE_FIELD.ampFine);
   return Math.min(1, Math.max(0, (unit - FIELD_LO) / FIELD_SPAN));
 }
+var SWEEP_CHANCE = 0.5;
+var HUES_CHANCE = 0.3;
+function colourfulStops(r, hue) {
+  const roll = r();
+  if (roll < SWEEP_CHANCE) {
+    const span = 160 + r() * 100;
+    const from = r() < 0.5 ? -0.5 : 0.5;
+    return wheelPalette(r, [0, 1, 2, 3, 4, 5].map((i) => hue + span * (from - Math.sign(from) * i / 5)));
+  }
+  if (roll < SWEEP_CHANCE + HUES_CHANCE) {
+    const gap = 75 + r() * 45;
+    const turn = r() < 0.5 ? -1 : 1;
+    const hues = r() < 0.5 ? [-0.5, 0.5] : [-1, 0, 1];
+    return wheelPalette(r, hues.flatMap((k) => Array(3).fill(hue + k * gap * turn)));
+  }
+  return null;
+}
 var GenerateStarField = class {
-  constructor(width, height, colors = [], rng = Math.random, backgroundHue = null, sizeFrame = null, backgroundLuminance = 0.5, seed = "", exact = false) {
+  constructor(width, height, colors = [], rng = Math.random, backgroundHue = null, sizeFrame = null, backgroundLuminance = 0.5, seed = "", exact = false, colourful = false) {
     let config = {};
     const starRng = makeRng(`${seed}-stars`);
     config.width = width;
     config.height = height;
     let sizeScale = getElementSizeScale(width, height, sizeFrame);
     let gradientComplexity = Math.round(rng() * 4);
+    const auto = colors.length === 0;
     const starHueBias = backgroundHue === null ? null : (backgroundHue + 180 + (rng() - 0.5) * 60 + 360) % 360;
     const SPECTRUM_CHANCE = 0.14;
     const spectrum = starRng() < SPECTRUM_CHANCE;
@@ -273,6 +296,8 @@ var GenerateStarField = class {
         hueSpread: spectrum ? { min: 130, max: 260 } : { min: 10, max: 35 }
       }
     );
+    if (colourful && auto && starHueBias !== null)
+      gradientConfig.colors = colourfulStops(makeRng(`${seed}-star-colors`), starHueBias) || gradientConfig.colors;
     const contrastStrength = 0.6 + starRng() * 0.4;
     gradientConfig.colors = contrastPalette(
       gradientConfig.colors,
@@ -1367,6 +1392,10 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   // identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
   starType: "classic",
   starStyle: "photo",
+  // On Auto colours, more than one hue of star on most pieces (GenerateStarField's colourfulStops).
+  // False is what every design saved before it means; all new work has it (there is no control).
+  // Part of a design's identity; draws from its own stream, so nothing else moves.
+  starColors: false,
   // Lines joining neighbouring stars (drawStarLinks).
   starLinks: false,
   // How the layered stars are drawn (render/starLayers.js): what STAR_TUNING holds, as a design's
@@ -1412,6 +1441,7 @@ var STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   style: STUDIO_DEFAULT_GEOMETRY_STYLE,
   finish: STUDIO_DEFAULT_GEOMETRY_FINISH,
   starType: STUDIO_DEFAULT_STAR_TYPE,
+  starColors: true,
   model: STUDIO_DEFAULT_GEOMETRY_MODEL,
   chance: STUDIO_DEFAULT_GEOMETRY_CHANCE,
   spread: STUDIO_DEFAULT_GEOMETRY_SPREAD,
@@ -3316,7 +3346,8 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
     sizeFrame,
     backgroundLuminance,
     seed,
-    layeredStars
+    layeredStars,
+    geometry.starColors === true
   );
   if (layeredStars)
     config.starFieldConfig.look = {

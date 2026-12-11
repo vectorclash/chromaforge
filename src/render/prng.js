@@ -144,6 +144,13 @@ export function randomPalette(
   return colors;
 }
 
+// A vivid colour at each of these hues, in order.
+export function wheelPalette(rng, hues) {
+  return hues.map(hue =>
+    tinycolor({ h: ((hue % 360) + 360) % 360, s: 70 + rng() * 20, l: 45 + rng() * 15 }).toHexString()
+  );
+}
+
 // Drives a palette toward SATURATED COLOUR that separates from the background, so the star
 // field reads as a vivid accent instead of dissolving into what's behind it (Aaron's report,
 // 2026-08-02: the stars "fade into the background too much and never really pop"). The cause

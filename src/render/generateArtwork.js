@@ -462,7 +462,8 @@ export function generateArtwork(
     sizeFrame,
     backgroundLuminance,
     seed,
-    layeredStars
+    layeredStars,
+    geometry.starColors === true
   );
   if (layeredStars)
     config.starFieldConfig.look = {

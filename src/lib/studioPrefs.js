@@ -138,6 +138,7 @@ function sanitizeGeometry(geometry, randomDefaults = true) {
     finish: ['none', 'random', ...FINISHES].includes(geometry.finish) ? geometry.finish : STUDIO_DEFAULT_GEOMETRY_FINISH,
     starType: ['random', ...TELESCOPES].includes(geometry.starType) ? geometry.starType : STUDIO_DEFAULT_STAR_TYPE,
     starStyle: ['random', ...STAR_STYLES].includes(geometry.starStyle) ? geometry.starStyle : d.starStyle,
+    starColors: true,
     starLinks: geometry.starLinks === true,
     starLength: clampNumber(geometry.starLength, 1.3, 5, d.starLength),
     starDetail: clampNumber(geometry.starDetail, 0.5, 2.5, d.starDetail),
