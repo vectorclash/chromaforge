@@ -1850,7 +1850,7 @@
     color: var(--color-interactive);
   }
 }
-.display-canvas .controls-inner :is(.layer-toggle, .layer-shuffle, .layer-fine, .settings-close, .settings-reset):focus-visible {
+.display-canvas .controls-inner :is(.layer-toggle, .layer-shuffle, .layer-fine):focus-visible {
   outline: 2px solid var(--color-interactive);
   outline-offset: 2px;
   border-radius: 6px;
@@ -1882,84 +1882,6 @@
 }
 .display-canvas .controls-inner .settings-generate + .row:last-child {
   margin-top: 0;
-}
-.display-canvas .controls-inner .settings-close,
-.display-canvas .controls-inner .settings-reset {
-  display: none;
-}
-
-/* On a phone the settings are a sheet along the bottom, never more than 60% of the screen, so the
-   artwork they change stays in view above it (2026-12-10, Aaron). The centred panel covered nearly
-   all of it. Same breakpoint as isSheet() in DisplayCanvas. */
-@media (max-width: 560px) {
-  .display-canvas .controls-container #controls-settings {
-    inset: auto 0 0 0;
-    width: 100%;
-    min-width: 0;
-    max-width: none;
-    max-height: 60%;
-    padding: 8px 20px 16px;
-    border-radius: 18px 18px 0 0;
-    border-bottom: none;
-    /* Darker than the other panels' glass: it is wall to wall, so on pale artwork its white
-       labels had nothing to stand out against */
-    background: rgba(10, 8, 20, 0.45);
-  }
-  .display-canvas:has(#controls-settings.controls-visible) #copyright {
-    visibility: hidden;
-  }
-  /* The loader sits in the middle of the artwork that is left in view */
-  .display-canvas:has(#controls-settings.controls-visible) .hexagon-loader {
-    transform: translateY(-27dvh);
-  }
-  .display-canvas #controls-settings::after {
-    display: none;
-  }
-  .display-canvas #controls-settings .settings-tabs {
-    align-items: center;
-    margin-bottom: 4px;
-  }
-  .display-canvas #controls-settings .settings-tab-btn {
-    height: 44px;
-  }
-  .display-canvas .controls-inner .settings-close {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin: 0 -12px 0 auto;
-    padding: 0;
-    background: none;
-    border: none;
-    color: rgba(250, 250, 250, 0.7);
-    cursor: pointer;
-  }
-  .display-canvas #controls-settings .settings-field {
-    padding-block: 6px;
-  }
-  .display-canvas .controls-inner .settings-reset {
-    display: block;
-    align-self: flex-start;
-    min-height: 44px;
-    padding: 0;
-    background: none;
-    border: none;
-    color: rgba(250, 250, 250, 0.5);
-    font-family: 'Quicksand', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .display-canvas #controls-settings .settings-generate {
-    margin: 8px 0 0;
-  }
-  .display-canvas #controls-settings .settings-generate .button-large {
-    height: 50px;
-  }
-  /* RESET and BACK: the sheet has its own, above */
-  .display-canvas #controls-settings .settings-generate + .row {
-    display: none;
-  }
 }
 
 /* Settings on/off toggle switch (3D, Speed Ramp, Logo, Stars in front) */

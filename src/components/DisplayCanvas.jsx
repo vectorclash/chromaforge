@@ -198,8 +198,6 @@ const HERO_PARALLAX_SCALE = 1.3;
 // ratio is picked -- the scene is built at export size and the camera aspect follows, so
 // portrait/square is a genuine recompose, not a crop. '4:5' is Instagram's feed portrait.
 
-// A phone's settings panel is a sheet along the bottom (components.css, same breakpoint)
-const isSheet = () => window.matchMedia('(max-width: 560px)').matches;
 
 export default class DisplayCanvas extends React.Component {
   constructor(props) {
@@ -1680,7 +1678,7 @@ export default class DisplayCanvas extends React.Component {
     // The Layers tab's closed sections are left out: rows nobody can see would spend the stagger.
     const els = gsap.utils
       .toArray(
-        '#controls-settings .settings-field, #controls-settings .row, #controls-settings .palette-picker, #controls-settings .layer-head, #controls-settings .layer-fine, #controls-settings .layer-note, #controls-settings .settings-reset'
+        '#controls-settings .settings-field, #controls-settings .row, #controls-settings .palette-picker, #controls-settings .layer-head, #controls-settings .layer-fine, #controls-settings .layer-note'
       )
       .filter(el => !el.closest('.disclosure-panel:not(.is-open)'));
     // The entrance starts every row 20px low, and a transform still counts toward a scroll
@@ -2837,11 +2835,8 @@ export default class DisplayCanvas extends React.Component {
       return;
     }
 
-    const { controlsAreOpen, controlsBlurred } = this.state;
+    const { controlsAreOpen } = this.state;
     this.onSettingsCloseButtonClick();
-    // With the settings up, tapping the artwork only puts them away: on a phone the artwork above
-    // the sheet is the natural place to tap, and hiding every control with it left an empty screen.
-    if (controlsBlurred) return;
 
     if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
       if (controlsAreOpen) {
@@ -2929,29 +2924,25 @@ export default class DisplayCanvas extends React.Component {
   onSettingsButtonClick(e) {
     this.stepMainPanelBack();
 
-    // On a phone it is a sheet along the bottom (components.css), so it comes up from there
     gsap.killTweensOf('#controls-settings');
     gsap.set('#controls-settings', { clearProps: 'opacity,transform,pointerEvents' });
     gsap.from('#controls-settings', {
       duration: DURATION_FAST,
       alpha: 0,
-      ...(isSheet() ? { y: 60, ease: 'power3.out' } : { scale: 1.2, ease: 'back.out(1.7)' })
+      scale: 1.2, ease: 'back.out(1.7)'
     });
 
     this.setState({ controlsBlurred: true }, () => this.animateSettingsTab());
   }
 
-  // The main controls while another panel is up: the same step back they always took, fading all
-  // the way out (2026-12-10, Aaron; they used to stay behind it, half faded and blurred, which a
-  // sheet along the bottom of a phone would leave sitting on the artwork). autoAlpha, so they
-  // take no taps while invisible. The hero's save panel still keeps its shirt in view.
+  // The main controls while another panel is up: half faded and blurred behind it
   stepMainPanelBack() {
     gsap.to('#controls-main', {
       duration: DURATION_FAST,
-      autoAlpha: this.props.compact ? 0.5 : 0,
+      alpha: 0.5,
       scale: 0.9,
       filter: 'blur(3px)',
-      ease: this.props.compact ? 'back.out(1.7)' : 'power2.out',
+      ease: 'back.out(1.7)',
       overwrite: 'auto'
     });
   }
@@ -2975,7 +2966,7 @@ export default class DisplayCanvas extends React.Component {
         duration: DURATION_FAST,
         alpha: 0,
         pointerEvents: 'none',
-        ...(isSheet() ? { y: 60 } : { scale: 1.1 }),
+        scale: 1.1,
         ease: 'power2.in',
         overwrite: true,
         onComplete: () =>
@@ -4753,16 +4744,6 @@ export default class DisplayCanvas extends React.Component {
                     The state key stays 'video'. */}
                 Animation
               </button>
-              {/* A phone's way out: the RESET / BACK rail is hidden there (components.css) */}
-              <button
-                className="settings-close"
-                onClick={this.onSettingsCloseButtonClick.bind(this)}
-                aria-label="Close settings"
-              >
-                <svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="m1 1 12 12M13 1 1 13" />
-                </svg>
-              </button>
             </div>
 
             {/* Only the tab BODY scrolls. The tab strip above and the BACK row below stay put
@@ -4895,15 +4876,6 @@ export default class DisplayCanvas extends React.Component {
                     nothing on screen, only the file, and this tab is the tallest in the panel. */}
               </>
             )}
-            {/* A phone's RESET, whose rail is hidden there */}
-            <button
-              type="button"
-              className="settings-reset"
-              onClick={() => this.setState({ confirmResetOpen: true })}
-              disabled={isExporting}
-            >
-              Reset settings
-            </button>
             </div>
 
             {/* Generate, so settings can be changed and new pieces rolled without going back and
