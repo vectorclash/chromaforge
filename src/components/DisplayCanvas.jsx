@@ -2703,11 +2703,14 @@ export default class DisplayCanvas extends React.Component {
         this.props.onDesignChange?.(config);
         this.props.onStillShown?.(config);
 
+        // A still about to be reshaped is never shown first (2026-12-11, Aaron: it came back, then
+        // changed "a moment later", which read as a glitch): the switch goes straight to the loader
+        // and the reshaped still arrives through it, as any change of artwork does.
         const imageContainer = document.querySelector('.image-container');
-        if (imageContainer) {
+        if (imageContainer && !restyle) {
           this.showImageUrl(imageContainer, blobUrl);
           gsap.set('.image-container', { alpha: 1, overwrite: 'auto' });
-        }
+        } else if (imageContainer) gsap.set('.image-container', { alpha: 0, overwrite: 'auto' });
 
         this.setState({
           ...panelPatch,
