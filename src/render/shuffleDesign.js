@@ -10,37 +10,53 @@ import { PALETTE_PRESETS } from './palettePresets';
 const PALETTE_ODDS = 0.45;
 const SECOND_ODDS = 0.5;
 
+const pickFrom = (rng, list) => list[Math.floor(rng() * list.length)];
+const within = (rng, lo, hi) => Math.round((lo + rng() * (hi - lo)) * 100) / 100;
+
+// The nebula shapes and the styles that look good in each. Kaleidoscope twice: the boldest of them.
+export const NEBULA_LOOKS = [
+  ['kaleidoscope', ['contours', 'lines', 'halftone', 'hexagons', 'paper', 'photo']],
+  ['kaleidoscope', ['contours', 'lines', 'halftone', 'paper']],
+  ['mirror', ['photo', 'paper', 'contours', 'lines']],
+  ['swirl', ['photo', 'lines', 'halftone', 'paper']],
+  ['spiral', ['photo', 'lines', 'halftone', 'contours']],
+  ['streaks', ['photo', 'lines']],
+  ['cloud', ['contours', 'lines', 'halftone', 'hexagons', 'paper']]
+];
+export const STAR_LOOKS = ['chord', 'mirror', 'orbit', 'echo', 'pixel', 'spiro', 'lens'];
+
+// The nebula, drawn and folded. In front, or with little geometry over it: behind a full figure
+// nothing of it shows.
+export function nebulaLook(rng) {
+  const [nebulaShape, styles] = pickFrom(rng, NEBULA_LOOKS);
+  const front = rng() < 0.65;
+  return {
+    nebulaAmount: 'full',
+    nebulaShape,
+    nebulaStyle: pickFrom(rng, styles),
+    nebulaSize: within(rng, 0.6, 1.2),
+    nebulaEdges: within(rng, 0, 0.4),
+    nebulaFront: front,
+    ...(front ? null : { chance: 0.3 })
+  };
+}
+
+export const starLook = rng => ({
+  starType: pickFrom(rng, ['hubble', 'webb', 'roman']),
+  starStyle: pickFrom(rng, STAR_LOOKS),
+  starLength: within(rng, 2.5, 4.5),
+  starDetail: within(rng, 1, 1.8),
+  starLinks: rng() < 0.5,
+  starsOnTop: true
+});
+
 /**
  * @param {{ colors: string[], geometry: object }} chosen the visitor's own settings
  * @returns {{ colors: string[] | null, geometry: object }} colors null = leave the palette alone
  */
 export function shuffleDesign(chosen, rng = Math.random) {
-  const pick = list => list[Math.floor(rng() * list.length)];
-  const between = (lo, hi) => Math.round((lo + rng() * (hi - lo)) * 100) / 100;
-
-  // The nebula, drawn and folded. In front, or with little geometry over it: behind a full figure
-  // nothing of it shows.
-  const nebula = () => {
-    const [nebulaShape, styles] = pick([
-      ['kaleidoscope', ['contours', 'lines', 'halftone', 'hexagons', 'paper', 'photo']],
-      ['kaleidoscope', ['contours', 'lines', 'halftone', 'paper']],
-      ['mirror', ['photo', 'paper', 'contours', 'lines']],
-      ['swirl', ['photo', 'lines', 'halftone', 'paper']],
-      ['spiral', ['photo', 'lines', 'halftone', 'contours']],
-      ['streaks', ['photo', 'lines']],
-      ['cloud', ['contours', 'lines', 'halftone', 'hexagons', 'paper']]
-    ]);
-    const front = rng() < 0.65;
-    return {
-      nebulaAmount: 'full',
-      nebulaShape,
-      nebulaStyle: pick(styles),
-      nebulaSize: between(0.6, 1.2),
-      nebulaEdges: between(0, 0.4),
-      nebulaFront: front,
-      ...(front ? null : { chance: 0.3 })
-    };
-  };
+  const pick = list => pickFrom(rng, list);
+  const nebula = () => nebulaLook(rng);
 
   // A big, deep, fully symmetric lattice is hundreds of shapes each larger than the canvas, and took
   // Chrome up to 8s to draw; the other styles never do.
@@ -56,14 +72,7 @@ export function shuffleDesign(chosen, rng = Math.random) {
     };
   };
 
-  const stars = () => ({
-    starType: pick(['hubble', 'webb', 'roman']),
-    starStyle: pick(['chord', 'mirror', 'orbit', 'echo', 'pixel', 'spiro', 'lens']),
-    starLength: between(2.5, 4.5),
-    starDetail: between(1, 1.8),
-    starLinks: rng() < 0.5,
-    starsOnTop: true
-  });
+  const stars = () => starLook(rng);
 
   const first = pick([nebula, nebula, nebula, geometry, stars]);
   const second = rng() < SECOND_ODDS ? pick([nebula, geometry, stars].filter(f => f !== first)) : null;

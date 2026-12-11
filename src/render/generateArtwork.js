@@ -414,7 +414,10 @@ export function generateArtwork(
     edges: geometry.nebulaEdges
   });
   if (geometry.nebulaFront) config.nebulaFront = true;
-  if (nebulaPixels && config.nebulaConfig.strength) config.nebulaConfig.pixels = nebulaPixels;
+  // Never for Contours: its lines follow the gas's fine detail, so a coarser field draws different
+  // ones, and the shop's product photos (made this way) would show lines the print does not have.
+  if (nebulaPixels && config.nebulaConfig.strength && config.nebulaConfig.style !== 'contours')
+    config.nebulaConfig.pixels = nebulaPixels;
 
   // Still generated, never drawn (v15): the nebula took its slot, but these draws are upstream of
   // the geometry coin and must stay exactly where they are.

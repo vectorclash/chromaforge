@@ -927,8 +927,10 @@ export function createNebula3d({ mode, seed, art, L, frameH, space, gradientUnif
   let O = { ...NEB3D, ...(overrides || {}) };
   let plan = art.nebulaConfig;
   // A stock render can give a design that rolled no nebula one anyway (O.forceNebula, its strength),
-  // coloured the way the design would have been.
-  if ((!plan || !plan.strength) && O.forceNebula) plan = { ...(plan || {}), cover: 0.3, strength: O.forceNebula, colour: nebulaColour(art, false) };
+  // coloured the way the design would have been. Never one whose nebula was turned off on purpose.
+  const asked = art.settings?.geometry;
+  if ((!plan || !plan.strength) && O.forceNebula && asked?.nebulaAmount !== 'none')
+    plan = { ...(plan || {}), cover: 0.3, strength: O.forceNebula, colour: nebulaColour(art, asked?.nebulaLinked === true) };
   if (!plan || !plan.strength) return null;
   // The stock recipe is gas: a drawn style is the site's cloud, exported at its own high quality.
   if (plan.style && O.recipe) O = { ...NEB3D, ...NEBULA_PROFILES.high, forceNebula: O.forceNebula };

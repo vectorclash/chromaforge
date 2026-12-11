@@ -1,5 +1,6 @@
 import { generateArtwork } from '../render/generateArtwork';
 import renderArtwork from '../render/renderArtwork';
+import { nebulaLook, starLook } from '../render/shuffleDesign';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { STUDIO_DEFAULT_GEOMETRY_SETTINGS } from '../render/designSettings';
 import { makeRng } from '../render/prng';
@@ -266,7 +267,10 @@ export function wallStyle(rng, style) {
     scaleMin,
     scaleMax: Math.min(1, scaleMin + 0.15 + 0.5 * rng()),
     density: 0.55 + 0.45 * rng(),
-    ...(hex ? { pointsMin: 6, pointsMax: 6 } : {})
+    ...(hex ? { pointsMin: 6, pointsMax: 6 } : {}),
+    // The stars and the nebula too, drawn last so a saved ad's wall keeps its palettes and figures.
+    ...(rng() < 0.6 ? starLook(rng) : null),
+    ...(rng() < 0.5 ? nebulaLook(rng) : null)
   };
   return { colors, settings: { geometry } };
 }

@@ -119,9 +119,8 @@ export function nebulaColour(config, linked) {
 /** Pure: the design's nebula plan, for config.nebulaConfig. No shared-rng draws. */
 export function generateNebula(config, { linked = false, amount: want = 'auto', shape = 'cloud', style = 'photo', size = 1, edges = 0 } = {}) {
   const amount = nebulaAmount(config.seed, want);
-  if (amount.strength === 0) return { ...amount, colour: null };
   /** @type {any} */
-  const plan = { ...amount, colour: nebulaColour(config, linked) };
+  const plan = { ...amount, colour: amount.strength ? nebulaColour(config, linked) : null };
   // The studio's other nebula settings, stated only where they differ from the plain nebula
   const warp = nebulaWarp(config.seed, shape, size);
   if (warp) plan.warp = warp; // Shape and Size (nebulaShapes.js)

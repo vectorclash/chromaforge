@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '../components/ui/Button';
 import { useStudio } from '../context/StudioContext';
-import { randomSeed } from '../render/prng';
-import { GEOMETRY_STYLES, resolveGeometryStyle, getGeometrySettings } from '../render/designSettings';
+import { makeVariations, describeLook, VARY_DEFAULTS } from './variations';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { queueGet, queuePost } from './devApi';
 import ExportProgress from './ExportProgress';
@@ -15,7 +14,7 @@ import ExportProgress from './ExportProgress';
 // .ads/stock/<pack>/: a ProRes master per loop, plus the outputs ticked here, made from the master.
 
 const PREFS_KEY = 'cf-ads:queue';
-const DEFAULTS = { pack: 'Pack 01', mp4: true, dxv: false, count: 10, mixStyles: false };
+const DEFAULTS = { pack: 'Pack 01', mp4: true, dxv: false, count: 10, vary: VARY_DEFAULTS };
 const readPrefs = () => {
   try {
     return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
@@ -23,9 +22,6 @@ const readPrefs = () => {
     return DEFAULTS;
   }
 };
-
-// A design's concrete geometry style ('random' resolved from its seed, as the renderer does)
-const styleOf = (seed, settings) => getGeometrySettings(resolveGeometryStyle(seed, settings)).style;
 
 const fmtTime = s => {
   s = Math.max(0, Math.round(s));
@@ -127,24 +123,16 @@ export default function StockQueue({ design, designTitle, options, width, height
     setAdding(null);
   };
 
-  // N new designs in this one's palette and settings, each its own seed (one Generate each); with
-  // "Mix styles", the geometry styles in turn starting from this design's own.
+  // N new designs from this one, each its own seed, with the ticked layers varied (variations.js).
+  const vary = { ...VARY_DEFAULTS, ...prefs.vary };
   const addVariations = async () => {
     setNote(null);
     const n = Math.max(1, Math.min(100, Math.round(prefs.count) || 1));
-    const ownStyle = styleOf(design.seed, design.settings);
-    const first = Math.max(0, GEOMETRY_STYLES.indexOf(ownStyle));
     const jobs = [];
     setAdding({ done: 0, total: n });
-    for (let i = 0; i < n; i++) {
-      const seed = randomSeed();
-      let settings = design.settings ? JSON.parse(JSON.stringify(design.settings)) : null;
-      if (prefs.mixStyles) {
-        settings = settings ?? {};
-        settings.geometry = { ...settings.geometry, style: GEOMETRY_STYLES[(first + i) % GEOMETRY_STYLES.length] };
-      }
-      jobs.push(await jobFor({ seed, colors: design.colors, settings }, seed));
-      setAdding({ done: i + 1, total: n });
+    for (const d of makeVariations(design, n, vary)) {
+      jobs.push(await jobFor(d, d.seed));
+      setAdding({ done: jobs.length, total: n });
     }
     await act('add', { jobs });
     setAdding(null);
@@ -225,10 +213,24 @@ export default function StockQueue({ design, designTitle, options, width, height
           className="w-14 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-sm tabular-nums text-white"
           aria-label="How many variations"
         />
-        <label className="flex items-center gap-1.5 text-xs text-neutral-400" title="Each variation takes the next geometry style">
-          <input type="checkbox" checked={prefs.mixStyles} onChange={e => set({ mixStyles: e.target.checked })} />
-          Mix styles
-        </label>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-neutral-400" title="What each variation changes besides its seed. Everything else is this flight's.">
+          Vary
+        </span>
+        <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
+          {[
+            ['geometry', 'Geometry', 'The geometry style, each in turn'],
+            ['stars', 'Stars', 'Telescope and star style'],
+            ['nebula', 'Nebula', 'Nebula shape and style. The drawn styles use the site nebula, not the New one'],
+            ['colors', 'Colors', 'A palette of its own']
+          ].map(([k, label, title]) => (
+            <label key={k} className="flex items-center gap-1.5 text-neutral-300" title={title}>
+              <input type="checkbox" checked={vary[k]} onChange={e => set({ vary: { ...vary, [k]: e.target.checked } })} />
+              {label}
+            </label>
+          ))}
+        </div>
       </div>
       {adding && (
         <p className="text-xs tabular-nums text-neutral-400">
@@ -264,8 +266,8 @@ export default function StockQueue({ design, designTitle, options, width, height
                     <span className="block truncate text-neutral-200">
                       <span className="tabular-nums text-neutral-500">{String(j.index).padStart(2, '0')}</span> {j.title}
                     </span>
-                    <span className="block truncate text-xs tabular-nums text-neutral-500">
-                      {styleOf(j.design.seed, j.design.settings)} · {Number(j.options.seconds.toFixed(2))}s ·{' '}
+                    <span className="block text-xs tabular-nums text-neutral-500">
+                      {describeLook(j.design)} · {Number(j.options.seconds.toFixed(2))}s ·{' '}
                       {j.opts.width}×{j.opts.height} {j.opts.fps}fps{j.options.ramp ? '' : ' · ramp off'}
                     </span>
                   </span>

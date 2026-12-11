@@ -3016,8 +3016,7 @@ function nebulaColour(config, linked) {
 }
 function generateNebula(config, { linked = false, amount: want = "auto", shape = "cloud", style = "photo", size = 1, edges = 0 } = {}) {
   const amount = nebulaAmount(config.seed, want);
-  if (amount.strength === 0) return { ...amount, colour: null };
-  const plan = { ...amount, colour: nebulaColour(config, linked) };
+  const plan = { ...amount, colour: amount.strength ? nebulaColour(config, linked) : null };
   const warp2 = nebulaWarp(config.seed, shape, size);
   if (warp2) plan.warp = warp2;
   if (isDrawnStyle(style)) plan.style = style;
@@ -3322,7 +3321,8 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
     edges: geometry.nebulaEdges
   });
   if (geometry.nebulaFront) config.nebulaFront = true;
-  if (nebulaPixels && config.nebulaConfig.strength) config.nebulaConfig.pixels = nebulaPixels;
+  if (nebulaPixels && config.nebulaConfig.strength && config.nebulaConfig.style !== "contours")
+    config.nebulaConfig.pixels = nebulaPixels;
   let radialChance = rng();
   if (radialChance > 0.4) {
     config.firstBlend = randomBlendMode(rng);
