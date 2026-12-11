@@ -1917,6 +1917,77 @@
 }
 
 
+/* The small Generate while the UI is put away (DisplayCanvas). Above the faded copyright, in the
+   middle, or (corner) where a right thumb rests. Glass like the panels; its ring is the Generate
+   button's own gradient (--mini-gradient, set with it in changeGradient). GSAP owns opacity and
+   y, so nothing here sets a transform. */
+.display-canvas .mini-generate {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 34px);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(rgba(24, 21, 32, 0.45), rgba(24, 21, 32, 0.45)) padding-box,
+    var(--mini-gradient, linear-gradient(42deg, #2c024d, #e6008c)) border-box;
+  -webkit-backdrop-filter: blur(8px) brightness(0.95);
+  backdrop-filter: blur(8px) brightness(0.95);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  color: var(--color-text);
+  font-family: 'Quicksand', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.display-canvas .mini-generate-round,
+.display-canvas .mini-generate-corner {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+}
+.display-canvas .mini-generate-corner {
+  left: auto;
+  right: calc(env(safe-area-inset-right, 0px) + 22px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+}
+.display-canvas .mini-generate svg {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) {
+  .display-canvas .mini-generate:hover svg {
+    transform: rotate(60deg);
+  }
+}
+.display-canvas .mini-generate.is-busy {
+  cursor: default;
+}
+.display-canvas .mini-generate.is-busy svg {
+  animation: mini-generate-turn 1.2s linear infinite;
+}
+@keyframes mini-generate-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .display-canvas .mini-generate.is-busy svg {
+    animation: none;
+  }
+}
+
 /* Settings on/off toggle switch (3D, Speed Ramp, Logo, Stars in front) */
 .display-canvas .controls-inner .settings-toggle {
   position: relative;

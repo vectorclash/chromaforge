@@ -199,6 +199,18 @@ const HERO_PARALLAX_SCALE = 1.3;
 // portrait/square is a genuine recompose, not a crop. '4:5' is Instagram's feed portrait.
 
 
+// The look of the small Generate shown while the UI is put away, while it is being chosen
+function miniGenLook() {
+  try {
+    const q = new URLSearchParams(window.location.search).get('minigen');
+    if (q) localStorage.setItem('cf-lab:minigen', q);
+    const v = localStorage.getItem('cf-lab:minigen');
+    return ['pill', 'round', 'corner'].includes(v) ? v : 'pill';
+  } catch {
+    return 'pill';
+  }
+}
+
 export default class DisplayCanvas extends React.Component {
   constructor(props) {
     super(props);
@@ -1253,6 +1265,8 @@ export default class DisplayCanvas extends React.Component {
 
     // Shuffle is a section of the hero's Generate button, so its arrows take the label's colour
     gsap.set('.hero-shuffle', { color: buttonColor });
+    // the small Generate's ring is the big one's gradient
+    gsap.set('.mini-generate', { '--mini-gradient': buttonGradient });
 
     let borderColor = colors[Math.floor(Math.random() * colors.length)];
 
@@ -2850,6 +2864,8 @@ export default class DisplayCanvas extends React.Component {
         // no-ops on a selector that matches nothing. Left out of this group they simply
         // stayed put at full opacity while every row around them faded.
         gsap.to('.row, .logo, .panel-tabs, .branch-notice, .go-to-studio-btn', { duration: DURATION_FAST, alpha: 0, ease: 'power2.inOut' });
+        // the small Generate takes their place once they have gone
+        gsap.fromTo('.mini-generate', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: DURATION_BASE, delay: DURATION_FAST, ease: 'back.out(1.7)', overwrite: true });
 
         const el = document.querySelector('.controls-inner');
         const { blur: cssBlur, brightness: cssBrightness } = this.readBackdropValues(el);
@@ -2882,6 +2898,7 @@ export default class DisplayCanvas extends React.Component {
         this.setState({ controlsAreOpen: true });
 
         gsap.to('#copyright', { duration: 1, alpha: 0.5, scale: 1, ease: 'back.out(1.7)' });
+        gsap.to('.mini-generate', { autoAlpha: 0, y: 12, duration: DURATION_FAST, ease: 'power2.inOut', overwrite: true });
         gsap.set('.controls-container', { display: 'flex' });
 
         const elIn = document.querySelector('.controls-inner');
@@ -5115,6 +5132,25 @@ export default class DisplayCanvas extends React.Component {
             instead -- this tiny in-canvas notice is only needed on the standalone /studio
             page, which has no footer of its own. */}
         {!compact && <Copyright />}
+        {/* A small Generate for when the whole UI is put away (2026-12-11, Aaron). Three looks to
+            choose between while trying it: ?minigen=pill|round|corner (remembered). */}
+        {!compact && (
+          <button
+            type="button"
+            className={`mini-generate mini-generate-${miniGenLook()}${generateDisabled || this.isBuilding3D() ? ' is-busy' : ''}`}
+            style={{ opacity: 0, visibility: 'hidden' }}
+            onClick={e => {
+              e.stopPropagation();
+              if (!generateDisabled && !this.isBuilding3D()) this.onGenerateTap(e);
+            }}
+            aria-label="Generate"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            </svg>
+            {miniGenLook() === 'pill' && <span>Generate</span>}
+          </button>
+        )}
 
         {/* Reuses the app's shared destructive-confirmation dialog rather than a bespoke
             inline two-step, so this reads like the gallery's delete. Rendered at the root of
