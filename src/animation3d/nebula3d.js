@@ -23,6 +23,7 @@ import { makeRng } from '../render/prng';
 import { NEBULA_SHAPES } from '../render/nebulaShapes';
 import { NEBULA_PROFILES } from './stockProfiles';
 import { SHEETS, STYLE_IDS, styleMain } from './nebula3dStyles';
+import { FORMS, SMOOTH_FRAG, formMain } from './nebula3dForms';
 
 export function nebula3dMode() {
   // The volume IS the flight's colour volumes, in every build (2026-10-19; Aaron approved it in the
@@ -61,18 +62,26 @@ export const NEB3D = {
   volDetailSize: 40, // world units per detail tile
   volRes: 0.5, // march resolution against the frame
   volContrast: [0.5, 0.85], // density remap: smoothstep(lo, hi, d) -- sharper edges as the range narrows
+  forms: true, // a drawn style as part of the cloud (nebula3dForms), where it has one; false = the sheets
   debugView: false, // lab: show the nebula layer alone, white on black
   pools: 0.6, // colour pools (own-gradient designs), as in 2D
   poolGain: 1.6
 };
 function readOpts() {
   try {
+    // ?nebulaforms=off (remembered): the drawn styles on sheets, to compare
+    if (import.meta.env?.DEV) {
+      const q = new URLSearchParams(window.location.search).get('nebulaforms');
+      if (q) localStorage.setItem('cf-lab:nebulaforms', q);
+      NEB3D.forms = localStorage.getItem('cf-lab:nebulaforms') !== 'off';
+    }
     Object.assign(NEB3D, JSON.parse(localStorage.getItem('cf-lab:nebula3d-opts') || '{}'));
   } catch {
     /* ignore */
   }
 }
 
+const PREVIEW_STYLE_PIXELS = 1.6e6;
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -507,8 +516,9 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
   // happened to be empty left nothing at all. So theirs stays centred, is evened out along the
   // loop and takes more of the field as gas.
   const folded = ['kaleidoscope', 'mirror'].includes(NEBULA_SHAPES[shape]);
-  const style = blender ? 0 : Math.max(0, STYLE_IDS.indexOf(plan.style));
-  const sheet = style ? { ...SHEETS[plan.style], ...(O.sheet || {}) } : null;
+  const form = O.forms ? FORMS[plan.style] : null;
+  const style = blender && !form ? 0 : Math.max(0, STYLE_IDS.indexOf(plan.style));
+  const sheet = style ? { gap: 20, ...(form || SHEETS[plan.style]), ...(O.sheet || {}) } : null;
   // Size: the field read coarser or finer. Streaks: squeezed across the flight, drawn out along it.
   const s = (UNITS_PER_SHORT_EDGE / frameH) * (plan.warp?.zoom ?? 1) * (streaks ? 1.5 : 1);
   const NX = O.volLateral, R = O.volRadius;
@@ -581,6 +591,23 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
   });
   const bakeScene = new THREE.Scene();
   bakeScene.add(quad(bakeMat));
+  // A drawn style's smooth copy of the volume, filtered from it once it is baked
+  const SX = 48, SZ = form ? Math.max(32, Math.round(L / 6)) : 0;
+  const smoothRt = form ? new THREE.WebGL3DRenderTarget(SX, SX, SZ, { format: THREE.RedFormat, type: THREE.HalfFloatType, depthBuffer: false }) : null;
+  const smoothScene = form ? new THREE.Scene() : null;
+  const smoothU = { uVol: { value: rt.texture }, uRes: { value: new THREE.Vector2(1 / SX, 0) }, uTap: { value: new THREE.Vector3(5 / (2 * R), 5 / (2 * R), 5 / L) }, uNil: { value: 0 } };
+  if (smoothRt) {
+    smoothRt.texture.minFilter = smoothRt.texture.magFilter = THREE.LinearFilter;
+    smoothRt.texture.wrapR = THREE.RepeatWrapping;
+    smoothScene.add(quad(new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: SMOOTH_FRAG, uniforms: smoothU, depthTest: false, depthWrite: false })));
+  }
+  function smoothVolume(renderer) {
+    for (let k = 0; k < SZ; k++) {
+      smoothU.uRes.value.y = (k + 0.5) / SZ;
+      renderer.setRenderTarget(smoothRt, k);
+      renderer.render(smoothScene, space.orthoCam);
+    }
+  }
   let next = 0;
   let fence = null;
   // Bakes slices until `budget` ms have passed (Infinity = all), returning true when complete.
@@ -610,6 +637,7 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
         renderer.setRenderTarget(rt, next);
         renderer.render(bakeScene, space.orthoCam);
       }
+      if (form && next >= NZ) smoothVolume(renderer);
       if (async) {
         fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
@@ -665,7 +693,7 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     uDriftK: variation.uDriftK, uDriftP: variation.uDriftP, uDriftA: variation.uDriftA,
     uDetail: { value: O.volDetailHi ? detailTextureHi() : detailTexture() },
     uFrameJit: { value: 0 },
-    uDetailAmt: { value: O.volDetail * (plan.style === 'contours' ? 0.5 : style ? (plan.style === 'paper' ? 1.6 : 1) + Math.max(0, edges) : 1) * (1 - 0.8 * Math.max(0, -edges)) },
+    uDetailAmt: { value: O.volDetail * (form ? 1 : plan.style === 'contours' ? 0.5 : style ? (plan.style === 'paper' ? 1.6 : 1) + Math.max(0, edges) : 1) * (1 - 0.8 * Math.max(0, -edges)) },
     uShape: { value: shape },
     uShapeP: { value: plan.warp?.p ?? 0 },
     uTurns: { value: Math.max(1, Math.round(L / (O.turnEvery ?? 420))) },
@@ -712,7 +740,28 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
   // A drawn style's sheets, over the march above
   const styleScene = style ? new THREE.Scene() : null;
   if (styleScene) {
-    const frag = finish(MARCH_FRAG.slice(0, MARCH_FRAG.indexOf('  void main() {')) + styleMain(style));
+    const frag = finish(MARCH_FRAG.slice(0, MARCH_FRAG.indexOf('  void main() {')) + (form ? formMain(form.id) : styleMain(style)));
+    if (form) {
+      // Whole cells and whole lines to a loop (an even number of bead and paper layers: they alternate)
+      const cell = sheet.cell / (plan.warp?.zoom ?? 1);
+      const layers = 2 * Math.max(1, Math.round(L / cell / 2));
+      const beads = form.id === 3;
+      const step = beads ? L / layers / 3 : L / Math.round(L / sheet.step);
+      const vrf = makeRng(`${seed}-nebula3d-form`);
+      const lean = (vrf() - 0.5) * 1.2;
+      Object.assign(uniforms, {
+        uSmooth: { value: smoothRt.texture },
+        uField: { value: O.field ? new THREE.Vector2(...O.field) : blender ? new THREE.Vector2(0.495, 0.41) : new THREE.Vector2(0.52, 0.85) },
+        uThresh: { value: (blender ? O.threshold ?? 0 : 0) + (folded ? (blender ? -0.02 : 0.08) : 0) },
+        uStep: { value: step },
+        uPlanes: { value: Math.ceil(215 / step) },
+        uBands: { value: form.id === 4 ? L / Math.round(L / (sheet.cell * 3)) : beads ? layers : Math.round((L / cell) * 0.35) },
+        uBandDir: { value: new THREE.Vector2(Math.sin(lean), Math.cos(lean)) },
+        uNil: { value: 0 }
+      });
+      uniforms.uCell.value = beads ? L / layers : form.id === 5 ? L / layers : cell;
+      if (form.id === 5) uniforms.uBandDir.value.multiplyScalar(0.35); // paper: how far its sheets lean
+    }
     styleScene.add(quad(space.passMaterial(frag, { ...uniforms, uStrength: { value: 0.4 + 0.6 * plan.strength } })));
   }
   // The site's tone curve for the recipe (see hisCurve in BLENDER_MARCH_FRAG): the raw gas
@@ -756,6 +805,10 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     uniforms.uCurveOn.value = 1;
   }
   let low = null;
+  let styleRt = null; // a style's preview, before it is scaled up
+  const copyU = { uSrc: { value: null } };
+  const copyScene = new THREE.Scene();
+  if (form) copyScene.add(quad(space.passMaterial('varying vec2 vUv; uniform sampler2D uSrc; void main() { gl_FragColor = texture2D(uSrc, vUv); }', copyU)));
   const upU = { uSrc: { value: null }, uTexel: { value: new THREE.Vector2() } };
   const upScene = new THREE.Scene();
   upScene.add(quad(space.passMaterial('varying vec2 vUv; uniform sampler2D uSrc; uniform vec2 uTexel; void main() { vec4 c = texture2D(uSrc, vUv) * 0.4; c += (texture2D(uSrc, vUv + vec2(uTexel.x, 0.0)) + texture2D(uSrc, vUv - vec2(uTexel.x, 0.0)) + texture2D(uSrc, vUv + vec2(0.0, uTexel.y)) + texture2D(uSrc, vUv - vec2(0.0, uTexel.y))) * 0.15; gl_FragColor = c; }', upU)));
@@ -772,7 +825,7 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     // via three's compileAsync; Firefox cannot). The bake shader is the whole 2D recipe: compiled on
     // first use it was a ~400ms stall, once per visit.
     compile(renderer) {
-      return compileInto(renderer, rt, [bakeScene, scene, styleScene || upScene], space.orthoCam);
+      return compileInto(renderer, rt, [bakeScene, scene, styleScene || upScene, ...(smoothScene ? [smoothScene, copyScene] : [])], space.orthoCam);
     },
     update(camZ) {
       uniforms.uCamZ.value = camZ;
@@ -807,8 +860,23 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
       if (style) {
         uniforms.uGas.value = low.texture;
         uniforms.uGasTexel.value.set(1 / w, 1 / h);
-        renderer.setRenderTarget(target);
+        // The live preview draws a style at no more than PREVIEW_STYLE_PIXELS and scales it up: at
+        // full retina resolution it dropped frames on a laptop. An export (exact) is never scaled.
+        const k = space.exact || !form ? 1 : Math.min(1, Math.sqrt(PREVIEW_STYLE_PIXELS / (target.width * target.height)));
+        if (k >= 0.999) {
+          renderer.setRenderTarget(target);
+          renderer.render(styleScene, space.orthoCam);
+          return;
+        }
+        const sw = Math.round(target.width * k), sh = Math.round(target.height * k);
+        if (!styleRt) styleRt = new THREE.WebGLRenderTarget(sw, sh, { type: THREE.HalfFloatType });
+        if (styleRt.width !== sw || styleRt.height !== sh) styleRt.setSize(sw, sh);
+        uniforms.uPx.value = (2 * tan) / sh;
+        renderer.setRenderTarget(styleRt);
         renderer.render(styleScene, space.orthoCam);
+        copyU.uSrc.value = styleRt.texture;
+        renderer.setRenderTarget(target);
+        renderer.render(copyScene, space.orthoCam);
         return;
       }
       upU.uSrc.value = low.texture;
@@ -819,7 +887,9 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     // (its materials are createNebula3d's to retire)
     dispose() {
       rt.dispose();
+      smoothRt?.dispose();
       low?.dispose();
+      styleRt?.dispose();
     }
   };
 }
@@ -933,7 +1003,8 @@ export function createNebula3d({ mode, seed, art, L, frameH, space, gradientUnif
     plan = { ...(plan || {}), cover: 0.3, strength: O.forceNebula, colour: nebulaColour(art, asked?.nebulaLinked === true) };
   if (!plan || !plan.strength) return null;
   // The stock recipe is gas: a drawn style is the site's cloud, exported at its own high quality.
-  if (plan.style && O.recipe) O = { ...NEB3D, ...NEBULA_PROFILES.high, forceNebula: O.forceNebula };
+  const formed = !!(O.forms && FORMS[plan.style]);
+  if (plan.style && O.recipe && !formed) O = { ...NEB3D, ...NEBULA_PROFILES.high, forceNebula: O.forceNebula };
   // Every material goes through quad(), so dispose() can retire them all (see RETIRED); the
   // scene's own screenQuad would dispose them with the flight.
   const materials = [];
@@ -953,7 +1024,7 @@ export function createNebula3d({ mode, seed, art, L, frameH, space, gradientUnif
     releaseRetired(renderer);
   };
   const neb = buildVolume({ seed, plan, L, frameH, space, quad, O, float });
-  const own = plan.colour?.mode === 'own' && (!plan.style || O.recipe === 'blender');
+  const own = plan.colour?.mode === 'own' && (!plan.style || formed || O.recipe === 'blender');
   const gu = gradientUniforms(plan.colour?.gradient || art.starFieldConfig.gradientConfig);
   gu.uView.value = space.view;
   const layer = new THREE.WebGLRenderTarget(1, 1, float ? { type: THREE.HalfFloatType } : {});
@@ -970,8 +1041,8 @@ export function createNebula3d({ mode, seed, art, L, frameH, space, gradientUnif
     uPools: { value: own ? O.pools : 0 },
     uPoolGain: { value: O.poolGain },
     uDebug: { value: O.debugView ? 1 : 0 },
-    uShade: { value: plan.style === 'paper' && O.recipe !== 'blender' ? 0.55 : 0 },
-    uDust: { value: O.recipe === 'blender' ? 1 : 0 },
+    uShade: { value: formed ? FORMS[plan.style].shade ?? 0 : plan.style === 'paper' && O.recipe !== 'blender' ? 0.55 : 0 },
+    uDust: { value: O.recipe === 'blender' && !(formed && FORMS[plan.style].shade) ? 1 : 0 },
     uDustDark: { value: O.dustDark ?? 0.6 },
     uDustMode: { value: O.dustMode ?? 0 },
     uDustTone: { value: O.dustTone ?? 0.35 },

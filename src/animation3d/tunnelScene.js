@@ -2508,7 +2508,7 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
         art,
         L,
         frameH: REF_H * PX,
-        space: { SPACE_GLSL, warpW, haze, VIEW_FAR, BEHIND, passMaterial, screenQuad, orthoCam, view, lensFov: LENS_FOV },
+        space: { SPACE_GLSL, warpW, haze, VIEW_FAR, BEHIND, passMaterial, screenQuad, orthoCam, view, lensFov: LENS_FOV, exact },
         gradientUniforms: cfg => gradientUniforms(cfg, 1),
         gradientFn: GRADIENT_FN,
         overrides: quality?.nebula ?? null,
