@@ -1258,15 +1258,13 @@ export default class DisplayCanvas extends React.Component {
       buttonColor = '#FAFAFA';
     }
 
-    gsap.set('.button-large, .text-container', {
+    gsap.set('.button-large, .text-container, .mini-generate-button', {
       backgroundImage: buttonGradient,
       color: buttonColor
     });
 
     // Shuffle is a section of the hero's Generate button, so its arrows take the label's colour
     gsap.set('.hero-shuffle', { color: buttonColor });
-    // the small Generate's ring is the big one's gradient
-    gsap.set('.mini-generate', { '--mini-gradient': buttonGradient });
 
     let borderColor = colors[Math.floor(Math.random() * colors.length)];
 
@@ -5135,21 +5133,21 @@ export default class DisplayCanvas extends React.Component {
         {/* A small Generate for when the whole UI is put away (2026-12-11, Aaron). Three looks to
             choose between while trying it: ?minigen=pill|round|corner (remembered). */}
         {!compact && (
-          <button
-            type="button"
-            className={`mini-generate mini-generate-${miniGenLook()}${generateDisabled || this.isBuilding3D() ? ' is-busy' : ''}`}
-            style={{ opacity: 0, visibility: 'hidden' }}
-            onClick={e => {
-              e.stopPropagation();
-              if (!generateDisabled && !this.isBuilding3D()) this.onGenerateTap(e);
-            }}
-            aria-label="Generate"
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-            </svg>
-            {miniGenLook() === 'pill' && <span>Generate</span>}
-          </button>
+          <div className={`mini-generate mini-generate-${miniGenLook()}`} style={{ opacity: 0, visibility: 'hidden' }}>
+            {/* The Generate button, small: its gradient (changeGradient), its lift and shine, and its
+                Generating state, so it is as alive as the big one */}
+            <button
+              type="button"
+              className={'mini-generate-button' + (generateDisabled || this.isBuilding3D() ? ' disabled' : '')}
+              onClick={e => {
+                e.stopPropagation();
+                if (!(generateDisabled || this.isBuilding3D())) this.onGenerateTap(e);
+              }}
+              aria-label="Generate"
+            >
+              <ScrambleText text={generateDisabled || this.isBuilding3D() ? 'Generating' : 'Generate'} />
+            </button>
+          </div>
         )}
 
         {/* Reuses the app's shared destructive-confirmation dialog rather than a bespoke
