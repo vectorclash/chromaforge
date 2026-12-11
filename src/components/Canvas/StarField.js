@@ -1,5 +1,6 @@
 import LinearGradient from './LinearGradient';
 import { buildSmallStarSprite, drawStarSprite } from '../../render/starSprite';
+import { buildDotSprite, drawLayeredStar, drawStarLinks, DOT_PX, STAR_LOD } from '../../render/starLayers';
 
 // Resolution of the generated four-point sprite. A FIXED CONSTANT, never derived from the
 // canvas -- and that is load-bearing, not tidiness. Measured: a 3px speck blitted from a
@@ -28,6 +29,19 @@ function smallStarSprite() {
   return SMALL_SPRITE;
 }
 
+// The layered stars' far-off dot, built once for the same reason.
+let DOT_SPRITE = null;
+function dotSprite() {
+  if (!DOT_SPRITE)
+    DOT_SPRITE = buildDotSprite(DOT_PX, (w, h) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      return c;
+    });
+  return DOT_SPRITE;
+}
+
 export default function StarField(config) {
   let canvas = document.createElement('canvas');
   let context = canvas.getContext('2d');
@@ -48,10 +62,25 @@ export default function StarField(config) {
 
   // Built once and then blitted, unlike the large star which is drawn per-star. That split is
   // deliberate and measured -- see buildSmallStarSprite's header.
-  const smallSprite = smallStarSprite();
+  // config.look (a layered design, see render/starLayers.js): every star that is too small to show
+  // anything but a dot is one, and the rest are drawn layer by layer.
+  const look = config.look;
+  const smallSprite = look ? dotSprite() : smallStarSprite();
 
   for (let i = 0; i < config.stars.length; i++) {
     const star = config.stars[i];
+    if (look) {
+      const u = star.size / look.scale;
+      if (u < STAR_LOD.spikes[0]) {
+        starContext.drawImage(smallSprite, star.x, star.y, star.size, star.size);
+      } else {
+        drawLayeredStar(starContext, star.x + star.size / 2, star.y + star.size / 2, star.size, u, {
+          ...look,
+          seed: i
+        });
+      }
+      continue;
+    }
     if (star.image === 'star-large') {
       // Drawn as vector paths at this star's real pixel size rather than scaled down from a
       // 648px raster -- see render/starSprite.js for why (the raster's cross went sub-pixel
@@ -62,6 +91,14 @@ export default function StarField(config) {
     }
     starContext.drawImage(smallSprite, star.x, star.y, star.size, star.size);
   }
+
+  if (look?.links)
+    drawStarLinks(
+      starContext,
+      config.stars.map(s => ({ x: s.x + s.size / 2, y: s.y + s.size / 2, size: s.size, u: s.size / look.scale })),
+      look.scale,
+      look
+    );
 
   // Fine star layer is now pre-resolved (and seeded) in GenerateStarField, so the same
   // config always draws the identical field. Fall back to smallStarAmount for any legacy

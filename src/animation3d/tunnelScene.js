@@ -10,6 +10,8 @@ import GenerateLargeRadialField from '../components/Canvas/GenerateLargeRadialFi
 import { LOGO_SCREEN_FRACTION, LOGO_OCTAVES, logoAlpha, logoDraw } from '../utils/logoIntro';
 import { drawLogoMark } from '../render/renderLogoMark';
 import { nebula3dMode, createNebula3d, compileInto } from './nebula3d';
+import { createStarQuads, V0 as STAR_V0 } from './starQuads';
+import { buildDotSprite } from '../render/starLayers';
 import largeStarUrl from '../assets/images/star-sprite-large-3d.png';
 import smallStarUrl from '../assets/images/star-sprite-small-3d.png';
 
@@ -171,6 +173,9 @@ const SMALL_STAR_COUNT = 5000;
 const FAR_STAR_COUNT = 7000;
 const FAR_STAR_RADIUS = 140;
 const LARGE_STAR_COUNT = 90;
+// A layered design's large stars, against the classic ones: at the old sizes almost none came near
+// enough to show more than its spikes.
+const LAYERED_STAR_SIZE = 2.2;
 // The FOV boost follows `surge` = rush squared. It changes how big everything looks without the
 // camera moving, so its shape over the cycle matters at both ends:
 //   - The seam. rush is lowest exactly there, where the camera is nearly stopped, and on plain
@@ -1819,9 +1824,16 @@ function buildBlobs(rng, seed, designRadial, paletteColors, L) {
 // far plane -- a starfield standing well off the flight path, read as space beyond it. Warped like
 // everything else, those stars were pulled into the vanishing point and never reached the frame.
 const DEEP_STAR_FADE = [VIEW_FAR - 120, VIEW_FAR + 80];
-function applyHazeShader(mat, uStreak = null, points = false, deep = false) {
+// `layered` (points only, a layered-star design): the point fades out as its star grows to the size
+// where the detailed star (starQuads.js) takes over. The number is that design's Detail setting.
+function applyHazeShader(mat, uStreak = null, points = false, deep = false, layered = 0) {
+  mat.userData.layered = !!layered;
   mat.onBeforeCompile = shader => {
     let decls = 'varying float vHaze;\n' + SPACE_GLSL;
+    if (layered) {
+      shader.uniforms.uLayered = { value: layered / STAR_V0 };
+      decls += 'uniform float uLayered;\n';
+    }
     if (uStreak) {
       shader.uniforms.uStreak = uStreak;
       decls += 'uniform float uStreak;\nattribute float aStreak;\n';
@@ -1856,6 +1868,7 @@ function applyHazeShader(mat, uStreak = null, points = false, deep = false) {
         '#include <logdepthbuf_vertex>',
         `gl_PointSize *= projectionMatrix[1][1] * ${TAN_REF.toFixed(5)} * starW;
       vHaze *= clamp(gl_PointSize * gl_PointSize, 0.0, 1.0);
+      ${layered ? 'vHaze *= 1.0 - smoothstep(0.85, 1.0, gl_PointSize / (2.0 * scale) * uLayered);' : ''}
       gl_PointSize = max(gl_PointSize, 1.0);
       #include <logdepthbuf_vertex>`
       );
@@ -1865,7 +1878,7 @@ function applyHazeShader(mat, uStreak = null, points = false, deep = false) {
       shader.fragmentShader.replace('#include <premultiplied_alpha_fragment>', 'gl_FragColor.a *= vHaze;\n#include <premultiplied_alpha_fragment>');
   };
   // three keys compiled programs on onBeforeCompile's source, which both variants share
-  mat.customProgramCacheKey = () => `haze-${mat.type}-${points}-${!!uStreak}${deep ? '-deep' : ''}`;
+  mat.customProgramCacheKey = () => `haze-${mat.type}-${points}-${!!uStreak}${deep ? '-deep' : ''}${layered ? '-layered' : ''}`;
   return mat;
 }
 
@@ -1933,7 +1946,8 @@ function withStarColour(mat, uniforms) {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = STAR_COLOR_GLSL + shader.vertexShader.replace('#include <color_vertex>', 'vColor = vec4(starColour(), 1.0);');
   };
-  mat.customProgramCacheKey = () => `star-colour-${mat.type}-${!!prev}`;
+  const layered = mat.userData.layered ? '-layered' : '';
+  mat.customProgramCacheKey = () => `star-colour-${mat.type}-${!!prev}${layered}`;
   return mat;
 }
 
@@ -2132,6 +2146,19 @@ export function sceneBasePalette(seed, colors = [], settings = null) {
   return generateArtwork(seed, 320, 320, colors, settings).gradientBackgroundConfig.colors.slice();
 }
 
+// A layered design's far star, at the resolution of the sprite it replaces on the points.
+function dotTexture() {
+  const t = new THREE.CanvasTexture(
+    buildDotSprite(64, (w, h) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      return c;
+    })
+  );
+  return t;
+}
+
 // ─── Scene factory ────────────────────────────────────────────────────────────────────
 export function createTunnelScene({ seed, colors = [], settings = null, duration = 10, width, height, logoMark = null, exact = false, cage: cageOn = true, renderer: bakeRenderer = null, quality = null }) {
   // `quality` (the ad builder's stock render, animation3d/stockRender.js; null everywhere else):
@@ -2212,10 +2239,16 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
     });
     disposables.push(t);
   };
-  const ready = Promise.all([
-    texLoader.loadAsync(smallStarUrl).then(t => assignTex(smallMats, t)),
-    texLoader.loadAsync(largeStarUrl).then(t => assignTex(largeMats, t))
-  ]);
+  // A layered-star design (render/starLayers.js): far stars are dots, and the near and large ones are
+  // drawn by starQuads.js. Null for the classic star, whose code below is untouched.
+  const look = art.starFieldConfig.look || null;
+  const spritesReady = look
+    ? Promise.resolve().then(() => assignTex(smallMats, dotTexture()))
+    : Promise.all([
+        texLoader.loadAsync(smallStarUrl).then(t => assignTex(smallMats, t)),
+        texLoader.loadAsync(largeStarUrl).then(t => assignTex(largeMats, t))
+      ]);
+  const quadFields = [];
   // Stars accumulate additively INTO their own transparent layer (a bright core reads as a
   // star), and the finished layer then composites with the 2D star blend -- source-over for
   // most designs, which is what lets a contrast-coloured star read on a pale sky, where an
@@ -2244,12 +2277,14 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
         ),
         null,
         true,
-        deep
+        deep,
+        look && !deep ? look.tuning.detail || 1 : 0
       ),
       starColourUniforms
     );
     smallMats.push(mat);
     disposables.push(geo, mat);
+    if (look && !deep) quadFields.push({ field, size, opacity });
     for (const zOff of [-L, 0, L]) {
       const pts = new THREE.Points(geo, mat);
       pts.position.z = zOff;
@@ -2309,7 +2344,22 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
   }
   const largeField = makeStarField(rng, Math.round(LARGE_STAR_COUNT * spriteScale), L);
   const largeSprites = [];
-  for (let i = 0; i < largeField.count; i++) {
+  let starQuads = null;
+  if (look) {
+    const sizes = Float32Array.from({ length: largeField.count }, () => (1.2 + rng() * 4.2) * LAYERED_STAR_SIZE);
+    starQuads = createStarQuads({
+      look,
+      L,
+      fields: quadFields.map(f => ({ ...f, turn: starTurn, slide: starSlide })),
+      large: { field: largeField, sizes },
+      px: exact ? 1024 : Math.max(width || 0, height || 0) > 900 ? 768 : 512,
+      space: { SPACE_GLSL, STAR_COLOR_GLSL, colourUniforms: starColourUniforms, starBlend, VIEW_FAR, TAN_REF }
+    });
+    starScene.add(starQuads.group);
+    disposables.push(starQuads);
+  }
+  const ready = Promise.all([spritesReady, starQuads?.ready]);
+  for (let i = 0; i < (look ? 0 : largeField.count); i++) {
     const mat = starBlend(new THREE.SpriteMaterial({ fog: false }));
     largeMats.push(mat);
     disposables.push(mat);
@@ -2530,6 +2580,7 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
       sprite.material.opacity = haze(dz);
     }
 
+    starQuads?.update(camera, camZ);
     blobs.update(camZ);
     nebula3d?.update(camZ);
     if (cage) cage.update(progress, cagePaletteHsl, camZ);
@@ -2603,6 +2654,7 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
   function render(renderer) {
     renderer.getDrawingBufferSize(_size);
     uViewHalfH.value = _size.y / 2;
+    starQuads?.setView(_size.x, _size.y);
     for (const layer of streakLayers) layer.mat.opacity = STREAK_OPACITY * streakRush * (_size.y / STREAK_REF_H);
     for (const t of [layerTarget, layerTargetAA, accum, spare]) {
       if (t.width !== _size.x || t.height !== _size.y) t.setSize(_size.x, _size.y);
@@ -2636,10 +2688,13 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
       swap();
     };
 
+    const drawNebula = () => {
+      nebula3d.render(renderer, camera, accum, spare, nebulaReuse);
+      swap();
+    };
     if (nebulaLab) {
-      if (nebula3d) {
-        nebula3d.render(renderer, camera, accum, spare, nebulaReuse);
-        swap();
+      if (nebula3d && !art.nebulaFront) {
+        drawNebula();
         if (nebula3d.debugOnly) {
           renderer.setRenderTarget(target);
           copyUniforms.uSrc.value = accum.texture;
@@ -2725,6 +2780,7 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
       composite(cagePanelScene, BLEND_INDEX[art.thirdBlend || 'source-over'] ?? 0, 1, camera, true);
       composite(cageLineScene, cageLineBlend, 1, camera, true);
     }
+    if (nebula3d && art.nebulaFront) drawNebula();
     if (art.starsOnTop) composite(starScene, starsBlend);
     if (streaksOn) composite(streakScene, BLEND_INDEX.screen, 1, camera, true);
     if (overlayScene) composite(overlayScene, overlayBlend, overlayAlpha, orthoCam);
@@ -2771,7 +2827,7 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
   // Composite the last nebula march instead of marching again (the stock shutter's nebula passes).
   let nebulaReuse = false;
   const setNebulaReuse = v => (nebulaReuse = !!v);
-  return { scene: skyScene, camera, render, setSize, setTime, setNebulaJitter, setNebulaReuse, dispose, ready: allReady, plates, plateStats: { maxList: plateData.maxList, meanList: plateData.meanList } };
+  return { scene: skyScene, camera, render, setSize, setTime, setNebulaJitter, setNebulaReuse, dispose, ready: allReady, plates, starStats: () => starQuads?.count() ?? 0, plateStats: { maxList: plateData.maxList, meanList: plateData.meanList } };
 }
 
 export default createTunnelScene;

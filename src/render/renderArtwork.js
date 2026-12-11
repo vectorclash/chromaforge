@@ -46,7 +46,9 @@ export default function renderArtwork(config) {
   // The nebula, in the slot the radial gradient field used to occupy (GENERATOR_VERSION 15 -- see
   // render/nebula.js). The radial field is still generated, so the shared rng sequence is
   // untouched, but it is never drawn. A design whose nebula tier is 'none' gets nothing here.
-  drawNebula(ctx, config);
+  // config.nebulaFront (a design setting) puts it over the geometry instead, which otherwise hides it
+  // completely on a busy piece.
+  if (!config.nebulaFront) drawNebula(ctx, config);
 
   // config.starsOnTop (a design SETTING -- see designSettings.js -- unlike mirrorX above,
   // which is per-render context) swaps these two layers' compositing order. The default
@@ -70,11 +72,13 @@ export default function renderArtwork(config) {
   };
 
   const drawGeometry = () => {
-    if (!config.geometryConfig) return;
-    ctx.globalCompositeOperation = config.thirdBlend;
-    const geometry = GeometricShape(config.geometryConfig);
-    ctx.drawImage(geometry, 0, 0);
-    clearElement(geometry);
+    if (config.geometryConfig) {
+      ctx.globalCompositeOperation = config.thirdBlend;
+      const geometry = GeometricShape(config.geometryConfig);
+      ctx.drawImage(geometry, 0, 0);
+      clearElement(geometry);
+    }
+    if (config.nebulaFront) drawNebula(ctx, config);
   };
 
   if (config.starsOnTop) {

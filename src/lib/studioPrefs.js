@@ -25,9 +25,14 @@ import {
   STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP,
   STUDIO_DEFAULT_GEOMETRY_STYLE,
   STUDIO_DEFAULT_GEOMETRY_FINISH,
+  STUDIO_DEFAULT_STAR_TYPE,
   FINISHES,
+  NEBULA_AMOUNTS,
   getGeometrySettings
 } from '../render/designSettings';
+import { TELESCOPES, STAR_STYLES } from '../render/starLayers';
+import { NEBULA_SHAPES } from '../render/nebulaShapes';
+import { NEBULA_STYLES } from '../render/nebulaStyles';
 
 const DESIGN_KEY = 'cf-studio:design';
 const VIDEO_KEY = 'cf-studio:video';
@@ -130,7 +135,23 @@ function sanitizeGeometry(geometry, randomDefaults = true) {
       ? geometry.style
       : STUDIO_DEFAULT_GEOMETRY_STYLE,
     // Newer than every entry it reads, so an absent or unknown value takes the studio's Random.
-    finish: ['none', 'random', ...FINISHES].includes(geometry.finish) ? geometry.finish : STUDIO_DEFAULT_GEOMETRY_FINISH
+    finish: ['none', 'random', ...FINISHES].includes(geometry.finish) ? geometry.finish : STUDIO_DEFAULT_GEOMETRY_FINISH,
+    starType: ['random', ...TELESCOPES].includes(geometry.starType) ? geometry.starType : STUDIO_DEFAULT_STAR_TYPE,
+    starStyle: ['random', ...STAR_STYLES].includes(geometry.starStyle) ? geometry.starStyle : d.starStyle,
+    starLinks: geometry.starLinks === true,
+    starLength: clampNumber(geometry.starLength, 1.3, 5, d.starLength),
+    starDetail: clampNumber(geometry.starDetail, 0.5, 2.5, d.starDetail),
+    starRipple: clampNumber(geometry.starRipple, 0, 1, d.starRipple),
+    starEffects: clampNumber(geometry.starEffects, 0.1, 1, d.starEffects),
+    starFade: clampNumber(geometry.starFade, 0, 1, d.starFade),
+    starLines: clampNumber(geometry.starLines, 0.05, 0.6, d.starLines),
+    starRound: geometry.starRound === true,
+    nebulaAmount: NEBULA_AMOUNTS.includes(geometry.nebulaAmount) ? geometry.nebulaAmount : d.nebulaAmount,
+    nebulaFront: geometry.nebulaFront === true,
+    nebulaShape: ['random', ...NEBULA_SHAPES].includes(geometry.nebulaShape) ? geometry.nebulaShape : d.nebulaShape,
+    nebulaStyle: ['random', ...NEBULA_STYLES].includes(geometry.nebulaStyle) ? geometry.nebulaStyle : d.nebulaStyle,
+    nebulaSize: clampNumber(geometry.nebulaSize, 0.5, 2, d.nebulaSize),
+    nebulaEdges: clampNumber(geometry.nebulaEdges, -1, 1, d.nebulaEdges)
   };
 }
 

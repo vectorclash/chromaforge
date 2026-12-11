@@ -36,6 +36,8 @@ import tinycolor from 'tinycolor2';
 import { makeRng, randomPalette } from './prng';
 import { nebula2dRows } from './nebula2dCpu';
 import { nebulaFieldGpu, nebulaFieldGpuBanded } from './nebulaGpu';
+import { nebulaWarp } from './nebulaShapes';
+import { blurField, drawNebulaStyle, isDrawnStyle } from './nebulaStyles';
 import LinearGradient from '../components/Canvas/LinearGradient';
 
 export const NEBULA_PIXELS = 960 * 540;
@@ -59,13 +61,15 @@ export const AMOUNT_TIERS = [
   { name: 'medium', share: 0.4, cover: [0.2, 0.35], strength: [0.6, 0.85] },
   { name: 'full', share: 0.25, cover: [0.35, 0.55], strength: [0.8, 1.0] }
 ];
-function nebulaAmount(seed) {
+function nebulaAmount(seed, want = 'auto') {
   const rng = makeRng(`${seed}-nebula-amount`);
   const u = rng(), v = rng(), w = rng();
   let acc = 0;
   for (const t of AMOUNT_TIERS) {
     acc += t.share;
-    if (u < acc || t === AMOUNT_TIERS[AMOUNT_TIERS.length - 1]) {
+    // A design that asks for an amount gets that tier, placed within it by the same draws
+    const chosen = AMOUNT_TIERS.some(x => x.name === want) ? t.name === want : u < acc || t === AMOUNT_TIERS[AMOUNT_TIERS.length - 1];
+    if (chosen) {
       if (!t.cover) return { tier: t.name, cover: 0, strength: 0 };
       return { tier: t.name, cover: t.cover[0] + v * (t.cover[1] - t.cover[0]), strength: t.strength[0] + w * (t.strength[1] - t.strength[0]) };
     }
@@ -113,16 +117,23 @@ export function nebulaColour(config, linked) {
 }
 
 /** Pure: the design's nebula plan, for config.nebulaConfig. No shared-rng draws. */
-export function generateNebula(config, { linked = false } = {}) {
-  const amount = nebulaAmount(config.seed);
+export function generateNebula(config, { linked = false, amount: want = 'auto', shape = 'cloud', style = 'photo', size = 1, edges = 0 } = {}) {
+  const amount = nebulaAmount(config.seed, want);
   if (amount.strength === 0) return { ...amount, colour: null };
-  return { ...amount, colour: nebulaColour(config, linked) };
+  /** @type {any} */
+  const plan = { ...amount, colour: nebulaColour(config, linked) };
+  // The studio's other nebula settings, stated only where they differ from the plain nebula
+  const warp = nebulaWarp(config.seed, shape, size);
+  if (warp) plan.warp = warp; // Shape and Size (nebulaShapes.js)
+  if (isDrawnStyle(style)) plan.style = style; // nebulaStyles.js
+  if (edges) plan.edges = edges; // -1 softest .. 1 sharpest
+  return plan;
 }
 
 // ---- rendering ----
 
-function fieldCpu(loc, w, h, oct) {
-  return nebula2dRows(loc, w, h, oct, 0, h, new Float32Array(w * h));
+function fieldCpu(loc, w, h, oct, warp = null) {
+  return nebula2dRows(loc, w, h, oct, 0, h, new Float32Array(w * h), { warp });
 }
 
 // Placement re-rolled until the gas covers about the tier's target share of the frame. CPU only --
@@ -175,29 +186,6 @@ export function applyHisCurve(L, knots) {
   return out;
 }
 
-function blurField(a, w, h, r) { // three box passes ~ a gaussian
-  const tmp = new Float32Array(a.length), out = Float32Array.from(a);
-  for (let it = 0; it < 3; it++) {
-    for (let y = 0; y < h; y++) {
-      let acc = 0, n = 0;
-      for (let x = -r; x < w; x++) {
-        if (x + r < w) { acc += out[y * w + x + r]; n++; }
-        if (x - r - 1 >= 0) { acc -= out[y * w + x - r - 1]; n--; }
-        if (x >= 0) tmp[y * w + x] = acc / n;
-      }
-    }
-    for (let x = 0; x < w; x++) {
-      let acc = 0, n = 0;
-      for (let y = -r; y < h; y++) {
-        if (y + r < h) { acc += tmp[(y + r) * w + x]; n++; }
-        if (y - r - 1 >= 0) { acc -= tmp[(y - r - 1) * w + x]; n--; }
-        if (y >= 0) out[y * w + x] = acc / n;
-      }
-    }
-  }
-  return out;
-}
-
 /** The fixed render size for an output of width x height (see (1) above). */
 export function nebulaRenderSize(width, height, pixels = NEBULA_PIXELS) {
   const aspect = width / height;
@@ -211,22 +199,22 @@ export function nebulaMask(config, { gpu = true, info = null } = {}) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
   const loc = placement(config.seed, plan.cover);
-  let field = gpu ? nebulaFieldGpu(loc, w, h, NEBULA_OCTAVES) : null;
+  let field = gpu ? nebulaFieldGpu(loc, w, h, NEBULA_OCTAVES, undefined, undefined, plan.warp) : null;
   if (info) info.gpu = !!field;
-  if (!field) field = fieldCpu(loc, w, h, NEBULA_OCTAVES);
+  if (!field) field = fieldCpu(loc, w, h, NEBULA_OCTAVES, plan.warp);
   return maskFromField(field, w, h, plan);
 }
 
 /** nebulaMask with the GPU field drawn in bands (nebulaGpu.js), for the worker. Same result. */
 export async function nebulaMaskBanded(config, { gpu = true, info = null } = {}) {
-  return nebulaMaskWith(config, async (loc, w, h, oct) => {
-    const field = gpu ? await nebulaFieldGpuBanded(loc, w, h, oct, undefined, undefined, info) : null;
+  return nebulaMaskWith(config, async (loc, w, h, oct, warp) => {
+    const field = gpu ? await nebulaFieldGpuBanded(loc, w, h, oct, undefined, undefined, info, warp) : null;
     if (info) info.gpu = !!field;
     return field;
   });
 }
 
-// The mask from a field computed however the caller likes -- `fieldFn(loc, w, h, octaves)`
+// The mask from a field computed however the caller likes -- `fieldFn(loc, w, h, octaves, warp)`
 // resolving with nebula2dRows' output (or null to fall back to the CPU here). Everything else,
 // the placement, the size and the post-processing, is the shared code, so every caller makes the
 // same mask.
@@ -234,7 +222,7 @@ async function nebulaMaskWith(config, fieldFn) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
   const loc = placement(config.seed, plan.cover);
-  const field = (await fieldFn(loc, w, h, NEBULA_OCTAVES)) || fieldCpu(loc, w, h, NEBULA_OCTAVES);
+  const field = (await fieldFn(loc, w, h, NEBULA_OCTAVES, plan.warp || null)) || fieldCpu(loc, w, h, NEBULA_OCTAVES, plan.warp);
   return maskFromField(field, w, h, plan);
 }
 
@@ -249,9 +237,21 @@ export async function prepareNebulaWithField(config, fieldFn) {
   if (!MASKS.has(key)) storeMask(key, rgba, w, h);
 }
 
+// The Edges setting: below 0 the gas melts outward, above 0 its middle tones pull apart.
+function withEdges(a, w, h, edges) {
+  if (edges < 0) return blurField(a, w, h, Math.max(1, Math.round((Math.min(w, h) / 40) * -edges)));
+  for (let k = 0; k < a.length; k++) {
+    const t = Math.min(1, Math.max(0, (a[k] - 0.3) / 0.32));
+    a[k] += (Math.min(1, a[k] * 0.25 + 0.85 * t * t * (3 - 2 * t)) - a[k]) * edges;
+  }
+  return a;
+}
+
 function maskFromField(field, w, h, plan) {
-  const a = toHisCurve(field);
-  if (plan.colour.mode === 'own') {
+  let a = toHisCurve(field);
+  if (plan.edges) a = withEdges(a, w, h, plan.edges);
+  // A drawn style (nebulaStyles.js) is made from the gas alone; only the hexagons take the pools.
+  if (plan.colour.mode === 'own' && (!plan.style || plan.style === 'hexagons')) {
     // Pools are a very wide blur (~1/24 of the long edge), so they are computed on a 4x-reduced
     // grid and sampled back bilinearly: the same soft glow for ~1/16 of the work (it was ~30ms of
     // every render at full size).
@@ -279,7 +279,8 @@ function maskFromField(field, w, h, plan) {
       }
     }
   }
-  for (let k = 0; k < a.length; k++) a[k] *= plan.strength;
+  // A drawn style needs the gas at full strength to draw from; drawNebula applies it instead.
+  if (!plan.style) for (let k = 0; k < a.length; k++) a[k] *= plan.strength;
   return { a, w, h };
 }
 
@@ -306,10 +307,11 @@ function maskToRGBA(m) {
 // The studio re-renders the same design often (sliders, palette edits, thumbnails, label
 // backdrops), so masks are cached per seed + render size + plan.
 const MASKS = new Map();
+const MASK_DATA = new WeakMap(); // each mask's pixels, for the drawn styles
 function maskKey(config) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
-  return `${config.seed}:${w}x${h}:${plan.cover}:${plan.strength}:${plan.colour.mode}`;
+  return `${config.seed}:${w}x${h}:${plan.cover}:${plan.style ? `drawn:${plan.style === 'hexagons'}` : plan.strength}:${plan.colour.mode}:${plan.warp ? Object.values(plan.warp) : ''}:${plan.edges || 0}`;
 }
 function storeMask(key, rgba, w, h) {
   const c = document.createElement('canvas');
@@ -321,6 +323,7 @@ function storeMask(key, rgba, w, h) {
   const id = x.createImageData(w, h);
   id.data.set(rgba);
   x.putImageData(id, 0, 0);
+  MASK_DATA.set(c, { rgba, w, h });
   if (MASKS.size > 12) MASKS.delete(MASKS.keys().next().value);
   MASKS.set(key, c);
   return c;
@@ -451,14 +454,18 @@ export function drawNebula(ctx, config) {
   const tx = tinted.getContext('2d');
   tx.imageSmoothingEnabled = true;
   tx.imageSmoothingQuality = 'high';
-  tx.drawImage(mask, 0, 0, config.width, config.height);
+  if (plan.style) drawNebulaStyle(tx, plan.style, MASK_DATA.get(mask), mask, config.width, config.height);
+  else tx.drawImage(mask, 0, 0, config.width, config.height);
   tx.globalCompositeOperation = 'source-in';
   const gradient = LinearGradient(plan.colour.gradient || config.starFieldConfig.gradientConfig);
   tx.drawImage(gradient, 0, 0);
   gradient.width = 0;
   gradient.height = 0;
   ctx.globalCompositeOperation = 'source-over';
+  // Thin lines at a faint nebula's own strength could hardly be seen, so a drawn style starts higher
+  ctx.globalAlpha = plan.style ? 0.4 + 0.6 * plan.strength : 1;
   ctx.drawImage(tinted, 0, 0);
+  ctx.globalAlpha = 1;
   tinted.width = 0;
   tinted.height = 0;
 }

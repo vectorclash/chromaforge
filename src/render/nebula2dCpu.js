@@ -6,6 +6,8 @@
 // It is also deliberately the ONLY renderer used to pick a design's placement, so that choice is
 // exact JS arithmetic everywhere and can never differ between a GPU mockup and a CPU print.
 
+import { bend } from './nebulaShapes';
+
 export const NOISE_OFFSETS = [[186.03127584467438, 114.9559537682114, 154.44750347045425], [199.8400018782914, 162.2925926843408, 154.048234399885], [111.63384265071569, 157.36939531224067, 199.0881114730351], [165.44527757573996, 162.76821379148592, 193.4084041028769], [155.58091529076475, 177.15463090621742, 138.140034568063]].map((o) => o.map((v) => Math.fround(v)));
 const OFF = NOISE_OFFSETS;
 
@@ -74,13 +76,16 @@ const srgb = (c) => { c = clamp01(c); return c <= 0.0031308 ? 12.92 * c : 1.055 
 
 export const UNITS_PER_SHORT_EDGE = 0.81;
 
-/** Rows y0..y1 of a w x h nebula into out (Float32Array of (y1-y0)*w). */
-export function nebula2dRows(loc, w, h, oct, y0, y1, out, { warpOct = Math.min(oct, 6), fineOct = Math.min(oct, 6) } = {}) {
+/** Rows y0..y1 of a w x h nebula into out (Float32Array of (y1-y0)*w). `warp`: nebulaShapes.js. */
+export function nebula2dRows(loc, w, h, oct, y0, y1, out, { warpOct = Math.min(oct, 6), fineOct = Math.min(oct, 6), warp: bent = null } = {}) {
+  const q = [0, 0];
   const k = UNITS_PER_SHORT_EDGE / Math.min(w, h);
   for (let py = y0; py < y1; py++) {
-    const dz = (h * 0.5 - py - 0.5) * k; // GL's y runs up; row 0 is the top
+    const rowZ = (h * 0.5 - py - 0.5) * k; // GL's y runs up; row 0 is the top
     for (let px = 0; px < w; px++) {
-      const dx = (px + 0.5 - w * 0.5) * k, dy = 1;
+      let dx = (px + 0.5 - w * 0.5) * k, dz = rowZ;
+      const dy = 1;
+      if (bent) { bend(bent, dx, dz, q); dx = q[0]; dz = q[1]; }
       const bx = loc[0] + dx, by = loc[1] + dy, bz = loc[2] + dz;
       let t = clamp01((cloud(bx, by, bz, 1.64, 0.18, 0.76, -2.88, oct, warpOct) - 0.535) / (0.704 - 0.535));
       const c1r = 0.019 * t, c1g = 0.047 * t, c1b = 0.107 * t;

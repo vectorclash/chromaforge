@@ -7,6 +7,7 @@
 import tinycolor from 'tinycolor2';
 import GenerateLinearGradient from '../components/Canvas/GenerateLinearGradient';
 import GenerateLargeRadialField from '../components/Canvas/GenerateLargeRadialField';
+import { getElementSizeScale } from './scale';
 import GenerateStarField from '../components/Canvas/GenerateStarField';
 import GenerateGeometricShape from '../components/Canvas/GenerateGeometricShape';
 import { makeRng, randomSeed, expandMonochromePalette, meanLuminance, BRIGHT_BACKDROP } from './prng';
@@ -15,6 +16,7 @@ import {
   getGeometryPresence,
   compactSettings,
   resolveGeometryStyle,
+  starTuning,
   FINISHES,
   pickFinish
 } from './designSettings';
@@ -403,7 +405,15 @@ export function generateArtwork(
   );
 
   // Pure: side streams only, so it moves nothing in the shared sequence (see the v15 note).
-  config.nebulaConfig = generateNebula(config, { linked: geometry.nebulaLinked });
+  config.nebulaConfig = generateNebula(config, {
+    linked: geometry.nebulaLinked,
+    amount: geometry.nebulaAmount,
+    shape: geometry.nebulaShape,
+    style: geometry.nebulaStyle,
+    size: geometry.nebulaSize,
+    edges: geometry.nebulaEdges
+  });
+  if (geometry.nebulaFront) config.nebulaFront = true;
   if (nebulaPixels && config.nebulaConfig.strength) config.nebulaConfig.pixels = nebulaPixels;
 
   // Still generated, never drawn (v15): the nebula took its slot, but these draws are upstream of
@@ -440,6 +450,9 @@ export function generateArtwork(
       ? tinycolor(config.gradientBackgroundConfig.colors[0]).toHsl().h
       : null;
 
+  // Layered stars (render/starLayers.js): drawing only, so it rides on the config and no rng() is
+  // drawn. Left off entirely for a classic design.
+  const layeredStars = !!geometry.starType && geometry.starType !== 'classic';
   config.starFieldConfig = new GenerateStarField(
     width,
     height,
@@ -448,8 +461,20 @@ export function generateArtwork(
     backgroundHue,
     sizeFrame,
     backgroundLuminance,
-    seed
+    seed,
+    layeredStars
   );
+  if (layeredStars)
+    config.starFieldConfig.look = {
+      telescope: geometry.starType,
+      style: geometry.starStyle,
+      links: geometry.starLinks === true,
+      roundHalos: geometry.starRound === true,
+      tuning: starTuning(geometry),
+      // What a star measures itself against to know how near it is: the same scale
+      // GenerateStarField sized it by.
+      scale: getElementSizeScale(width, height, sizeFrame)
+    };
 
   // Always exactly one draw regardless of the chance setting, so the rest of the sequence
   // (overlay draws below) stays aligned whether or not geometry appears. The default

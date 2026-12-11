@@ -61,10 +61,10 @@ function expandMonochromePalette(baseColor, rng, count = 3) {
   return colors;
 }
 function randomPalette(rng, count, { minSpread = 8, maxSpread = 180, baseHue = null, centered = false } = {}) {
-  const spread = minSpread + rng() * (maxSpread - minSpread);
+  const spread2 = minSpread + rng() * (maxSpread - minSpread);
   const anchor = baseHue === null ? rng() * 360 : baseHue;
-  const hueStart = centered ? anchor - spread / 2 : anchor;
-  const step = count > 1 ? spread / (count - 1) : 0;
+  const hueStart = centered ? anchor - spread2 / 2 : anchor;
+  const step = count > 1 ? spread2 / (count - 1) : 0;
   const colors = [];
   for (let i = 0; i < count; i++) {
     const jitter = (rng() - 0.5) * step * 0.3;
@@ -252,7 +252,7 @@ function fineFieldAt(u, v, offset) {
   return Math.min(1, Math.max(0, (unit - FIELD_LO) / FIELD_SPAN));
 }
 var GenerateStarField = class {
-  constructor(width, height, colors = [], rng = Math.random, backgroundHue = null, sizeFrame = null, backgroundLuminance = 0.5, seed = "") {
+  constructor(width, height, colors = [], rng = Math.random, backgroundHue = null, sizeFrame = null, backgroundLuminance = 0.5, seed = "", exact = false) {
     let config = {};
     const starRng = makeRng(`${seed}-stars`);
     config.width = width;
@@ -286,11 +286,12 @@ var GenerateStarField = class {
     let xlStarSizeMax = sizeScale / (abundant ? 3.2 : 7);
     let xlStarSizeMin = sizeScale / 40;
     let xlStars = [];
+    const whole = exact ? (v) => v : Math.round;
     for (let i = 0; i < XL_TOTAL; i++) {
       const r = i < XL_BASE ? rng : starRng;
-      let ranSize = Math.round(xlStarSizeMin + Math.pow(r(), 2.4) * xlStarSizeMax);
-      let ranX = Math.round(-100 + r() * width + 100);
-      let ranY = Math.round(-100 + r() * height + 100);
+      let ranSize = whole(xlStarSizeMin + Math.pow(r(), 2.4) * xlStarSizeMax);
+      let ranX = whole(-100 + r() * width + 100);
+      let ranY = whole(-100 + r() * height + 100);
       xlStars.push({ x: ranX, y: ranY, size: ranSize, image: "star-large" });
     }
     stars.push(...xlStars);
@@ -299,9 +300,9 @@ var GenerateStarField = class {
     let largeStars = [];
     for (let i = 0; i < LARGE_TOTAL; i++) {
       const r = i < LARGE_BASE ? rng : starRng;
-      let ranSize = Math.round(largeStarSizeMin + Math.pow(r(), 2) * largeStarSizeMax);
-      let ranX = Math.round(-100 + r() * width + 100);
-      let ranY = Math.round(-100 + r() * height + 100);
+      let ranSize = whole(largeStarSizeMin + Math.pow(r(), 2) * largeStarSizeMax);
+      let ranX = whole(-100 + r() * width + 100);
+      let ranY = whole(-100 + r() * height + 100);
       largeStars.push({ x: ranX, y: ranY, size: ranSize, image: "star-large" });
     }
     stars.push(...largeStars);
@@ -310,9 +311,9 @@ var GenerateStarField = class {
     let mediumStars = [];
     for (let i = 0; i < MEDIUM_TOTAL; i++) {
       const r = i < MEDIUM_BASE ? rng : starRng;
-      let ranSize = Math.round(mediumStarSizeMin + Math.pow(r(), 1.7) * mediumStarSizeMax);
-      let ranX = Math.round(-100 + r() * width + 100);
-      let ranY = Math.round(-100 + r() * height + 100);
+      let ranSize = whole(mediumStarSizeMin + Math.pow(r(), 1.7) * mediumStarSizeMax);
+      let ranX = whole(-100 + r() * width + 100);
+      let ranY = whole(-100 + r() * height + 100);
       mediumStars.push({ x: ranX, y: ranY, size: ranSize, image: "star-small" });
     }
     stars.push(...mediumStars);
@@ -347,6 +348,878 @@ var GenerateStarField = class {
 
 // ../src/components/Canvas/GenerateGeometricShape.js
 import tinycolor2 from "tinycolor2";
+
+// ../src/render/starLayers.js
+var TAU = Math.PI * 2;
+var DEG = Math.PI / 180;
+var TELESCOPES = ["hubble", "webb", "roman"];
+var STAR_STYLES = ["photo", "chord", "mirror", "orbit", "echo", "pixel", "spiro", "lens"];
+var STAR_LOD = {
+  spikes: [85e-4, 0.02],
+  length: [0.012, 0.12],
+  halo: [0.022, 0.05],
+  ripple: [0.035, 0.08],
+  rings: [0.06, 0.11]
+};
+var LAYERS = ["spikes", "halo", "ripple", "rings"];
+var STAR_TUNING = {
+  // Longest spike, as a multiple of the star's half-size. Today's fixed one is 1.335.
+  length: 3,
+  // How soon the layers arrive. 2 = at half the size.
+  detail: 1,
+  // 0 = smooth spikes, 1 = deeply rippled.
+  ripple: 0.8,
+  // The EXTRAS -- everything that is not the core, the halo or a spike -- are softer than the star
+  // and melt away as they go out from it (Aaron, 2026-12-10: "there's just so much there ... less
+  // opaque as they move out from the core"). `extras` is how solid they are by the core, `fade` how
+  // much of that is gone at their outer edge.
+  extras: 0.8,
+  fade: 0.7,
+  // How solid the constellation lines are: one even strength, dimmer than the stars, and nothing to
+  // do with the extras' fade (Aaron tried them fading from the stars and they stopped working).
+  links: 0.2,
+  // Layers switched off outright (the lab page's checkboxes).
+  off: {}
+};
+var clamp01 = (x) => Math.min(1, Math.max(0, x));
+var smooth = (a, b, x) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+var lerp = (a, b, t) => a + (b - a) * t;
+function starLevels(u, tuning = STAR_TUNING) {
+  const v = u * (tuning.detail ?? 1);
+  const out = {};
+  for (const k of Object.keys(STAR_LOD)) out[k] = smooth(...STAR_LOD[k], v);
+  for (const k of LAYERS) if (tuning.off?.[k]) out[k] = 0;
+  return out;
+}
+var spread = (n, off) => Array.from({ length: n }, (_, k) => off + k * 360 / n);
+var arms = (list, extra = {}) => list.map((d) => ({ a: d * DEG, len: 1, alpha: 1, set: 0, ...extra }));
+var LAYOUT = {
+  hubble: arms(spread(4, 0)),
+  webb: [...arms(spread(6, 30)), ...arms([0, 180], { len: 0.48, alpha: 0.6, set: 1 })],
+  roman: [...arms(spread(6, 30)), ...arms(spread(6, 54), { len: 0.82, alpha: 0.85, set: 1 })]
+};
+var SPIKE = {
+  hubble: { w0: 0.019, w1: 7e-3, fall: 1.5, flank: 4.5, flankAlpha: 0.13, ripple: 0.75, alpha: 0.95 },
+  webb: { w0: 0.034, w1: 6e-3, fall: 1.35, flank: 3.4, flankAlpha: 0.16, ripple: 1, alpha: 0.95 },
+  roman: { w0: 0.014, w1: 6e-3, fall: 1.4, flank: 3.5, flankAlpha: 0.1, ripple: 0.7, alpha: 0.85 }
+};
+var MIN_LINE = 1.15;
+var LINK_WIDTH = 85e-5;
+var white = (a) => `rgba(255,255,255,${clamp01(a).toFixed(4)})`;
+var at = (cx, cy, a, r) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+var FADE = null;
+function fadeAt(r) {
+  const t = clamp01((r - FADE.r0) / (FADE.r1 - FADE.r0));
+  return FADE.extras * (1 - FADE.fade * Math.pow(t, 0.75));
+}
+function ink(ctx, a) {
+  if (!FADE) return white(a);
+  const g = ctx.createRadialGradient(FADE.cx, FADE.cy, 0, FADE.cx, FADE.cy, FADE.r1);
+  for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, white(a * fadeAt(i / 10 * FADE.r1)));
+  return g;
+}
+function withFade(cx, cy, r0, r1, tuning, draw) {
+  FADE = { cx, cy, r0, r1, extras: tuning.extras, fade: tuning.fade };
+  try {
+    draw();
+  } finally {
+    FADE = null;
+  }
+}
+function disc(ctx, cx, cy, r, a) {
+  ctx.fillStyle = ink(ctx, a);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, TAU);
+  ctx.fill();
+}
+function polygon(ctx, cx, cy, n, r, off) {
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const p = at(cx, cy, off + i * TAU / n, r);
+    if (i) ctx.lineTo(...p);
+    else ctx.moveTo(...p);
+  }
+  ctx.closePath();
+}
+function stroke(ctx, w, a) {
+  if (a <= 4e-3) return;
+  const px = Math.max(MIN_LINE, w);
+  ctx.lineWidth = px;
+  ctx.strokeStyle = ink(ctx, a * Math.max(0.35, Math.min(1, w / px)));
+  ctx.stroke();
+}
+function coreFraction(u, tuning) {
+  return lerp(0.36, 0.155, smooth(6e-3, 0.05, u * (tuning.detail ?? 1)));
+}
+function core(ctx, cx, cy, R, r) {
+  const feather = Math.max(1.2, R * 0.02);
+  const out = Math.max(0.6, r) + feather * 0.5;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, out);
+  g.addColorStop(0, white(1));
+  g.addColorStop(clamp01((out - feather) / out), white(1));
+  g.addColorStop(1, white(0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, out, 0, TAU);
+  ctx.fill();
+}
+function glow(ctx, cx, cy, r, a) {
+  if (r < 0.75 || a <= 4e-3) return;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  for (const [t, k] of [[0, 1], [0.2, 0.74], [0.4, 0.48], [0.6, 0.26], [0.8, 0.1], [1, 0]]) g.addColorStop(t, white(a * k));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, TAU);
+  ctx.fill();
+}
+function spike(ctx, cx, cy, R, angle, r0, L, s, alpha, ripple) {
+  if (L <= r0 + 1.5 || alpha <= 6e-3) return;
+  const waves = ripple > 0.01 ? Math.min(22, (L - r0) / (R * 0.15)) : 0;
+  const N = Math.max(16, Math.min(176, Math.round(waves * 8)));
+  const pts = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const fade = Math.pow(1 - t, s.fall);
+    const c = waves ? 0.5 + 0.5 * Math.cos(TAU * waves * Math.pow(t, 0.88)) : 1;
+    const k = ripple * s.ripple * smooth(0.06, 0.4, t);
+    pts.push({ t, a: fade * (1 - 0.8 * k * (1 - c)), w: lerp(s.w0, s.w1, Math.pow(t, 0.6)) * (1 + k * 0.14 * (2 * c - 1)) });
+  }
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  const len = L - r0;
+  const x = (t) => r0 + t * len;
+  const fw = Math.max(0.9, R * s.w0 * s.flank);
+  const STEPS2 = 6;
+  const fg = ctx.createLinearGradient(r0, 0, L, 0);
+  for (let i = 0; i <= 12; i++) fg.addColorStop(i / 12, white(1.9 * alpha * s.flankAlpha * Math.pow(1 - i / 12, s.fall + 0.4) / STEPS2));
+  ctx.fillStyle = fg;
+  for (let j = 1; j <= STEPS2; j++) {
+    const m = j / STEPS2;
+    ctx.beginPath();
+    ctx.moveTo(r0, -fw * m);
+    ctx.lineTo(L, 0);
+    ctx.lineTo(r0, fw * m);
+    ctx.closePath();
+    ctx.fill();
+  }
+  for (const [m, strength] of [[1.25, 0.5], [0.6, 0.9]]) {
+    const g = ctx.createLinearGradient(r0, 0, L, 0);
+    const half = [];
+    for (const p of pts) {
+      const w = R * p.w * m;
+      const h = Math.max(MIN_LINE / 2, w);
+      half.push(h);
+      g.addColorStop(p.t, white(alpha * s.alpha * strength * p.a * Math.max(0.4, Math.min(1, w / h))));
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(x(p.t), -half[i]) : ctx.moveTo(x(p.t), -half[i]));
+    for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(x(pts[i].t), half[i]);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function halo(ctx, cx, cy, R, telescope, k, rings2, opts) {
+  if (k <= 4e-3) return;
+  const r = R * 0.34;
+  const round = opts.roundHalos || telescope === "hubble";
+  const f = Math.max(1.4, R * 0.02);
+  if (round || telescope === "roman") {
+    const sw = Math.max(1, R * 6e-3);
+    const out = r + f;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, out);
+    let last = 0;
+    const stop = (rad, a) => {
+      last = Math.min(1, Math.max(last, rad / out));
+      g.addColorStop(last, white(a * k));
+    };
+    if (!round) {
+      stop(0, 0.1);
+      stop(r * 0.62 - f, 0.14);
+      stop(r * 0.62, 0.78);
+      stop(r * 0.62 + sw, 0.56);
+    } else stop(0, 0.6);
+    stop(r - 1.5 * sw - 1, round ? 0.6 : 0.56);
+    stop(r - sw / 2, 0.84);
+    stop(r + sw / 2, 0.34);
+    g.addColorStop(1, white(0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, out, 0, TAU);
+    ctx.fill();
+    return;
+  }
+  const rr = r * 1.22;
+  polygon(ctx, cx, cy, 6, rr, 30 * DEG);
+  ctx.fillStyle = white(0.56 * k * (1 - rings2));
+  ctx.fill();
+  stroke(ctx, R * 8e-3, 0.7 * k * (1 - rings2));
+  if (rings2 > 0.01) {
+    const cell = rr / 4.4;
+    for (const h of honeycomb(2)) {
+      polygon(ctx, cx + h.x * cell, cy + h.y * cell, 6, cell * 0.95, h.off);
+      ctx.fillStyle = white(0.56 * k * rings2);
+      ctx.fill();
+      stroke(ctx, R * 7e-3, 0.75 * k * rings2);
+    }
+  }
+}
+function honeycomb(depth) {
+  const out = [];
+  for (let q = -depth; q <= depth; q++)
+    for (let s = -depth; s <= depth; s++) {
+      const t = -q - s;
+      const ring = Math.max(Math.abs(q), Math.abs(s), Math.abs(t));
+      if (!ring || ring > depth) continue;
+      const x = Math.sqrt(3) * (q + s / 2);
+      const y = 1.5 * s;
+      out.push({
+        x: x * Math.cos(Math.PI / 6) - y * Math.sin(Math.PI / 6),
+        y: x * Math.sin(Math.PI / 6) + y * Math.cos(Math.PI / 6),
+        ring,
+        off: 0
+      });
+    }
+  return out;
+}
+function rings(ctx, cx, cy, R, telescope, k, strength, opts) {
+  if (k <= 4e-3) return;
+  for (let i = 0; i < 4; i++) {
+    const r = R * (0.45 + i * 0.115 + i * i * 0.012);
+    const a = k * (0.34 - i * 0.075) * lerp(0.5, 1, strength);
+    if (telescope === "webb" && !opts.roundHalos) polygon(ctx, cx, cy, 6, r * 1.16, 30 * DEG);
+    else {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, TAU);
+    }
+    stroke(ctx, R * 7e-3, a);
+  }
+}
+function photo(ctx, cx, cy, R, u, telescope, lv, tuning, opts) {
+  const coreR = R * coreFraction(u, tuning);
+  glow(ctx, cx, cy, R * lerp(0.8, 0.95, lv.halo), 0.34 * lerp(0.6, 1, lv.spikes));
+  halo(ctx, cx, cy, R, telescope, lv.halo, lv.rings, opts);
+  withFade(cx, cy, R * 0.34, R * 1.1, tuning, () => rings(ctx, cx, cy, R, telescope, lv.rings, tuning.ripple, opts));
+  const s = SPIKE[telescope];
+  const full = R * lerp(0.75, tuning.length, lv.length);
+  for (const arm of LAYOUT[telescope]) {
+    const on = arm.set ? lv.halo : 1;
+    const L = full * arm.len * lerp(0.35, 1, lv.spikes) * lerp(0.4, 1, on);
+    spike(ctx, cx, cy, R, arm.a, coreR * 0.5, L, s, arm.alpha * lv.spikes * on, lv.ripple * tuning.ripple);
+  }
+  core(ctx, cx, cy, R, coreR);
+}
+function rays(ctx, cx, cy, layout, r0, L, w, a, second = 1) {
+  for (const arm of layout) {
+    const k = arm.set ? second : 1;
+    if (k <= 0.01) continue;
+    const l = L * arm.len * k;
+    if (l <= r0) continue;
+    const p = at(cx, cy, arm.a, r0);
+    const q = at(cx, cy, arm.a, l);
+    const g = ctx.createLinearGradient(...p, ...q);
+    g.addColorStop(0, white(a * arm.alpha));
+    g.addColorStop(0.45, white(a * arm.alpha * 0.7));
+    g.addColorStop(1, white(0));
+    ctx.strokeStyle = g;
+    ctx.lineWidth = Math.max(MIN_LINE, w);
+    ctx.beginPath();
+    ctx.moveTo(...p);
+    ctx.lineTo(...q);
+    ctx.stroke();
+  }
+}
+var sorted = (layout) => layout.slice().sort((p, q) => p.a - q.a);
+function chord(ctx, cx, cy, R, u, telescope, lv, tuning) {
+  const layout = LAYOUT[telescope];
+  const L = R * lerp(0.5, 1.25, lv.spikes);
+  const w = R * 0.022;
+  rays(ctx, cx, cy, layout, 0, R * lerp(0.7, tuning.length * 0.8, lv.length), w * 0.7, 0.75 * lv.spikes, lv.halo);
+  ctx.lineJoin = "miter";
+  const a = 0.95 * lv.spikes;
+  let tips;
+  if (telescope === "roman") {
+    tips = [...spread(6, 30), ...spread(6, 54)].map((d) => d * DEG).sort((p, q) => p - q);
+    polygon(ctx, cx, cy, 6, L, 30 * DEG);
+    stroke(ctx, w, a * lerp(1, 0.35, lv.halo));
+    if (lv.halo > 0.01) {
+      ctx.beginPath();
+      tips.forEach((t, i) => {
+        ctx.moveTo(...at(cx, cy, t, L));
+        ctx.lineTo(...at(cx, cy, tips[(i + 5) % 12], L));
+      });
+      stroke(ctx, w * 0.8, a * lv.halo);
+    }
+    if (lv.ripple > 0.01) {
+      ctx.beginPath();
+      tips.forEach((t, i) => {
+        ctx.moveTo(...at(cx, cy, t, L));
+        ctx.lineTo(...at(cx, cy, tips[(i + 1) % 12], L));
+      });
+      stroke(ctx, w * 0.8, a * lv.ripple);
+    }
+  } else {
+    const n = telescope === "hubble" ? 4 : 6;
+    const off = telescope === "hubble" ? 0 : 30 * DEG;
+    tips = spread(n, off / DEG).map((d) => d * DEG);
+    const inset = Math.cos(Math.PI / n);
+    const show = [1, lv.halo, lv.ripple, lv.rings];
+    for (let i = 0; i < 4; i++) {
+      if (show[i] <= 0.01) continue;
+      polygon(ctx, cx, cy, n, L * Math.pow(inset, i), off + i * Math.PI / n);
+      stroke(ctx, w * (i ? 0.8 : 1), a * show[i] * (i ? 0.8 : 1));
+    }
+  }
+  if (lv.halo > 0.01) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.3, 0, TAU);
+    stroke(ctx, w, 0.9 * lv.halo);
+  }
+  if (lv.rings > 0.01) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, L, 0, TAU);
+    stroke(ctx, w * 0.6, 0.6 * lv.rings);
+  }
+  for (const t of tips) disc(ctx, ...at(cx, cy, t, L), Math.max(0.6, w * 1.4), a * lv.halo);
+}
+function mirror(ctx, cx, cy, R, u, telescope, lv, tuning) {
+  const layout = LAYOUT[telescope];
+  const w = R * 0.022;
+  const out = R * lerp(0.4, 0.86, lv.spikes);
+  rays(ctx, cx, cy, layout, out * 1.04, R * lerp(0.9, tuning.length * 0.85, lv.length), w * 0.8, 0.8 * lv.spikes, lv.halo);
+  const a = lv.spikes;
+  if (telescope === "webb") {
+    const deep = lv.halo;
+    const cell = out / lerp(2.6, 4.3, deep);
+    for (const h of honeycomb(2)) {
+      const on = h.ring === 2 ? deep : 1;
+      if (on <= 0.01) continue;
+      polygon(ctx, cx + h.x * cell, cy + h.y * cell, 6, cell * 0.92, h.off);
+      ctx.fillStyle = ink(ctx, a * on * (0.16 + 0.5 * (0.5 + 0.5 * Math.sin(h.x * 2.1 + h.y * 1.3))));
+      ctx.fill();
+      stroke(ctx, w * 0.7, 0.85 * a * on);
+    }
+    return;
+  }
+  const hole = out * (telescope === "roman" ? 0.36 : 0.26);
+  const n = telescope === "hubble" ? 4 : 6;
+  const base = telescope === "hubble" ? 0 : 30 * DEG;
+  for (let i = 0; i < n; i++) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, out, base + i * TAU / n, base + (i + 1) * TAU / n);
+    ctx.arc(cx, cy, hole, base + (i + 1) * TAU / n, base + i * TAU / n, true);
+    ctx.closePath();
+    ctx.fillStyle = ink(ctx, a * lv.halo * (i % 2 ? 0.2 : 0.46));
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.arc(cx, cy, out, 0, TAU);
+  stroke(ctx, w, 0.95 * a);
+  if (lv.halo > 0.01) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, hole, 0, TAU);
+    stroke(ctx, w, 0.9 * lv.halo);
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const t = base + i * TAU / n;
+      const skew = telescope === "roman" ? (i % 2 ? -12 : 12) * DEG : 0;
+      ctx.moveTo(...at(cx, cy, t, out));
+      ctx.lineTo(...at(cx, cy, t + skew, hole));
+    }
+    stroke(ctx, w * 1.5, 0.95 * lv.halo);
+  }
+  if (lv.ripple > 0.01)
+    for (const r of [0.72, 0.5]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, out * r, 0, TAU);
+      stroke(ctx, w * 0.5, 0.5 * lv.ripple);
+    }
+  if (lv.rings > 0.01) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, out * 1.12, 0, TAU);
+    stroke(ctx, w * 0.6, 0.6 * lv.rings);
+  }
+}
+function orbit(ctx, cx, cy, R, u, telescope, lv, tuning, opts) {
+  const layout = LAYOUT[telescope];
+  const w = R * 0.02;
+  rays(ctx, cx, cy, layout, R * 0.22, R * lerp(0.7, tuning.length * 0.85, lv.length), w * 0.8, 0.8 * lv.spikes, lv.halo);
+  const show = [lv.spikes, lv.halo, lv.ripple, lv.rings];
+  const list = sorted(layout.filter((x) => !x.set || lv.halo > 0.5));
+  const gap = telescope === "roman" ? 4 * DEG : 8 * DEG;
+  show.forEach((k, i) => {
+    if (k <= 0.01) return;
+    const r = R * [0.42, 0.68, 1, 1.4][i];
+    ctx.beginPath();
+    list.forEach((arm, j) => {
+      const next = list[(j + 1) % list.length];
+      const end = j + 1 < list.length ? next.a : next.a + TAU;
+      if (end - arm.a < gap * 2.2) return;
+      ctx.moveTo(...at(cx, cy, arm.a + gap, r));
+      ctx.arc(cx, cy, r, arm.a + gap, end - gap);
+    });
+    stroke(ctx, w * [1.3, 1, 0.8, 0.6][i], k * [0.95, 0.8, 0.65, 0.5][i]);
+    const turn = own(opts.seed, i) * TAU;
+    disc(ctx, ...at(cx, cy, turn, r), Math.max(0.8, R * [0.05, 0.065, 0.05, 0.075][i]), k);
+  });
+}
+function echo(ctx, cx, cy, R, u, telescope, lv, tuning) {
+  const layout = LAYOUT[telescope];
+  const w = R * 0.026;
+  const L = R * lerp(0.6, tuning.length * 0.75, lv.length);
+  const wide = { hubble: 26, webb: 17, roman: 7.5 }[telescope] * DEG;
+  ctx.lineCap = "round";
+  for (const arm of layout) {
+    const on = arm.set ? lv.halo : 1;
+    if (on <= 0.01) continue;
+    const end = L * arm.len * on;
+    for (let r = R * 0.36, i = 0; r < end; i++, r = R * (0.36 + i * 0.15)) {
+      const t = r / L;
+      const half = wide * Math.pow(1 - t, 0.75) * (arm.set ? 0.7 : 1);
+      if (half * r < 0.6) break;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, arm.a - half, arm.a + half);
+      stroke(ctx, w * lerp(1.2, 0.6, t), lv.spikes * on * arm.alpha * lerp(1, 0.4, t));
+    }
+  }
+  ctx.lineCap = "butt";
+  if (lv.rings > 0.01) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.27, 0, TAU);
+    stroke(ctx, w * 0.6, 0.7 * lv.rings);
+  }
+}
+var own = (seed, k) => {
+  const v = Math.sin(((seed || 0) + 1) * 12.9898 + k * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
+function pixel(ctx, cx, cy, R, u, telescope, lv, tuning) {
+  const layout = LAYOUT[telescope];
+  const per = Math.round(lerp(3, 9, smooth(0.015, 0.13, u * tuning.detail)));
+  const cell = R / per;
+  const full = R * lerp(0.8, tuning.length * 0.8, lv.length) * lerp(0.6, 1, lv.spikes);
+  const reach = Math.ceil(full / cell);
+  const gap = cell * 0.1;
+  for (let j = -reach; j <= reach; j++)
+    for (let i = -reach; i <= reach; i++) {
+      const x = i * cell;
+      const y = j * cell;
+      const r = Math.hypot(x, y);
+      if (r > full) continue;
+      let v = r < R * 0.2 ? 1 : fadeAt(r) * (lv.halo * (r < R * 0.42 ? 0.75 : 0) + 0.4 * Math.max(0, 1 - r / (R * 0.85)));
+      for (const arm of layout) {
+        const L = full * arm.len * (arm.set ? lv.halo : 1);
+        const along = x * Math.cos(arm.a) + y * Math.sin(arm.a);
+        const off = Math.abs(-x * Math.sin(arm.a) + y * Math.cos(arm.a));
+        if (along < 0 || along > L || off > cell * 0.56) continue;
+        const wave = 1 - 0.55 * lv.ripple * tuning.ripple * (0.5 - 0.5 * Math.cos(TAU * along / (R * 0.42)));
+        v = Math.max(v, Math.pow(1 - along / L, 0.9) * wave * arm.alpha);
+      }
+      if (lv.rings > 0.01 && Math.abs(r - R * 0.8) < cell * 0.5) v = Math.max(v, 0.6 * fadeAt(r) * lv.rings);
+      v = Math.round(v * 5) / 5;
+      if (v <= 0) continue;
+      ctx.fillStyle = white(v * lerp(0.6, 1, lv.spikes));
+      ctx.fillRect(cx + x - cell / 2 + gap / 2, cy + y - cell / 2 + gap / 2, cell - gap, cell - gap);
+    }
+}
+function spiro(ctx, cx, cy, R, u, telescope, lv, tuning) {
+  const n = telescope === "hubble" ? 4 : 6;
+  const turns = telescope === "hubble" ? [0] : telescope === "webb" ? [30 * DEG] : [30 * DEG, 54 * DEG];
+  const L = R * lerp(0.55, 1.45, lv.spikes);
+  rays(ctx, cx, cy, LAYOUT[telescope], 0, R * lerp(0.8, tuning.length * 0.8, lv.length), R * 0.016, 0.8 * lv.spikes, lv.halo);
+  const show = [lv.spikes, lv.halo, lv.halo, lv.ripple, lv.ripple, lv.rings, lv.rings];
+  turns.forEach((turn, ti) => {
+    const second = ti ? lv.halo : 1;
+    show.forEach((k, i) => {
+      const strength = k * second;
+      if (strength <= 0.01) return;
+      const share = 0.18 + i * 0.1;
+      const A = L * (1 - share);
+      const B = L * share;
+      ctx.beginPath();
+      for (let j = 0; j <= 360; j++) {
+        const t = j / 360 * TAU;
+        const x = A * Math.cos(t + turn) + B * Math.cos((1 - n) * t + turn);
+        const y = A * Math.sin(t + turn) + B * Math.sin((1 - n) * t + turn);
+        if (j) ctx.lineTo(cx + x, cy + y);
+        else ctx.moveTo(cx + x, cy + y);
+      }
+      ctx.closePath();
+      stroke(ctx, R * 0.013, strength * (0.9 - i * 0.07));
+    });
+  });
+}
+function lens(ctx, cx, cy, R, u, telescope, lv) {
+  const main = sorted(LAYOUT[telescope].filter((x) => !x.set || telescope === "roman"));
+  const n = main.length;
+  const show = [lv.spikes, lv.halo, lv.ripple, lv.rings];
+  show.forEach((k, i) => {
+    if (k <= 0.01) return;
+    const r = R * (0.45 + i * 0.36 + i * i * 0.03);
+    main.forEach((arm, j) => {
+      const next = main[(j + 1) % n];
+      const step = (next.a - arm.a + TAU) % TAU || TAU;
+      const mid = arm.a + (i % 2 ? step / 2 : 0);
+      const half = step / 2 * [0.62, 0.78, 0.7, 0.85][i] * lerp(0.6, 1, k);
+      const fat = R * [0.075, 0.075, 0.065, 0.045][i];
+      ctx.beginPath();
+      for (let q = -16; q <= 16; q++) ctx.lineTo(...at(cx, cy, mid + q / 16 * half, r + fat * 0.5 * Math.cos(q / 16 * (Math.PI / 2))));
+      for (let q = 16; q >= -16; q--) ctx.lineTo(...at(cx, cy, mid + q / 16 * half, r - fat * 0.5 * Math.cos(q / 16 * (Math.PI / 2))));
+      ctx.closePath();
+      ctx.fillStyle = ink(ctx, k * [0.95, 0.75, 0.6, 0.45][i]);
+      ctx.fill();
+    });
+  });
+}
+var STYLES = { chord, mirror, orbit, echo, pixel, spiro, lens };
+var REACH = { chord: 1.3, mirror: 1.4, orbit: 1.5, echo: 2.2, pixel: 1.2, spiro: 1.5, lens: 1.85 };
+var LINK_REACH = 0.5;
+var LINK_TOUCH = 0.3;
+function starLinks(stars, scale, tuning = STAR_TUNING) {
+  const near = stars.map((s, i) => ({ ...s, i, lv: starLevels(s.u, tuning) })).filter((s) => s.lv.spikes > 0.2);
+  const done = /* @__PURE__ */ new Set();
+  const pairs = [];
+  for (const s of near) {
+    const want = 2 + (s.lv.halo > 0.5 ? 1 : 0) + (s.lv.rings > 0.5 ? 1 : 0);
+    const nearest = near.map((o) => ({ o, d: Math.hypot(o.x - s.x, o.y - s.y) })).filter((e) => e.o !== s && e.d < LINK_REACH * scale).sort((p, q) => p.d - q.d).slice(0, want);
+    for (const { o, d } of nearest) {
+      const key = s.i < o.i ? `${s.i}-${o.i}` : `${o.i}-${s.i}`;
+      if (done.has(key)) continue;
+      done.add(key);
+      if (d >= (s.size + o.size) * 0.72 + scale * 6e-3) pairs.push([s.i, o.i]);
+    }
+  }
+  return pairs;
+}
+function drawStarLinks(ctx, stars, scale, opts = {}) {
+  const tuning = { ...STAR_TUNING, ...opts.tuning };
+  for (const [i, j] of starLinks(stars, scale, tuning)) {
+    const s = stars[i];
+    const o = stars[j];
+    const d = Math.hypot(o.x - s.x, o.y - s.y);
+    const x = (o.x - s.x) / d;
+    const y = (o.y - s.y) / d;
+    const g0 = s.size / 2 * coreFraction(s.u, tuning);
+    const g1 = o.size / 2 * coreFraction(o.u, tuning);
+    if (d <= g0 + g1) continue;
+    const p = [s.x + x * g0, s.y + y * g0];
+    const q = [o.x - x * g1, o.y - y * g1];
+    const run = d - g0 - g1;
+    const w = scale * LINK_WIDTH;
+    const a = tuning.links * Math.min(1, w / MIN_LINE);
+    const line = ctx.createLinearGradient(...p, ...q);
+    line.addColorStop(0, white(a * LINK_TOUCH));
+    line.addColorStop(Math.min(0.45, s.size * 0.9 / run), white(a));
+    line.addColorStop(1 - Math.min(0.45, o.size * 0.9 / run), white(a));
+    line.addColorStop(1, white(a * LINK_TOUCH));
+    ctx.beginPath();
+    ctx.moveTo(...p);
+    ctx.lineTo(...q);
+    ctx.lineWidth = Math.max(MIN_LINE, w);
+    ctx.strokeStyle = line;
+    ctx.stroke();
+  }
+}
+function drawLayeredStar(ctx, cx, cy, size, u, opts = {}) {
+  const R = size / 2;
+  if (!(R > 0)) return;
+  const telescope = LAYOUT[opts.telescope] ? opts.telescope : "hubble";
+  const tuning = { ...STAR_TUNING, ...opts.tuning };
+  const lv = starLevels(u, tuning);
+  const draw = STYLES[opts.style];
+  ctx.globalAlpha = 1;
+  if (!draw) {
+    photo(ctx, cx, cy, R, u, telescope, lv, tuning, opts);
+    return;
+  }
+  if (lv.spikes < 1) glow(ctx, cx, cy, R * 0.8, 0.2 * (1 - lv.spikes));
+  if (lv.spikes > 0.01)
+    withFade(cx, cy, R * 0.2, R * (REACH[opts.style] || 1.4), tuning, () => draw(ctx, cx, cy, R, u, telescope, lv, tuning, opts));
+  core(ctx, cx, cy, R, R * coreFraction(u, tuning) * lerp(1, 0.8, lv.halo));
+}
+var DOT_R = 0.42;
+var DOT_PX = 32;
+function buildDotSprite(px, makeCanvas, r = DOT_R) {
+  const c = makeCanvas(px, px);
+  const ctx = c.getContext("2d");
+  const R = px / 2;
+  glow(ctx, R, R, R * 0.92, 0.3);
+  const g = ctx.createRadialGradient(R, R, 0, R, R, R * (r + 0.1));
+  g.addColorStop(0, white(1));
+  g.addColorStop((r - 0.06) / (r + 0.1), white(1));
+  g.addColorStop(1, white(0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(R, R, R * (r + 0.1), 0, TAU);
+  ctx.fill();
+  ctx.putImageData(ctx.getImageData(0, 0, px, px), 0, 0);
+  return c;
+}
+
+// ../src/render/nebulaShapes.js
+var NEBULA_SHAPES = ["cloud", "swirl", "spiral", "kaleidoscope", "mirror", "streaks"];
+var TAU2 = Math.PI * 2;
+function nebulaWarp(seed, shape = "cloud", size = 1) {
+  const kind = Math.max(0, NEBULA_SHAPES.indexOf(shape));
+  if (!kind && size === 1) return null;
+  const u = makeRng(`${seed}-nebula-shape`)();
+  const hand = u < 0.5 ? -1 : 1;
+  const p = [0, hand, hand, u * TAU2, 0.15, hand * (0.2 + 0.8 * Math.abs(u * 2 - 1))][kind];
+  return { kind, p, zoom: 1 / size };
+}
+function bend(warp2, x, z, out) {
+  const { kind, p } = warp2;
+  if (kind === 1 || kind === 2) {
+    const r = Math.sqrt(x * x + z * z);
+    const t = p * (kind === 1 ? 3.2 * Math.exp(-1.7 * r) : 2.2 * Math.log(r + 0.08));
+    const c = Math.cos(t), s = Math.sin(t), bx = x * c - z * s;
+    z = x * s + z * c;
+    x = bx;
+  } else if (kind === 3) {
+    const r = Math.sqrt(x * x + z * z), seg = TAU2 / 6;
+    let a = r < 1e-6 ? 0 : Math.atan2(z, x) - TAU2 / 4;
+    a -= seg * Math.floor(a / seg);
+    a = Math.min(a, seg - a);
+    x = r * Math.cos(a + p);
+    z = r * Math.sin(a + p);
+  } else if (kind === 4) {
+    x = Math.abs(x) + p;
+  } else if (kind === 5) {
+    const c = Math.cos(p), s = Math.sin(p);
+    const along = (x * c + z * s) * 0.3, across = (z * c - x * s) * 1.5;
+    x = along * c - across * s;
+    z = along * s + across * c;
+  }
+  out[0] = x * warp2.zoom;
+  out[1] = z * warp2.zoom;
+}
+var BEND_GLSL = `uniform int uBend; uniform float uBendP, uZoom;
+vec2 bend(vec2 q) {
+  if (uBend == 1 || uBend == 2) {
+    float r = length(q);
+    float t = uBendP * (uBend == 1 ? 3.2 * exp(-1.7 * r) : 2.2 * log(r + 0.08));
+    float c = cos(t), s = sin(t);
+    q = vec2(q.x * c - q.y * s, q.x * s + q.y * c);
+  } else if (uBend == 3) {
+    const float SEG = ${(TAU2 / 6).toFixed(10)};
+    float r = length(q);
+    float a = r < 1e-6 ? 0.0 : atan(q.y, q.x) - ${(TAU2 / 4).toFixed(10)};
+    a -= SEG * floor(a / SEG);
+    a = min(a, SEG - a);
+    q = r * vec2(cos(a + uBendP), sin(a + uBendP));
+  } else if (uBend == 4) {
+    q.x = abs(q.x) + uBendP;
+  } else if (uBend == 5) {
+    float c = cos(uBendP), s = sin(uBendP);
+    float along = (q.x * c + q.y * s) * 0.3, across = (q.y * c - q.x * s) * 1.5;
+    q = vec2(along * c - across * s, along * s + across * c);
+  }
+  return q * uZoom;
+}
+`;
+
+// ../src/render/nebulaStyles.js
+var NEBULA_STYLES = ["photo", "contours", "lines", "halftone", "hexagons", "paper"];
+function blurField(a, w, h, r) {
+  const tmp = new Float32Array(a.length), out = Float32Array.from(a);
+  for (let it = 0; it < 3; it++) {
+    for (let y = 0; y < h; y++) {
+      let acc = 0, n = 0;
+      for (let x = -r; x < w; x++) {
+        if (x + r < w) {
+          acc += out[y * w + x + r];
+          n++;
+        }
+        if (x - r - 1 >= 0) {
+          acc -= out[y * w + x - r - 1];
+          n--;
+        }
+        if (x >= 0) tmp[y * w + x] = acc / n;
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let acc = 0, n = 0;
+      for (let y = -r; y < h; y++) {
+        if (y + r < h) {
+          acc += tmp[(y + r) * w + x];
+          n++;
+        }
+        if (y - r - 1 >= 0) {
+          acc -= tmp[(y - r - 1) * w + x];
+          n--;
+        }
+        if (y >= 0) out[y * w + x] = acc / n;
+      }
+    }
+  }
+  return out;
+}
+var white2 = (a) => `rgba(255,255,255,${Math.min(1, Math.max(0, a)).toFixed(4)})`;
+var MIN_LINE2 = 1.15;
+function sampler(a, w, h, W, H) {
+  return (x, y) => {
+    const fx = Math.min(w - 1, Math.max(0, x / W * w - 0.5)), fy = Math.min(h - 1, Math.max(0, y / H * h - 0.5));
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+    const tx = fx - x0, ty = fy - y0;
+    const top = a[y0 * w + x0] + (a[y0 * w + x1] - a[y0 * w + x0]) * tx;
+    const bot = a[y1 * w + x0] + (a[y1 * w + x1] - a[y1 * w + x0]) * tx;
+    return top + (bot - top) * ty;
+  };
+}
+var CASES = [[], [3, 0], [0, 1], [3, 1], [1, 2], [3, 0, 1, 2], [0, 2], [3, 2], [2, 3], [2, 0], [0, 1, 2, 3], [2, 1], [1, 3], [1, 0], [0, 3], []];
+var PAD = 4;
+function outlines(a, w, h, levels) {
+  const W = w + PAD * 2, H = h + PAD * 2;
+  const b = new Float32Array(W * H);
+  for (let y = 1; y < H - 1; y++) {
+    const sy = Math.min(h - 1, Math.max(0, y - PAD));
+    for (let x = 1; x < W - 1; x++) b[y * W + x] = a[sy * w + Math.min(w - 1, Math.max(0, x - PAD))];
+  }
+  const next = new Int32Array(W * H * 2).fill(-1);
+  return levels.map((level) => {
+    const starts = [];
+    for (let y = 0; y < H - 1; y++) {
+      for (let x = 0, i = y * W; x < W - 1; x++, i++) {
+        const c = (b[i] >= level ? 1 : 0) | (b[i + 1] >= level ? 2 : 0) | (b[i + W + 1] >= level ? 4 : 0) | (b[i + W] >= level ? 8 : 0);
+        if (!c || c === 15) continue;
+        const id = (e) => e === 0 ? i * 2 : e === 1 ? (i + 1) * 2 + 1 : e === 2 ? (i + W) * 2 : i * 2 + 1;
+        const seg = CASES[c];
+        for (let k = 0; k < seg.length; k += 2) {
+          const from = id(seg[k]);
+          next[from] = id(seg[k + 1]);
+          starts.push(from);
+        }
+      }
+    }
+    const loops = [];
+    for (const start of starts) {
+      if (next[start] < 0) continue;
+      const pts = [];
+      let e = start;
+      while (next[e] >= 0) {
+        const p = e >> 1, down = e & 1, q = p + (down ? W : 1);
+        const t = (level - b[p]) / (b[q] - b[p]);
+        const x = p % W - PAD + 0.5, y = Math.floor(p / W) - PAD + 0.5;
+        pts.push(down ? x : x + t, down ? y + t : y);
+        const to = next[e];
+        next[e] = -1;
+        e = to;
+      }
+      loops.push(pts);
+    }
+    return loops;
+  });
+}
+function curve(ctx, pts, sx, sy) {
+  const n = pts.length / 2;
+  if (n < 4) return;
+  const X = (i) => pts[i % n * 2] * sx, Y = (i) => pts[i % n * 2 + 1] * sy;
+  ctx.moveTo((X(0) + X(1)) / 2, (Y(0) + Y(1)) / 2);
+  for (let i = 1; i <= n; i++) ctx.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2);
+  ctx.closePath();
+}
+var STEPS = 18;
+function contours(ctx, f, W, H, S, mask) {
+  ctx.globalAlpha = 0.28;
+  ctx.drawImage(mask, 0, 0, W, H);
+  ctx.globalAlpha = 1;
+  const levels = Array.from({ length: STEPS - 1 }, (_, i) => (i + 1) / STEPS);
+  const loops = outlines(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 180))), f.w, f.h, levels);
+  const w = S * 14e-4, px = Math.max(MIN_LINE2, w);
+  ctx.lineWidth = px;
+  ctx.lineJoin = "round";
+  levels.forEach((v, i) => {
+    ctx.beginPath();
+    for (const pts of loops[i]) curve(ctx, pts, W / f.w, H / f.h);
+    ctx.strokeStyle = white2(Math.min(1, 0.5 + v) * Math.max(0.5, w / px));
+    ctx.stroke();
+  });
+}
+var SHEETS = [0.22, 0.4, 0.58, 0.76];
+function paper(ctx, f, W, H) {
+  const sheets = outlines(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, SHEETS);
+  ctx.fillStyle = white2(0.42);
+  for (const loops of sheets) {
+    ctx.beginPath();
+    for (const pts of loops) curve(ctx, pts, W / f.w, H / f.h);
+    ctx.fill();
+  }
+}
+function lines(ctx, f, W, H, S) {
+  const c = S / 130;
+  const at2 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H);
+  const N = Math.max(24, Math.round(W / (c * 0.9))), STOPS = 48;
+  for (let row = -3; row * c < H + c; row++) {
+    const y = row * c;
+    const top = [], bottom = [];
+    const g = ctx.createLinearGradient(0, 0, W, 0);
+    for (let i = 0; i <= N; i++) {
+      const x = i / N * W;
+      const yy = y + at2(x, y) * c * 3;
+      const half = at2(x, yy) * 0.85 * 0.5 * c;
+      top.push(x, yy - half);
+      bottom.push(x, yy + half);
+    }
+    for (let i = 0; i <= STOPS; i++) {
+      const x = i / STOPS * W;
+      g.addColorStop(i / STOPS, white2(1.6 * at2(x, y + at2(x, y) * c * 3)));
+    }
+    ctx.beginPath();
+    for (let i = 0; i < top.length; i += 2) ctx.lineTo(top[i], top[i + 1]);
+    for (let i = bottom.length - 2; i >= 0; i -= 2) ctx.lineTo(bottom[i], bottom[i + 1]);
+    ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+}
+function halftone(ctx, f, W, H, S) {
+  const c = S / 135, cs = Math.cos(0.35), sn = Math.sin(0.35);
+  const at2 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H);
+  const reach = Math.ceil(Math.hypot(W, H) / c / 2) + 1;
+  ctx.fillStyle = white2(1);
+  ctx.beginPath();
+  for (let j = -reach; j <= reach; j++)
+    for (let i = -reach; i <= reach; i++) {
+      const x = W / 2 + (i * cs - j * sn) * c, y = H / 2 + (i * sn + j * cs) * c;
+      if (x < -c || x > W + c || y < -c || y > H + c) continue;
+      const r = Math.sqrt(at2(x, y)) * 0.62 * c;
+      if (r < c * 0.1) continue;
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+  ctx.fill();
+}
+function hexagons(ctx, f, W, H, S) {
+  const s = S / 56, dx = s * Math.sqrt(3), dy = s * 1.5;
+  const at2 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 170))), f.w, f.h, W, H);
+  const rows = Math.ceil(H / dy / 2) + 1, cols = Math.ceil(W / dx / 2) + 1;
+  for (let j = -rows; j <= rows; j++)
+    for (let i = -cols; i <= cols; i++) {
+      const x = W / 2 + (i + (j & 1) / 2) * dx, y = H / 2 + j * dy;
+      const v = at2(x, y);
+      if (v < 0.04) continue;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) ctx.lineTo(x + Math.sin(k * Math.PI / 3) * s * 0.9, y + Math.cos(k * Math.PI / 3) * s * 0.9);
+      ctx.closePath();
+      ctx.fillStyle = white2(v * Math.min(1, 0.35 + Math.max(0, v - 0.08) * 8));
+      ctx.fill();
+    }
+}
+var STYLES2 = { contours, lines, halftone, hexagons, paper };
+var isDrawnStyle = (style) => style in STYLES2;
+function drawNebulaStyle(ctx, style, field, mask, W, H) {
+  const { rgba, w, h } = field;
+  const a = new Float32Array(w * h);
+  for (let k = 0; k < a.length; k++) a[k] = rgba[k * 4 + 3] / 255;
+  ctx.save();
+  STYLES2[style](ctx, { a, w, h, short: Math.min(w, h) }, W, H, Math.min(W, H), mask);
+  ctx.restore();
+}
 
 // ../src/render/designSettings.js
 var SCALE_MIN_DEFAULT = 0.3;
@@ -486,7 +1359,36 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   // overlay roll (only a design that rolled an overlay has one, so every design without one is
   // byte-identical), with the kind picked from the seed. New work states a concrete finish,
   // 'none' included; the studio's 'random' is resolved per seed like Style (resolveGeometryStyle).
-  finish: "legacy"
+  finish: "legacy",
+  // LAYERED STARS (PROTOTYPE, 2026-12-10, render/starLayers.js): which telescope's stars the piece
+  // has -- 'hubble', 'webb' or 'roman' -- and how they are drawn, 'photo' or one of the stylised
+  // sets. 'classic' is the star every design had before this, and what a design that does not say
+  // means, so nothing already made changes. Drawing only: consumes no rng(). Part of a design's
+  // identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
+  starType: "classic",
+  starStyle: "photo",
+  // Lines joining neighbouring stars (drawStarLinks).
+  starLinks: false,
+  // How the layered stars are drawn (render/starLayers.js): what STAR_TUNING holds, as a design's
+  // own settings. Drawing only, and they mean nothing to the classic star.
+  starLength: STAR_TUNING.length,
+  starDetail: STAR_TUNING.detail,
+  starRipple: STAR_TUNING.ripple,
+  starEffects: STAR_TUNING.extras,
+  starFade: STAR_TUNING.fade,
+  starLines: STAR_TUNING.links,
+  starRound: false,
+  // How much nebula: 'auto' is what the seed rolls, anything else one of nebula.js's tiers.
+  nebulaAmount: "auto",
+  // The rest of the nebula (2026-12-10): over the geometry instead of behind it, where the gas goes
+  // and how big its clouds are (nebulaShapes.js), how it is drawn (nebulaStyles.js), and its edges,
+  // -1 softest to 1 sharpest. Drawing only. Shape and style may be 'random' in the studio, resolved
+  // per seed (resolveGeometryStyle). 2D only: the 3D flight keeps its own gas.
+  nebulaFront: false,
+  nebulaShape: "cloud",
+  nebulaStyle: "photo",
+  nebulaSize: 1,
+  nebulaEdges: 0
   // A `frontOnly` field used to live here (whether the geometry layer was suppressed on
   // non-front merch placements) but was removed 2026-07 -- baking that choice into the
   // saved design meant it was permanent for every product the design was ever printed on.
@@ -504,10 +1406,12 @@ var STUDIO_DEFAULT_GEOMETRY_OUTER_RING = true;
 var STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 var STUDIO_DEFAULT_GEOMETRY_STYLE = "random";
 var STUDIO_DEFAULT_GEOMETRY_FINISH = "random";
+var STUDIO_DEFAULT_STAR_TYPE = "hubble";
 var STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   ...DEFAULT_GEOMETRY_SETTINGS,
   style: STUDIO_DEFAULT_GEOMETRY_STYLE,
   finish: STUDIO_DEFAULT_GEOMETRY_FINISH,
+  starType: STUDIO_DEFAULT_STAR_TYPE,
   model: STUDIO_DEFAULT_GEOMETRY_MODEL,
   chance: STUDIO_DEFAULT_GEOMETRY_CHANCE,
   spread: STUDIO_DEFAULT_GEOMETRY_SPREAD,
@@ -525,12 +1429,17 @@ function pickStyle(u) {
   }
   return GEOMETRY_STYLES[0];
 }
+var pickOne = (list, u) => list[Math.min(list.length - 1, Math.floor(u * list.length))];
 function resolveGeometryStyle(seed, settings) {
   const g = settings?.geometry;
-  if (g?.style !== "random" && g?.finish !== "random") return settings;
+  if (![g?.style, g?.finish, g?.starType, g?.starStyle, g?.nebulaShape, g?.nebulaStyle].includes("random")) return settings;
   const geometry = { ...g };
   if (g.style === "random") geometry.style = pickStyle(makeRng(`${seed}-style`)());
   if (g.finish === "random") geometry.finish = randomFinish(seed);
+  if (g.starType === "random") geometry.starType = pickOne(TELESCOPES, makeRng(`${seed}-star-type`)());
+  if (g.starStyle === "random") geometry.starStyle = pickOne(STAR_STYLES, makeRng(`${seed}-star-style`)());
+  if (g.nebulaShape === "random") geometry.nebulaShape = pickOne(NEBULA_SHAPES, makeRng(`${seed}-nebula-shape-pick`)());
+  if (g.nebulaStyle === "random") geometry.nebulaStyle = pickOne(NEBULA_STYLES, makeRng(`${seed}-nebula-style-pick`)());
   return { ...settings, geometry };
 }
 var FINISHES = ["partial", "tint", "saturate", "recolour"];
@@ -577,6 +1486,17 @@ function compactSettings(settings) {
   if (present !== null) return { geometry: { ...dna, present } };
   if (chance === LEGACY_GEOMETRY_CHANCE) return dnaIsDefault ? void 0 : { geometry: dna };
   return { geometry: { ...dna, chance } };
+}
+function starTuning(g) {
+  return {
+    ...STAR_TUNING,
+    length: g.starLength,
+    detail: g.starDetail,
+    ripple: g.starRipple,
+    extras: g.starEffects,
+    fade: g.starFade,
+    links: g.starLines
+  };
 }
 
 // ../src/components/Canvas/GenerateGeometricShape.js
@@ -806,9 +1726,9 @@ var GenerateGeometricShape = class {
     for (const layer of layers) {
       const cells = this.isoCells(STYLE_DOMAIN * short / layer.side + 1);
       const near = short * 0.35 / layer.side;
-      const core = short * STYLE_CORE / layer.side;
+      const core2 = short * STYLE_CORE / layer.side;
       const ring = short * STYLE_RING / layer.side;
-      const chosen = this.growClusters(cells, layer.fill, 2 + Math.floor(r() * 3), g.coherence, near, core, ring);
+      const chosen = this.growClusters(cells, layer.fill, 2 + Math.floor(r() * 3), g.coherence, near, core2, ring);
       for (const cell of chosen) shapes.push(this.buildShape(this.isoPoints(cell.v, layer.side, turned)));
       layer.cells = cells;
       layer.taken = new Set(chosen.map((c) => cellKey(c.v)));
@@ -906,7 +1826,7 @@ var GenerateGeometricShape = class {
     const SIX = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
     for (const layer of layers) {
       const { R, fill } = layer;
-      const at = (a, b) => {
+      const at2 = (a, b) => {
         const x = (a + b / 2) * R;
         const y = b * Math.sqrt(3) / 2 * R;
         return turned ? [-y, x] : [x, y];
@@ -939,12 +1859,12 @@ var GenerateGeometricShape = class {
       const h = R * Math.sqrt(3) / 2;
       const petals = (list, out) => {
         for (const { a, b } of list) {
-          const A = at(a, b);
+          const A = at2(a, b);
           for (const [da, db] of SIX) {
             const pair = [`${a},${b}`, `${a + da},${b + db}`].sort().join("|");
             if (done.has(pair)) continue;
             done.add(pair);
-            const B = at(a + da, b + db);
+            const B = at2(a + da, b + db);
             const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
             const px = -(B[1] - A[1]) / R;
             const py = (B[0] - A[0]) / R;
@@ -1036,7 +1956,7 @@ var GenerateGeometricShape = class {
     const mirrored = true;
     const growth = g.coherence;
     const drift = BLOOM_COLOUR_DRIFT;
-    const mirror = turned ? [-1, 0, 0, 1] : [1, 0, 0, -1];
+    const mirror2 = turned ? [-1, 0, 0, 1] : [1, 0, 0, -1];
     const mul = (A, B) => [
       A[0] * B[0] + A[1] * B[2],
       A[0] * B[1] + A[1] * B[3],
@@ -1048,7 +1968,7 @@ var GenerateGeometricShape = class {
       const t = k * Math.PI * 2 / folds;
       const rot = [Math.cos(t), -Math.sin(t), Math.sin(t), Math.cos(t)];
       group.push(rot);
-      if (mirrored) group.push(mul(rot, mirror));
+      if (mirrored) group.push(mul(rot, mirror2));
     }
     const apply = (M, [x, y]) => [M[0] * x + M[1] * y, M[2] * x + M[3] * y];
     const cart = (a, b) => [a + b / 2, b * H];
@@ -1084,9 +2004,9 @@ var GenerateGeometricShape = class {
           }
         }
       }
-      const core = STYLE_CORE / layer.k;
+      const core2 = STYLE_CORE / layer.k;
       let coreCount = 0;
-      for (const e of edges.values()) if (e.d <= core) coreCount++;
+      for (const e of edges.values()) if (e.d <= core2) coreCount++;
       const want = Math.max(1, Math.round(coreCount * layer.fill * growth));
       const taken = /* @__PURE__ */ new Set();
       const frontier = [];
@@ -1183,21 +2103,21 @@ var GenerateGeometricShape = class {
             [0, 0]
           ]);
           for (const M of copies) {
-            let own = colors.slice();
+            let own2 = colors.slice();
             if (drift > 0) {
               const copyKey = edgeKey(axial(apply(M, P2)), axial(apply(M, Q)));
               const hue = makeRng(`${colors.join(",")}|${copyKey}`);
-              own = colors.map(
+              own2 = colors.map(
                 (c) => tinycolor2(c).spin((hue() * 2 - 1) * drift).toHexString()
               );
             }
-            const at = (pt) => {
+            const at2 = (pt) => {
               const [x, y] = apply(M, pt);
               return turned ? [-y * R, x * R] : [x * R, y * R];
             };
-            const A = at(P2), B = at(Q), P1 = at(T1), Mid = at(M0), P22 = at(T2);
+            const A = at2(P2), B = at2(Q), P1 = at2(T1), Mid = at2(M0), P22 = at2(T2);
             out.push({
-              colors: own,
+              colors: own2,
               points: [P1, Mid, P22],
               path: [["M", P1[0], P1[1]], shortArc(A, R, P1, P22), shortArc(B, R, P22, P1)],
               curve: {
@@ -1226,8 +2146,8 @@ var GenerateGeometricShape = class {
   buildGolden(width, height, scale, short, g) {
     const r = this.rng;
     const PHI = (1 + Math.sqrt(5)) / 2;
-    const STEPS = 11;
-    const arms = g.coherence < 0.15 ? 1 : 1 + Math.ceil(g.coherence * 3);
+    const STEPS2 = 11;
+    const arms2 = g.coherence < 0.15 ? 1 : 1 + Math.ceil(g.coherence * 3);
     const dir = r() < 0.5 ? 1 : -1;
     const a0 = r() * Math.PI * 2;
     const off = 1 - g.coherence;
@@ -1236,7 +2156,7 @@ var GenerateGeometricShape = class {
     const arcs = [];
     let C = [0, 0];
     let th = 0;
-    for (let k = 0; k < STEPS; k++) {
+    for (let k = 0; k < STEPS2; k++) {
       const a = size0 / Math.pow(PHI, k);
       arcs.push([C, a, th]);
       const next = size0 / Math.pow(PHI, k + 1);
@@ -1245,8 +2165,8 @@ var GenerateGeometricShape = class {
     }
     const limit = C;
     const shapes = [];
-    for (let arm = 0; arm < arms; arm++) {
-      const turn = a0 + arm * Math.PI * 2 / arms;
+    for (let arm = 0; arm < arms2; arm++) {
+      const turn = a0 + arm * Math.PI * 2 / arms2;
       const cos = Math.cos(turn), sin = Math.sin(turn);
       const T = ([x, y]) => {
         const dx = x - limit[0], dy = y - limit[1];
@@ -1258,20 +2178,20 @@ var GenerateGeometricShape = class {
         const c = T(Ck);
         const s0 = th0 + turn;
         const s1 = s0 + dir * Math.PI / 2;
-        const at = (rad, ang) => [c[0] + rad * Math.cos(ang), c[1] + rad * Math.sin(ang)];
+        const at2 = (rad, ang) => [c[0] + rad * Math.cos(ang), c[1] + rad * Math.sin(ang)];
         if (keepWedge) {
-          const shape = this.buildShape([at(a, s0), c, at(a, s1)]);
-          shape.path = [["M", c[0], c[1]], ["L", ...at(a, s0)], ["A", c[0], c[1], a, s0, s1, dir < 0]];
+          const shape = this.buildShape([at2(a, s0), c, at2(a, s1)]);
+          shape.path = [["M", c[0], c[1]], ["L", ...at2(a, s0)], ["A", c[0], c[1], a, s0, s1, dir < 0]];
           shape.curve = { discs: [[c, a]], sector: [s0, s1] };
           shapes.push(shape);
         }
         if (keepBand) {
           const mid = (s0 + s1) / 2;
-          const shape = this.buildShape([c, at(a * 0.8, mid), at(a, mid)]);
+          const shape = this.buildShape([c, at2(a * 0.8, mid), at2(a, mid)]);
           shape.path = [
-            ["M", ...at(a, s0)],
+            ["M", ...at2(a, s0)],
             ["A", c[0], c[1], a, s0, s1, dir < 0],
-            ["L", ...at(a * 0.62, s1)],
+            ["L", ...at2(a * 0.62, s1)],
             ["A", c[0], c[1], a * 0.62, s1, s0, dir > 0]
           ];
           shape.curve = { discs: [[c, a]], hole: [c, a * 0.62], sector: [s0, s1] };
@@ -1287,12 +2207,12 @@ var GenerateGeometricShape = class {
   // are taken, each cluster copied into all `turns` turns (`turn` maps a key to the key one turn on) with
   // probability `symmetry`, those
   // clusters starting within `near` of the centre. Returns items in the order taken.
-  growGraph(items, { fill, seeds, symmetry, near, core, ring, neighbours, turn, turns }) {
+  growGraph(items, { fill, seeds, symmetry, near, core: core2, ring, neighbours, turn, turns }) {
     const r = this.rng;
     const keys = [...items.keys()];
     if (!keys.length) return [];
     const central = keys.filter((k) => items.get(k).d <= Math.max(near, 1));
-    const coreKeys = keys.filter((k) => items.get(k).d <= Math.max(core, 1));
+    const coreKeys = keys.filter((k) => items.get(k).d <= Math.max(core2, 1));
     const ringKeys = keys.filter((k) => items.get(k).d <= Math.max(ring, 1));
     const want = Math.max(1, Math.round(coreKeys.length * fill));
     const perSeed = Math.max(1, Math.round(want / seeds));
@@ -1300,10 +2220,10 @@ var GenerateGeometricShape = class {
     const out = [];
     let centred = false;
     for (let s = 0; s < seeds && taken.size < want; s++) {
-      const mirror = r() < symmetry;
-      const size = mirror ? Math.max(1, Math.round(perSeed / turns)) : perSeed;
-      const pool = !mirror ? coreKeys.length ? coreKeys : keys : !centred && central.length ? central : ringKeys;
-      if (mirror) centred = true;
+      const mirror2 = r() < symmetry;
+      const size = mirror2 ? Math.max(1, Math.round(perSeed / turns)) : perSeed;
+      const pool = !mirror2 ? coreKeys.length ? coreKeys : keys : !centred && central.length ? central : ringKeys;
+      if (mirror2) centred = true;
       const start = pool[Math.floor(r() * pool.length)];
       const cluster = [start];
       const inCluster = new Set(cluster);
@@ -1328,7 +2248,7 @@ var GenerateGeometricShape = class {
       };
       for (const k of cluster) {
         add(k);
-        if (!mirror) continue;
+        if (!mirror2) continue;
         let key = k;
         for (let t = 1; t < turns; t++) {
           key = turn(key);
@@ -1376,12 +2296,12 @@ var GenerateGeometricShape = class {
   // hold `fill` of the grid. Each cluster is, with probability `symmetry`, copied into its
   // six turns about the origin (cells turned off the canvas are dropped). Returned in the
   // order grown, which is the draw order.
-  growClusters(cells, fill, seeds, symmetry, near, core, ring) {
+  growClusters(cells, fill, seeds, symmetry, near, core2, ring) {
     const r = this.rng;
     const keys = [...cells.keys()];
     if (!keys.length) return [];
     const central = keys.filter((k) => cells.get(k).d <= Math.max(near, 1));
-    const coreKeys = keys.filter((k) => cells.get(k).d <= Math.max(core, 1));
+    const coreKeys = keys.filter((k) => cells.get(k).d <= Math.max(core2, 1));
     const ringKeys = keys.filter((k) => cells.get(k).d <= Math.max(ring, 1));
     const want = Math.max(1, Math.round(coreKeys.length * fill));
     const taken = /* @__PURE__ */ new Set();
@@ -1389,10 +2309,10 @@ var GenerateGeometricShape = class {
     const perSeed = Math.max(1, Math.round(want / seeds));
     let centred = false;
     for (let s = 0; s < seeds && taken.size < want; s++) {
-      const mirror = r() < symmetry;
-      const size = mirror ? Math.max(1, Math.round(perSeed / 6)) : perSeed;
-      const pool = !mirror ? coreKeys.length ? coreKeys : keys : !centred && central.length ? central : ringKeys;
-      if (mirror) centred = true;
+      const mirror2 = r() < symmetry;
+      const size = mirror2 ? Math.max(1, Math.round(perSeed / 6)) : perSeed;
+      const pool = !mirror2 ? coreKeys.length ? coreKeys : keys : !centred && central.length ? central : ringKeys;
+      if (mirror2) centred = true;
       const start = pool[Math.floor(r() * pool.length)];
       const cluster = [start];
       const inCluster = new Set(cluster);
@@ -1417,7 +2337,7 @@ var GenerateGeometricShape = class {
       };
       for (const k of cluster) {
         add(k);
-        if (!mirror) continue;
+        if (!mirror2) continue;
         let v = cells.get(k).v;
         for (let t = 1; t < 6; t++) {
           v = v.map(([a, b]) => [-b, a + b]);
@@ -1461,17 +2381,17 @@ var GenerateGeometricShape = class {
     const orbits = [];
     for (let ring = 1; ring <= this.shapeDepth; ring++) {
       for (let skip = 1; skip <= maxSkip; skip++) {
-        const orbit = [];
-        for (let k = 0; k < perRing; k++) orbit.push([idx(ring, k), idx(ring, k + skip), idx(ring, k + 2 * skip)]);
-        orbits.push(orbit);
+        const orbit2 = [];
+        for (let k = 0; k < perRing; k++) orbit2.push([idx(ring, k), idx(ring, k + skip), idx(ring, k + 2 * skip)]);
+        orbits.push(orbit2);
       }
     }
     for (let outer = 2; outer <= this.shapeDepth; outer++) {
       for (let inner = 1; inner < outer; inner++) {
         for (let j = 1; j <= maxSkip; j++) {
-          const orbit = [];
-          for (let k = 0; k < perRing; k++) orbit.push([idx(outer, k), idx(inner, k + j), idx(inner, k - j)]);
-          orbits.push(orbit);
+          const orbit2 = [];
+          for (let k = 0; k < perRing; k++) orbit2.push([idx(outer, k), idx(inner, k + j), idx(inner, k - j)]);
+          orbits.push(orbit2);
         }
       }
     }
@@ -1610,7 +2530,7 @@ function hueThroughGreys(hsl) {
     return { h: (h + 360) % 360, s: 1, l: 0.5 };
   });
 }
-var lerp = (r, lo, hi) => lo + (hi - lo) * r();
+var lerp2 = (r, lo, hi) => lo + (hi - lo) * r();
 function generateFinish(seed, kind, palette, width, height) {
   const r = makeRng(`${seed}-finish-look`);
   let blend;
@@ -1618,19 +2538,19 @@ function generateFinish(seed, kind, palette, width, height) {
   let colors;
   if (kind === "partial") {
     blend = "hue";
-    alpha = lerp(r, 0.4, 0.7);
+    alpha = lerp2(r, 0.4, 0.7);
     colors = palette.slice(1).concat(palette[0]);
   } else if (kind === "tint") {
     blend = TINT_BLENDS[Math.floor(r() * TINT_BLENDS.length)];
-    alpha = lerp(r, 0.25, 0.5);
+    alpha = lerp2(r, 0.25, 0.5);
     colors = palette.slice();
   } else if (kind === "saturate") {
     blend = "saturation";
-    alpha = lerp(r, 0.5, 0.8);
+    alpha = lerp2(r, 0.5, 0.8);
     colors = palette.map((c) => tinycolor3(c).saturate(100).toHexString());
   } else if (kind === "recolour") {
     blend = "hue";
-    alpha = lerp(r, 0.85, 1);
+    alpha = lerp2(r, 0.85, 1);
     colors = palette.slice().reverse();
   } else {
     return null;
@@ -1701,7 +2621,7 @@ function cloud(x, y, z, scale, distortion, ovScale, ovDist, oct, warpOct) {
   warp(x + c0 - 0.5, y + c1 - 0.5, z + c2 - 0.5, scale, m * 0.5);
   return fbm(WX, WY, WZ, oct);
 }
-var clamp01 = (t) => t < 0 ? 0 : t > 1 ? 1 : t;
+var clamp012 = (t) => t < 0 ? 0 : t > 1 ? 1 : t;
 var band = (t, p0, p1, p2) => t <= p0 || t >= p2 ? 0 : t < p1 ? (t - p0) / (p1 - p0) : 1 - (t - p1) / (p2 - p1);
 var gray = (r, g, b) => 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
 var dodge1 = (x, b, t) => {
@@ -1720,34 +2640,41 @@ function curveS(x) {
   return (2 * t3 - 3 * t2 + 1) * CY[i] + (t3 - 2 * t2 + t) * h * CM[i] + (-2 * t3 + 3 * t2) * CY[i + 1] + (t3 - t2) * h * CM[i + 1];
 }
 var srgb = (c) => {
-  c = clamp01(c);
+  c = clamp012(c);
   return c <= 31308e-7 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
 };
 var UNITS_PER_SHORT_EDGE = 0.81;
-function nebula2dRows(loc, w, h, oct, y0, y1, out, { warpOct = Math.min(oct, 6), fineOct = Math.min(oct, 6) } = {}) {
+function nebula2dRows(loc, w, h, oct, y0, y1, out, { warpOct = Math.min(oct, 6), fineOct = Math.min(oct, 6), warp: bent = null } = {}) {
+  const q = [0, 0];
   const k = UNITS_PER_SHORT_EDGE / Math.min(w, h);
   for (let py = y0; py < y1; py++) {
-    const dz = (h * 0.5 - py - 0.5) * k;
+    const rowZ = (h * 0.5 - py - 0.5) * k;
     for (let px = 0; px < w; px++) {
-      const dx = (px + 0.5 - w * 0.5) * k, dy = 1;
+      let dx = (px + 0.5 - w * 0.5) * k, dz = rowZ;
+      const dy = 1;
+      if (bent) {
+        bend(bent, dx, dz, q);
+        dx = q[0];
+        dz = q[1];
+      }
       const bx = loc[0] + dx, by = loc[1] + dy, bz = loc[2] + dz;
-      let t = clamp01((cloud(bx, by, bz, 1.64, 0.18, 0.76, -2.88, oct, warpOct) - 0.535) / (0.704 - 0.535));
+      let t = clamp012((cloud(bx, by, bz, 1.64, 0.18, 0.76, -2.88, oct, warpOct) - 0.535) / (0.704 - 0.535));
       const c1r = 0.019 * t, c1g = 0.047 * t, c1b = 0.107 * t;
-      t = clamp01((cloud(bx, by, bz, 0.82, 0.33, 3.18, 0.36, oct, warpOct) - 0.49) / (0.533 - 0.49));
+      t = clamp012((cloud(bx, by, bz, 0.82, 0.33, 3.18, 0.36, oct, warpOct) - 0.49) / (0.533 - 0.49));
       const c2r = 0.103 * t, c2g = 0.19 * t, c2b = 0.265 * t;
-      t = clamp01((cloud(bx, by, bz - 0.08, 1.09, 0, 1.9, 11, oct, warpOct) - 0.474) / (0.689 - 0.474));
+      t = clamp012((cloud(bx, by, bz - 0.08, 1.09, 0, 1.9, 11, oct, warpOct) - 0.474) / (0.689 - 0.474));
       const c3r = 0.161 * t, c3g = 0.011 * t, c3b = 0;
       let nr = 1 - (1 - c2r) * (1 - c1r), ng = 1 - (1 - c2g) * (1 - c1g), nb = 1 - (1 - c2b) * (1 - c1b);
       nr = 1 - (1 - c3r) * (1 - nr);
       ng = 1 - (1 - c3g) * (1 - ng);
       nb = 1 - (1 - c3b) * (1 - nb);
       warp(dx, dy, dz - 0.3, 1.96, 0);
-      const amb = clamp01((fbm(WX, WY, WZ, 1) - 0.125) / (0.792 - 0.125));
+      const amb = clamp012((fbm(WX, WY, WZ, 1) - 0.125) / (0.792 - 0.125));
       const f7 = band(gray(nr, ng, nb), 5e-3, 0.167, 0.257);
       const m7r = dodge1(nr, amb, f7), m7g = dodge1(ng, amb, f7), m7b = dodge1(nb, amb, f7);
       warp(dx, dy, dz, 5, 0);
       const g0 = fbm(WX, WY, WZ, fineOct), g1 = fbm(WX + OFF[3][0], WY + OFF[3][1], WZ + OFF[3][2], fineOct), g2 = fbm(WX + OFF[4][0], WY + OFF[4][1], WZ + OFF[4][2], fineOct);
-      const ft = clamp01((gray(g0, g1, g2) - 0.148) / (0.816 - 0.148));
+      const ft = clamp012((gray(g0, g1, g2) - 0.148) / (0.816 - 0.148));
       const f5 = band(gray(m7r, m7g, m7b), 2e-3, 0.264, 0.68);
       const m5r = dodge1(m7r, 0.692 * ft, f5), m5g = dodge1(m7g, 0.173 * ft, f5), m5b = dodge1(m7b, 7e-3 * ft, f5);
       out[(py - y0) * w + px] = srgb(gray(curveS(m5r), curveS(m5g), curveS(m5b)));
@@ -1883,11 +2810,12 @@ var FS = `#version 300 es
 precision highp float; precision highp int;
 uniform vec2 uRes; uniform float uK;
 ${NEBULA_UNIFORMS_GLSL}out vec4 o;
-${NEBULA_LIB_GLSL}void main() {
+${NEBULA_LIB_GLSL}${BEND_GLSL}void main() {
   // gl_FragCoord's y runs up; the CPU's dz = (h/2 - py - 0.5) * k for row py from the top is the
   // same value here, since this pixel's row from the top is h - 1 - floor(gl_FragCoord.y).
   vec2 px = gl_FragCoord.xy;
-  vec3 dir = vec3((px.x - uRes.x * 0.5) * uK, 1.0, (px.y - uRes.y * 0.5) * uK);
+  vec2 at = bend((px - uRes * 0.5) * uK);
+  vec3 dir = vec3(at.x, 1.0, at.y);
   // Packed into two 8-bit channels (16 bits), so this needs no float render target: those are an
   // extension (EXT_color_buffer_float) a phone may lack, which silently sent it to the CPU path.
   float q = floor(clamp(nebulaLum(dir), 0.0, 1.0) * 65535.0 + 0.5);
@@ -1937,13 +2865,13 @@ function context() {
     return null;
   }
 }
-function nebulaFieldGpu(loc, w, h, oct, units = UNITS_PER_SHORT_EDGE, viewOff = [0, 0, 0]) {
-  const s = begin(loc, w, h, oct, units, viewOff);
+function nebulaFieldGpu(loc, w, h, oct, units = UNITS_PER_SHORT_EDGE, viewOff = [0, 0, 0], warp2 = null) {
+  const s = begin(loc, w, h, oct, units, viewOff, warp2);
   if (!s) return null;
   s.g.drawArrays(s.g.TRIANGLE_STRIP, 0, 4);
   return finish(s, w, h);
 }
-function begin(loc, w, h, oct, units, viewOff) {
+function begin(loc, w, h, oct, units, viewOff, warp2) {
   const s = context();
   if (!s) return null;
   const { g, prog, fb } = s;
@@ -1959,6 +2887,9 @@ function begin(loc, w, h, oct, units, viewOff) {
   g.uniform1f(g.getUniformLocation(prog, "uK"), units / Math.min(w, h));
   g.uniform1i(g.getUniformLocation(prog, "uOct"), oct);
   g.uniform3fv(g.getUniformLocation(prog, "uViewOff"), viewOff);
+  g.uniform1i(g.getUniformLocation(prog, "uBend"), warp2 ? warp2.kind : 0);
+  g.uniform1f(g.getUniformLocation(prog, "uBendP"), warp2 ? warp2.p : 0);
+  g.uniform1f(g.getUniformLocation(prog, "uZoom"), warp2 ? warp2.zoom : 1);
   return { ...s, tex };
 }
 function finish(s, w, h) {
@@ -2009,13 +2940,14 @@ var AMOUNT_TIERS = [
   { name: "medium", share: 0.4, cover: [0.2, 0.35], strength: [0.6, 0.85] },
   { name: "full", share: 0.25, cover: [0.35, 0.55], strength: [0.8, 1] }
 ];
-function nebulaAmount(seed) {
+function nebulaAmount(seed, want = "auto") {
   const rng = makeRng(`${seed}-nebula-amount`);
   const u = rng(), v = rng(), w = rng();
   let acc = 0;
   for (const t of AMOUNT_TIERS) {
     acc += t.share;
-    if (u < acc || t === AMOUNT_TIERS[AMOUNT_TIERS.length - 1]) {
+    const chosen = AMOUNT_TIERS.some((x) => x.name === want) ? t.name === want : u < acc || t === AMOUNT_TIERS[AMOUNT_TIERS.length - 1];
+    if (chosen) {
       if (!t.cover) return { tier: t.name, cover: 0, strength: 0 };
       return { tier: t.name, cover: t.cover[0] + v * (t.cover[1] - t.cover[0]), strength: t.strength[0] + w * (t.strength[1] - t.strength[0]) };
     }
@@ -2052,13 +2984,18 @@ function nebulaColour(config, linked) {
     gradient: { width: W, height: H, colors: [...colors, colors[colors.length - 1]], gradientDirection: { x1: W / 2 - dx, y1: H / 2 - dy, x2: W / 2 + dx, y2: H / 2 + dy } }
   };
 }
-function generateNebula(config, { linked = false } = {}) {
-  const amount = nebulaAmount(config.seed);
+function generateNebula(config, { linked = false, amount: want = "auto", shape = "cloud", style = "photo", size = 1, edges = 0 } = {}) {
+  const amount = nebulaAmount(config.seed, want);
   if (amount.strength === 0) return { ...amount, colour: null };
-  return { ...amount, colour: nebulaColour(config, linked) };
+  const plan = { ...amount, colour: nebulaColour(config, linked) };
+  const warp2 = nebulaWarp(config.seed, shape, size);
+  if (warp2) plan.warp = warp2;
+  if (isDrawnStyle(style)) plan.style = style;
+  if (edges) plan.edges = edges;
+  return plan;
 }
-function fieldCpu(loc, w, h, oct) {
-  return nebula2dRows(loc, w, h, oct, 0, h, new Float32Array(w * h));
+function fieldCpu(loc, w, h, oct, warp2 = null) {
+  return nebula2dRows(loc, w, h, oct, 0, h, new Float32Array(w * h), { warp: warp2 });
 }
 var PLACEMENTS = /* @__PURE__ */ new Map();
 function placement(seed, target) {
@@ -2139,40 +3076,6 @@ function applyHisCurve(L, knots) {
   }
   return out;
 }
-function blurField(a, w, h, r) {
-  const tmp = new Float32Array(a.length), out = Float32Array.from(a);
-  for (let it = 0; it < 3; it++) {
-    for (let y = 0; y < h; y++) {
-      let acc = 0, n = 0;
-      for (let x = -r; x < w; x++) {
-        if (x + r < w) {
-          acc += out[y * w + x + r];
-          n++;
-        }
-        if (x - r - 1 >= 0) {
-          acc -= out[y * w + x - r - 1];
-          n--;
-        }
-        if (x >= 0) tmp[y * w + x] = acc / n;
-      }
-    }
-    for (let x = 0; x < w; x++) {
-      let acc = 0, n = 0;
-      for (let y = -r; y < h; y++) {
-        if (y + r < h) {
-          acc += tmp[(y + r) * w + x];
-          n++;
-        }
-        if (y - r - 1 >= 0) {
-          acc -= tmp[(y - r - 1) * w + x];
-          n--;
-        }
-        if (y >= 0) out[y * w + x] = acc / n;
-      }
-    }
-  }
-  return out;
-}
 function nebulaRenderSize(width, height, pixels = NEBULA_PIXELS) {
   const aspect = width / height;
   const w = Math.max(16, Math.round(Math.sqrt((pixels || NEBULA_PIXELS) * aspect)));
@@ -2183,16 +3086,16 @@ function nebulaMask(config, { gpu = true, info = null } = {}) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
   const loc = placement(config.seed, plan.cover);
-  let field = gpu ? nebulaFieldGpu(loc, w, h, NEBULA_OCTAVES) : null;
+  let field = gpu ? nebulaFieldGpu(loc, w, h, NEBULA_OCTAVES, void 0, void 0, plan.warp) : null;
   if (info) info.gpu = !!field;
-  if (!field) field = fieldCpu(loc, w, h, NEBULA_OCTAVES);
+  if (!field) field = fieldCpu(loc, w, h, NEBULA_OCTAVES, plan.warp);
   return maskFromField(field, w, h, plan);
 }
 async function nebulaMaskWith(config, fieldFn) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
   const loc = placement(config.seed, plan.cover);
-  const field = await fieldFn(loc, w, h, NEBULA_OCTAVES) || fieldCpu(loc, w, h, NEBULA_OCTAVES);
+  const field = await fieldFn(loc, w, h, NEBULA_OCTAVES, plan.warp || null) || fieldCpu(loc, w, h, NEBULA_OCTAVES, plan.warp);
   return maskFromField(field, w, h, plan);
 }
 async function prepareNebulaWithField(config, fieldFn) {
@@ -2203,9 +3106,18 @@ async function prepareNebulaWithField(config, fieldFn) {
   const { rgba, w, h } = maskToRGBA(await nebulaMaskWith(config, fieldFn));
   if (!MASKS.has(key)) storeMask(key, rgba, w, h);
 }
+function withEdges(a, w, h, edges) {
+  if (edges < 0) return blurField(a, w, h, Math.max(1, Math.round(Math.min(w, h) / 40 * -edges)));
+  for (let k = 0; k < a.length; k++) {
+    const t = Math.min(1, Math.max(0, (a[k] - 0.3) / 0.32));
+    a[k] += (Math.min(1, a[k] * 0.25 + 0.85 * t * t * (3 - 2 * t)) - a[k]) * edges;
+  }
+  return a;
+}
 function maskFromField(field, w, h, plan) {
-  const a = toHisCurve(field);
-  if (plan.colour.mode === "own") {
+  let a = toHisCurve(field);
+  if (plan.edges) a = withEdges(a, w, h, plan.edges);
+  if (plan.colour.mode === "own" && (!plan.style || plan.style === "hexagons")) {
     const D = POOL_DOWNSAMPLE, sw = Math.ceil(w / D), sh = Math.ceil(h / D);
     const small = new Float32Array(sw * sh);
     for (let y = 0; y < sh; y++)
@@ -2233,7 +3145,7 @@ function maskFromField(field, w, h, plan) {
       }
     }
   }
-  for (let k = 0; k < a.length; k++) a[k] *= plan.strength;
+  if (!plan.style) for (let k = 0; k < a.length; k++) a[k] *= plan.strength;
   return { a, w, h };
 }
 function nebulaRGBA(config, opts) {
@@ -2251,10 +3163,11 @@ function maskToRGBA(m) {
   return { rgba, w: m.w, h: m.h };
 }
 var MASKS = /* @__PURE__ */ new Map();
+var MASK_DATA = /* @__PURE__ */ new WeakMap();
 function maskKey(config) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
-  return `${config.seed}:${w}x${h}:${plan.cover}:${plan.strength}:${plan.colour.mode}`;
+  return `${config.seed}:${w}x${h}:${plan.cover}:${plan.style ? `drawn:${plan.style === "hexagons"}` : plan.strength}:${plan.colour.mode}:${plan.warp ? Object.values(plan.warp) : ""}:${plan.edges || 0}`;
 }
 function storeMask(key, rgba, w, h) {
   const c = document.createElement("canvas");
@@ -2264,6 +3177,7 @@ function storeMask(key, rgba, w, h) {
   const id = x.createImageData(w, h);
   id.data.set(rgba);
   x.putImageData(id, 0, 0);
+  MASK_DATA.set(c, { rgba, w, h });
   if (MASKS.size > 12) MASKS.delete(MASKS.keys().next().value);
   MASKS.set(key, c);
   return c;
@@ -2284,14 +3198,17 @@ function drawNebula(ctx, config) {
   const tx = tinted.getContext("2d");
   tx.imageSmoothingEnabled = true;
   tx.imageSmoothingQuality = "high";
-  tx.drawImage(mask, 0, 0, config.width, config.height);
+  if (plan.style) drawNebulaStyle(tx, plan.style, MASK_DATA.get(mask), mask, config.width, config.height);
+  else tx.drawImage(mask, 0, 0, config.width, config.height);
   tx.globalCompositeOperation = "source-in";
   const gradient = LinearGradient(plan.colour.gradient || config.starFieldConfig.gradientConfig);
   tx.drawImage(gradient, 0, 0);
   gradient.width = 0;
   gradient.height = 0;
   ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = plan.style ? 0.4 + 0.6 * plan.strength : 1;
   ctx.drawImage(tinted, 0, 0);
+  ctx.globalAlpha = 1;
   tinted.width = 0;
   tinted.height = 0;
 }
@@ -2366,7 +3283,15 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
     paletteColors.slice(),
     rng
   );
-  config.nebulaConfig = generateNebula(config, { linked: geometry.nebulaLinked });
+  config.nebulaConfig = generateNebula(config, {
+    linked: geometry.nebulaLinked,
+    amount: geometry.nebulaAmount,
+    shape: geometry.nebulaShape,
+    style: geometry.nebulaStyle,
+    size: geometry.nebulaSize,
+    edges: geometry.nebulaEdges
+  });
+  if (geometry.nebulaFront) config.nebulaFront = true;
   if (nebulaPixels && config.nebulaConfig.strength) config.nebulaConfig.pixels = nebulaPixels;
   let radialChance = rng();
   if (radialChance > 0.4) {
@@ -2381,6 +3306,7 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
   const backgroundLuminance = meanLuminance(config.gradientBackgroundConfig.colors);
   config.secondBlend = starBlendMode(rng, backgroundLuminance);
   const backgroundHue = paletteColors.length === 0 ? tinycolor5(config.gradientBackgroundConfig.colors[0]).toHsl().h : null;
+  const layeredStars = !!geometry.starType && geometry.starType !== "classic";
   config.starFieldConfig = new GenerateStarField(
     width,
     height,
@@ -2389,8 +3315,20 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
     backgroundHue,
     sizeFrame,
     backgroundLuminance,
-    seed
+    seed,
+    layeredStars
   );
+  if (layeredStars)
+    config.starFieldConfig.look = {
+      telescope: geometry.starType,
+      style: geometry.starStyle,
+      links: geometry.starLinks === true,
+      roundHalos: geometry.starRound === true,
+      tuning: starTuning(geometry),
+      // What a star measures itself against to know how near it is: the same scale
+      // GenerateStarField sized it by.
+      scale: getElementSizeScale(width, height, sizeFrame)
+    };
   const geometryDraw = rng();
   const stated = getGeometryPresence(settings);
   const hasGeometry = stated === null ? geometryDraw >= 1 - geometry.chance : stated;
@@ -2662,6 +3600,17 @@ function smallStarSprite() {
     });
   return SMALL_SPRITE;
 }
+var DOT_SPRITE = null;
+function dotSprite() {
+  if (!DOT_SPRITE)
+    DOT_SPRITE = buildDotSprite(DOT_PX, (w, h) => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      return c;
+    });
+  return DOT_SPRITE;
+}
 function StarField(config) {
   let canvas = document.createElement("canvas");
   let context2 = canvas.getContext("2d");
@@ -2674,15 +3623,35 @@ function StarField(config) {
   let starContext = starCanvas.getContext("2d");
   starCanvas.width = config.width;
   starCanvas.height = config.height;
-  const smallSprite = smallStarSprite();
+  const look = config.look;
+  const smallSprite = look ? dotSprite() : smallStarSprite();
   for (let i = 0; i < config.stars.length; i++) {
     const star = config.stars[i];
+    if (look) {
+      const u = star.size / look.scale;
+      if (u < STAR_LOD.spikes[0]) {
+        starContext.drawImage(smallSprite, star.x, star.y, star.size, star.size);
+      } else {
+        drawLayeredStar(starContext, star.x + star.size / 2, star.y + star.size / 2, star.size, u, {
+          ...look,
+          seed: i
+        });
+      }
+      continue;
+    }
     if (star.image === "star-large") {
       drawStarSprite(starContext, star.x + star.size / 2, star.y + star.size / 2, star.size);
       continue;
     }
     starContext.drawImage(smallSprite, star.x, star.y, star.size, star.size);
   }
+  if (look?.links)
+    drawStarLinks(
+      starContext,
+      config.stars.map((s) => ({ x: s.x + s.size / 2, y: s.y + s.size / 2, size: s.size, u: s.size / look.scale })),
+      look.scale,
+      look
+    );
   let smallStars = config.smallStars;
   if (!smallStars && config.smallStarAmount) {
     smallStars = [];
@@ -2712,7 +3681,7 @@ function StarField(config) {
 }
 
 // ../src/render/shapePath.js
-var TAU = Math.PI * 2;
+var TAU3 = Math.PI * 2;
 var MAX_STEP = Math.PI / 64;
 function drawShapePath(graphics, shape) {
   for (const op of shape.path) {
@@ -2802,7 +3771,7 @@ function renderArtwork(config) {
   const gradientBackground = LinearGradient(config.gradientBackgroundConfig);
   ctx.drawImage(gradientBackground, 0, 0);
   clearElement(gradientBackground);
-  drawNebula(ctx, config);
+  if (!config.nebulaFront) drawNebula(ctx, config);
   const drawStars = () => {
     ctx.globalCompositeOperation = config.secondBlend;
     const starField = StarField(config.starFieldConfig);
@@ -2810,11 +3779,13 @@ function renderArtwork(config) {
     clearElement(starField);
   };
   const drawGeometry = () => {
-    if (!config.geometryConfig) return;
-    ctx.globalCompositeOperation = config.thirdBlend;
-    const geometry = GeometricShape(config.geometryConfig);
-    ctx.drawImage(geometry, 0, 0);
-    clearElement(geometry);
+    if (config.geometryConfig) {
+      ctx.globalCompositeOperation = config.thirdBlend;
+      const geometry = GeometricShape(config.geometryConfig);
+      ctx.drawImage(geometry, 0, 0);
+      clearElement(geometry);
+    }
+    if (config.nebulaFront) drawNebula(ctx, config);
   };
   if (config.starsOnTop) {
     drawGeometry();
@@ -2855,10 +3826,10 @@ function resolve(geom, outW) {
     rOut: (piece.rOut ?? piece.r) * outW,
     half: piece.half ?? 0
   });
-  const disc = { cx: geom.disc.cx * outW, cy: geom.disc.cy * outW, r: geom.disc.r * outW };
+  const disc2 = { cx: geom.disc.cx * outW, cy: geom.disc.cy * outW, r: geom.disc.r * outW };
   const crown = s(geom.crown);
   const brim = s(geom.brim);
-  return { disc, crown, brim };
+  return { disc: disc2, crown, brim };
 }
 function hatWrapSourceSize(geom, outW) {
   const { crown, brim } = resolve(geom, outW);
@@ -2870,8 +3841,8 @@ function hatWrapSourceSize(geom, outW) {
   };
 }
 function hatWrapDiscSourceSize(geom, outW) {
-  const { disc } = resolve(geom, outW);
-  const side = Math.round(2 * disc.r * HAT_WRAP_SUPERSAMPLE);
+  const { disc: disc2 } = resolve(geom, outW);
+  const side = Math.round(2 * disc2.r * HAT_WRAP_SUPERSAMPLE);
   return { width: side, height: side };
 }
 function readPixels(source, w, h) {
@@ -2901,8 +3872,8 @@ function sample(data, w, h, u, v, out, p) {
     out[p + k] = a * (1 - fy) + b * fy;
   }
 }
-function drawHatWrap(ctx, unrolled, discSource, geom, outW, outH, { mirror = false } = {}) {
-  const { disc, crown, brim } = resolve(geom, outW);
+function drawHatWrap(ctx, unrolled, discSource, geom, outW, outH, { mirror: mirror2 = false } = {}) {
+  const { disc: disc2, crown, brim } = resolve(geom, outW);
   const src = hatWrapSourceSize(geom, outW);
   const dsc = hatWrapDiscSourceSize(geom, outW);
   const uData = readPixels(unrolled, src.width, src.height);
@@ -2917,10 +3888,10 @@ function drawHatWrap(ctx, unrolled, discSource, geom, outW, outH, { mirror = fal
       const gx = x + 0.5;
       const p = y * outW + x << 2;
       data[p + 3] = 255;
-      const ddx = gx - disc.cx;
-      const ddy = gy - disc.cy;
-      if (ddx * ddx + ddy * ddy <= disc.r * disc.r) {
-        sample(dData, dsc.width, dsc.height, 0.5 + ddx / (2 * disc.r), 0.5 + ddy / (2 * disc.r), data, p);
+      const ddx = gx - disc2.cx;
+      const ddy = gy - disc2.cy;
+      if (ddx * ddx + ddy * ddy <= disc2.r * disc2.r) {
+        sample(dData, dsc.width, dsc.height, 0.5 + ddx / (2 * disc2.r), 0.5 + ddy / (2 * disc2.r), data, p);
         continue;
       }
       let dx = gx - crown.cx;
@@ -2943,7 +3914,7 @@ function drawHatWrap(ctx, unrolled, discSource, geom, outW, outH, { mirror = fal
       sample(uData, src.width, src.height, u, v, data, p);
     }
   }
-  if (!mirror) {
+  if (!mirror2) {
     ctx.putImageData(out, 0, 0);
     return;
   }
@@ -2962,7 +3933,7 @@ function drawHatWrap(ctx, unrolled, discSource, geom, outW, outH, { mirror = fal
 function legWrapSourceSize(geom, outW, outH) {
   return { width: Math.max(1, Math.round(geom.width * outW)), height: outH };
 }
-function drawLegWrap(ctx, comp, geom, outW, outH, { mirror = false } = {}) {
+function drawLegWrap(ctx, comp, geom, outW, outH, { mirror: mirror2 = false } = {}) {
   const compW = Math.max(1, Math.round(geom.width * outW));
   const x0 = Math.round((outW - compW) / 2);
   const half = outW / 2;
@@ -2971,7 +3942,7 @@ function drawLegWrap(ctx, comp, geom, outW, outH, { mirror = false } = {}) {
   const shift = bottom === top ? Math.round(top) : top;
   const slope = (bottom - top) / outH;
   ctx.save();
-  if (mirror) {
+  if (mirror2) {
     ctx.translate(outW, 0);
     ctx.scale(-1, 1);
   }

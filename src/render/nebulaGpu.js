@@ -10,6 +10,7 @@
 // nebulaFieldGpu returns null and the caller falls back to the CPU.
 
 import { PERM, NOISE_OFFSETS, UNITS_PER_SHORT_EDGE } from './nebula2dCpu';
+import { BEND_GLSL } from './nebulaShapes';
 
 const f3 = (v) => `vec3(${v.map((x) => x.toFixed(10)).join(',')})`;
 
@@ -154,11 +155,12 @@ const FS = `#version 300 es
 precision highp float; precision highp int;
 uniform vec2 uRes; uniform float uK;
 ${NEBULA_UNIFORMS_GLSL}out vec4 o;
-${NEBULA_LIB_GLSL}void main() {
+${NEBULA_LIB_GLSL}${BEND_GLSL}void main() {
   // gl_FragCoord's y runs up; the CPU's dz = (h/2 - py - 0.5) * k for row py from the top is the
   // same value here, since this pixel's row from the top is h - 1 - floor(gl_FragCoord.y).
   vec2 px = gl_FragCoord.xy;
-  vec3 dir = vec3((px.x - uRes.x * 0.5) * uK, 1.0, (px.y - uRes.y * 0.5) * uK);
+  vec2 at = bend((px - uRes * 0.5) * uK);
+  vec3 dir = vec3(at.x, 1.0, at.y);
   // Packed into two 8-bit channels (16 bits), so this needs no float render target: those are an
   // extension (EXT_color_buffer_float) a phone may lack, which silently sent it to the CPU path.
   float q = floor(clamp(nebulaLum(dir), 0.0, 1.0) * 65535.0 + 0.5);
@@ -212,8 +214,8 @@ function context() {
 /** The nebula field at w x h for placement `loc`, or null if the GPU cannot do it. */
 // `units` (optional) is how many noise units the short edge spans; the 2D layer always uses
 // UNITS_PER_SHORT_EDGE. The 3D flight's lab bakes wider and coarser slices through it.
-export function nebulaFieldGpu(loc, w, h, oct, units = UNITS_PER_SHORT_EDGE, viewOff = [0, 0, 0]) {
-  const s = begin(loc, w, h, oct, units, viewOff);
+export function nebulaFieldGpu(loc, w, h, oct, units = UNITS_PER_SHORT_EDGE, viewOff = [0, 0, 0], warp = null) {
+  const s = begin(loc, w, h, oct, units, viewOff, warp);
   if (!s) return null;
   s.g.drawArrays(s.g.TRIANGLE_STRIP, 0, 4);
   return finish(s, w, h);
@@ -231,8 +233,8 @@ export function nebulaFieldGpu(loc, w, h, oct, units = UNITS_PER_SHORT_EDGE, vie
 // the GPU clearly longer than the budget shrinks in proportion. The wait itself cannot be timed
 // finer than the worker's timer (~1-5ms), so only a long wait is read as GPU time.
 const BAND_START_PX = 16384, BAND_MIN_PX = 8192, BAND_MAX_PX = 131072, BAND_SLOW_MS = 10, BAND_TARGET_MS = 6;
-export async function nebulaFieldGpuBanded(loc, w, h, oct, units = UNITS_PER_SHORT_EDGE, viewOff = [0, 0, 0], stats = null) {
-  const s = begin(loc, w, h, oct, units, viewOff);
+export async function nebulaFieldGpuBanded(loc, w, h, oct, units = UNITS_PER_SHORT_EDGE, viewOff = [0, 0, 0], stats = null, warp = null) {
+  const s = begin(loc, w, h, oct, units, viewOff, warp);
   if (!s) return null;
   const { g } = s;
   g.enable(g.SCISSOR_TEST);
@@ -268,7 +270,7 @@ export async function nebulaFieldGpuBanded(loc, w, h, oct, units = UNITS_PER_SHO
   return finish(s, w, h);
 }
 
-function begin(loc, w, h, oct, units, viewOff) {
+function begin(loc, w, h, oct, units, viewOff, warp) {
   const s = context();
   if (!s) return null;
   const { g, prog, fb } = s;
@@ -284,6 +286,9 @@ function begin(loc, w, h, oct, units, viewOff) {
   g.uniform1f(g.getUniformLocation(prog, 'uK'), units / Math.min(w, h));
   g.uniform1i(g.getUniformLocation(prog, 'uOct'), oct);
   g.uniform3fv(g.getUniformLocation(prog, 'uViewOff'), viewOff);
+  g.uniform1i(g.getUniformLocation(prog, 'uBend'), warp ? warp.kind : 0);
+  g.uniform1f(g.getUniformLocation(prog, 'uBendP'), warp ? warp.p : 0);
+  g.uniform1f(g.getUniformLocation(prog, 'uZoom'), warp ? warp.zoom : 1);
   return { ...s, tex };
 }
 

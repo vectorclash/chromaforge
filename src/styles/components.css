@@ -1689,6 +1689,227 @@
   text-transform: none;
 }
 
+/* Layers tab: Geometry, Stars and Nebula as collapsible sections (components/ui/LayerSection.jsx) */
+.display-canvas .controls-inner .layer-section {
+  border-bottom: 1px solid rgba(250, 250, 250, 0.1);
+}
+.display-canvas .controls-inner .layer-section:last-of-type {
+  border-bottom: none;
+  margin-bottom: 6px;
+}
+.display-canvas .controls-inner .layer-head {
+  display: flex;
+  align-items: center;
+  padding-right: 10px;
+}
+.display-canvas .controls-inner .layer-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+.display-canvas .controls-inner .layer-name {
+  color: rgba(250, 250, 250, 0.8);
+  font-family: 'Quicksand', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: color 0.2s ease;
+}
+.display-canvas .controls-inner .layer-section.is-open .layer-name {
+  color: var(--color-text);
+}
+.display-canvas .controls-inner .layer-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(250, 250, 250, 0.5);
+  font-family: 'Quicksand', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  transition: opacity 0.25s ease;
+}
+/* What it is set to is on screen in the rows themselves once it is open */
+.display-canvas .controls-inner .layer-section.is-open .layer-summary {
+  opacity: 0;
+}
+.display-canvas .controls-inner .layer-chevron {
+  flex: none;
+  opacity: 0.6;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.display-canvas .controls-inner .layer-section.is-open > .layer-head .layer-chevron,
+.display-canvas .controls-inner .layer-fine.is-open .layer-chevron {
+  transform: rotate(180deg);
+}
+.display-canvas .controls-inner .layer-shuffle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -10px 0 4px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: rgba(250, 250, 250, 0.55);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.display-canvas .controls-inner .layer-shuffle svg.is-spinning {
+  animation: layer-shuffle 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes layer-shuffle {
+  from {
+    transform: rotate(-180deg);
+  }
+}
+.display-canvas .controls-inner .layer-fine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: rgba(250, 250, 250, 0.6);
+  font-family: 'Quicksand', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+@media (hover: hover) {
+  .display-canvas .controls-inner .layer-toggle:hover .layer-name,
+  .display-canvas .controls-inner .layer-shuffle:hover,
+  .display-canvas .controls-inner .layer-fine:hover {
+    color: var(--color-interactive);
+  }
+}
+.display-canvas .controls-inner :is(.layer-toggle, .layer-shuffle, .layer-fine, .settings-close, .settings-reset):focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.display-canvas .controls-inner .layer-rows {
+  padding-bottom: 8px;
+}
+.display-canvas .controls-inner .layer-note {
+  margin: 4px 0 2px;
+  color: rgba(250, 250, 250, 0.6);
+  font-family: 'Quicksand', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  .display-canvas .controls-inner .layer-chevron,
+  .display-canvas .controls-inner .layer-shuffle svg {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* The settings panel's own Generate */
+.display-canvas .controls-inner .settings-generate {
+  margin-top: 14px;
+}
+.display-canvas .controls-inner .settings-generate .button-large {
+  height: 56px;
+}
+.display-canvas .controls-inner .settings-generate + .row:last-child {
+  margin-top: 0;
+}
+.display-canvas .controls-inner .settings-close,
+.display-canvas .controls-inner .settings-reset {
+  display: none;
+}
+
+/* On a phone the settings are a sheet along the bottom, never more than 60% of the screen, so the
+   artwork they change stays in view above it (2026-12-10, Aaron). The centred panel covered nearly
+   all of it. Same breakpoint as isSheet() in DisplayCanvas. */
+@media (max-width: 560px) {
+  .display-canvas .controls-container #controls-settings {
+    inset: auto 0 0 0;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    max-height: 60%;
+    padding: 8px 20px 16px;
+    border-radius: 18px 18px 0 0;
+    border-bottom: none;
+    /* Darker than the other panels' glass: it is wall to wall, so on pale artwork its white
+       labels had nothing to stand out against */
+    background: rgba(10, 8, 20, 0.45);
+  }
+  .display-canvas:has(#controls-settings.controls-visible) #copyright {
+    visibility: hidden;
+  }
+  /* The loader sits in the middle of the artwork that is left in view */
+  .display-canvas:has(#controls-settings.controls-visible) .hexagon-loader {
+    transform: translateY(-27dvh);
+  }
+  .display-canvas #controls-settings::after {
+    display: none;
+  }
+  .display-canvas #controls-settings .settings-tabs {
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .display-canvas #controls-settings .settings-tab-btn {
+    height: 44px;
+  }
+  .display-canvas .controls-inner .settings-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 -12px 0 auto;
+    padding: 0;
+    background: none;
+    border: none;
+    color: rgba(250, 250, 250, 0.7);
+    cursor: pointer;
+  }
+  .display-canvas #controls-settings .settings-field {
+    padding-block: 6px;
+  }
+  .display-canvas .controls-inner .settings-reset {
+    display: block;
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: rgba(250, 250, 250, 0.5);
+    font-family: 'Quicksand', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .display-canvas #controls-settings .settings-generate {
+    margin: 8px 0 0;
+  }
+  .display-canvas #controls-settings .settings-generate .button-large {
+    height: 50px;
+  }
+  /* RESET and BACK: the sheet has its own, above */
+  .display-canvas #controls-settings .settings-generate + .row {
+    display: none;
+  }
+}
+
 /* Settings on/off toggle switch (3D, Speed Ramp, Logo, Stars in front) */
 .display-canvas .controls-inner .settings-toggle {
   position: relative;
@@ -2065,7 +2286,7 @@
    An open panel's content box ends flush with its last row of buttons, so the clip that makes
    the expansion possible was slicing the bottom off their focus outlines. */
 .print-options-panel.is-settled .print-options-inner,
-.disclosure-panel.is-settled .disclosure-inner {
+.disclosure-panel.is-settled > .disclosure-inner {
   overflow: visible;
 }
 /* The cascade. Each section arrives just behind the edge that is uncovering it, which is

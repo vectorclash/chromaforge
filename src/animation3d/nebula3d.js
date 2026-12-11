@@ -20,6 +20,9 @@ import { UNITS_PER_SHORT_EDGE } from '../render/nebula2dCpu';
 import { placement, placementAsync, askNebulaWorker, hisCurveKnots, ALPHAQ, nebulaColour } from '../render/nebula';
 import { detailNoiseData, DETAIL_SIZE } from '../render/nebulaDetail';
 import { makeRng } from '../render/prng';
+import { NEBULA_SHAPES } from '../render/nebulaShapes';
+import { NEBULA_PROFILES } from './stockProfiles';
+import { SHEETS, STYLE_IDS, styleMain } from './nebula3dStyles';
 
 export function nebula3dMode() {
   // The volume IS the flight's colour volumes, in every build (2026-10-19; Aaron approved it in the
@@ -163,6 +166,33 @@ function fillDetailAsync() {
 // Lighting: each sample looks up the density a little way toward a light ahead
 // and above; lit gas shows as the palette colour, gas in its own shadow lets the sky through --
 // the approved Blender look (lit luminance -> alpha -> gradient), so no colour leaves the palette.
+// Kaleidoscope, Mirror, Swirl and Spiral, for both marches (the site's and the stock recipe's).
+const SHAPE_GLSL = /* glsl */ `
+  uniform int uShape;      // an index into NEBULA_SHAPES
+  uniform float uShapeP;   // which way it turns
+  uniform float uTurns;    // whole turns along the loop, so it still closes
+  // Kaleidoscope and Mirror fold the VIEW, about the flight path, so everything the field holds
+  // (its detail, its lighting) is folded with it.
+  vec2 foldRay(vec2 r) {
+    if (uShape == 3) {
+      const float SEG = 1.0471976;
+      float a = atan(r.y, r.x) - 1.5707963;
+      a -= SEG * floor(a / SEG);
+      a = min(a, SEG - a);
+      return length(r) * vec2(cos(a + uShapeP), sin(a + uShapeP));
+    }
+    if (uShape == 4) return vec2(abs(r.x), r.y);
+    return r;
+  }
+  // Swirl and Spiral turn the field with depth, a corkscrew around the flight path.
+  vec2 twist(vec2 lat, float x) {
+    if (uShape != 1 && uShape != 2) return lat;
+    float r = length(lat) / uR;
+    float a = uShapeP * (uTurns * x + (uShape == 1 ? 2.2 * exp(-2.2 * r) : 1.6 * log(r + 0.08)));
+    float c = cos(a), s = sin(a);
+    return vec2(lat.x * c - lat.y * s, lat.x * s + lat.y * c);
+  }
+`;
 const MARCH_FRAG = /* glsl */ `
   precision highp sampler3D;
   varying vec2 vUv;
@@ -197,22 +227,25 @@ const MARCH_FRAG = /* glsl */ `
   uniform float uDetailAmt;
   uniform vec3 uDetailFreq; // tiles per world unit: lateral, lateral, along the loop (whole tiles per L)
   SPACE_GLSL_HERE
-  float dens(vec2 lat, float zw) {
+  ${SHAPE_GLSL}
+  // The field itself, before the threshold that makes it gas
+  float raw(vec2 lat, float zw) {
     float x = zw / uL * TAU;
     lat -= uDriftA * vec2(sin(uDriftK.x * x + uDriftP.x), sin(uDriftK.y * x + uDriftP.y));
     float wall = 1.0 - smoothstep(0.7, 1.0, length(lat) / uR);
     if (wall <= 0.0) return 0.0;
+    lat = twist(lat, x);
     vec3 g = vec3(0.5 + 0.5 * lat.x / uR, 0.5 + 0.5 * lat.y / uR, mod(zw, uL) / uL);
-    float b = texture(uVol, g).r * wall;
-    float det = texture(uDetail, vec3(lat, mod(zw, uL)) * uDetailFreq).r;
+    float b = textureLod(uVol, g, 0.0).r * wall;
+    float det = textureLod(uDetail, vec3(lat, mod(zw, uL)) * uDetailFreq, 0.0).r;
     // erode: detail pushes the field up and down around its own value, most at the edges
     b += uDetailAmt * (det - 0.5) * (1.0 - 0.6 * b);
     // thin stretches raise the threshold (sparse, open), dense ones lower it
-    float shift = (0.5 - envelope(zw)) * uEnvSwing;
-    return smoothstep(uContrast.x + shift, uContrast.y + shift, b);
+    return b - (0.5 - envelope(zw)) * uEnvSwing;
   }
+  float dens(vec2 lat, float zw) { return smoothstep(uContrast.x, uContrast.y, raw(lat, zw)); }
   void main() {
-    vec2 ray = (vUv * 2.0 - 1.0) * uTan;
+    vec2 ray = foldRay((vUv * 2.0 - 1.0) * uTan);
     float T = 1.0, A = 0.0, tPrev = 2.0;
     // Per-pixel offset of the sample depths (interleaved gradient noise). With every pixel sampling
     // the same depths, sharp cloud edges showed the steps as evenly spaced ridges along each ray.
@@ -384,7 +417,9 @@ const BLENDER_MARCH_FRAG = /* glsl */ `
   // the angle around the flight path. Read back as an emission-weighted mean, through a triangle
   // wave so the mean never averages across a wrap.
   uniform vec4 uHue;
+  uniform float uEdge; // the Edges setting, -1 soft .. 1 sharp
   const float TAU = 6.2831853;
+  ${SHAPE_GLSL}
   float envelope(float zw) {
     float x = zw / uL * TAU;
     float e = uEnvA.x * sin(uEnvK.x * x + uEnvP.x) + uEnvA.y * sin(uEnvK.y * x + uEnvP.y) + uEnvA.z * sin(uEnvK.z * x + uEnvP.z);
@@ -397,6 +432,7 @@ const BLENDER_MARCH_FRAG = /* glsl */ `
     wall = 1.0 - smoothstep(0.7, 1.0, length(c) / uR);
     axis = smoothstep(uAxisClear.x, uAxisClear.y, length(lat));
     if (wall <= 0.0) return 1.0;
+    c = twist(c, x);
     // the volume is baked around the corridor's own (drifting) centre, so it is read there too --
     // read at the raw position, a drifted corridor ran off the grid's edge and smeared its edge
     // texels into streaks
@@ -409,7 +445,11 @@ const BLENDER_MARCH_FRAG = /* glsl */ `
     return n;
   }
   float dustOf(float n, float wall, float axis) { return smoothstep(0.3944 + uDustEdge, 0.3944 - uDustEdge, n) * wall * axis; }
-  float gasOf(float n, float wall) { return clamp((0.4932 - n) / 0.1419, 0.0, 1.0) * wall; }
+  float gasOf(float n, float wall) {
+    float g = clamp((0.4932 - n) / 0.1419, 0.0, 1.0);
+    if (uEdge != 0.0) g = clamp(0.5 + (g - 0.5) * (uEdge > 0.0 ? 1.0 + 3.0 * uEdge : 1.0 + 0.6 * uEdge), 0.0, 1.0) * smoothstep(0.0, 0.1, g);
+    return g * wall;
+  }
   // the file's gas ramp, as luminance: navy below 0.5934, orange at 0.692, black from 0.748
   float gasLum(float v) {
     vec3 navy = vec3(0.0067, 0.0309, 0.1998), orange = vec3(1.0, 0.486, 0.0036);
@@ -417,7 +457,7 @@ const BLENDER_MARCH_FRAG = /* glsl */ `
     return dot(c * 1.1, vec3(0.2126, 0.7152, 0.0722));
   }
   void main() {
-    vec2 ray = (vUv * 2.0 - 1.0) * uTan;
+    vec2 ray = foldRay((vUv * 2.0 - 1.0) * uTan);
     float T = 1.0, Td = 1.0, A = 0.0, tPrev = 2.0, C = 0.0, Cw = 0.0;
     float jit = uJitter < 0.0 ? fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : uJitter;
     jit = fract(jit + uFrameJit);
@@ -453,18 +493,30 @@ const BLENDER_MARCH_FRAG = /* glsl */ `
     }
     // where there is no gas there is no nebula: empty space, as in the artwork
     float a = uCurveOn > 0.5 ? (A > 1e-4 ? hisCurve(A) : 0.0) : A;
+    // Sharp edges pull the middle tones apart, as the 2D layer's do (nebula.js's withEdges)
+    if (uEdge > 0.0 && uCurveOn > 0.5) a = mix(a, min(1.0, a * 0.25 + 0.85 * smoothstep(0.3, 0.62, a)), 0.5 * uEdge);
     gl_FragColor = vec4(1.0 - Td, Cw > 0.0 ? C / Cw : 0.5, 0.0, a);
   }
 `;
 
 function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
   const blender = O.recipe === 'blender';
-  const s = UNITS_PER_SHORT_EDGE / frameH;
+  const shape = plan.warp?.kind ?? 0; // NEBULA_SHAPES
+  const streaks = NEBULA_SHAPES[shape] === 'streaks';
+  // Kaleidoscope and Mirror show one slice of the corridor several times over, and a slice that
+  // happened to be empty left nothing at all. So theirs stays centred, is evened out along the
+  // loop and takes more of the field as gas.
+  const folded = ['kaleidoscope', 'mirror'].includes(NEBULA_SHAPES[shape]);
+  const style = blender ? 0 : Math.max(0, STYLE_IDS.indexOf(plan.style));
+  const sheet = style ? { ...SHEETS[plan.style], ...(O.sheet || {}) } : null;
+  // Size: the field read coarser or finer. Streaks: squeezed across the flight, drawn out along it.
+  const s = (UNITS_PER_SHORT_EDGE / frameH) * (plan.warp?.zoom ?? 1) * (streaks ? 1.5 : 1);
   const NX = O.volLateral, R = O.volRadius;
   const NZ = Math.max(32, Math.round(L / O.volStep));
   const seam = 0.2; // the last 20% of the loop crossfades into the slices before its start
   // depth can run slower through the field than across it (volStretch, 1 = isotropic)
-  const sz = s / O.volStretch;
+  const along = streaks ? 6 : 1;
+  const sz = s / (O.volStretch * along);
   const span = 2 * R * s;
 
   // Placement (where in the field this design sits) and the tone curve's knots, set once before
@@ -507,11 +559,12 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     uKnots: { value: new Array(33).fill(0) }
   };
   if (blender) {
+    const zoom = (plan.warp?.zoom ?? 1) * (streaks ? 1.5 : 1); // Size, and Streaks' squeeze
     // world -> recipe units, and where in the recipe's field this design sits (its own stream)
     const pr = makeRng(`${seed}-nebula3d-blender`);
     Object.assign(bakeU, {
       uSpan: { value: 2 * R },
-      uQ: { value: (O.blenderScale ?? 1) / 85.5445 },
+      uQ: { value: ((O.blenderScale ?? 1) / 85.5445) * zoom },
       uQOff: { value: new THREE.Vector3(pr() * 40 - 20, 11.11 + pr() * 40 - 20, 12.51 + pr() * 40 - 20) },
       uOctN: { value: O.blenderOctN ?? 8 },
       uOctS: { value: 4 },
@@ -551,8 +604,8 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     while (next < NZ) {
       for (let c = 0; c < 16 && next < NZ; c++, next++) {
         const z = (next / NZ) * L;
-        bakeU.uDepthA.value = blender ? z : z * sz;
-        bakeU.uDepthB.value = blender ? z - L : (z - L) * sz;
+        bakeU.uDepthA.value = blender ? z / along : z * sz;
+        bakeU.uDepthB.value = blender ? (z - L) / along : (z - L) * sz;
         bakeU.uSeamW.value = smooth(L * (1 - seam), L, z);
         renderer.setRenderTarget(rt, next);
         renderer.render(bakeScene, space.orthoCam);
@@ -581,11 +634,15 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     uEnvK: { value: new THREE.Vector3(cyc(1100), cyc(520), cyc(260)) },
     uEnvP: { value: new THREE.Vector3(vr() * 6.283, vr() * 6.283, vr() * 6.283) },
     uEnvA: { value: new THREE.Vector3(0.7, 0.45, 0.25) },
-    uEnvSwing: { value: O.volEnvSwing },
+    uEnvSwing: { value: O.volEnvSwing * (folded ? 0.6 : 1) },
     uDriftK: { value: new THREE.Vector2(cyc(900), cyc(700)) },
     uDriftP: { value: new THREE.Vector2(vr() * 6.283, vr() * 6.283) },
-    uDriftA: { value: O.volDrift }
+    uDriftA: { value: O.volDrift * (folded ? 0.2 : 1) }
   };
+  // Edges: the range that turns the field into gas, narrowed (sharp) or widened (soft)
+  const edges = plan.edges || 0;
+  const mid = (O.volContrast[0] + O.volContrast[1]) / 2 - (folded ? 0.08 : 0);
+  const half = ((O.volContrast[1] - O.volContrast[0]) / 2) * (edges > 0 ? 1 - 0.88 * edges : 1 - 1.1 * edges);
   const uniforms = {
     uVol: { value: tex },
     uTan: { value: new THREE.Vector2(1, 1) },
@@ -596,7 +653,7 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     uSigma: { value: O.volSigma },
     uStrength: { value: plan.strength },
     uJitter: { value: O.volJitter ? -1 : 0.5 },
-    uContrast: { value: new THREE.Vector2(...O.volContrast) },
+    uContrast: { value: edges || folded ? new THREE.Vector2(mid - half, mid + half) : new THREE.Vector2(...O.volContrast) },
     uLight: { value: variation.light },
     uLightStep: { value: O.volLightStep },
     uShadow: { value: O.volShadow },
@@ -608,22 +665,35 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     uDriftK: variation.uDriftK, uDriftP: variation.uDriftP, uDriftA: variation.uDriftA,
     uDetail: { value: O.volDetailHi ? detailTextureHi() : detailTexture() },
     uFrameJit: { value: 0 },
-    uDetailAmt: { value: O.volDetail },
+    uDetailAmt: { value: O.volDetail * (plan.style === 'contours' ? 0.5 : style ? (plan.style === 'paper' ? 1.6 : 1) + Math.max(0, edges) : 1) * (1 - 0.8 * Math.max(0, -edges)) },
+    uShape: { value: shape },
+    uShapeP: { value: plan.warp?.p ?? 0 },
+    uTurns: { value: Math.max(1, Math.round(L / (O.turnEvery ?? 420))) },
+    uEdge: { value: edges },
+    uGas: { value: null },
+    uGasTexel: { value: new THREE.Vector2() },
+    uGasAmt: { value: sheet ? sheet.gas : 0 },
+    uBias: { value: folded ? 0.08 : 0 },
+    uGap: { value: sheet ? L / Math.max(1, Math.round(L / sheet.gap)) : 1 },
+    uCell: { value: sheet ? sheet.cell : 1 },
+    uSheets: { value: sheet ? Math.max(1, Math.round(L / sheet.gap)) : 1 },
+    uPx: { value: 0.001 },
     uDetailFreq: { value: new THREE.Vector3(1 / O.volDetailSize, 1 / O.volDetailSize, Math.max(1, Math.round(L / O.volDetailSize)) / L) }
   };
   // The site's shader text is exactly what it was; only a stock render's differs.
   const stock = float || O.volSteps > 160;
-  const marchFrag = MARCH_FRAG.replace('SPACE_GLSL_HERE', space.SPACE_GLSL)
+  const finish = frag => frag.replace('SPACE_GLSL_HERE', space.SPACE_GLSL)
     .replace('MAX_STEPS_HERE', String(Math.max(160, Math.ceil(O.volSteps))))
     .replace('JITTER_HERE', stock ? 'jit = fract(jit + uFrameJit);' : '')
     .replace('uniform float uJitter;', stock ? 'uniform float uJitter;\n  uniform float uFrameJit;' : 'uniform float uJitter;');
+  const marchFrag = finish(MARCH_FRAG);
   if (blender) {
     Object.assign(uniforms, {
       uDustSigma: { value: O.dustSigma ?? 45 },
       uGasSigma: { value: O.gasSigma ?? 0.015 },
       uGasGain: { value: (O.gasGain ?? 6) * plan.strength },
-      uDustEdge: { value: O.dustEdge ?? 0.004 },
-      uThreshold: { value: O.threshold ?? 0 },
+      uDustEdge: { value: (O.dustEdge ?? 0.004) * (edges > 0 ? 1 - 0.7 * edges : 1 - 1.5 * edges) },
+      uThreshold: { value: (O.threshold ?? 0) - (folded ? 0.02 : 0) },
       uAxisClear: { value: new THREE.Vector2(...(O.axisClear ?? [10, 35])) },
       uGasBody: { value: O.gasBody ?? 0 },
       uKnots: { value: new Array(33).fill(0) },
@@ -639,6 +709,12 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
   );
   const scene = new THREE.Scene();
   scene.add(quad(mat));
+  // A drawn style's sheets, over the march above
+  const styleScene = style ? new THREE.Scene() : null;
+  if (styleScene) {
+    const frag = finish(MARCH_FRAG.slice(0, MARCH_FRAG.indexOf('  void main() {')) + styleMain(style));
+    styleScene.add(quad(space.passMaterial(frag, { ...uniforms, uStrength: { value: 0.4 + 0.6 * plan.strength } })));
+  }
   // The site's tone curve for the recipe (see hisCurve in BLENDER_MARCH_FRAG): the raw gas
   // brightness, marched small at eight points around the loop, gives the knots -- once per flight, so
   // the mapping is the same in every frame. Only gas counts: empty space stays empty.
@@ -696,7 +772,7 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     // via three's compileAsync; Firefox cannot). The bake shader is the whole 2D recipe: compiled on
     // first use it was a ~400ms stall, once per visit.
     compile(renderer) {
-      return compileInto(renderer, rt, [bakeScene, scene, upScene], space.orthoCam);
+      return compileInto(renderer, rt, [bakeScene, scene, styleScene || upScene], space.orthoCam);
     },
     update(camZ) {
       uniforms.uCamZ.value = camZ;
@@ -704,14 +780,18 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
     setFrameJitter(j) {
       uniforms.uFrameJit.value = j;
     },
-    draw(renderer, camera, target) {
+    // `reuse`: keep the last march. A style's sheets are drawn every time all the same: soft gas can
+    // stand still within a shutter, but lines and dots would show as that many copies.
+    drawn: !!style,
+    draw(renderer, camera, target, reuse = false) {
       bake(renderer); // a caller that never prepared gets the whole bake here, once
       const tan = Math.tan((camera.fov * Math.PI) / 360);
       uniforms.uTan.value.set(tan * camera.aspect, tan);
       if (blender && O.siteCurve && !curveReady) sampleCurve(renderer, camera.aspect);
       // At full resolution (a stock render) the march draws straight into the layer: the upscale's
       // small blur exists only to hide a half-resolution march.
-      if (O.volRes >= 1) {
+      uniforms.uPx.value = (2 * tan) / target.height;
+      if (O.volRes >= 1 && !style) {
         renderer.setRenderTarget(target);
         renderer.render(scene, space.orthoCam);
         return;
@@ -720,8 +800,17 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
       const w = Math.max(1, Math.round(target.width * O.volRes)), h = Math.max(1, Math.round(target.height * O.volRes));
       if (!low) low = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType });
       if (low.width !== w || low.height !== h) low.setSize(w, h);
-      renderer.setRenderTarget(low);
-      renderer.render(scene, space.orthoCam);
+      if (!reuse) {
+        renderer.setRenderTarget(low);
+        renderer.render(scene, space.orthoCam);
+      }
+      if (style) {
+        uniforms.uGas.value = low.texture;
+        uniforms.uGasTexel.value.set(1 / w, 1 / h);
+        renderer.setRenderTarget(target);
+        renderer.render(styleScene, space.orthoCam);
+        return;
+      }
       upU.uSrc.value = low.texture;
       upU.uTexel.value.set(1 / w, 1 / h);
       renderer.setRenderTarget(target);
@@ -759,6 +848,7 @@ const NEB_COMP_FRAG = /* glsl */ `
   uniform float uPools;
   uniform float uPoolGain;
   uniform float uDebug;
+  uniform float uShade; // cut paper: how far its shadows deepen the nebula's own colour
   // The Blender recipe's dust (the layer's red; uDust = 1 for that recipe): how far it darkens what is behind it
   uniform float uDust;
   uniform float uDustDark;
@@ -827,18 +917,21 @@ const NEB_COMP_FRAG = /* glsl */ `
     vec3 gas = gradientAt(vUv);
     if (uPaletteMix > 0.0) gas = mix(gas, paletteAt(texture2D(uLayer, vUv).g), uPaletteMix);
     if (uGasChroma != 1.0) { vec3 o = toOklab(gas); o.yz *= uGasChroma; gas = clamp(fromOklab(o), 0.0, 1.0); }
+    if (uShade > 0.0) gas *= 1.0 - uShade * texture2D(uLayer, vUv).r;
     gl_FragColor = vec4(mix(cb, gas, clamp(a, 0.0, 1.0)), 1.0);
   }
 `;
 
 export function createNebula3d({ mode, seed, art, L, frameH, space, gradientUniforms, gradientFn, overrides = null, float = false }) {
   readOpts();
-  const O = { ...NEB3D, ...(overrides || {}) };
+  let O = { ...NEB3D, ...(overrides || {}) };
   let plan = art.nebulaConfig;
   // A stock render can give a design that rolled no nebula one anyway (O.forceNebula, its strength),
   // coloured the way the design would have been.
   if ((!plan || !plan.strength) && O.forceNebula) plan = { ...(plan || {}), cover: 0.3, strength: O.forceNebula, colour: nebulaColour(art, false) };
   if (!plan || !plan.strength) return null;
+  // The stock recipe is gas: a drawn style is the site's cloud, exported at its own high quality.
+  if (plan.style && O.recipe) O = { ...NEB3D, ...NEBULA_PROFILES.high, forceNebula: O.forceNebula };
   // Every material goes through quad(), so dispose() can retire them all (see RETIRED); the
   // scene's own screenQuad would dispose them with the flight.
   const materials = [];
@@ -858,7 +951,7 @@ export function createNebula3d({ mode, seed, art, L, frameH, space, gradientUnif
     releaseRetired(renderer);
   };
   const neb = buildVolume({ seed, plan, L, frameH, space, quad, O, float });
-  const own = plan.colour?.mode === 'own';
+  const own = plan.colour?.mode === 'own' && (!plan.style || O.recipe === 'blender');
   const gu = gradientUniforms(plan.colour?.gradient || art.starFieldConfig.gradientConfig);
   gu.uView.value = space.view;
   const layer = new THREE.WebGLRenderTarget(1, 1, float ? { type: THREE.HalfFloatType } : {});
@@ -875,6 +968,7 @@ export function createNebula3d({ mode, seed, art, L, frameH, space, gradientUnif
     uPools: { value: own ? O.pools : 0 },
     uPoolGain: { value: O.poolGain },
     uDebug: { value: O.debugView ? 1 : 0 },
+    uShade: { value: plan.style === 'paper' && O.recipe !== 'blender' ? 0.55 : 0 },
     uDust: { value: O.recipe === 'blender' ? 1 : 0 },
     uDustDark: { value: O.dustDark ?? 0.6 },
     uDustMode: { value: O.dustMode ?? 0 },
@@ -916,7 +1010,8 @@ export function createNebula3d({ mode, seed, art, L, frameH, space, gradientUnif
         layer.setSize(back.width, back.height);
         marched = false;
       }
-      if (!(reuse && marched)) march(renderer, camera, back);
+      const keep = reuse && marched;
+      if (!keep || neb.drawn) march(renderer, camera, back, keep);
       compU.uBack.value = back.texture;
       renderer.setRenderTarget(out);
       renderer.render(compScene, space.orthoCam);
@@ -933,9 +1028,9 @@ export function createNebula3d({ mode, seed, art, L, frameH, space, gradientUnif
     }
   };
   // The march (into `layer`) and the pools derived from it.
-  function march(renderer, camera, back) {
+  function march(renderer, camera, back, keep) {
     marched = true;
-    neb.draw(renderer, camera, layer);
+    neb.draw(renderer, camera, layer, keep);
     if (own) {
       // pools: a blur of the layer at 1/8 resolution, ~1/24 of the long edge, as in 2D
       const pw = Math.max(1, Math.round(back.width / 8)), ph = Math.max(1, Math.round(back.height / 8));

@@ -83,7 +83,8 @@ export default class GenerateStarField {
     backgroundHue = null,
     sizeFrame = null,
     backgroundLuminance = 0.5,
-    seed = ''
+    seed = '',
+    exact = false
   ) {
     let config = {};
 
@@ -243,11 +244,16 @@ export default class GenerateStarField {
     // byte-identical while still adding stars -- see the side-stream note at the top. Do not
     // "simplify" this to one stream: all-`rng` re-rolls the geometry layer for every saved
     // design, and all-`starRng` would shift the sequence just as badly by removing draws.
+    // Layered stars (render/starLayers.js) keep their exact place and size: what a star shows and
+    // which stars a constellation joins is decided from them, and rounding to whole pixels decides
+    // differently at a mockup's size and a print's.
+    const whole = exact ? v => v : Math.round;
+
     for (let i = 0; i < XL_TOTAL; i++) {
       const r = i < XL_BASE ? rng : starRng;
-      let ranSize = Math.round(xlStarSizeMin + Math.pow(r(), 2.4) * xlStarSizeMax);
-      let ranX = Math.round(-100 + r() * width + 100);
-      let ranY = Math.round(-100 + r() * height + 100);
+      let ranSize = whole(xlStarSizeMin + Math.pow(r(), 2.4) * xlStarSizeMax);
+      let ranX = whole(-100 + r() * width + 100);
+      let ranY = whole(-100 + r() * height + 100);
 
       xlStars.push({ x: ranX, y: ranY, size: ranSize, image: 'star-large' });
     }
@@ -259,9 +265,9 @@ export default class GenerateStarField {
 
     for (let i = 0; i < LARGE_TOTAL; i++) {
       const r = i < LARGE_BASE ? rng : starRng;
-      let ranSize = Math.round(largeStarSizeMin + Math.pow(r(), 2) * largeStarSizeMax);
-      let ranX = Math.round(-100 + r() * width + 100);
-      let ranY = Math.round(-100 + r() * height + 100);
+      let ranSize = whole(largeStarSizeMin + Math.pow(r(), 2) * largeStarSizeMax);
+      let ranX = whole(-100 + r() * width + 100);
+      let ranY = whole(-100 + r() * height + 100);
 
       largeStars.push({ x: ranX, y: ranY, size: ranSize, image: 'star-large' });
     }
@@ -275,9 +281,9 @@ export default class GenerateStarField {
 
     for (let i = 0; i < MEDIUM_TOTAL; i++) {
       const r = i < MEDIUM_BASE ? rng : starRng;
-      let ranSize = Math.round(mediumStarSizeMin + Math.pow(r(), 1.7) * mediumStarSizeMax);
-      let ranX = Math.round(-100 + r() * width + 100);
-      let ranY = Math.round(-100 + r() * height + 100);
+      let ranSize = whole(mediumStarSizeMin + Math.pow(r(), 1.7) * mediumStarSizeMax);
+      let ranX = whole(-100 + r() * width + 100);
+      let ranY = whole(-100 + r() * height + 100);
 
       mediumStars.push({ x: ranX, y: ranY, size: ranSize, image: 'star-small' });
     }

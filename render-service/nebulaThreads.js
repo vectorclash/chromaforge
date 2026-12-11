@@ -16,9 +16,9 @@ const THREADS = Math.max(1, Math.min(8, os.availableParallelism ? os.availablePa
 
 if (!isMainThread) {
   const { nebula2dRows } = await import('./generated/render-lib.js');
-  parentPort.on('message', ({ id, loc, w, h, oct, y0, y1, buffer }) => {
+  parentPort.on('message', ({ id, loc, w, h, oct, y0, y1, buffer, warp }) => {
     const out = new Float32Array(buffer, y0 * w * 4, (y1 - y0) * w);
-    nebula2dRows(loc, w, h, oct, y0, y1, out);
+    nebula2dRows(loc, w, h, oct, y0, y1, out, { warp });
     parentPort.postMessage({ id });
   });
 }
@@ -51,7 +51,7 @@ function threads() {
 }
 
 /** The field for nebula.js's prepareNebulaWithField, computed on every core (null if a thread failed). */
-export async function nebulaFieldThreaded(loc, w, h, oct) {
+export async function nebulaFieldThreaded(loc, w, h, oct, warp = null) {
   const buffer = new SharedArrayBuffer(w * h * 4);
   const workers = threads();
   // Interleaved bands rather than one block per thread: the field costs more where the clouds
@@ -63,7 +63,7 @@ export async function nebulaFieldThreaded(loc, w, h, oct) {
     const y1 = Math.min(h, y0 + band);
     const id = ++nextId;
     jobs.push(new Promise(resolve => waiting.set(id, resolve)));
-    workers[i % workers.length].postMessage({ id, loc, w, h, oct, y0, y1, buffer });
+    workers[i % workers.length].postMessage({ id, loc, w, h, oct, y0, y1, buffer, warp });
   }
   // Held while a field is in flight, released after: idle threads never keep the process alive,
   // but a running job must (unref'd throughout, a caller with nothing else open exited mid-job).

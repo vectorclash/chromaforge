@@ -11,6 +11,9 @@
 //
 // This lives in its own module (not generateArtwork.js) because the Generate* classes need
 // it too, and generateArtwork imports those -- putting it there would be a circular import.
+import { TELESCOPES, STAR_STYLES, STAR_TUNING } from './starLayers';
+import { NEBULA_SHAPES } from './nebulaShapes';
+import { NEBULA_STYLES } from './nebulaStyles';
 import { makeRng } from './prng';
 
 // See scaleMin/scaleMax below; named so the tuning lives in one place.
@@ -152,7 +155,36 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   // overlay roll (only a design that rolled an overlay has one, so every design without one is
   // byte-identical), with the kind picked from the seed. New work states a concrete finish,
   // 'none' included; the studio's 'random' is resolved per seed like Style (resolveGeometryStyle).
-  finish: 'legacy'
+  finish: 'legacy',
+  // LAYERED STARS (PROTOTYPE, 2026-12-10, render/starLayers.js): which telescope's stars the piece
+  // has -- 'hubble', 'webb' or 'roman' -- and how they are drawn, 'photo' or one of the stylised
+  // sets. 'classic' is the star every design had before this, and what a design that does not say
+  // means, so nothing already made changes. Drawing only: consumes no rng(). Part of a design's
+  // identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
+  starType: 'classic',
+  starStyle: 'photo',
+  // Lines joining neighbouring stars (drawStarLinks).
+  starLinks: false,
+  // How the layered stars are drawn (render/starLayers.js): what STAR_TUNING holds, as a design's
+  // own settings. Drawing only, and they mean nothing to the classic star.
+  starLength: STAR_TUNING.length,
+  starDetail: STAR_TUNING.detail,
+  starRipple: STAR_TUNING.ripple,
+  starEffects: STAR_TUNING.extras,
+  starFade: STAR_TUNING.fade,
+  starLines: STAR_TUNING.links,
+  starRound: false,
+  // How much nebula: 'auto' is what the seed rolls, anything else one of nebula.js's tiers.
+  nebulaAmount: 'auto',
+  // The rest of the nebula (2026-12-10): over the geometry instead of behind it, where the gas goes
+  // and how big its clouds are (nebulaShapes.js), how it is drawn (nebulaStyles.js), and its edges,
+  // -1 softest to 1 sharpest. Drawing only. Shape and style may be 'random' in the studio, resolved
+  // per seed (resolveGeometryStyle). 2D only: the 3D flight keeps its own gas.
+  nebulaFront: false,
+  nebulaShape: 'cloud',
+  nebulaStyle: 'photo',
+  nebulaSize: 1,
+  nebulaEdges: 0
   // A `frontOnly` field used to live here (whether the geometry layer was suppressed on
   // non-front merch placements) but was removed 2026-07 -- baking that choice into the
   // saved design meant it was permanent for every product the design was ever printed on.
@@ -253,11 +285,15 @@ export const STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 // probably never going to touch the studio, and it would be nice for people to get those options").
 export const STUDIO_DEFAULT_GEOMETRY_STYLE = 'random';
 export const STUDIO_DEFAULT_GEOMETRY_FINISH = 'random';
+// New work has the layered stars (2026-12-10, Aaron: "I don't think we need to hold on to classic").
+// 'classic' is only what a design saved before them means; nothing new can choose it.
+export const STUDIO_DEFAULT_STAR_TYPE = 'hubble';
 
 export const STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   ...DEFAULT_GEOMETRY_SETTINGS,
   style: STUDIO_DEFAULT_GEOMETRY_STYLE,
   finish: STUDIO_DEFAULT_GEOMETRY_FINISH,
+  starType: STUDIO_DEFAULT_STAR_TYPE,
   model: STUDIO_DEFAULT_GEOMETRY_MODEL,
   chance: STUDIO_DEFAULT_GEOMETRY_CHANCE,
   spread: STUDIO_DEFAULT_GEOMETRY_SPREAD,
@@ -286,6 +322,8 @@ export function pickStyle(u) {
   return GEOMETRY_STYLES[0];
 }
 
+const pickOne = (list, u) => list[Math.min(list.length - 1, Math.floor(u * list.length))];
+
 // The selector's "Random" (2026-11-20): the style is picked per design, from the design's own
 // seed. It is a choice about making NEW work, like `chance`, never a style a design has --
 // generateArtwork (and the 3D flight) resolve it before anything is built, so a generated
@@ -301,10 +339,14 @@ export function pickStyle(u) {
 // stream, never stored). Every caller that needs one resolved needs both, so it is one function.
 export function resolveGeometryStyle(seed, settings) {
   const g = settings?.geometry;
-  if (g?.style !== 'random' && g?.finish !== 'random') return settings;
+  if (![g?.style, g?.finish, g?.starType, g?.starStyle, g?.nebulaShape, g?.nebulaStyle].includes('random')) return settings;
   const geometry = { ...g };
   if (g.style === 'random') geometry.style = pickStyle(makeRng(`${seed}-style`)());
   if (g.finish === 'random') geometry.finish = randomFinish(seed);
+  if (g.starType === 'random') geometry.starType = pickOne(TELESCOPES, makeRng(`${seed}-star-type`)());
+  if (g.starStyle === 'random') geometry.starStyle = pickOne(STAR_STYLES, makeRng(`${seed}-star-style`)());
+  if (g.nebulaShape === 'random') geometry.nebulaShape = pickOne(NEBULA_SHAPES, makeRng(`${seed}-nebula-shape-pick`)());
+  if (g.nebulaStyle === 'random') geometry.nebulaStyle = pickOne(NEBULA_STYLES, makeRng(`${seed}-nebula-style-pick`)());
   return { ...settings, geometry };
 }
 
@@ -388,6 +430,7 @@ export function getStudioGeometrySettings(settings) {
   // starts on Random.
   const finish = settings?.geometry?.finish;
   if (finish === undefined || finish === 'legacy') resolved.finish = STUDIO_DEFAULT_GEOMETRY_FINISH;
+  if (resolved.starType === 'classic') resolved.starType = STUDIO_DEFAULT_STAR_TYPE;
   return resolved;
 }
 
@@ -408,6 +451,7 @@ export function getGenerationSettings(config) {
       ...dna,
       // 'legacy' belongs to a stored design (the old overlay roll); new work finishes at random.
       finish: dna.finish === 'legacy' ? STUDIO_DEFAULT_GEOMETRY_FINISH : dna.finish,
+      starType: dna.starType === 'classic' ? STUDIO_DEFAULT_STAR_TYPE : dna.starType,
       chance:
         typeof config?.geometryChance === 'number'
           ? config.geometryChance
@@ -492,4 +536,20 @@ export function isSameDesign(a, b) {
   const bc = b.colors || [];
   if (!(ac.length === bc.length && ac.every((c, i) => c === bc[i]))) return false;
   return isSameSettings(a.settings, b.settings);
+}
+
+// The nebula amounts the panel offers beside 'auto': nebula.js's AMOUNT_TIERS by name.
+export const NEBULA_AMOUNTS = ['none', 'faint', 'medium', 'full'];
+
+/** A design's star settings, as render/starLayers.js's tuning. */
+export function starTuning(g) {
+  return {
+    ...STAR_TUNING,
+    length: g.starLength,
+    detail: g.starDetail,
+    ripple: g.starRipple,
+    extras: g.starEffects,
+    fade: g.starFade,
+    links: g.starLines
+  };
 }

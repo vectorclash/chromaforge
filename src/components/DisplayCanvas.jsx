@@ -19,6 +19,8 @@ import { geometrySvgBlob } from '../render/geometrySvg';
 import { recentDesignKey, RECENT_MAX } from '../lib/recentDesigns';
 import {
   STUDIO_DEFAULT_GEOMETRY_SETTINGS,
+  GEOMETRY_STYLES,
+  NEBULA_AMOUNTS,
   getGeometrySettings,
   getGeometryPresence,
   getStudioGeometrySettings,
@@ -80,7 +82,28 @@ const FINISH_NAMES = {
   recolour: 'Recolour'
 };
 
+// The Layers tab's names (render/starLayers.js, render/nebula.js's tiers).
+const GEOMETRY_STYLE_NAMES = { lattice: 'Lattice', mosaic: 'Mosaic', flower: 'Flower', golden: 'Golden' };
+const NEBULA_NAMES = { none: 'None', faint: 'Faint', medium: 'Medium', full: 'Full' };
+const NEBULA_SHAPE_NAMES = { cloud: 'Cloud', swirl: 'Swirl', spiral: 'Spiral', kaleidoscope: 'Kaleidoscope', mirror: 'Mirror', streaks: 'Streaks' };
+const NEBULA_STYLE_NAMES = { photo: 'Photo', contours: 'Contours', lines: 'Lines', halftone: 'Halftone', hexagons: 'Hexagons', paper: 'Cut paper' };
+const STAR_TYPE_NAMES = { hubble: 'Hubble', webb: 'Webb', roman: 'Roman' };
+const STAR_STYLE_NAMES = {
+  photo: 'Photo',
+  chord: 'Chord',
+  mirror: 'Mirror',
+  orbit: 'Orbit',
+  echo: 'Echo',
+  pixel: 'Pixel',
+  spiro: 'Spiro',
+  lens: 'Lens'
+};
+
 const LATTICE_KEYS = ['pointsMin', 'pointsMax', 'ringsMin', 'ringsMax', 'scaleMin', 'scaleMax', 'style', 'density', 'coherence'];
+import { TELESCOPES, STAR_STYLES } from '../render/starLayers';
+import { NEBULA_SHAPES } from '../render/nebulaShapes';
+import { NEBULA_STYLES } from '../render/nebulaStyles';
+import LayerSection from './ui/LayerSection';
 import PalettePicker from './ui/PalettePicker';
 import ConfirmDialog from './ui/ConfirmDialog';
 import FileName from './FileNameGenerator';
@@ -172,6 +195,9 @@ const HERO_PARALLAX_SCALE = 1.3;
 // with the still-image download; phones always get 1080p. The flight renders natively at whichever
 // ratio is picked -- the scene is built at export size and the camera aspect follows, so
 // portrait/square is a genuine recompose, not a crop. '4:5' is Instagram's feed portrait.
+
+// A phone's settings panel is a sheet along the bottom (components.css, same breakpoint)
+const isSheet = () => window.matchMedia('(max-width: 560px)').matches;
 
 export default class DisplayCanvas extends React.Component {
   constructor(props) {
@@ -268,6 +294,10 @@ export default class DisplayCanvas extends React.Component {
       logoMark: videoPrefs.logoMark,
       animationPaused: false,
       settingsTab: 'color',
+      // The Layers tab: which section is open (a phone starts with all three closed, the panel
+      // being a sheet there), and which have their Fine-tune rows out.
+      openLayer: isMobileDevice() ? null : 'geometry',
+      fineTune: {},
       // Studio defaults, not the resolution defaults: this is the panel about to make NEW
       // work, and nothing stored is being reproduced here.
       geometrySettings: { ...this.chosen.geometry },
@@ -1362,10 +1392,14 @@ export default class DisplayCanvas extends React.Component {
     // seed: a design the visitor's own settings just made, or one the panel can reshape as-is
     // (any edit regenerates this seed under Random, which lands on that same style).
     const mineGeometry = resolveGeometryStyle(design.seed, { geometry: mine.geometry }).geometry;
+    // A new flight carries the panel's settings as they are, "Random" and all, so it is resolved
+    // the same way: left as it was, the first flight of a visit never matched the visitor's own
+    // settings, and edits made in Animation were taken for edits to someone else's design.
+    const theirs = getGeometrySettings(resolveGeometryStyle(design.seed, design.settings));
     const same =
       colors.length === mine.colors.length &&
       colors.every((c, i) => String(c).toLowerCase() === String(mine.colors[i]).toLowerCase()) &&
-      Object.keys(dna).every(key => dna[key] === mineGeometry[key]);
+      Object.keys(dna).every(key => theirs[key] === mineGeometry[key]);
     if (same) return this.state.showingDesign ? this.chosenPanelState() : {};
     const present = getGeometryPresence(design.settings);
     gsap.delayedCall(0.05, () => this.animateColors());
@@ -1633,8 +1667,12 @@ export default class DisplayCanvas extends React.Component {
     // strip block), so it has to be named explicitly or it is the one control in the panel
     // that hard-cuts in while everything around it flies up. A comma selector resolves in
     // document order, so it still takes its own place in the stagger.
-    const els =
-      '#controls-settings .settings-field, #controls-settings .row, #controls-settings .palette-picker';
+    // The Layers tab's closed sections are left out: rows nobody can see would spend the stagger.
+    const els = gsap.utils
+      .toArray(
+        '#controls-settings .settings-field, #controls-settings .row, #controls-settings .palette-picker, #controls-settings .layer-head, #controls-settings .layer-fine, #controls-settings .layer-note, #controls-settings .settings-reset'
+      )
+      .filter(el => !el.closest('.disclosure-panel:not(.is-open)'));
     // The entrance starts every row 20px low, and a transform still counts toward a scroll
     // container's scrollable overflow -- so .settings-scroll briefly gains 20px it doesn't
     // have at rest and flashes a scrollbar on every tab switch, at ANY viewport size, not
@@ -1643,7 +1681,10 @@ export default class DisplayCanvas extends React.Component {
     // entry as well as cleared onComplete, so a tween interrupted by a fast second tab
     // switch can't strand the scroller hidden.
     const scroller = this.mount?.querySelector('#controls-settings .settings-scroll');
-    if (scroller) scroller.style.overflowY = 'hidden';
+    if (scroller) {
+      scroller.scrollTop = 0;
+      scroller.style.overflowY = 'hidden';
+    }
     gsap.set(els, { alpha: 0, y: 20 });
     gsap.to(els, {
       duration: DURATION_BASE,
@@ -1689,13 +1730,7 @@ export default class DisplayCanvas extends React.Component {
   }
 
   openSavePanel() {
-    gsap.to('#controls-main', {
-      duration: DURATION_FAST,
-      alpha: 0.5,
-      scale: 0.9,
-      filter: 'blur(3px)',
-      ease: 'back.out(1.7)'
-    });
+    this.stepMainPanelBack();
 
     gsap.from('#controls-save', {
       duration: DURATION_FAST,
@@ -1780,13 +1815,7 @@ export default class DisplayCanvas extends React.Component {
   // Same entrance as the Save panel (main controls blur back, this pops forward), then its
   // rows fly up on the settings tabs' stagger, so it reads as one of the studio's own panels.
   openDownloadPanel() {
-    gsap.to('#controls-main', {
-      duration: DURATION_FAST,
-      alpha: 0.5,
-      scale: 0.9,
-      filter: 'blur(3px)',
-      ease: 'back.out(1.7)'
-    });
+    this.stepMainPanelBack();
     gsap.from('#controls-download', { duration: DURATION_FAST, alpha: 0, scale: 1.2, ease: 'back.out(1.7)' });
     // A preview of a DIFFERENT piece or mode must not be shown while this one renders (Aaron,
     // 2026-10-01: download a still, switch to Animation, open Download, and the still flashed
@@ -2733,7 +2762,10 @@ export default class DisplayCanvas extends React.Component {
     // fade-out, and the still sat at full opacity behind the 3D scene for the rest of the visit
     // -- showing through every 3D Generate's fade-out.
     const tween = gsap.to('.image-container', { ...vars, overwrite: 'auto' });
-    const panel = this.props.compact ? null : document.querySelector('#controls-main');
+    // Whichever panel is in front of the artwork: the main one is hidden behind any other
+    const panel = this.props.compact
+      ? null
+      : document.querySelector('.controls-settings.controls-visible') || document.querySelector('#controls-main');
     if (!panel) return tween;
     this.backdropRefresh?.kill();
     // The stylesheet's values, read once while nothing inline is set -- never mid-tween, and
@@ -2781,8 +2813,11 @@ export default class DisplayCanvas extends React.Component {
       return;
     }
 
-    const { controlsAreOpen } = this.state;
+    const { controlsAreOpen, controlsBlurred } = this.state;
     this.onSettingsCloseButtonClick();
+    // With the settings up, tapping the artwork only puts them away: on a phone the artwork above
+    // the sheet is the natural place to tap, and hiding every control with it left an empty screen.
+    if (controlsBlurred) return;
 
     if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
       if (controlsAreOpen) {
@@ -2868,38 +2903,65 @@ export default class DisplayCanvas extends React.Component {
   }
 
   onSettingsButtonClick(e) {
-    gsap.to('#controls-main', {
-      duration: DURATION_FAST,
-      alpha: 0.5,
-      scale: 0.9,
-      filter: 'blur(3px)',
-      ease: 'back.out(1.7)'
-    });
+    this.stepMainPanelBack();
 
+    // On a phone it is a sheet along the bottom (components.css), so it comes up from there
+    gsap.killTweensOf('#controls-settings');
+    gsap.set('#controls-settings', { clearProps: 'opacity,transform,pointerEvents' });
     gsap.from('#controls-settings', {
       duration: DURATION_FAST,
       alpha: 0,
-      scale: 1.2,
-      ease: 'back.out(1.7)'
+      ...(isSheet() ? { y: 60, ease: 'power3.out' } : { scale: 1.2, ease: 'back.out(1.7)' })
     });
 
     this.setState({ controlsBlurred: true }, () => this.animateSettingsTab());
   }
 
+  // The main controls while another panel is up: the same step back they always took, fading all
+  // the way out (2026-12-10, Aaron; they used to stay behind it, half faded and blurred, which a
+  // sheet along the bottom of a phone would leave sitting on the artwork). autoAlpha, so they
+  // take no taps while invisible. The hero's save panel still keeps its shirt in view.
+  stepMainPanelBack() {
+    gsap.to('#controls-main', {
+      duration: DURATION_FAST,
+      autoAlpha: this.props.compact ? 0.5 : 0,
+      scale: 0.9,
+      filter: 'blur(3px)',
+      ease: this.props.compact ? 'back.out(1.7)' : 'power2.out',
+      overwrite: 'auto'
+    });
+  }
+
   onSettingsCloseButtonClick(e) {
     gsap.to('#controls-main', {
       duration: DURATION_FAST,
-      alpha: 0.9,
+      autoAlpha: 0.9,
       scale: 1,
       filter: 'blur(0px)',
       ease: 'back.out(1.7)',
+      overwrite: 'auto',
       onComplete: () => {
         this.updateColors();
       }
     });
 
+    // The settings panel leaves the way it came rather than vanishing
+    if (this.state.controlsBlurred) {
+      gsap.to('#controls-settings', {
+        duration: DURATION_FAST,
+        alpha: 0,
+        pointerEvents: 'none',
+        ...(isSheet() ? { y: 60 } : { scale: 1.1 }),
+        ease: 'power2.in',
+        overwrite: true,
+        onComplete: () =>
+          this.setState({ controlsBlurred: false }, () =>
+            gsap.set('#controls-settings', { clearProps: 'opacity,transform,pointerEvents' })
+          )
+      });
+    }
+
     this.setState({
-      controlsBlurred: false,
       saveVisible: false,
       downloadVisible: false,
       recentVisible: false,
@@ -2929,13 +2991,7 @@ export default class DisplayCanvas extends React.Component {
     // entrance (see animateSettingsTab)
     const scroller = this.mount?.querySelector('#controls-recent .settings-scroll');
     if (scroller) scroller.style.overflowY = 'hidden';
-    gsap.to('#controls-main', {
-      duration: DURATION_FAST,
-      alpha: 0.5,
-      scale: 0.9,
-      filter: 'blur(3px)',
-      ease: 'back.out(1.7)'
-    });
+    this.stepMainPanelBack();
     gsap.from('#controls-recent', { duration: DURATION_FAST, alpha: 0, scale: 1.2, ease: 'back.out(1.7)' });
     this.setState({ recentVisible: true }, () => {
       gsap.to(els, {
@@ -3271,6 +3327,658 @@ export default class DisplayCanvas extends React.Component {
 
   //
 
+
+  // ── Layers tab ──────────────────────────────────────────────────────────────────────────
+  // Geometry, stars and nebula, one collapsible section each (2026-12-10, Aaron: the stars had
+  // outgrown the Geometry tab). One opens at a time; a closed one says what it is set to. Each
+  // shows the two or three controls that change the look most, with the rest behind Fine-tune
+  // (Aaron: "a lot on mobile"), and a shuffle that re-rolls that layer alone on the same seed.
+  layerSeed() {
+    return this.state.animationMode ? this.state.threeDDesign?.seed : this.mainConfig?.seed;
+  }
+
+  layerSummary(id) {
+    const g = this.state.geometrySettings;
+    const seed = this.layerSeed();
+    const piece = seed ? resolveGeometryStyle(seed, { geometry: g }).geometry : g;
+    const still = this.state.animationMode ? null : this.mainConfig;
+    if (id === 'geometry') {
+      if (still && !still.geometryConfig) return 'None this time';
+      const name = GEOMETRY_STYLE_NAMES[piece.style] || 'Random';
+      return g.style === 'random' && piece.style !== 'random' ? `Random · ${name}` : name;
+    }
+    if (id === 'stars') {
+      if (g.starType === 'classic') return 'As saved';
+      return `${STAR_TYPE_NAMES[piece.starType] || 'Random'} · ${STAR_STYLE_NAMES[piece.starStyle] || 'Random'}`;
+    }
+    const tier = NEBULA_NAMES[g.nebulaAmount] || (still?.nebulaConfig && NEBULA_NAMES[still.nebulaConfig.tier]);
+    // With anything but the plain gas, how it is drawn and where it goes say more than how much
+    const drawn = [
+      piece.nebulaStyle !== 'photo' && (NEBULA_STYLE_NAMES[piece.nebulaStyle] || 'Random'),
+      piece.nebulaShape !== 'cloud' && (NEBULA_SHAPE_NAMES[piece.nebulaShape] || 'Random')
+    ].filter(Boolean);
+    if (drawn.length && tier !== NEBULA_NAMES.none) return drawn.join(' · ');
+    return g.nebulaAmount === 'auto' ? (tier ? `Random · ${tier}` : 'Random') : tier;
+  }
+
+  // Opens a section, its rows flying up the way a tab's do, and brings it into view once it has
+  // finished unfolding if its end is below the fold.
+  toggleLayer(id) {
+    const open = this.state.openLayer === id ? null : id;
+    this.setState({ openLayer: open }, () => {
+      clearTimeout(this.layerScrollTimer);
+      if (!open) return;
+      const section = this.mount?.querySelector(`[data-layer="${id}"]`);
+      const scroller = this.mount?.querySelector('#controls-settings .settings-scroll');
+      if (!section || !scroller) return;
+      this.flyRows(section.querySelectorAll('.layer-rows > .settings-field, .layer-rows > .layer-fine'));
+      this.layerScrollTimer = setTimeout(() => {
+        const s = section.getBoundingClientRect();
+        const v = scroller.getBoundingClientRect();
+        if (s.bottom > v.bottom + 1) scroller.scrollBy({ top: s.top - v.top, behavior: 'smooth' });
+      }, 440);
+    });
+  }
+
+  toggleFineTune(id) {
+    const open = !this.state.fineTune[id];
+    this.setState(
+      st => ({ fineTune: { ...st.fineTune, [id]: open } }),
+      () => {
+        clearTimeout(this.layerScrollTimer);
+        if (!open) return;
+        const section = this.mount?.querySelector(`[data-layer="${id}"]`);
+        const scroller = this.mount?.querySelector('#controls-settings .settings-scroll');
+        if (!section || !scroller) return;
+        this.flyRows(section.querySelectorAll('.layer-more .settings-field'));
+        this.layerScrollTimer = setTimeout(() => {
+          const b = section.querySelector('.layer-fine').getBoundingClientRect();
+          const v = scroller.getBoundingClientRect();
+          if (section.getBoundingClientRect().bottom > v.bottom + 1) scroller.scrollBy({ top: b.top - v.top, behavior: 'smooth' });
+        }, 440);
+      }
+    );
+  }
+
+  flyRows(els) {
+    if (!els.length) return;
+    gsap.fromTo(
+      els,
+      { alpha: 0, y: 14 },
+      { duration: DURATION_BASE, alpha: 1, y: 0, stagger: 0.04, ease: 'back.out(1.7)', overwrite: 'auto' }
+    );
+  }
+
+  shuffleLayer(id) {
+    const r = Math.random;
+    const pick = list => list[Math.floor(r() * list.length)];
+    const near = (lo, hi, step) => Math.round((lo + r() * (hi - lo)) / step) * step;
+    if (id === 'geometry') {
+      const pointsMin = 3 + Math.floor(r() * 6);
+      const ringsMin = 1 + Math.floor(r() * 4);
+      const scaleMin = near(0, 0.6, 0.01);
+      this.onGeometrySettingChange({
+        style: pick(GEOMETRY_STYLES),
+        coherence: near(0, 1, 0.01),
+        density: near(0.4, 1, 0.01),
+        pointsMin,
+        pointsMax: Math.min(12, pointsMin + Math.floor(r() * 5)),
+        ringsMin,
+        ringsMax: Math.min(6, ringsMin + Math.floor(r() * 3)),
+        scaleMin,
+        scaleMax: Math.min(1, scaleMin + near(0.1, 0.5, 0.01)),
+        // A piece whose coin gave it no geometry would shuffle to nothing
+        ...(!this.state.animationMode && !this.state.showingDesign && this.mainConfig && !this.mainConfig.geometryConfig
+          ? { chance: 1 }
+          : null)
+      });
+    } else if (id === 'stars') {
+      this.onGeometrySettingChange({
+        starType: pick(TELESCOPES),
+        starStyle: pick(STAR_STYLES),
+        starLength: near(1.8, 4.5, 0.1),
+        starDetail: near(0.7, 1.8, 0.1),
+        starRipple: near(0, 1, 0.05),
+        starEffects: near(0.5, 1, 0.05),
+        starFade: near(0.4, 0.9, 0.05),
+        starRound: r() < 0.3,
+        starLinks: r() < 0.4,
+        starsOnTop: r() < 0.75
+      });
+    } else {
+      this.onGeometrySettingChange({
+        nebulaAmount: pick(NEBULA_AMOUNTS.filter(n => n !== 'none')),
+        nebulaLinked: r() < 0.4,
+        nebulaFront: r() < 0.5,
+        nebulaShape: pick(NEBULA_SHAPES),
+        nebulaStyle: pick(NEBULA_STYLES),
+        nebulaSize: near(0.6, 1.8, 0.1),
+        nebulaEdges: near(-0.6, 0.8, 0.1)
+      });
+    }
+  }
+
+  // One slider row for a setting held as a plain number; `steps` is how many slider steps make 1.
+  renderSettingSlider(label, key, min, max, { steps = 100, format = v => `${Math.round(v * 100)}%`, aria = label } = {}) {
+    const value = this.state.geometrySettings[key];
+    const at = v => Math.round(v * steps);
+    return (
+      <div className="settings-field">
+        <span className="settings-label">
+          {label}
+          <span className="settings-label-note"> {format(value)}</span>
+        </span>
+        <SettingsRange
+          className="settings-range"
+          min={at(min)}
+          max={at(max)}
+          value={at(value)}
+          style={{ '--range-fill': `${((value - min) / (max - min)) * 100}%` }}
+          aria-label={aria}
+          onDrag={v => this.onGeometrySettingChange({ [key]: v / steps }, false)}
+          onCommit={v => this.onGeometrySettingChange({ [key]: v / steps })}
+        />
+      </div>
+    );
+  }
+
+  renderSettingToggle(label, key, aria) {
+    const on = this.state.geometrySettings[key];
+    return (
+      <div className="settings-field">
+        <span className="settings-label">{label}</span>
+        <button
+          className={'settings-toggle' + (on ? ' on' : '')}
+          onClick={() => this.onGeometrySettingChange({ [key]: !on })}
+          aria-label={`${aria || label} ${on ? 'on' : 'off'}`}
+        >
+          <span className="settings-toggle-thumb" />
+        </button>
+      </div>
+    );
+  }
+
+  renderLayers() {
+    const { geometrySettings, openLayer, fineTune, animationMode } = this.state;
+    const section = (id, name, rows, more) => (
+      <LayerSection
+        key={id}
+        id={id}
+        name={name}
+        summary={this.layerSummary(id)}
+        open={openLayer === id}
+        onToggle={() => this.toggleLayer(id)}
+        onShuffle={() => this.shuffleLayer(id)}
+        more={more}
+        moreOpen={!!fineTune[id]}
+        onToggleMore={() => this.toggleFineTune(id)}
+      >
+        {rows}
+      </LayerSection>
+    );
+    const layered = geometrySettings.starType !== 'classic';
+    const styleIs = (...list) => list.includes(geometrySettings.starStyle) || geometrySettings.starStyle === 'random';
+    const times = v => `${v.toFixed(1)}×`;
+
+    // On = the nebula takes the star field's gradient, so gas and stars read as one; off (the
+    // default) = its own gradient plus colour pools (render/nebula.js).
+    const matchStars = (
+      <div className="settings-field">
+        <span className="settings-label">Match star colors</span>
+        <button
+          className={'settings-toggle' + (geometrySettings.nebulaLinked ? ' on' : '')}
+          onClick={() =>
+            this.onGeometrySettingChange({ nebulaLinked: !geometrySettings.nebulaLinked })
+          }
+          aria-label={
+            geometrySettings.nebulaLinked
+              ? 'Nebula uses the star colors'
+              : 'Nebula uses its own colors'
+          }
+        >
+          <span className="settings-toggle-thumb" />
+        </button>
+      </div>
+    );
+    const gas = geometrySettings.nebulaAmount !== 'none';
+    const nebulaSelect = (label, key, list, names) => (
+      <div className="settings-field">
+        <span className="settings-label">{label}</span>
+        <select
+          className="settings-select"
+          value={geometrySettings[key]}
+          onChange={e => this.onGeometrySettingChange({ [key]: e.target.value })}
+          aria-label={`Nebula ${label.toLowerCase()}`}
+        >
+          {list.map(name => (
+            <option key={name} value={name}>
+              {names[name]}
+            </option>
+          ))}
+          <option value="random">Random</option>
+        </select>
+      </div>
+    );
+
+    const starsInFront = (
+      <div className="settings-field">
+        <span className="settings-label">In front</span>
+        <button
+          className={'settings-toggle' + (geometrySettings.starsOnTop ? ' on' : '')}
+          onClick={() =>
+            this.onGeometrySettingChange({ starsOnTop: !geometrySettings.starsOnTop })
+          }
+          aria-label={
+            geometrySettings.starsOnTop
+              ? 'Stars in front of geometry'
+              : 'Stars behind geometry'
+          }
+        >
+          <span className="settings-toggle-thumb" />
+        </button>
+      </div>
+    );
+
+    return (
+      <>
+        {section(
+          'geometry',
+          'Geometry',
+          <>
+            {/* The lattice model's controls (2026-11-20). Each one describes the ring
+                lattice directly and none changes another's meaning -- see
+                GenerateGeometricShape.buildLattice. Sides, Shapes and Symmetry reuse the
+                classic keys (pointsMin/Max, density, coherence); Rings and Scale are new.
+                A classic design shown here is converted to the lattice model by the first
+                edit to one of these (onGeometrySettingChange). */}
+            <div className="settings-field">
+              <span className="settings-label">Style</span>
+              {/* Lattice: shapes from the ring lattice. Mosaic, Flower and Golden: a triangle
+                  grid, Flower of Life petals and a golden spiral (GenerateGeometricShape's
+                  build* methods), where Sides and Rings mean nothing and read "—". Random
+                  picks one of the four per design, from its seed (resolveGeometryStyle);
+                  Sides and Rings keep their values there, since they apply whenever it
+                  lands on Lattice. */}
+              <select
+                className="settings-select"
+                value={geometrySettings.style}
+                onChange={e => this.onGeometrySettingChange({ style: e.target.value })}
+                aria-label="Geometry style"
+              >
+                <option value="lattice">Lattice</option>
+                <option value="mosaic">Mosaic</option>
+                <option value="flower">Flower</option>
+                <option value="golden">Golden</option>
+                <option value="random">Random</option>
+              </select>
+            </div>
+            <div className="settings-field">
+              <span className="settings-label">
+                Symmetry
+                <span className="settings-label-note">
+                  {' '}{`${Math.round(geometrySettings.coherence * 100)}%`}
+                </span>
+              </span>
+              <SettingsRange
+                className="settings-range"
+                min="0"
+                max="100"
+                value={Math.round(geometrySettings.coherence * 100)}
+                style={{ '--range-fill': `${Math.round(((geometrySettings.coherence * 100 - 0) / 100) * 100)}%` }}
+                aria-label="Geometry symmetry"
+                onDrag={v => this.onGeometrySettingChange({ coherence: v / 100 }, false)}
+                onCommit={v => this.onGeometrySettingChange({ coherence: v / 100 })}
+              />
+            </div>
+            <div className="settings-field">
+              <span className="settings-label">
+                Shapes
+                <span className="settings-label-note">
+                  {' '}{`${Math.round(geometrySettings.density * 100)}%`}
+                </span>
+              </span>
+              <SettingsRange
+                className="settings-range"
+                min="10"
+                max="100"
+                value={Math.round(geometrySettings.density * 100)}
+                style={{ '--range-fill': `${Math.round(((geometrySettings.density * 100 - 10) / 90) * 100)}%` }}
+                aria-label="Geometry shapes"
+                onDrag={v => this.onGeometrySettingChange({ density: v / 100 }, false)}
+                onCommit={v => this.onGeometrySettingChange({ density: v / 100 })}
+              />
+            </div>
+          </>,
+          <>
+            <div className="settings-field">
+              <span className="settings-label">
+                Chance
+                <span className="settings-label-note">
+                  {' '}
+                  {this.state.showingDesign
+                    ? '—'
+                    : geometrySettings.chance <= 0
+                    ? 'never'
+                    : geometrySettings.chance >= 1
+                      ? 'always'
+                      : `${Math.round(geometrySettings.chance * 100)}%`}
+                </span>
+              </span>
+              <SettingsRange
+                className="settings-range"
+                min="0"
+                max="100"
+                value={Math.round(geometrySettings.chance * 100)}
+                style={{ '--range-fill': `${Math.round(geometrySettings.chance * 100)}%` }}
+                aria-label="Geometry chance"
+                onDrag={v => this.onGeometrySettingChange({ chance: v / 100 }, false)}
+                onCommit={v => this.onGeometrySettingChange({ chance: v / 100 })}
+              />
+            </div>
+            <div className="settings-field">
+              <span className="settings-label">
+                Sides
+                <span className="settings-label-note">
+                  {' '}
+                  {geometrySettings.style !== 'lattice' && geometrySettings.style !== 'random'
+                    ? '—'
+                    : geometrySettings.pointsMin === geometrySettings.pointsMax
+                    ? geometrySettings.pointsMin
+                    : `${geometrySettings.pointsMin}–${geometrySettings.pointsMax}`}
+                </span>
+              </span>
+              {/* Two stacked native ranges; only the thumbs take pointer events (see
+                  components.css), so each thumb drags independently over the shared
+                  track. Min and max may meet (pinning the value) but never cross. Whichever
+                  thumb was grabbed last stays on top, so repeated touches in the same spot
+                  keep reaching it once the two overlap. */}
+              <div
+                className="settings-range-dual"
+                style={{
+                  '--range-min': `${((geometrySettings.pointsMin - 3) / 9) * 100}%`,
+                  '--range-max': `${((geometrySettings.pointsMax - 3) / 9) * 100}%`
+                }}
+              >
+                <SettingsRange
+                  min="3"
+                  max="12"
+                  value={geometrySettings.pointsMin}
+                  aria-label="Minimum sides"
+                  style={
+                    this.state.pointsActiveThumb
+                      ? this.state.pointsActiveThumb === 'min'
+                        ? { zIndex: 4 }
+                        : undefined
+                      : geometrySettings.pointsMin > 7
+                        ? { zIndex: 4 }
+                        : undefined
+                  }
+                  onPointerDown={() => this.setState({ pointsActiveThumb: 'min' })}
+                  onDrag={v =>
+                    this.onGeometrySettingChange(
+                      { pointsMin: Math.min(v, geometrySettings.pointsMax) },
+                      false
+                    )
+                  }
+                  onCommit={v =>
+                    this.onGeometrySettingChange({
+                      pointsMin: Math.min(v, geometrySettings.pointsMax)
+                    })
+                  }
+                />
+                <SettingsRange
+                  min="3"
+                  max="12"
+                  value={geometrySettings.pointsMax}
+                  aria-label="Maximum sides"
+                  style={this.state.pointsActiveThumb === 'max' ? { zIndex: 4 } : undefined}
+                  onPointerDown={() => this.setState({ pointsActiveThumb: 'max' })}
+                  onDrag={v =>
+                    this.onGeometrySettingChange(
+                      { pointsMax: Math.max(v, geometrySettings.pointsMin) },
+                      false
+                    )
+                  }
+                  onCommit={v =>
+                    this.onGeometrySettingChange({
+                      pointsMax: Math.max(v, geometrySettings.pointsMin)
+                    })
+                  }
+                />
+              </div>
+            </div>
+            <div className="settings-field">
+              <span className="settings-label">
+                Rings
+                <span className="settings-label-note">
+                  {' '}
+                  {geometrySettings.style !== 'lattice' && geometrySettings.style !== 'random'
+                    ? '—'
+                    : geometrySettings.ringsMin === geometrySettings.ringsMax
+                    ? geometrySettings.ringsMin
+                    : `${geometrySettings.ringsMin}–${geometrySettings.ringsMax}`}
+                </span>
+              </span>
+              {/* Two stacked native ranges; only the thumbs take pointer events (see
+                  components.css), so each thumb drags independently over the shared
+                  track. Min and max may meet (pinning the value) but never cross. Whichever
+                  thumb was grabbed last stays on top, so repeated touches in the same spot
+                  keep reaching it once the two overlap. */}
+              <div
+                className="settings-range-dual"
+                style={{
+                  '--range-min': `${((geometrySettings.ringsMin - 1) / 5) * 100}%`,
+                  '--range-max': `${((geometrySettings.ringsMax - 1) / 5) * 100}%`
+                }}
+              >
+                <SettingsRange
+                  min="1"
+                  max="6"
+                  value={geometrySettings.ringsMin}
+                  aria-label="Minimum rings"
+                  style={
+                    this.state.ringsActiveThumb
+                      ? this.state.ringsActiveThumb === 'min'
+                        ? { zIndex: 4 }
+                        : undefined
+                      : geometrySettings.ringsMin > 3
+                        ? { zIndex: 4 }
+                        : undefined
+                  }
+                  onPointerDown={() => this.setState({ ringsActiveThumb: 'min' })}
+                  onDrag={v =>
+                    this.onGeometrySettingChange(
+                      { ringsMin: Math.min(v, geometrySettings.ringsMax) },
+                      false
+                    )
+                  }
+                  onCommit={v =>
+                    this.onGeometrySettingChange({
+                      ringsMin: Math.min(v, geometrySettings.ringsMax)
+                    })
+                  }
+                />
+                <SettingsRange
+                  min="1"
+                  max="6"
+                  value={geometrySettings.ringsMax}
+                  aria-label="Maximum rings"
+                  style={this.state.ringsActiveThumb === 'max' ? { zIndex: 4 } : undefined}
+                  onPointerDown={() => this.setState({ ringsActiveThumb: 'max' })}
+                  onDrag={v =>
+                    this.onGeometrySettingChange(
+                      { ringsMax: Math.max(v, geometrySettings.ringsMin) },
+                      false
+                    )
+                  }
+                  onCommit={v =>
+                    this.onGeometrySettingChange({
+                      ringsMax: Math.max(v, geometrySettings.ringsMin)
+                    })
+                  }
+                />
+              </div>
+            </div>
+            <div className="settings-field">
+              <span className="settings-label">
+                Scale
+                <span className="settings-label-note">
+                  {' '}
+                  {Math.round(geometrySettings.scaleMin * 100) === Math.round(geometrySettings.scaleMax * 100)
+                    ? `${Math.round(geometrySettings.scaleMin * 100)}%`
+                    : `${Math.round(geometrySettings.scaleMin * 100)}–${Math.round(geometrySettings.scaleMax * 100)}%`}
+                </span>
+              </span>
+              {/* A range like Sides and Rings: each design draws its own size from it,
+                  weighted toward the top (GenerateGeometricShape.buildLattice). */}
+              <div
+                className="settings-range-dual"
+                style={{
+                  '--range-min': `${Math.round(geometrySettings.scaleMin * 100)}%`,
+                  '--range-max': `${Math.round(geometrySettings.scaleMax * 100)}%`
+                }}
+              >
+                <SettingsRange
+                  min="0"
+                  max="100"
+                  value={Math.round(geometrySettings.scaleMin * 100)}
+                  aria-label="Minimum scale"
+                  style={
+                    this.state.scaleActiveThumb
+                      ? this.state.scaleActiveThumb === 'min'
+                        ? { zIndex: 4 }
+                        : undefined
+                      : geometrySettings.scaleMin > 0.5
+                        ? { zIndex: 4 }
+                        : undefined
+                  }
+                  onPointerDown={() => this.setState({ scaleActiveThumb: 'min' })}
+                  onDrag={v =>
+                    this.onGeometrySettingChange({ scaleMin: Math.min(v / 100, geometrySettings.scaleMax) }, false)
+                  }
+                  onCommit={v =>
+                    this.onGeometrySettingChange({ scaleMin: Math.min(v / 100, geometrySettings.scaleMax) })
+                  }
+                />
+                <SettingsRange
+                  min="0"
+                  max="100"
+                  value={Math.round(geometrySettings.scaleMax * 100)}
+                  aria-label="Maximum scale"
+                  style={this.state.scaleActiveThumb === 'max' ? { zIndex: 4 } : undefined}
+                  onPointerDown={() => this.setState({ scaleActiveThumb: 'max' })}
+                  onDrag={v =>
+                    this.onGeometrySettingChange({ scaleMax: Math.max(v / 100, geometrySettings.scaleMin) }, false)
+                  }
+                  onCommit={v =>
+                    this.onGeometrySettingChange({ scaleMax: Math.max(v / 100, geometrySettings.scaleMin) })
+                  }
+                />
+              </div>
+            </div>
+          </>
+        )}
+        {section(
+          'stars',
+          'Stars',
+          <>
+            <div className="settings-field">
+              <span className="settings-label">Type</span>
+              <select
+                className="settings-select"
+                value={geometrySettings.starType}
+                onChange={e => this.onGeometrySettingChange({ starType: e.target.value })}
+                aria-label="Star type"
+              >
+                {/* A design saved before the layered stars; nothing new can choose it. */}
+                {geometrySettings.starType === 'classic' && (
+                  <option value="classic" hidden>
+                    As saved
+                  </option>
+                )}
+                {TELESCOPES.map(t => (
+                  <option key={t} value={t}>
+                    {STAR_TYPE_NAMES[t]}
+                  </option>
+                ))}
+                <option value="random">Random</option>
+              </select>
+            </div>
+            {layered && (
+              <div className="settings-field">
+                <span className="settings-label">Style</span>
+                <select
+                  className="settings-select"
+                  value={geometrySettings.starStyle}
+                  onChange={e => this.onGeometrySettingChange({ starStyle: e.target.value })}
+                  aria-label="Star style"
+                >
+                  {STAR_STYLES.map(name => (
+                    <option key={name} value={name}>
+                      {STAR_STYLE_NAMES[name]}
+                    </option>
+                  ))}
+                  <option value="random">Random</option>
+                </select>
+              </div>
+            )}
+            {layered ? this.renderSettingToggle('Constellations', 'starLinks', 'Constellation lines') : starsInFront}
+          </>,
+          layered && (
+            <>
+              {starsInFront}
+              {this.renderSettingSlider('Spikes', 'starLength', 1.3, 5, { steps: 10, format: times, aria: 'Star spike length' })}
+              {this.renderSettingSlider('Detail', 'starDetail', 0.5, 2.5, { steps: 10, format: times, aria: 'How soon stars show detail' })}
+              {styleIs('photo', 'pixel') && this.renderSettingSlider('Ripple', 'starRipple', 0, 1, { aria: 'Star spike ripple' })}
+              {this.renderSettingSlider('Effects', 'starEffects', 0.1, 1, { aria: 'Star effects strength' })}
+              {this.renderSettingSlider('Fade out', 'starFade', 0, 1, { aria: 'How far star effects fade' })}
+              {styleIs('photo') && geometrySettings.starType !== 'hubble' && this.renderSettingToggle('Round halo', 'starRound', 'Round star halo')}
+              {geometrySettings.starLinks && this.renderSettingSlider('Lines', 'starLines', 0.05, 0.6, { aria: 'Constellation line strength' })}
+            </>
+          )
+        )}
+        {section(
+          'nebula',
+          'Nebula',
+          <>
+            <div className="settings-field">
+              <span className="settings-label">Amount</span>
+              <select
+                className="settings-select"
+                value={geometrySettings.nebulaAmount}
+                onChange={e => this.onGeometrySettingChange({ nebulaAmount: e.target.value })}
+                aria-label="Nebula amount"
+              >
+                <option value="auto">Random</option>
+                {NEBULA_AMOUNTS.map(name => (
+                  <option key={name} value={name}>
+                    {NEBULA_NAMES[name]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {gas && (
+              <>
+                {nebulaSelect('Style', 'nebulaStyle', NEBULA_STYLES, NEBULA_STYLE_NAMES)}
+                {nebulaSelect('Shape', 'nebulaShape', NEBULA_SHAPES, NEBULA_SHAPE_NAMES)}
+                {this.renderSettingToggle('In front', 'nebulaFront', 'Nebula in front of geometry')}
+              </>
+            )}
+          </>,
+          gas && (
+            <>
+              {matchStars}
+              {this.renderSettingSlider('Size', 'nebulaSize', 0.5, 2, { steps: 10, format: times, aria: 'Nebula size' })}
+              {this.renderSettingSlider('Edges', 'nebulaEdges', -1, 1, {
+                format: v => (v ? `${v < 0 ? 'Soft' : 'Sharp'} ${Math.round(Math.abs(v) * 100)}%` : 'Normal'),
+                aria: 'Nebula edges, soft to sharp'
+              })}
+            </>
+          )
+        )}
+      </>
+    );
+  }
 
   // The Download panel: a sibling of the Save and Settings panels, built from the same parts
   // (.controls-settings glass, .settings-field rows, .settings-select, the BACK rail).
@@ -3990,10 +4698,10 @@ export default class DisplayCanvas extends React.Component {
                 Color
               </button>
               <button
-                className={'settings-tab-btn' + (settingsTab === 'geometry' ? ' active' : '')}
-                onClick={() => this.setState({ settingsTab: 'geometry' }, () => this.animateSettingsTab())}
+                className={'settings-tab-btn' + (settingsTab === 'layers' ? ' active' : '')}
+                onClick={() => this.setState({ settingsTab: 'layers' }, () => this.animateSettingsTab())}
               >
-                Geometry
+                Layers
               </button>
               <button
                 className={'settings-tab-btn' + (settingsTab === 'video' ? ' active' : '')}
@@ -4002,6 +4710,16 @@ export default class DisplayCanvas extends React.Component {
                 {/* "Animation", matching the main panel's Image / Animation tabs (2026-10-19).
                     The state key stays 'video'. */}
                 Animation
+              </button>
+              {/* A phone's way out: the RESET / BACK rail is hidden there (components.css) */}
+              <button
+                className="settings-close"
+                onClick={this.onSettingsCloseButtonClick.bind(this)}
+                aria-label="Close settings"
+              >
+                <svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="m1 1 12 12M13 1 1 13" />
+                </svg>
               </button>
             </div>
 
@@ -4050,37 +4768,6 @@ export default class DisplayCanvas extends React.Component {
                   onApply={c => this.onApplyPalette(c)}
                   onAuto={this.onClearColors.bind(this)}
                 />
-                {/* On = the nebula takes the star field's gradient, so gas and stars read as one;
-                    off (the default) = its own gradient plus colour pools. A design setting like
-                    Stars in front (settings.geometry.nebulaLinked, render/nebula.js). The note is
-                    a value readout like the rest of this tab, and dashes on a design whose
-                    nebula tier draws nothing, where the toggle genuinely does nothing. */}
-                <div className="settings-field">
-                  <span className="settings-label">
-                    Nebula colors
-                    <span className="settings-label-note">
-                      {' '}
-                      {this.mainConfig?.nebulaConfig?.tier === 'none'
-                        ? '—'
-                        : geometrySettings.nebulaLinked
-                          ? 'match stars'
-                          : 'own'}
-                    </span>
-                  </span>
-                  <button
-                    className={'settings-toggle' + (geometrySettings.nebulaLinked ? ' on' : '')}
-                    onClick={() =>
-                      this.onGeometrySettingChange({ nebulaLinked: !geometrySettings.nebulaLinked })
-                    }
-                    aria-label={
-                      geometrySettings.nebulaLinked
-                        ? 'Nebula uses the star colors'
-                        : 'Nebula uses its own colors'
-                    }
-                  >
-                    <span className="settings-toggle-thumb" />
-                  </button>
-                </div>
                 {/* The finish (render/finish.js), the last pass over the piece, built from its
                     own palette. Random picks per design, from its seed, like Style; the note then
                     says what this piece got. A design saved before finishes existed keeps the
@@ -4113,334 +4800,7 @@ export default class DisplayCanvas extends React.Component {
               </>
             )}
 
-            {settingsTab === 'geometry' && (
-              <>
-                <div className="settings-field">
-                  <span className="settings-label">
-                    Chance
-                    <span className="settings-label-note">
-                      {' '}
-                      {this.state.showingDesign
-                        ? '—'
-                        : geometrySettings.chance <= 0
-                        ? 'never'
-                        : geometrySettings.chance >= 1
-                          ? 'always'
-                          : `${Math.round(geometrySettings.chance * 100)}%`}
-                    </span>
-                  </span>
-                  <SettingsRange
-                    className="settings-range"
-                    min="0"
-                    max="100"
-                    value={Math.round(geometrySettings.chance * 100)}
-                    style={{ '--range-fill': `${Math.round(geometrySettings.chance * 100)}%` }}
-                    aria-label="Geometry chance"
-                    onDrag={v => this.onGeometrySettingChange({ chance: v / 100 }, false)}
-                    onCommit={v => this.onGeometrySettingChange({ chance: v / 100 })}
-                  />
-                </div>
-                {/* The lattice model's controls (2026-11-20). Each one describes the ring
-                    lattice directly and none changes another's meaning -- see
-                    GenerateGeometricShape.buildLattice. Sides, Shapes and Symmetry reuse the
-                    classic keys (pointsMin/Max, density, coherence); Rings and Scale are new.
-                    A classic design shown here is converted to the lattice model by the first
-                    edit to one of these (onGeometrySettingChange). */}
-                <div className="settings-field">
-                  <span className="settings-label">Style</span>
-                  {/* Lattice: shapes from the ring lattice. Mosaic, Flower and Golden: a triangle
-                      grid, Flower of Life petals and a golden spiral (GenerateGeometricShape's
-                      build* methods), where Sides and Rings mean nothing and read "—". Random
-                      picks one of the four per design, from its seed (resolveGeometryStyle);
-                      Sides and Rings keep their values there, since they apply whenever it
-                      lands on Lattice. */}
-                  <select
-                    className="settings-select"
-                    value={geometrySettings.style}
-                    onChange={e => this.onGeometrySettingChange({ style: e.target.value })}
-                    aria-label="Geometry style"
-                  >
-                    <option value="lattice">Lattice</option>
-                    <option value="mosaic">Mosaic</option>
-                    <option value="flower">Flower</option>
-                    <option value="golden">Golden</option>
-                    <option value="random">Random</option>
-                  </select>
-                </div>
-                <div className="settings-field">
-                  <span className="settings-label">
-                    Sides
-                    <span className="settings-label-note">
-                      {' '}
-                      {geometrySettings.style !== 'lattice' && geometrySettings.style !== 'random'
-                        ? '—'
-                        : geometrySettings.pointsMin === geometrySettings.pointsMax
-                        ? geometrySettings.pointsMin
-                        : `${geometrySettings.pointsMin}–${geometrySettings.pointsMax}`}
-                    </span>
-                  </span>
-                  {/* Two stacked native ranges; only the thumbs take pointer events (see
-                      components.css), so each thumb drags independently over the shared
-                      track. Min and max may meet (pinning the value) but never cross. Whichever
-                      thumb was grabbed last stays on top, so repeated touches in the same spot
-                      keep reaching it once the two overlap. */}
-                  <div
-                    className="settings-range-dual"
-                    style={{
-                      '--range-min': `${((geometrySettings.pointsMin - 3) / 9) * 100}%`,
-                      '--range-max': `${((geometrySettings.pointsMax - 3) / 9) * 100}%`
-                    }}
-                  >
-                    <SettingsRange
-                      min="3"
-                      max="12"
-                      value={geometrySettings.pointsMin}
-                      aria-label="Minimum sides"
-                      style={
-                        this.state.pointsActiveThumb
-                          ? this.state.pointsActiveThumb === 'min'
-                            ? { zIndex: 4 }
-                            : undefined
-                          : geometrySettings.pointsMin > 7
-                            ? { zIndex: 4 }
-                            : undefined
-                      }
-                      onPointerDown={() => this.setState({ pointsActiveThumb: 'min' })}
-                      onDrag={v =>
-                        this.onGeometrySettingChange(
-                          { pointsMin: Math.min(v, geometrySettings.pointsMax) },
-                          false
-                        )
-                      }
-                      onCommit={v =>
-                        this.onGeometrySettingChange({
-                          pointsMin: Math.min(v, geometrySettings.pointsMax)
-                        })
-                      }
-                    />
-                    <SettingsRange
-                      min="3"
-                      max="12"
-                      value={geometrySettings.pointsMax}
-                      aria-label="Maximum sides"
-                      style={this.state.pointsActiveThumb === 'max' ? { zIndex: 4 } : undefined}
-                      onPointerDown={() => this.setState({ pointsActiveThumb: 'max' })}
-                      onDrag={v =>
-                        this.onGeometrySettingChange(
-                          { pointsMax: Math.max(v, geometrySettings.pointsMin) },
-                          false
-                        )
-                      }
-                      onCommit={v =>
-                        this.onGeometrySettingChange({
-                          pointsMax: Math.max(v, geometrySettings.pointsMin)
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="settings-field">
-                  <span className="settings-label">
-                    Rings
-                    <span className="settings-label-note">
-                      {' '}
-                      {geometrySettings.style !== 'lattice' && geometrySettings.style !== 'random'
-                        ? '—'
-                        : geometrySettings.ringsMin === geometrySettings.ringsMax
-                        ? geometrySettings.ringsMin
-                        : `${geometrySettings.ringsMin}–${geometrySettings.ringsMax}`}
-                    </span>
-                  </span>
-                  {/* Two stacked native ranges; only the thumbs take pointer events (see
-                      components.css), so each thumb drags independently over the shared
-                      track. Min and max may meet (pinning the value) but never cross. Whichever
-                      thumb was grabbed last stays on top, so repeated touches in the same spot
-                      keep reaching it once the two overlap. */}
-                  <div
-                    className="settings-range-dual"
-                    style={{
-                      '--range-min': `${((geometrySettings.ringsMin - 1) / 5) * 100}%`,
-                      '--range-max': `${((geometrySettings.ringsMax - 1) / 5) * 100}%`
-                    }}
-                  >
-                    <SettingsRange
-                      min="1"
-                      max="6"
-                      value={geometrySettings.ringsMin}
-                      aria-label="Minimum rings"
-                      style={
-                        this.state.ringsActiveThumb
-                          ? this.state.ringsActiveThumb === 'min'
-                            ? { zIndex: 4 }
-                            : undefined
-                          : geometrySettings.ringsMin > 3
-                            ? { zIndex: 4 }
-                            : undefined
-                      }
-                      onPointerDown={() => this.setState({ ringsActiveThumb: 'min' })}
-                      onDrag={v =>
-                        this.onGeometrySettingChange(
-                          { ringsMin: Math.min(v, geometrySettings.ringsMax) },
-                          false
-                        )
-                      }
-                      onCommit={v =>
-                        this.onGeometrySettingChange({
-                          ringsMin: Math.min(v, geometrySettings.ringsMax)
-                        })
-                      }
-                    />
-                    <SettingsRange
-                      min="1"
-                      max="6"
-                      value={geometrySettings.ringsMax}
-                      aria-label="Maximum rings"
-                      style={this.state.ringsActiveThumb === 'max' ? { zIndex: 4 } : undefined}
-                      onPointerDown={() => this.setState({ ringsActiveThumb: 'max' })}
-                      onDrag={v =>
-                        this.onGeometrySettingChange(
-                          { ringsMax: Math.max(v, geometrySettings.ringsMin) },
-                          false
-                        )
-                      }
-                      onCommit={v =>
-                        this.onGeometrySettingChange({
-                          ringsMax: Math.max(v, geometrySettings.ringsMin)
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="settings-field">
-                  <span className="settings-label">
-                    Scale
-                    <span className="settings-label-note">
-                      {' '}
-                      {Math.round(geometrySettings.scaleMin * 100) === Math.round(geometrySettings.scaleMax * 100)
-                        ? `${Math.round(geometrySettings.scaleMin * 100)}%`
-                        : `${Math.round(geometrySettings.scaleMin * 100)}–${Math.round(geometrySettings.scaleMax * 100)}%`}
-                    </span>
-                  </span>
-                  {/* A range like Sides and Rings: each design draws its own size from it,
-                      weighted toward the top (GenerateGeometricShape.buildLattice). */}
-                  <div
-                    className="settings-range-dual"
-                    style={{
-                      '--range-min': `${Math.round(geometrySettings.scaleMin * 100)}%`,
-                      '--range-max': `${Math.round(geometrySettings.scaleMax * 100)}%`
-                    }}
-                  >
-                    <SettingsRange
-                      min="0"
-                      max="100"
-                      value={Math.round(geometrySettings.scaleMin * 100)}
-                      aria-label="Minimum scale"
-                      style={
-                        this.state.scaleActiveThumb
-                          ? this.state.scaleActiveThumb === 'min'
-                            ? { zIndex: 4 }
-                            : undefined
-                          : geometrySettings.scaleMin > 0.5
-                            ? { zIndex: 4 }
-                            : undefined
-                      }
-                      onPointerDown={() => this.setState({ scaleActiveThumb: 'min' })}
-                      onDrag={v =>
-                        this.onGeometrySettingChange({ scaleMin: Math.min(v / 100, geometrySettings.scaleMax) }, false)
-                      }
-                      onCommit={v =>
-                        this.onGeometrySettingChange({ scaleMin: Math.min(v / 100, geometrySettings.scaleMax) })
-                      }
-                    />
-                    <SettingsRange
-                      min="0"
-                      max="100"
-                      value={Math.round(geometrySettings.scaleMax * 100)}
-                      aria-label="Maximum scale"
-                      style={this.state.scaleActiveThumb === 'max' ? { zIndex: 4 } : undefined}
-                      onPointerDown={() => this.setState({ scaleActiveThumb: 'max' })}
-                      onDrag={v =>
-                        this.onGeometrySettingChange({ scaleMax: Math.max(v / 100, geometrySettings.scaleMin) }, false)
-                      }
-                      onCommit={v =>
-                        this.onGeometrySettingChange({ scaleMax: Math.max(v / 100, geometrySettings.scaleMin) })
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="settings-field">
-                  <span className="settings-label">
-                    Shapes
-                    <span className="settings-label-note">
-                      {' '}{`${Math.round(geometrySettings.density * 100)}%`}
-                    </span>
-                  </span>
-                  <SettingsRange
-                    className="settings-range"
-                    min="10"
-                    max="100"
-                    value={Math.round(geometrySettings.density * 100)}
-                    style={{ '--range-fill': `${Math.round(((geometrySettings.density * 100 - 10) / 90) * 100)}%` }}
-                    aria-label="Geometry shapes"
-                    onDrag={v => this.onGeometrySettingChange({ density: v / 100 }, false)}
-                    onCommit={v => this.onGeometrySettingChange({ density: v / 100 })}
-                  />
-                </div>
-                <div className="settings-field">
-                  <span className="settings-label">
-                    Symmetry
-                    <span className="settings-label-note">
-                      {' '}{`${Math.round(geometrySettings.coherence * 100)}%`}
-                    </span>
-                  </span>
-                  <SettingsRange
-                    className="settings-range"
-                    min="0"
-                    max="100"
-                    value={Math.round(geometrySettings.coherence * 100)}
-                    style={{ '--range-fill': `${Math.round(((geometrySettings.coherence * 100 - 0) / 100) * 100)}%` }}
-                    aria-label="Geometry symmetry"
-                    onDrag={v => this.onGeometrySettingChange({ coherence: v / 100 }, false)}
-                    onCommit={v => this.onGeometrySettingChange({ coherence: v / 100 })}
-                  />
-                </div>
-                {/* Last in the tab because it's the only row here that doesn't shape the
-                    geometry itself -- it decides where the finished layer sits in the
-                    stack. Named for the mechanism rather than a promised look ("Stars in
-                    front", not "More visible stars"): a large figure under a darkening
-                    thirdBlend can still dim them, this only stops them being covered.
-                    Goes through onGeometrySettingChange like the sliders, so it debounces
-                    and regenerates the current seed the same way.
-
-                    NO settings-label-note, deliberately, and it carried one ("over the
-                    geometry layer") until it was measured. Two reasons. (1) In THIS tab the
-                    note slot is a value readout -- 40%, 3-12, 0%, 100% -- not prose; the
-                    Video tab uses it for prose, but here the toggle already is the value.
-                    (2) It was the longest label in the panel and the only one to wrap where
-                    a comparable row doesn't: at a 360px viewport (300px scroller) it went to
-                    two lines at 234px, while Video's longest note, "Speed Ramp ease in and
-                    out each loop", fits at 222px. Bare, it is 116px and fits at every width
-                    down to 320px, where every OTHER Geometry row already wraps. Sitting
-                    among Chance/Points/Coherence/Size/Density, "in front" has only one
-                    possible referent; the aria-label spells it out for screen readers. */}
-                <div className="settings-field">
-                  <span className="settings-label">Stars in front</span>
-                  <button
-                    className={'settings-toggle' + (geometrySettings.starsOnTop ? ' on' : '')}
-                    onClick={() =>
-                      this.onGeometrySettingChange({ starsOnTop: !geometrySettings.starsOnTop })
-                    }
-                    aria-label={
-                      geometrySettings.starsOnTop
-                        ? 'Stars in front of geometry'
-                        : 'Stars behind geometry'
-                    }
-                  >
-                    <span className="settings-toggle-thumb" />
-                  </button>
-                </div>
-              </>
-            )}
+            {settingsTab === 'layers' && this.renderLayers()}
 
             {settingsTab === 'video' && (
               <>
@@ -4493,6 +4853,26 @@ export default class DisplayCanvas extends React.Component {
                     nothing on screen, only the file, and this tab is the tallest in the panel. */}
               </>
             )}
+            {/* A phone's RESET, whose rail is hidden there */}
+            <button
+              type="button"
+              className="settings-reset"
+              onClick={() => this.setState({ confirmResetOpen: true })}
+              disabled={isExporting}
+            >
+              Reset settings
+            </button>
+            </div>
+
+            {/* Generate, so settings can be changed and new pieces rolled without going back and
+                forth to the main panel, which is out of sight while this one is up. */}
+            <div className="row settings-generate">
+              <button
+                onClick={this.onGenerateTap}
+                className={'button-large' + (generateDisabled || this.isBuilding3D() ? ' disabled' : ' enabled')}
+              >
+                <ScrambleText text={this.isBuilding3D() || generateDisabled ? 'Generating' : 'Generate'} />
+              </button>
             </div>
 
             {/* Two .button-small halves rather than one full-width .button-medium: BACK
