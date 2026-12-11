@@ -1569,7 +1569,9 @@
 .display-canvas .controls-container #controls-settings,
 .display-canvas .controls-container #controls-download,
 .display-canvas .controls-container #controls-recent {
-  max-height: calc(100dvh - 32px);
+  /* 32px clear above and below (2026-12-11, Aaron): at 16px a tall panel sat down on the
+     copyright, which is 10px off the bottom */
+  max-height: calc(100dvh - 64px);
 }
 .display-canvas .controls-inner .settings-tabs,
 .display-canvas .controls-inner .settings-scroll ~ .row {
@@ -1614,6 +1616,47 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(250, 250, 250, 0.25) transparent;
 }
+/* A list longer than the panel says so (2026-12-11, Aaron: "some sort of indicator that the user
+   can scroll"): its bottom edge fades out while there is more below, and its top while there is
+   more above. Driven by the scroller's own scroll timeline, which is inactive when there is
+   nothing to scroll, so a list that fits shows no fade at all. A browser without scroll
+   timelines (Firefox, by default) simply shows none. Safe as a mask: nothing in these lists
+   carries a backdrop-filter of its own, which a mask would cut off from its backdrop. */
+@property --scroll-fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes settings-scroll-fade {
+  0% {
+    --scroll-fade-top: 0px;
+    --scroll-fade-bottom: 36px;
+  }
+  8% {
+    --scroll-fade-top: 36px;
+  }
+  92% {
+    --scroll-fade-bottom: 36px;
+  }
+  100% {
+    --scroll-fade-top: 36px;
+    --scroll-fade-bottom: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .display-canvas .controls-inner .settings-scroll {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-top), #000 calc(100% - var(--scroll-fade-bottom)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-top), #000 calc(100% - var(--scroll-fade-bottom)), transparent 100%);
+    animation: settings-scroll-fade linear both;
+    animation-timeline: scroll(self);
+  }
+}
+
 /* .row:last-child means "the BACK row" and carries the gap that fences it off from the
    settings above. Wrapping the tab bodies made the Color tab's CLEAR/ADD row the last child
    of the wrapper too, which would have given it that gap as well. */
