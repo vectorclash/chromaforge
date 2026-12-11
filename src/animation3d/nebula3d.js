@@ -592,21 +592,26 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
   const bakeScene = new THREE.Scene();
   bakeScene.add(quad(bakeMat));
   // A drawn style's smooth copy of the volume, filtered from it once it is baked
-  const SX = 48, SZ = form ? Math.max(32, Math.round(L / 6)) : 0;
+  let smoothNext = 0;
+  const SX = 48, SZ = form ? Math.max(32, Math.round(L / 8)) : 0;
   const smoothRt = form ? new THREE.WebGL3DRenderTarget(SX, SX, SZ, { format: THREE.RedFormat, type: THREE.HalfFloatType, depthBuffer: false }) : null;
   const smoothScene = form ? new THREE.Scene() : null;
-  const smoothU = { uVol: { value: rt.texture }, uRes: { value: new THREE.Vector2(1 / SX, 0) }, uTap: { value: new THREE.Vector3(5 / (2 * R), 5 / (2 * R), 5 / L) }, uNil: { value: 0 } };
+  const smoothU = { uVol: { value: rt.texture }, uRes: { value: new THREE.Vector2(1 / SX, 0) }, uTap: { value: new THREE.Vector3(6 / (2 * R), 6 / (2 * R), 6 / L) }, uNil: { value: 0 } };
   if (smoothRt) {
     smoothRt.texture.minFilter = smoothRt.texture.magFilter = THREE.LinearFilter;
     smoothRt.texture.wrapR = THREE.RepeatWrapping;
     smoothScene.add(quad(new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: SMOOTH_FRAG, uniforms: smoothU, depthTest: false, depthWrite: false })));
   }
-  function smoothVolume(renderer) {
-    for (let k = 0; k < SZ; k++) {
+  // Filters up to `n` slices; true once all are done
+  function smoothVolume(renderer, n = Infinity) {
+    const end = Math.min(SZ, smoothNext + n);
+    for (let k = smoothNext; k < end; k++) {
       smoothU.uRes.value.y = (k + 0.5) / SZ;
       renderer.setRenderTarget(smoothRt, k);
       renderer.render(smoothScene, space.orthoCam);
     }
+    smoothNext = end;
+    return smoothNext >= SZ;
   }
   let next = 0;
   let fence = null;
@@ -614,8 +619,10 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
   // `async` mode never waits on the GPU: it queues one chunk, leaves a fence, and on the next call
   // queues another only once that fence has signalled -- so the main thread is never blocked
   // waiting for slices to finish. The synchronous form (a caller that never prepared) waits.
+  // (and then a drawn style's smooth copy of the volume, in chunks of its own)
+  const baked = () => next >= NZ && (!smoothRt || smoothNext >= SZ);
   function bake(renderer, budget = Infinity, async = false) {
-    if (next >= NZ && !fence) return true;
+    if (baked() && !fence) return true;
     if (!located) locate(placement(seed, plan.cover)); // an unprepared caller: inline
     if (!detailFilled) fillDetail(detailNoiseData());
     const gl = renderer.getContext();
@@ -623,21 +630,22 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
       if (async && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
       gl.deleteSync(fence);
       fence = null;
-      if (next >= NZ) return true;
+      if (baked()) return true;
     }
     const t0 = performance.now();
     const prev = renderer.getRenderTarget();
     const px = new Uint8Array(4);
-    while (next < NZ) {
-      for (let c = 0; c < 16 && next < NZ; c++, next++) {
-        const z = (next / NZ) * L;
-        bakeU.uDepthA.value = blender ? z / along : z * sz;
-        bakeU.uDepthB.value = blender ? (z - L) / along : (z - L) * sz;
-        bakeU.uSeamW.value = smooth(L * (1 - seam), L, z);
-        renderer.setRenderTarget(rt, next);
-        renderer.render(bakeScene, space.orthoCam);
-      }
-      if (form && next >= NZ) smoothVolume(renderer);
+    while (!baked()) {
+      if (next < NZ) {
+        for (let c = 0; c < 16 && next < NZ; c++, next++) {
+          const z = (next / NZ) * L;
+          bakeU.uDepthA.value = blender ? z / along : z * sz;
+          bakeU.uDepthB.value = blender ? (z - L) / along : (z - L) * sz;
+          bakeU.uSeamW.value = smooth(L * (1 - seam), L, z);
+          renderer.setRenderTarget(rt, next);
+          renderer.render(bakeScene, space.orthoCam);
+        }
+      } else smoothVolume(renderer, 48);
       if (async) {
         fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
@@ -647,7 +655,7 @@ function buildVolume({ seed, plan, L, frameH, space, quad, O, float }) {
       if (performance.now() - t0 > budget) break;
     }
     renderer.setRenderTarget(prev);
-    return next >= NZ && !fence;
+    return baked() && !fence;
   }
   const tex = rt.texture;
 

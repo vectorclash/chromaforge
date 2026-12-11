@@ -19,7 +19,8 @@ export const FORMS = {
   paper: { id: 5, step: 2, cell: 7, gas: 0.3, shade: 0.45 }
 };
 
-// The volume, blurred (a gaussian of ~6 world units)
+// The volume, blurred (~6 world units): 27 taps, each between voxels so linear filtering averages
+// eight at once. A plain 125-tap gaussian made a phone's build about twice as long.
 export const SMOOTH_FRAG = /* glsl */ `
   precision highp float; precision highp sampler3D;
   uniform sampler3D uVol;
@@ -29,9 +30,9 @@ export const SMOOTH_FRAG = /* glsl */ `
   void main() {
     vec3 g = vec3(gl_FragCoord.xy * uRes.x, uRes.y);
     float sum = 0.0, w = 0.0;
-    for (int i = 0; i < 125 + uNil; i++) {
-      vec3 o = vec3(float(i % 5), float((i / 5) % 5), float(i / 25)) - 2.0;
-      float k = exp(-dot(o, o) * 0.35);
+    for (int i = 0; i < 27 + uNil; i++) {
+      vec3 o = vec3(float(i % 3), float((i / 3) % 3), float(i / 9)) - 1.0;
+      float k = exp(-dot(o, o) * 0.5);
       sum += k * textureLod(uVol, g + o * uTap, 0.0).r;
       w += k;
     }
