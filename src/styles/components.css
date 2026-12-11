@@ -1920,7 +1920,7 @@
 /* The small Generate while the UI is put away (DisplayCanvas). The wrapper is placed and faded in
    by GSAP (which owns its transform); the button inside is the Generate button, small: the design's
    gradient (set with the big one's in changeGradient), the same lift, glow and shine on hover, and
-   the same grey Generating while a piece is being made. ?minigen=round|corner: other placements. */
+   the same grey Generating while a piece is being made. */
 .display-canvas .mini-generate {
   position: absolute;
   z-index: 6;
@@ -1929,11 +1929,6 @@
   right: 0;
   margin: 0 auto;
   width: fit-content;
-}
-.display-canvas .mini-generate-corner {
-  left: auto;
-  right: calc(env(safe-area-inset-right, 0px) + 22px);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
 }
 .display-canvas .mini-generate-button {
   position: relative;

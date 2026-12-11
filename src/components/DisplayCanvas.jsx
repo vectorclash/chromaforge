@@ -199,18 +199,6 @@ const HERO_PARALLAX_SCALE = 1.3;
 // portrait/square is a genuine recompose, not a crop. '4:5' is Instagram's feed portrait.
 
 
-// The look of the small Generate shown while the UI is put away, while it is being chosen
-function miniGenLook() {
-  try {
-    const q = new URLSearchParams(window.location.search).get('minigen');
-    if (q) localStorage.setItem('cf-lab:minigen', q);
-    const v = localStorage.getItem('cf-lab:minigen');
-    return ['pill', 'round', 'corner'].includes(v) ? v : 'pill';
-  } catch {
-    return 'pill';
-  }
-}
-
 export default class DisplayCanvas extends React.Component {
   constructor(props) {
     super(props);
@@ -5130,10 +5118,10 @@ export default class DisplayCanvas extends React.Component {
             instead -- this tiny in-canvas notice is only needed on the standalone /studio
             page, which has no footer of its own. */}
         {!compact && <Copyright />}
-        {/* A small Generate for when the whole UI is put away (2026-12-11, Aaron). Three looks to
-            choose between while trying it: ?minigen=pill|round|corner (remembered). */}
+        {/* A small Generate for when the whole UI is put away (2026-12-11, Aaron; a pill at the
+            bottom centre, chosen over a round button there and one in the corner) */}
         {!compact && (
-          <div className={`mini-generate mini-generate-${miniGenLook()}`} style={{ opacity: 0, visibility: 'hidden' }}>
+          <div className="mini-generate" style={{ opacity: 0, visibility: 'hidden' }}>
             {/* The Generate button, small: its gradient (changeGradient), its lift and shine, and its
                 Generating state, so it is as alive as the big one */}
             <button
