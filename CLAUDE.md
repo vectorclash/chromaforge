@@ -5134,7 +5134,14 @@ seen, it just arrives in the style the user last chose.
   Chance readout shows "—", and `designFact` (its `present`, or a legacy row's own odds) rides
   every regenerate so its coin is never re-flipped with the visitor's odds (`panelGeometry`).
   Generate puts the panel back on the visitor's settings first (`chosenPanelState`), then
-  generates. The Animation tab follows the same rule: a new flight or new frames are the
+  generates -- **unless the visitor has EDITED the panel since that design arrived**
+  (`panelEdited`, 2026-12-12, Aaron: picked the Chromaforge palette on a loaded design, added a
+  colour, hit Generate, and it went back to Auto). An edit is a choice, so the panel as edited
+  becomes their settings; merely activating a design still changes nothing. "Edited" is object
+  identity of `state.colors`/`state.geometrySettings` against what `designPanelState` put there,
+  so `updateColors` (run on closing the panel) must not replace the array when nothing changed.
+  It looked intermittent because it needs the panel to be showing a loaded design (a Recent pick,
+  share link, featured card, Shuffle) with settings different from the visitor's. The Animation tab follows the same rule: a new flight or new frames are the
   visitor's work; a stashed still that was showing its own settings gets them back on return
   instead of being restyled. Verified in a browser: a share link and a featured card both show
   the design's own settings, edits leave storage untouched, Generate returns to the visitor's,

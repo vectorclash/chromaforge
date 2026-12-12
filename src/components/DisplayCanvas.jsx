@@ -1411,12 +1411,26 @@ export default class DisplayCanvas extends React.Component {
     if (same) return this.state.showingDesign ? this.chosenPanelState() : {};
     const present = getGeometryPresence(design.settings);
     gsap.delayedCall(0.05, () => this.animateColors());
-    return {
+    const panel = {
       colors: colors.map(value => ({ id: this.nextColorId++, value })),
-      geometrySettings: { ...dna, chance: mine.geometry.chance },
+      geometrySettings: { ...dna, chance: mine.geometry.chance }
+    };
+    // What the panel looked like when the design arrived -- see panelEdited
+    this.designPanel = panel;
+    return {
+      ...panel,
       showingDesign: true,
       designFact: present !== null ? { present } : { chance: ownChance }
     };
+  }
+
+  // Whether the visitor has changed the panel since it began showing a loaded design's settings.
+  // Every edit (a swatch, a preset, Add or Remove, a slider) replaces state.colors or
+  // state.geometrySettings with a new object, so identity says it.
+  panelEdited() {
+    const shown = this.designPanel;
+    if (!this.state.showingDesign || !shown) return false;
+    return this.state.colors !== shown.colors || this.state.geometrySettings !== shown.geometrySettings;
   }
 
   showDesignSettings(design) {
@@ -1731,6 +1745,8 @@ export default class DisplayCanvas extends React.Component {
       ...colorObj,
       value: colorFields[index] ? colorFields[index].value : colorObj.value
     }));
+    // Unchanged swatches keep the same array: closing the panel is not an edit (panelEdited)
+    if (colors.every((c, i) => c.value === this.state.colors[i].value)) return;
 
     this.setState({
       colors: colors
@@ -2539,8 +2555,13 @@ export default class DisplayCanvas extends React.Component {
     if (!generateDisabled && !this.isBuilding3D() && this.state.showingDesign) {
       // New work is made from the visitor's own settings: put the panel back on them first, then
       // generate (Aaron, 2026-11-18: "returning to generate should always go back to your chosen
-      // settings").
-      this.setState(this.chosenPanelState(), () => this.onGenerateButtonClick(e, shuffled));
+      // settings"). Unless the visitor has EDITED the panel since the design arrived: then what it
+      // shows is their choice, and it becomes their settings (Aaron, 2026-12-12: picked the
+      // Chromaforge palette on a loaded design, added a colour, hit Generate, and it went back
+      // to Auto). Activating an artwork still never changes them; only an edit does.
+      const patch = this.panelEdited() ? { showingDesign: false, designFact: null } : this.chosenPanelState();
+      this.designPanel = null;
+      this.setState(patch, () => this.onGenerateButtonClick(e, shuffled));
       return;
     }
     if (!generateDisabled && !this.isBuilding3D()) {
@@ -2618,7 +2639,8 @@ export default class DisplayCanvas extends React.Component {
               colors: this.state.colors,
               geometrySettings: this.state.geometrySettings,
               showingDesign: true,
-              designFact: this.state.designFact
+              designFact: this.state.designFact,
+              designPanel: this.designPanel
             }
           : null
       };
@@ -2674,7 +2696,9 @@ export default class DisplayCanvas extends React.Component {
         let panelPatch = {};
         let restyle;
         if (panelState) {
-          panelPatch = panelState;
+          const { designPanel, ...rest } = panelState;
+          panelPatch = rest;
+          this.designPanel = designPanel;
           restyle = false;
           gsap.delayedCall(0.05, () => this.animateColors());
         } else if (this.state.showingDesign) {
