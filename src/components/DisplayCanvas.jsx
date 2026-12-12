@@ -1137,7 +1137,7 @@ export default class DisplayCanvas extends React.Component {
   // Build the design StudioContext already holds, at this canvas's size, WITHOUT handing a copy
   // back. buildConfig's mirror is right when the canvas MAKES a design (Generate, a slider, a
   // gallery load); adopting one runs the other way. The design is already the shared one, and
-  // every surface showing it (the preview, the footer band, the shirt, the About blob) has already
+  // every surface showing it (the preview, the footer band, the shirt) has already
   // started rendering it. The mirrored full-size copy was a new object, so it reached every one of
   // them as ANOTHER new design and each rendered the identical image again, discarding the first:
   // 13 renders where 7 do, on every homepage load and every homepage mini-generator Generate.

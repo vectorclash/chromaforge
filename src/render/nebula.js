@@ -42,7 +42,7 @@ import LinearGradient from '../components/Canvas/LinearGradient';
 
 export const NEBULA_PIXELS = 960 * 540;
 // The field's area for a DECORATIVE render -- one shown small and never compared against a print
-// (the mini generator, footer band, mobile nav, the homepage shirt and About blob): a quarter, so
+// (the mini generator, footer band, mobile nav and the homepage shirt): a quarter, so
 // a quarter of the GPU work, which is most of what a render costs (2026-10-19, measured: the
 // nebula 55-110ms of each render on a desktop GPU, drawing 2-8ms; a phone is several times that).
 // Set per render through generateArtwork's renderContext.nebulaPixels; never on anything a

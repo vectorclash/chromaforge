@@ -10,9 +10,10 @@ import { useScrollTriggerReveal } from '../../hooks/useScrollTriggerReveal';
 // gallery section directly below this one, with their own real images and links.
 //
 // Shape: a section header, then two rows that each pair one visual with the prose it belongs
-// to, with the visual swapping sides between them. AboutBlob (a live render of the visitor's
-// current design inside the 2021 illustration's silhouette) carries the generative half; the
-// shirt carousel carries the printed-garment half.
+// to, with the visual swapping sides between them. AboutBlob (the 2021 illustration's silhouette,
+// drifting, with the logo at its heart) carries the generative half; the shirt carousel carries
+// the printed-garment half. Both are filled with the same recipe (aboutShirtFill.js), each from
+// a seed of its own, which is what ties them together.
 //
 // The header is NOT inside the first row. It was briefly, which put the blob above the
 // section's own heading in the mobile stack -- an image introducing a section before the

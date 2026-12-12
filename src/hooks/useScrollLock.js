@@ -47,7 +47,7 @@ function lockBody() {
   // Keep the page the SAME WIDTH while locked. With a classic (non-overlay) scrollbar -- desktop
   // Safari with a mouse attached, Windows -- fixing the body removed the scrollbar, the page got
   // ~15px wider, and everything laid out again at the new width, then again when it came back:
-  // and things that size to their box (the About blob asks for a fresh render at its new size)
+  // and things that size to their box (the About blob then asked for a fresh render at its new size)
   // did real work twice, during the menu's own fade. In Safari that read as the menu stalling
   // on the way in and popping on the way out (Aaron, 2026-10-19). Holding the root's scrollbar
   // track in place keeps every width, fixed elements included. Overlay scrollbars take no

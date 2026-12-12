@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useStudio } from '../../context/StudioContext';
 import { useCrossfadeImage } from '../../hooks/useCrossfadeImage';
 import { subscribeScrollLock, isScrollLocked } from '../../hooks/useScrollLock';
+import { useNearScreen } from '../../hooks/useNearScreen';
 import DotRipple, { useRippleMounted } from '../DotRipple';
 import MiniGenerator from './MiniGenerator';
 import Wordmark from './Wordmark';
@@ -26,23 +27,39 @@ const STALE_BG_REVOKE_MS = 5000;
 export default function SiteFooter() {
   const { currentDesign, ambientRender, designChanging } = useStudio();
   const [bgUrl, setBgUrl] = useState(null);
+  // The design bgUrl was rendered from
+  const [bgDesign, setBgDesign] = useState(null);
   const bgUrlRef = useRef(null);
   const footerRef = useRef(null);
   const artRef = useRef(null);
 
+  // Rendered only while on screen or approaching it (2026-12-12, Aaron: "many users probably
+  // won't even get to the footer"). Measured on the live site: 12% of homepage visits ever
+  // reached it, yet every Generate and Shuffle rendered its 3200x1000 band at the worker's top
+  // priority, ahead of the hero and the shirt. Away from the screen it keeps the artwork it last
+  // made and shows no loading state; coming near, it renders the current design, which nearly
+  // always lands before it is seen. On screen it is exactly what it was, in step with the mini
+  // generator docked inside it.
+  const near = useNearScreen(footerRef);
+  const heldDesignRef = useRef(null);
+  if (near) heldDesignRef.current = currentDesign;
+  const design = heldDesignRef.current;
+
   useEffect(() => {
+    if (!design) return undefined;
     let cancelled = false;
     // Cancelled with the effect, so a footer that has gone (the homepage's, on a route change)
     // leaves the render queue rather than holding up the next page's renders.
     const abort = new AbortController();
     // ambientRender: lands in the same frame as the mini generator's preview (StudioContext)
-    ambientRender(currentDesign, RENDER_WIDTH, RENDER_HEIGHT, { join: !isScrollLocked(), signal: abort.signal })
+    ambientRender(design, RENDER_WIDTH, RENDER_HEIGHT, { join: !isScrollLocked(), signal: abort.signal })
       .then(blob => {
         if (cancelled) return;
         const url = URL.createObjectURL(blob);
         const dead = bgUrlRef.current;
         bgUrlRef.current = url;
         setBgUrl(url);
+        setBgDesign(design);
         // Delayed, for the same reason StudioContext's preview url is (see the comment
         // there): useCrossfadeImage is still loading the url it is revealing for ~1.7s
         // after a newer one lands, and revoking it out from under that stalls the reveal.
@@ -53,9 +70,13 @@ export default function SiteFooter() {
       cancelled = true;
       abort.abort();
     };
-  }, [currentDesign, ambientRender]);
+  }, [design, ambientRender]);
 
-  const { shown, incoming, shownRef, incomingRef, holding, revealReady } = useCrossfadeImage(bgUrl, { pending: designChanging });
+  // Loading from the click, like every surface showing the design -- but only near the screen.
+  // The second half covers catching up: a footer coming near on a design it has not rendered,
+  // after the rest of the page has long finished changing.
+  const pending = near && (designChanging || (!!bgUrl && bgDesign !== design));
+  const { shown, incoming, shownRef, incomingRef, holding, revealReady } = useCrossfadeImage(bgUrl, { pending });
   const rippleMounted = useRippleMounted(holding);
 
   // The artwork drifts down into place as the footer scrolls in, lagging the page rather than

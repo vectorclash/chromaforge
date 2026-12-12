@@ -960,8 +960,8 @@ the actual print, generated the same deterministic way.
   **Queue order and cost, round 2 (same day, from his phone: shirt lagging the hero, a blank shirt
   on first load, the nav's Generate slow with its dots stopping a third of the way).** Worker
   priorities (`renderOffThread.js`): AMBIENT 3 > SHIRT 2 (the shirt commits its sheet on the
-  hero's reveal, so its three textures must be done first) > DEFAULT 1 (the hero) > LOW 0 (About
-  blob). The hero POSTS a paint later (`buildImage`'s `yieldToPaint`): posted in the click handler
+  hero's reveal, so its three textures must be done first) > DEFAULT 1 (the hero) > LOW 0 (background
+  product photos). The hero POSTS a paint later (`buildImage`'s `yieldToPaint`): posted in the click handler
   it was already being drawn before the effects asked for anything else, and a priority cannot
   reorder a job under way. A covered surface does not join the ambient group (`join:
   !isScrollLocked()` — the footer under the open nav; waiting on it was the 2026-09-23 revert's
@@ -970,7 +970,7 @@ the actual print, generated the same deterministic way.
   composited blend-mode layers inside the nav's opacity fade, the WebKit pop again), with
   `onBeat` allowing rings past two only while the image is not in hand (`revealReady`).
   **Decorative renders use a quarter-area nebula** (`NEBULA_PIXELS_LITE`, renderContext
-  `nebulaPixels`): ambient, shirt, About blob. The nebula is most of a render's cost (55-110ms of
+  `nebulaPixels`): ambient, shirt. The nebula is most of a render's cost (55-110ms of
   each on a desktop GPU, drawing 2-8ms). Measured at displayed size over 6 seeds: mean 0.0-0.7/255,
   worst pixels 32 on the 1440px footer (grain). Never on the hero, mockups, prints, saved
   thumbnails or the gallery modal. **`?renderlog=1`** (remembered; `=0` off) shows every render's
@@ -3456,7 +3456,21 @@ forcing full geometry coherence via `localStorage['cf-studio:design']` and gener
 lattices landed on the hem — facets run straight through it. Harnesses not saved (one-off
 diagnostics, same treatment as `star-tuner.html`); if the trim is touched again, rebuild
 BOTH source patterns, because the ruler alone passed a version that was still visibly broken.
-The base layer still underlies everything as a fallback for unmeasured atlas pixels. Texture
+The base layer still underlies everything as a fallback for unmeasured atlas pixels.
+**The hero makes TWO renders per design, not three, and small ones (2026-12-12, Aaron, from the
+Shuffle slowdown).** The body and sleeve renders were mockup-sized (1556x2000, 2000x1200) to match
+a real mockup's element density, which stopped mattering at v14 (counts are size-independent); they
+are now the printfile's aspect at ~2x the texels their islands cover (`heroRender`: 1062x1366 and
+728x437). The separate 1024-square base render is gone: the body render is stretched under the
+sheet instead. **The base is NOT invisible** -- painted magenta, it showed along the hems, cuffs,
+collar and side seams, ~1% of the shirt's pixels, through mipmapping and the generous island rects
+(and in Chromium's GPU canvas a heavy downscale lets a little of whatever is underneath into the
+panels themselves) -- so it must stay the design. Measured over five designs, every 10 degrees of
+yaw at three tilts: base-from-body is within run-to-run noise, both changes together under 1/255
+mean (p99 2-7), in Chromium and WebKit; the live hero looks identical. Worker time per homepage
+press: WebKit 428 -> 368ms (Shuffle), 388 -> 308 (Generate); Chromium ~23% less. Dropped page
+frames in WebKit did not measurably change. The ad builder's explainer keeps its own mockup-size
+renders and square base (its 2048 sheet is shown at video size). Texture
 updates key off `currentDesign`; a pending-bitmap handoff covers whichever of
 scene-init/first-render finishes last. The scene fades in wearing the model's own white baseColor sheet the moment it loads
 (seeded onto the texture canvas from a stable copy — blending a canvas onto itself would
@@ -3939,6 +3953,35 @@ product page await it before their first screenful, and `ambientRender` waits wh
 so the visit's random opening design is never rendered at all; a request slower than 2.5s lets them
 go ahead, and the design is still adopted when it lands. A bad id or an animation keeps the visit's
 own design. Fetched with `maybeSingle`, so a missing row is not a logged 406.
+
+### The About blob no longer shows the current design (2026-12-12)
+Aaron: the blob "really doesn't need that artwork". `AboutBlob` keeps its silhouette, motion,
+flares and logo, but its fill is now the shirt row's own recipe (`paintShirtFill`), painted once
+per visit from a seed of its own (~1.5ms, repainted only on resize, from the same seed). Picked
+from a live comparison (https://claude.ai/artifact/HNATg52d2CFJz2r9x1xPgt) because it ties the
+blob to the shirts beside it. It was the first step of a homepage optimisation that came out of
+Shuffle feeling slow: every Generate and Shuffle on the homepage queued SEVEN worker renders, the
+blob's below the fold among them, and Shuffle's styled full nebulas make each one heavier, which
+WebKit (whose worker shares the GPU with the page) pays in dropped frames. Older notes in this
+file describing the blob rendering the design (queue priorities, decorative nebula, the reveal
+rule) are history.
+
+**The footer art band renders only near the screen (same day, `hooks/useNearScreen.js`).** It was
+the 3200x1000 render at the worker's TOP priority on every design change, ahead of the hero and
+the shirt, while the event log showed 12% of homepage visits (37 of 310) ever reaching it, and
+generating sessions pressing a median ~30 times. `SiteFooter` now follows the design only while
+within 1.5 screen heights of the viewport (`NEAR_SCREEN_MARGIN`, a percentage so it scales with the
+screen); away from it, it keeps its last artwork and shows NO loading state (no fade-out, no dots).
+Coming near on a stale design it renders the current one, and its `pending` stays true until that
+lands (`bgDesign !== design`) so a fast jump plays the normal change rather than the old picture
+popping. On screen nothing changed: it still joins the ambient group with the mini generator
+docked inside it. Homepage press: 4 renders (was 7 before the blob change; the shirt's
+own drop from 3 to 2 is in the hero-shirt section). Verified on a
+production build, Chromium and WebKit, 1440 and 390: no footer render at load or on a press at the
+top; scrolling starts exactly one ~660-800ms before the footer appears, of the current design,
+artwork showing the frame it does; a Generate at the footer stays in step; a jump to the bottom is
+never blank (0 of ~205 frames); short pages render it at once. The mini generator's 480px preview
+is deliberately kept: it is the beat every surface reveals on and feeds Recent.
 
 ### The homepage shows hand-picked designs, not the most-liked ones (2026-11-18)
 Aaron: until people use the social features, "most liked" wastes the slot. `home/FeaturedSection.jsx`
@@ -7530,7 +7573,7 @@ things land).
 - **Every surface showing the current active artwork reveals on the SAME shared timing —
   site-wide, always.** Not an instant swap, not a privately-tuned duration. Several surfaces
   display the same design at once (hero, MiniGenerator, SiteFooter, MobileNav, ProductPage's
-  design tile, GalleryPage's empty state, AboutBlob), so one revealing on its own schedule
+  design tile, GalleryPage's empty state), so one revealing on its own schedule
   visibly desynchronises the page, and a surface that pops while its neighbours crossfade
   reads as a bug. Rules: trigger on `StudioContext.previewUrl`, **never** `currentDesign`
   (which changes the instant Generate is clicked — a small preview finishes in ~200ms while

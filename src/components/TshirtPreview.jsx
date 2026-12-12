@@ -63,30 +63,18 @@ import { addStudioLighting, makeFabricTexture, applyFabricToShells } from './shi
 // (2048-space, generous bounding boxes; the curved neckline/hem edges just clip
 // whatever falls outside the island -- invisible, same as any print overhang). Both body
 // panels share one render, as do the sleeves (matching the real product's own printfile
-// sharing -- see below); the tiny hem strips sample the full-bleed base layer drawn
-// underneath.
+// sharing -- see below).
 //
-// Render size matches EXACTLY what a real mockup preview generates for this garment's
-// front/back and sleeve panels -- not just the aspect ratio, but the actual resolution,
-// via capMockupRenderSize (the same cap-and-scale math capRenderStrategy in lib/printful.js
-// uses for real Printful mockup source images, factored out so both stay numerically
-// identical). Body/sleeve printfile dims (product 257 -- All-Over Print Men's Crew Neck
-// T-Shirt, the closest real product to this decorative model, from
-// `scripts/printful-catalog-baseline.json`: front/back share printfile 94 at 4200x5400,
-// both sleeves share printfile 95 at 3000x1800) are the same numbers a real mockup/order
-// for this product would use.
-//
-// Matching only the ASPECT ratio (an earlier version of this fix) wasn't enough: the
-// generator is ratio-aware, and getCountScale (render/scale.js) scales element counts off
-// the render's ABSOLUTE area relative to the studio's reference resolution, not the aspect
-// alone -- rendering at a small island-sized canvas (the original bug) or even a modest
-// same-aspect canvas (this component's first attempted fix) still lands far below a real
-// mockup's ~61%-of-reference density (RENDER_CAP=2000's own comment has the math), so the
-// shirt visibly showed fewer stars/geometry and a different color structure than an actual
-// Printful mockup of the same design (Aaron, live comparison). Rendering at the mockup
-// pipeline's own resolution and then downscaling into the small UV islands (via drawSlice,
-// below) keeps the generated COMPOSITION itself density-matched to a real mockup; only the
-// on-screen presentation is small, same as thumbnailing any other full-resolution image.
+// Each render has the ASPECT of the real printfile (product 257 -- All-Over Print Men's Crew
+// Neck T-Shirt, the closest real product to this decorative model, from
+// `scripts/printful-catalog-baseline.json`: front/back share printfile 94 at 4200x5400, both
+// sleeves share printfile 95 at 3000x1800), so the shirt wears the composition that garment
+// would print. Its SIZE is only about twice the texels its island covers in the sheet
+// (heroRender, below). These renders used to be the full mockup size (1556x2000 and
+// 2000x1200), because element counts once scaled with render area and a small render showed
+// a sparser design than a real mockup. That stopped being true at GENERATOR_VERSION 14 (counts
+// are size-independent), so the big renders only cost time (2026-12-12, measured: the shirt
+// changes by under 1/255 on average in Chromium and WebKit across five designs, every view).
 export const TEXTURE_SIZE = 1024;
 const ATLAS = 2048;
 // [0] is the FRONT panel, [1] is the BACK -- the order is load-bearing (the back is drawn
@@ -192,8 +180,34 @@ const BODY_PRINTFILE = { width: 4200, height: 5400 }; // product 257, printfile 
 const SLEEVE_PRINTFILE = { width: 3000, height: 1800 }; // product 257, printfile 95 (both sleeves)
 const bodyCap = capMockupRenderSize(BODY_PRINTFILE.width, BODY_PRINTFILE.height);
 const sleeveCap = capMockupRenderSize(SLEEVE_PRINTFILE.width, SLEEVE_PRINTFILE.height);
+// Mockup-size renders, for the ad builder's explainer (a 2048 sheet at video size).
 export const BODY_RENDER = { w: bodyCap.width, h: bodyCap.height };
 export const SLEEVE_RENDER = { w: sleeveCap.width, h: sleeveCap.height };
+
+// The hero's renders: the printfile's aspect, sized so the composition lands on its island in
+// the TEXTURE_SIZE sheet at ~HERO_SUPERSAMPLE source px per texel along the axis the cover-fit
+// keeps whole (see compositionSplit -- a panel and its continuing trim share one fit). Every
+// texel is then a downsample, which is what keeps fine stars from aliasing; any more is drawn
+// and encoded only to be thrown away.
+const HERO_SUPERSAMPLE = 2;
+function heroRender(printfile, islands, from) {
+  const srcAspect = printfile.width / printfile.height;
+  const k = (TEXTURE_SIZE / ATLAS) * HERO_SUPERSAMPLE;
+  let w = 0;
+  let h = 0;
+  islands.forEach((r, i) => {
+    const trim = continuationFor(from, i);
+    const combinedH = r.h + (trim ? trim.h : 0);
+    // Wider source than the region: the full height is used. Narrower: the full width.
+    const ih = srcAspect > r.w / combinedH ? combinedH * k : (r.w * k) / srcAspect;
+    if (ih > h) h = ih;
+  });
+  h = Math.round(h);
+  w = Math.round(h * srcAspect);
+  return { w, h };
+}
+const HERO_BODY_RENDER = heroRender(BODY_PRINTFILE, BODY_ISLANDS, 'body');
+const HERO_SLEEVE_RENDER = heroRender(SLEEVE_PRINTFILE, SLEEVE_ISLANDS, 'sleeve');
 
 // The centered "cover" crop window that fills a `destAspect` rect from `img` with no
 // stretching. Callers slice this window up themselves (see compositionSplit) rather than
@@ -406,8 +420,12 @@ export const AberrationShader = {
   `
 };
 
-// The texture sheet for one design: its three renders (`base` at `size` square, `body` at
-// BODY_RENDER, `sleeve` at SLEEVE_RENDER) composited into the model's atlas, `size` square.
+// The texture sheet for one design: `body` and `sleeve` (portrait and landscape renders of it)
+// composited into the model's atlas, `size` square, over `base`, which is stretched across the
+// whole sheet first. The base is not invisible: mipmapping and the generous island rects let
+// it through along the hems, cuffs, collar and side seams, about 1% of the shirt's pixels
+// (measured 2026-12-12 by making it magenta), so it must be the design. The hero passes its
+// body render; a separate square render of the design measured identical within noise.
 // Exported for the ad builder's explainer (adBuilder/explainShirt.js), which wears a design on
 // this same model at a larger sheet size.
 export function composeShirtSheet(base, body, sleeve, size = TEXTURE_SIZE) {
@@ -1685,27 +1703,26 @@ export default function TshirtPreview({
     if (failed) return undefined;
     let cancelled = false;
     // Cancelled with the effect: a shirt that has unmounted (the visitor left the homepage) or
-    // moved on to a newer design takes its three renders out of the queue.
+    // moved on to a newer design takes its two renders out of the queue.
     const abort = new AbortController();
     const opts = { ...SHIRT_RENDER, signal: abort.signal };
     (async () => {
       try {
-        const [baseBlob, bodyBlob, sleeveBlob] = await Promise.all([
-          renderDesignBlob(currentDesign, TEXTURE_SIZE, TEXTURE_SIZE, opts),
-          renderDesignBlob(currentDesign, BODY_RENDER.w, BODY_RENDER.h, opts),
-          renderDesignBlob(currentDesign, SLEEVE_RENDER.w, SLEEVE_RENDER.h, opts)
+        const [bodyBlob, sleeveBlob] = await Promise.all([
+          renderDesignBlob(currentDesign, HERO_BODY_RENDER.w, HERO_BODY_RENDER.h, opts),
+          renderDesignBlob(currentDesign, HERO_SLEEVE_RENDER.w, HERO_SLEEVE_RENDER.h, opts)
         ]);
-        const [base, body, sleeve] = await Promise.all(
-          [baseBlob, bodyBlob, sleeveBlob].map(b => createImageBitmap(b))
+        const [body, sleeve] = await Promise.all(
+          [bodyBlob, sleeveBlob].map(b => createImageBitmap(b))
         );
         // Closed on every path, a superseded design's included: a decoded bitmap left for the
         // garbage collector holds its pixels until WebKit gets round to it (2026-12-03).
         if (cancelled) {
-          [base, body, sleeve].forEach(b => b.close());
+          [body, sleeve].forEach(b => b.close());
           return;
         }
-        const canvas = composeShirtSheet(base, body, sleeve);
-        [base, body, sleeve].forEach(b => b.close());
+        const canvas = composeShirtSheet(body, body, sleeve);
+        [body, sleeve].forEach(b => b.close());
         // A sheet staged but never committed (a newer design landed first) is dropped here, so
         // release its pixels now (see setSheet's release).
         const stale = stateRef.current.stagedSheet;
