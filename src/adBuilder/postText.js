@@ -39,10 +39,29 @@ export const DEFAULT_POST = { caption: null, tagSet: 'art' };
 // the ad's design (`?id=`, lib/linkedDesign.js). `target` is 'shop' or a product id. A design with no
 // saved row cannot be linked; the bare shop is the honest fallback.
 // `target`: 'home' (the homepage's hero, which loads `?id=` itself), 'shop', or a product id.
-export function shopLink(design, target = 'shop') {
+// `tag` ({ campaign, content }) adds ad tags (utm_*), which lib/track.js records on the visit's
+// first page_view (source, campaign, content), so a boost's visits can be told from the rest.
+export function shopLink(design, target = 'shop', tag = null) {
   const path = target === 'home' ? '/' : target === 'shop' ? '/shop' : `/shop/${target}`;
-  return `https://chromaforge.app${path}${design?.id ? `?id=${design.id}` : ''}`;
+  const q = new URLSearchParams();
+  if (design?.id) q.set('id', design.id);
+  if (tag?.campaign) {
+    q.set('utm_source', 'instagram');
+    q.set('utm_medium', 'social');
+    q.set('utm_campaign', tag.campaign);
+    if (tag.content) q.set('utm_content', tag.content);
+  }
+  const qs = q.toString();
+  return `https://chromaforge.app${path}${qs ? `?${qs}` : ''}`;
 }
+
+// A tag value: lower case, letters, digits and dashes only, so it survives being typed and read back.
+export const tagSlug = s =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
 
 const listOf = names =>
   names.length < 2

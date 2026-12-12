@@ -1321,6 +1321,8 @@ export default function AdBuilder() {
             onChange={setPost}
             catalog={catalog}
             adProductIds={adProductIds}
+            format={format}
+            adName={name}
           />
         </Section>
 
