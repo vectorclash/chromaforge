@@ -3376,11 +3376,7 @@ export default class DisplayCanvas extends React.Component {
       const scroller = this.mount?.querySelector('#controls-settings .settings-scroll');
       if (!section || !scroller) return;
       this.flyRows(section.querySelectorAll('.layer-rows > .settings-field, .layer-rows > .layer-fine'));
-      this.layerScrollTimer = setTimeout(() => {
-        const s = section.getBoundingClientRect();
-        const v = scroller.getBoundingClientRect();
-        if (s.bottom > v.bottom + 1) scroller.scrollBy({ top: s.top - v.top, behavior: 'smooth' });
-      }, 440);
+      this.layerScrollTimer = setTimeout(() => this.revealLayer(section, scroller, section), 440);
     });
   }
 
@@ -3395,13 +3391,24 @@ export default class DisplayCanvas extends React.Component {
         const scroller = this.mount?.querySelector('#controls-settings .settings-scroll');
         if (!section || !scroller) return;
         this.flyRows(section.querySelectorAll('.layer-more .settings-field'));
-        this.layerScrollTimer = setTimeout(() => {
-          const b = section.querySelector('.layer-fine').getBoundingClientRect();
-          const v = scroller.getBoundingClientRect();
-          if (section.getBoundingClientRect().bottom > v.bottom + 1) scroller.scrollBy({ top: b.top - v.top, behavior: 'smooth' });
-        }, 440);
+        this.layerScrollTimer = setTimeout(() => this.revealLayer(section, scroller, section.querySelector('.layer-fine')), 440);
       }
     );
+  }
+
+  // Scrolls an opened section's rows into view: `anchor` to the top if they don't all fit, but
+  // never past the section's last row. Bounded by that row, not by the scroller's extent:
+  // iOS Safari reported the list taller than it was after a Fine-tune opened, and pinning the
+  // Fine-tune button to the top then left a screen of empty panel under the Nebula's three rows
+  // (Aaron, 2026-12-12; Chromium clamped it correctly).
+  revealLayer(section, scroller, anchor) {
+    const rows = section.querySelectorAll('.disclosure-panel.is-open > .disclosure-inner > section > :not(.disclosure-panel)');
+    const last = rows[rows.length - 1];
+    if (!anchor || !last) return;
+    const v = scroller.getBoundingClientRect();
+    const end = last.getBoundingClientRect().bottom - v.bottom + 8;
+    if (end <= 1) return;
+    scroller.scrollBy({ top: Math.min(anchor.getBoundingClientRect().top - v.top, end), behavior: 'smooth' });
   }
 
   flyRows(els) {
