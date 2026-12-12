@@ -2908,6 +2908,12 @@ fingertip taps and fresh pieces burst out of the tap point, quickening onto the 
 (the wall falls onto the design's flight at constant speed, the garment rises in, the card slams
 into its chest with the hero's shockwave and sparks, the garment turns once). Captions: "Tap to
 make art." / "Keep the ones you love." / "Then wear it.", key words make/keep/wear in FORGE lime.
+**At 9:16 the captions and lockup sit mid-frame, over the garment (2026-12-11).** Instagram's home
+feed shows a Reel cropped to about the middle 66% of its height with the account name over the top
+(measured off Aaron's screenshot; a boost's Feed placement does the same), which cut off text at the
+top. The builder's Instagram overlay outlines that crop in pink. Rejected that day: text just under
+the name line with a smaller or lower garment, and a shadow that darkened over bright art ("a grimy
+smudge").
 Things worth not re-deriving:
 - **It is motion, not slides** (Aaron: "more motion graphics and less powerpoint presentation"):
   one camera that never stops, every section change a physical move, real shutter MOTION BLUR

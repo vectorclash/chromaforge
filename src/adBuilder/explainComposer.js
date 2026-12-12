@@ -7,7 +7,7 @@ import { makeRng } from '../render/prng';
 import { drawStarSprite } from '../render/starSprite';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { PALETTE_PRESETS } from '../render/palettePresets';
-import { AD_FPS, SCENE_DURATION, SAFE_TOP, LOCKUP_BAND, adLayout } from './adTimeline';
+import { AD_FPS, SCENE_DURATION, LOCKUP_BAND, adLayout } from './adTimeline';
 import { createFlightLoop } from './feedPost';
 import { createLockup } from './lockup';
 import { createExplainShirt } from './explainShirt';
@@ -292,8 +292,9 @@ export async function createExplainComposer({
   quality = null // the flight's (flightQuality.js's sceneQuality), for the file
 }) {
   const k = width / 1080;
-  // The frame's layout (see adLayout): a 9:16 frame is laid out exactly as before sizes. On the
-  // others the text (captions, then the lockup) and the garment are placed to suit the frame:
+  // The frame's layout (see adLayout): a 9:16 frame keeps its garment where it was before sizes,
+  // with the text centred over it (see textTop). On the others the text (captions, then the
+  // lockup) and the garment are placed to suit the frame:
   //   landscape -- the text in the left column, the garment standing in the right
   //   4:5, 1:1  -- the text at the top, the garment centred in the space left under it
   // Tap and Keep fill the frame at every size; only Wear's garment and the text move.
@@ -322,8 +323,14 @@ export async function createExplainComposer({
   const SHIRT_Y = tall
     ? 0.5 * height
     : (roomTop + roomBottom) / 2 - ((silhouette.top + silhouette.bottom) / 2) * shirtSize;
-  const textTop = tall ? 0.15 * height : frame.landscape ? 0.5 * height - 76 * frame.unit * 1.12 : 0.05 * height;
-  const lockupTop = tall ? (SAFE_TOP + 0.004) * height : frame.landscape ? frame.lockup.top : 0.05 * height;
+  // 9:16 centres the text block in the frame (0.088 is the lockup band's height), over the garment:
+  // Instagram's home feed shows a Reel cropped to about the middle 66% of its height, with the
+  // account name laid over the top of that, so the text that used to sit at the top was cut off
+  // there (Aaron, 2026-12-11). The middle is the one place every view shows. Tried and dropped the
+  // same day: the text just under the feed's name line with the garment smaller or lower, and a
+  // shadow that darkened over bright art (it read as a grimy smudge round the letters).
+  const textTop = tall ? (0.5 - 0.044) * height : frame.landscape ? 0.5 * height - 76 * frame.unit * 1.12 : 0.05 * height;
+  const lockupTop = tall ? (0.5 - 0.05) * height : frame.landscape ? frame.lockup.top : 0.05 * height;
   const fresh = freshDesigns(design, salt);
   // arts: the three tapped pieces, the chosen design (KEPT), then the wall's extras (small).
   const all = [...fresh.slice(0, TAPPED_FRESH), design, ...fresh.slice(TAPPED_FRESH)];
@@ -582,7 +589,7 @@ export async function createExplainComposer({
     return { x, y };
   }
 
-  // The captions sit at the top of the safe zone, one at a time, where the lockup lands last.
+  // The captions sit one at a time where the lockup lands last: mid-frame at 9:16, at the top off it.
   const captions = await createCaptions({
     width,
     height,
@@ -915,8 +922,7 @@ export async function createExplainComposer({
     drawFinger(ctx, t, fingerPos, [...taps, keep, wear], fingerAlpha);
 
     // ── Captions and the lockup ──
-    // One line of text at the top at a time: the last caption leaves as the lockup arrives in its
-    // place, so nothing sits under the garment.
+    // One line of text at a time: the last caption leaves as the lockup arrives in its place.
     const lockupAt = wear + LOCKUP_BEATS_INTO_WEAR * beat;
     const keepCaption = KEEP_CAPTION_BEAT * beat;
     captions.draw(ctx, t, {
