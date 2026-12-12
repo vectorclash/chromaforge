@@ -79,7 +79,7 @@ export default function FeaturedSection() {
           </p>
           <h2 className="mt-3 font-display text-3xl font-bold text-ink-950">Ready to wear</h2>
           <p className="mt-3 max-w-md text-ink-950/70">
-            Pieces picked from the forge. Tap one to see it on everything in the shop.
+            A few of my favorites. Pick one to see it on everything in the shop.
           </p>
         </div>
 

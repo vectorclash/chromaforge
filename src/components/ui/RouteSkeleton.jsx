@@ -46,12 +46,12 @@ export const GALLERY_GRID_CLASS = 'grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid
 // page's title is the product's, which nothing knows before the fetch.
 export const SHOP_HEADER = {
   title: 'Shop',
-  subtitle: 'Wear the algorithm. Generated from a seed, printed to order.'
+  subtitle: 'Put your favorite piece on a tee, a hoodie, a hat and more. Each one is printed just for you.'
 };
 
 export const GALLERY_HEADER = {
   title: 'Gallery',
-  subtitle: 'Designs saved by the community and by you.'
+  subtitle: 'Everything people have made and saved, yours included.'
 };
 
 // Mirrors STARTER_PRODUCT_IDS.length. Deliberately a literal and not that array's length:

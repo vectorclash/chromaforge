@@ -73,7 +73,7 @@ const INITIAL_SKELETON_COUNT = { public: PAGE_SIZE, mine: 8, featured: MAX_FEATU
 export default function GalleryPage() {
   usePageMeta({
     title: 'Gallery',
-    description: 'Browse a shared gallery of generative art made in the Chromaforge studio, and print your favorites on real merch.',
+    description: 'Browse art people have made in Chromaforge, and put your favorites on a tee, a hoodie and more.',
     path: '/gallery'
   });
   const { user, isAdmin } = useAuth();

@@ -78,10 +78,10 @@ import SettingsRange from './ui/SettingsRange';
 // The Geometry tab's lattice controls; editing any of them switches a design to that model.
 // The Finish row's names (render/finish.js describes each).
 const FINISH_NAMES = {
-  partial: 'Partial recolour',
+  partial: 'Partial recolor',
   tint: 'Tint',
   saturate: 'Saturation boost',
-  recolour: 'Recolour'
+  recolour: 'Recolor'
 };
 
 // The Layers tab's names (render/starLayers.js, render/nebula.js's tiers).

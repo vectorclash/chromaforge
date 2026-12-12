@@ -356,9 +356,9 @@ export default function ShopCarousel() {
     <section id="shop" ref={revealRef} className="mx-auto max-w-5xl px-4 py-24 sm:px-6">
       <div className="reveal-item mb-10">
         <p className="font-quicksand text-xs font-bold uppercase tracking-[0.18em] text-accent">
-          Print on demand
+          The shop
         </p>
-        <h2 className="mt-3 font-display text-3xl font-bold text-text">Garments, printed to order</h2>
+        <h2 className="mt-3 font-display text-3xl font-bold text-text">Wear what you make</h2>
       </div>
 
       {loading ? (
@@ -481,7 +481,7 @@ export default function ShopCarousel() {
                       <div className="[@media(hover:hover)]:translate-y-9 transition-transform duration-300 ease-out [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-focus-within:translate-y-0">
                         <h3 className="font-quicksand text-sm font-bold text-text">{product.title}</h3>
                         <p className="mt-1 text-sm text-text-secondary [@media(hover:hover)]:opacity-0 transition-opacity duration-300 ease-out [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
-                          Apply this design &rarr;
+                          Make it yours &rarr;
                         </p>
                       </div>
                     </div>

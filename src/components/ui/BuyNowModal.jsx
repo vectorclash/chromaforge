@@ -59,7 +59,7 @@ export default function BuyNowModal({
                 Buy without a preview?
               </h2>
               <p className="mt-2 text-sm text-text-secondary">
-                You haven't seen a mockup of this design on the garment yet -- it still
+                You haven't seen a mockup of this design on the garment yet — it still
                 prints exactly as designed, you'll just skip the preview photo.
               </p>
               <div className="mt-6 flex flex-col gap-3">

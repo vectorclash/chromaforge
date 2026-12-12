@@ -4,7 +4,9 @@ import AboutBlob from './AboutBlob';
 import AboutShirts from './AboutShirts';
 import { useScrollTriggerReveal } from '../../hooks/useScrollTriggerReveal';
 
-// Explains what the app is and where it came from -- deliberately NOT a "how it works in
+// Explains what the app is and where it came from, in Aaron's own voice: first person, light,
+// a little playful (rewritten 2026-12-12 from three options; he picked the friendly one and
+// asked that the heading say the project grew on purpose, not by accident). Deliberately NOT a "how it works in
 // three steps" tour, even though the 2021 design was exactly that: the two steps it would
 // cover (preview it on a garment, see what others made) are now the shop carousel and the
 // gallery section directly below this one, with their own real images and links.
@@ -61,20 +63,21 @@ export default function AboutSection() {
           mb-16 is a desktop-only separation between the header and the first row. */}
       <div className="reveal-item mb-8 lg:mb-16">
         <p className="font-quicksand text-xs font-bold uppercase tracking-[0.18em] text-accent">
-          How it works
+          How it started
         </p>
         <h2 className="mt-3 font-display text-3xl font-bold text-text">
-          Art, computed from a single seed
+          {/* The second sentence is held together: wrapped freely, phones broke it as
+              "Then I / kept going." It fits whole down to 320px. */}
+          I wanted to make art with code.{' '}
+          <span className="whitespace-nowrap">Then I kept going.</span>
         </h2>
         {/* Capped independently of the section: body copy set across the full 976px would run
             past a comfortable line length, which the eyebrow and heading above it do not.
-            Deliberately short: it names the two things and then hands each one to a row
-            below. The seed explanation used to live here, which left the "How it works"
-            eyebrow carried entirely by the header while both rows did something else --
-            it now sits with AboutBlob, the visual it actually describes. */}
+            Deliberately short: it says what the site does and hands the story and the how-to
+            to the two rows below. */}
         <p className="mt-5 max-w-2xl font-quicksand text-text-secondary">
-          Chromaforge generates original artwork live in your browser. Save the ones you like,
-          share them, or print one on a garment.
+          Chromaforge makes original artwork right in your browser. Hit Generate, get something
+          new. Keep the ones you love, share them, or wear one.
         </p>
       </div>
 
@@ -97,16 +100,14 @@ export default function AboutSection() {
         <AboutBlob
           className={`reveal-item ${IMAGE_SIZE} -mt-[13.48%] -mb-[8.87%] lg:order-2 lg:mt-0 lg:mb-0`}
         />
-        {/* The closing sentence claims INFLUENCE, not lineage. An earlier version ("the
-            procedurally generated universes of games like No Man's Sky are somewhere
-            underneath it") read as though that game's technology were part of this, which is
-            not true and was never the intent -- keep any future rewording on the side of
-            what inspired the project rather than what powers it. */}
+        {/* The story, then the seed. Keep the seed claim to what is true: the same seed always
+            makes the same piece and redraws it at any size. Never "one of a kind" -- any design
+            can be made again from its seed. */}
         <p className="reveal-item font-quicksand text-text-secondary lg:order-1">
-          Each design is just a seed &mdash; a handful of numbers that rebuilds the identical
-          composition at any size. It started as a few tools for making my own work directly in
-          code, and one thing led to another until it was a full generative art builder.
-          Somewhere in the back of it is the wonder I got from games like No Man&rsquo;s Sky.
+          It began as a few small scripts for making my own art in code. Then I added stars.
+          Then nebulas. Then geometry that builds itself, and before I knew it I had a whole art
+          machine. Every piece grows from a seed, a short code the generator follows step by
+          step, so the same seed always makes the same piece, crisp at any size.
         </p>
       </div>
 
@@ -128,17 +129,16 @@ export default function AboutSection() {
       <div className={`${ROW} mt-8 lg:mt-0`}>
         <AboutShirts className={`reveal-item ${IMAGE_SIZE} lg:order-1`} />
         <div className="lg:order-2">
-          {/* This paragraph is worded for its TAIL, which is why it reads slightly long: a
-              less end-loaded ending gives `text-wrap: pretty` (tailwind.css) more acceptable
-              places to break, since pretty only prevents a ONE-word last line and this column
-              had been stranding a two-word tail. Wording is doing that job rather than a
-              non-breaking space, which an earlier version used -- if an orphan ever shows up
-              again, prefer <span className="whitespace-nowrap"> on the last two words over an
-              &nbsp;, since a real element with a style survives any text processing. */}
+          {/* `text-wrap: pretty` (tailwind.css) only prevents a ONE-word last line, so phones
+              (360, 390) stranded "you like." on its own. "as you like." is held together with a
+              <span className="whitespace-nowrap"> rather than an &nbsp;, since a real element
+              with a style survives any text processing. Re-check the tail if the copy changes. */}
           <p className="reveal-item font-quicksand text-text-secondary">
-            It rewards digging in. Feed it your own colors, work the geometry sliders,
-            and you&rsquo;ll end up with something that prints far better on a garment than the
-            first thing the generator happened to hand you.
+            Using it is easy: hit Generate until something stops you in your tracks, save it,
+            and put it on a tee, a hoodie, a hat, a bag or a phone case. Want to make it your
+            own? The studio gives you every control: your own colors, geometry styles, stars,
+            nebulas, even a 3D flight through your piece. Tweak as much or as little{' '}
+            <span className="whitespace-nowrap">as you like.</span>
           </p>
           <div className="reveal-item mt-6">
             <Link to="/studio" className="font-quicksand text-sm text-text-muted transition hover:text-text">

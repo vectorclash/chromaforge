@@ -4123,11 +4123,16 @@ Conventions the audit settled, worth holding:
 - **American spelling in user-facing copy** -- `colors`, `catalog`, `favorites`. The codebase's
   own comments use British freely; the copy does not.
 - **Em dashes, never `--`, in anything a visitor reads.** Five strings had the double hyphen.
-- **The shop subtitle is kept SHORT for a layout reason, not a stylistic one.** RouteSkeleton
-  reserves ONE line for it (`h-6`), so every extra wrapped line is a jump when the real page
-  lands: an 84-character draft measured **48px of shift at 360px**, against 24px for the
-  60-character line that shipped. It also reuses the two phrases the site already has --
-  "computed from a single seed" (About) and "printed to order" (the homepage shop carousel).
+- **The site speaks in Aaron's voice: light, plain, first person where it is his (2026-12-12).**
+  The About section was rewritten with him ("I wanted to make art with code. Then I kept
+  going."), then every marketing line was brought into line with it: shop and gallery
+  subtitles, Featured ("A few of my favorites" -- he picks them), the shop carousel ("Wear what
+  you make"), the footer, every search/share description, and the shop cards' "Make it yours".
+  Avoid tech-brand slogans ("Wear the algorithm") and jargon a visitor has not met yet
+  ("seed-based"). Error messages, legal pages and print options stay plain and say "we"; the
+  product page's robot-voiced mockup narration is a deliberate joke and almost never shown now.
+  (The shop subtitle used to be kept short because the skeleton reserved one line for it; the
+  skeleton now renders the real header, so length no longer shifts the page.)
 - **Closed the same day, and the fix was to stop approximating.** That skeleton reserved ONE
   line for the subtitle (`h-6`), so both routes jumped **24px** when the real page landed --
   shop at <=480px, gallery at <=375px, measured. Per-route reserved heights were the obvious

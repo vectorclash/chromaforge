@@ -243,7 +243,7 @@ function statusNarration(elapsedSeconds, picks, timeline = STATUS_TIMELINE) {
 const CHECKOUT_TIMELINE = [
   {
     at: 0,
-    texts: ['Preparing your order.', 'Opening secure checkout.', 'Initiating checkout sequence.']
+    texts: ['Preparing your order.', 'Opening secure checkout.']
   },
   {
     at: 6,
@@ -257,7 +257,7 @@ const CHECKOUT_TIMELINE = [
     at: 20,
     texts: [
       'Running long. Nothing has been charged; your design is safe.',
-      'Slower than usual. Do not close this page.',
+      'Slower than usual. Hang on, and keep this page open.',
       'Still waiting on checkout. Your order is safe.'
     ]
   }
@@ -979,7 +979,7 @@ export default function ProductPage() {
     product
       ? {
           title: product.title,
-          description: `${product.title} — generative art printed on demand from Chromaforge. Design your own seed-based artwork and preview it on the real garment before you buy.`,
+          description: `Put your own Chromaforge art on the ${product.title}. See it on the product before you buy, and it's printed just for you.`,
           image: heroImage,
           path: `/shop/${product.id}`
         }
@@ -999,7 +999,7 @@ export default function ProductPage() {
           '@type': 'Product',
           name: product.title,
           image: [heroImage].filter(Boolean),
-          description: `${product.title} — generative art from Chromaforge, printed to order with your own seed-based design.`,
+          description: `${product.title}, printed with your own Chromaforge art.`,
           offers: {
             '@type': 'Offer',
             url: `https://chromaforge.app/shop/${product.id}`,

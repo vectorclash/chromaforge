@@ -32,7 +32,7 @@ export default function StudioPage({ compact = true }) {
       : {
           title: 'Studio',
           description:
-            'Design generative art from a seed. Tweak colors and geometry, save it to your gallery, and preview it printed on real merch.',
+            'Make original art and tweak every detail: colors, geometry, stars, nebulas and more. Save it, share it, or wear it.',
           path: '/studio'
         }
   );

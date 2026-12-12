@@ -67,7 +67,7 @@ export default function ShopPage() {
   usePageMeta({
     title: 'Shop',
     description:
-      'Wear the algorithm. Generative art on shirts, hoodies and more — every design generated from its own seed and printed to order.',
+      'Put your favorite Chromaforge art on tees, hoodies, hats, bags and more, each one printed just for you.',
     path: '/shop'
   });
   const [products, setProducts] = useState([]);
@@ -157,8 +157,8 @@ export default function ShopPage() {
   return (
     // Heading text comes from RouteSkeleton, which renders the identical header while this
     // page's chunk downloads -- one copy of the words, so the handover cannot shift. The
-    // subtitle borrows the two phrases the rest of the site already uses, "computed from a
-    // single seed" (About) and "printed to order" (the homepage shop carousel).
+    // subtitle is in the site's voice (light, plain, Aaron's own; set by the About rewrite,
+    // 2026-12-12).
     <PageContainer title={SHOP_HEADER.title} subtitle={SHOP_HEADER.subtitle}>
       {/* A cascade section of its own (the grid is section 2 after it). RouteSkeleton renders the
           same row in the same state, so it is already on screen when this mounts. */}
@@ -263,7 +263,7 @@ export default function ShopPage() {
                   <div className="[@media(hover:hover)]:translate-y-6 transition-transform duration-300 ease-out [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-focus-within:translate-y-0">
                     <h2 className="font-quicksand text-sm font-bold text-text">{product.title}</h2>
                     <p className="mt-1 text-sm text-text-secondary [@media(hover:hover)]:opacity-0 transition-opacity duration-300 ease-out [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
-                      Apply this design →
+                      Make it yours →
                     </p>
                   </div>
                 </div>
