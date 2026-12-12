@@ -1414,10 +1414,13 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   finish: "legacy",
   // LAYERED STARS (PROTOTYPE, 2026-12-10, render/starLayers.js): which telescope's stars the piece
   // has -- 'hubble', 'webb' or 'roman' -- and how they are drawn, 'photo' or one of the stylised
-  // sets. 'classic' is the star every design had before this, and what a design that does not say
-  // means, so nothing already made changes. Drawing only: consumes no rng(). Part of a design's
-  // identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
-  starType: "classic",
+  // sets. Drawing only: consumes no rng(). Part of a design's identity. The studio's 'random' is
+  // resolved per seed, like Style (resolveGeometryStyle).
+  // 'hubble' is also what a design that does not say means (2026-12-11, Aaron, having compared
+  // saved designs both ways: "no need to preserve old designs with classic"). Every design saved
+  // before the layered stars draws Hubble stars now; a stored 'classic' is read as 'hubble' by
+  // getGeometrySettings, so nothing anywhere draws the old star any more.
+  starType: "hubble",
   starStyle: "photo",
   // On Auto colours, more than one hue of star on most pieces (GenerateStarField's colourfulStops).
   // False is what every design saved before it means; all new work has it (there is no control).
@@ -1439,7 +1442,8 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   // The rest of the nebula (2026-12-10): over the geometry instead of behind it, where the gas goes
   // and how big its clouds are (nebulaShapes.js), how it is drawn (nebulaStyles.js), and its edges,
   // -1 softest to 1 sharpest. Drawing only. Shape and style may be 'random' in the studio, resolved
-  // per seed (resolveGeometryStyle). 2D only: the 3D flight keeps its own gas.
+  // per seed (resolveGeometryStyle). The 3D flight draws the styles into its own volume
+  // (animation3d/nebula3dForms.js).
   nebulaFront: false,
   nebulaShape: "cloud",
   nebulaStyle: "photo",
@@ -1523,6 +1527,7 @@ function getGeometrySettings(settings) {
       if (stored[key] !== void 0) resolved[key] = stored[key];
     }
   }
+  if (resolved.starType === "classic") resolved.starType = "hubble";
   return resolved;
 }
 function getGeometryPresence(settings) {

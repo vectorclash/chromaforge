@@ -454,7 +454,8 @@ export function generateArtwork(
       : null;
 
   // Layered stars (render/starLayers.js): drawing only, so it rides on the config and no rng() is
-  // drawn. Left off entirely for a classic design.
+  // drawn. Every design has them since 2026-12-11; the classic star survives only in code paths
+  // nothing reaches (getGeometrySettings reads a stored 'classic' as 'hubble').
   const layeredStars = !!geometry.starType && geometry.starType !== 'classic';
   config.starFieldConfig = new GenerateStarField(
     width,

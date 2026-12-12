@@ -3353,7 +3353,6 @@ export default class DisplayCanvas extends React.Component {
       return g.style === 'random' && piece.style !== 'random' ? `Random · ${name}` : name;
     }
     if (id === 'stars') {
-      if (g.starType === 'classic') return 'As saved';
       return `${STAR_TYPE_NAMES[piece.starType] || 'Random'} · ${STAR_STYLE_NAMES[piece.starStyle] || 'Random'}`;
     }
     const tier = NEBULA_NAMES[g.nebulaAmount] || (still?.nebulaConfig && NEBULA_NAMES[still.nebulaConfig.tier]);
@@ -3895,12 +3894,6 @@ export default class DisplayCanvas extends React.Component {
                 onChange={e => this.onGeometrySettingChange({ starType: e.target.value })}
                 aria-label="Star type"
               >
-                {/* A design saved before the layered stars; nothing new can choose it. */}
-                {geometrySettings.starType === 'classic' && (
-                  <option value="classic" hidden>
-                    As saved
-                  </option>
-                )}
                 {TELESCOPES.map(t => (
                   <option key={t} value={t}>
                     {STAR_TYPE_NAMES[t]}

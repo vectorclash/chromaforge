@@ -158,10 +158,13 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   finish: 'legacy',
   // LAYERED STARS (PROTOTYPE, 2026-12-10, render/starLayers.js): which telescope's stars the piece
   // has -- 'hubble', 'webb' or 'roman' -- and how they are drawn, 'photo' or one of the stylised
-  // sets. 'classic' is the star every design had before this, and what a design that does not say
-  // means, so nothing already made changes. Drawing only: consumes no rng(). Part of a design's
-  // identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
-  starType: 'classic',
+  // sets. Drawing only: consumes no rng(). Part of a design's identity. The studio's 'random' is
+  // resolved per seed, like Style (resolveGeometryStyle).
+  // 'hubble' is also what a design that does not say means (2026-12-11, Aaron, having compared
+  // saved designs both ways: "no need to preserve old designs with classic"). Every design saved
+  // before the layered stars draws Hubble stars now; a stored 'classic' is read as 'hubble' by
+  // getGeometrySettings, so nothing anywhere draws the old star any more.
+  starType: 'hubble',
   starStyle: 'photo',
   // On Auto colours, more than one hue of star on most pieces (GenerateStarField's colourfulStops).
   // False is what every design saved before it means; all new work has it (there is no control).
@@ -291,7 +294,7 @@ export const STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 export const STUDIO_DEFAULT_GEOMETRY_STYLE = 'random';
 export const STUDIO_DEFAULT_GEOMETRY_FINISH = 'random';
 // New work has the layered stars (2026-12-10, Aaron: "I don't think we need to hold on to classic").
-// 'classic' is only what a design saved before them means; nothing new can choose it.
+// Since 2026-12-11 every stored design has them too (DEFAULT_GEOMETRY_SETTINGS.starType).
 export const STUDIO_DEFAULT_STAR_TYPE = 'hubble';
 
 export const STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
@@ -402,6 +405,9 @@ export function getGeometrySettings(settings) {
       if (stored[key] !== undefined) resolved[key] = stored[key];
     }
   }
+  // The classic star is retired (see DEFAULT_GEOMETRY_SETTINGS.starType): a design that chose it
+  // explicitly draws Hubble stars like every other.
+  if (resolved.starType === 'classic') resolved.starType = 'hubble';
   return resolved;
 }
 
@@ -436,7 +442,6 @@ export function getStudioGeometrySettings(settings) {
   // starts on Random.
   const finish = settings?.geometry?.finish;
   if (finish === undefined || finish === 'legacy') resolved.finish = STUDIO_DEFAULT_GEOMETRY_FINISH;
-  if (resolved.starType === 'classic') resolved.starType = STUDIO_DEFAULT_STAR_TYPE;
   resolved.starColors = true;
   return resolved;
 }
@@ -458,7 +463,6 @@ export function getGenerationSettings(config) {
       ...dna,
       // 'legacy' belongs to a stored design (the old overlay roll); new work finishes at random.
       finish: dna.finish === 'legacy' ? STUDIO_DEFAULT_GEOMETRY_FINISH : dna.finish,
-      starType: dna.starType === 'classic' ? STUDIO_DEFAULT_STAR_TYPE : dna.starType,
       starColors: true,
       chance:
         typeof config?.geometryChance === 'number'

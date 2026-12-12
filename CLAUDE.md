@@ -1100,7 +1100,7 @@ the actual print, generated the same deterministic way.
   2026-12-11; no `GENERATOR_VERSION` bump).** New `settings.geometry` keys, every one DNA-default to
   what a stored design already meant, so every saved design is unchanged by construction
   (`check-render-regression.mjs`: 249 designs, composition unchanged on all, 0 geometry moved):
-  `starType` ('classic' = the old star; the studio default is 'hubble', with 'webb'/'roman') and
+  `starType` ('hubble'/'webb'/'roman'; **the classic star is retired, 2026-12-11** -- see below) and
   `starStyle` plus the STAR_TUNING keys (render/starLayers.js: detail grows with a star's size);
   `starColors` (more than one hue on Auto, own stream); `nebulaShape` (cloud/swirl/spiral/
   kaleidoscope/mirror/streaks, render/nebulaShapes.js), `nebulaStyle` (photo/contours/lines/
@@ -1137,6 +1137,15 @@ the actual print, generated the same deterministic way.
   cohesive" / never asked for); settings open/close is master's motion exactly.
   **Deploy render-service BEFORE the frontend** (it ignores unknown keys and would print without
   them). No thumbnail backfill.
+  **Every saved design draws Hubble stars since 2026-12-11** (Aaron, after a side-by-side of 12
+  saved designs, https://claude.ai/artifact/Np4jM5xfqoeyBefVjH6kEN: "no need to preserve old
+  designs with classic"). `DEFAULT_GEOMETRY_SETTINGS.starType` is 'hubble' and
+  `getGeometrySettings` reads a stored 'classic' as 'hubble'. Stars only:
+  `check-render-regression.mjs --allow-stars` gave 250 designs, composition unchanged on all,
+  star field changed on 247 (the other 3 were already Hubble). No `GENERATOR_VERSION` bump (the
+  change is subtle, and a bump would hold every order placed in the deploy window). Needs
+  render-service first, then the site, then BOTH thumbnail backfills (2D with no filter, and
+  `backfill-3d-thumbnails.mjs`).
 - **Generators are now ratio-aware** (this was the `GENERATOR_VERSION = 3` bump — the
   constant has since advanced to 7, `src/render/scale.js`):
   sizes scale off `min(width, height)` instead of `width` alone (a tall/narrow print was
