@@ -689,7 +689,7 @@
 .display-canvas .controls-inner.controls-compact .row .button-small:hover {
   background: rgba(166, 224, 0, 0.15);
 }
-/* Print it shares its row with Save, which is a square icon the height of Print it. */
+/* Print it shares its row with Save, a square icon the height of Print it, on its left. */
 .display-canvas .controls-inner.controls-compact .hero-print-row {
   gap: 10px;
 }

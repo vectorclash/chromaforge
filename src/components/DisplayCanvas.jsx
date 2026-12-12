@@ -4531,6 +4531,19 @@ export default class DisplayCanvas extends React.Component {
                     </div>
                   </div>
                   <div className="row hero-print-row">
+                    {/* Save first, Print it after it (2026-12-11, Aaron): the icon at the row's
+                        left end, under Generate's label rather than under Shuffle. */}
+                    <button
+                      onClick={this.onSaveTap}
+                      className={saveBeat.className + ' hero-save-icon' + (isSaved ? ' is-saved' : '') + (isSaving ? ' is-saving' : '')}
+                      style={saveBeat.style}
+                      aria-label={isSaving ? 'Saving' : isSaved ? 'Saved' : 'Save'}
+                      title={isSaving ? 'Saving' : isSaved ? 'Saved' : 'Save'}
+                    >
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <path d="M6 3h12v18l-6-4-6 4Z" />
+                      </svg>
+                    </button>
                     {/* The whole shop, not one product: a link to the tee alone read as
                         "the tee is all you can buy" (Aaron). Every product page opens on the
                         current design, carried by StudioContext like the shirt's own link.
@@ -4546,17 +4559,6 @@ export default class DisplayCanvas extends React.Component {
                         <path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0Z" />
                       </svg>
                       Print it
-                    </button>
-                    <button
-                      onClick={this.onSaveTap}
-                      className={saveBeat.className + ' hero-save-icon' + (isSaved ? ' is-saved' : '') + (isSaving ? ' is-saving' : '')}
-                      style={saveBeat.style}
-                      aria-label={isSaving ? 'Saving' : isSaved ? 'Saved' : 'Save'}
-                      title={isSaving ? 'Saving' : isSaved ? 'Saved' : 'Save'}
-                    >
-                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                        <path d="M6 3h12v18l-6-4-6 4Z" />
-                      </svg>
                     </button>
                   </div>
                   <button
