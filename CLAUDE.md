@@ -13,7 +13,8 @@ deployed via GitHub Actions → rsync over SSH on every push to `master` (switch
 FTP 2026-07-10 after repeated multi-minute Hostinger FTP outages; key auth via the
 `DEPLOY_SSH_KEY` repo secret, host key pinned in the workflow, public key managed in
 hPanel's SSH Access page) (see
-`.github/workflows/deploy.yml`). UI language is "the artwork is the interface": the
+`.github/workflows/deploy.yml`, whose `upload.yml` does the rsync on up to three machines in turn:
+some GitHub machines can't reach Hostinger, and retrying on the same one has never worked). UI language is "the artwork is the interface": the
 generated piece fills the screen; controls live in a small frosted-glass panel that
 floats on top. Designs are JSON, re-renderable via Canvas2D from that JSON alone.
 
@@ -2815,7 +2816,7 @@ dev server `scp`s the MP4 and cover JPEG to `public_html/_ig/` on Hostinger unde
 HEAD-checks the URL, creates the container, polls `status_code` every 15s (10 min cap), publishes,
 then `rm`s both files (and sweeps anything there over 2h old on the next post). No GitHub deploy is
 involved. Five things worth not re-deriving:
-- **`deploy.yml`'s rsync has `--exclude=/_ig/`**, or a site deploy landing mid-post would delete
+- **`upload.yml`'s rsync (the deploy) has `--exclude=/_ig/`**, or a site deploy landing mid-post would delete
   the file Instagram is fetching (`--delete-after`). Excluded paths are never deleted remotely.
 - **The SSH host key is pinned** (same line as the workflow, written to `.ads/known_hosts`). The key
   is `~/.ssh/chromaforge_hostinger` unless `CF_SSH_KEY` says otherwise.

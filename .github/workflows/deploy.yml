@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -94,60 +94,37 @@ jobs:
           # also off. See src/components/ui/Turnstile.jsx.
           VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
 
-      # rsync over SSH replaced the old FTP deploy (2026-07-10): Hostinger's FTP endpoint
-      # had repeated multi-minute outages that survived even three spaced retry attempts
-      # (see git history for the FTP version and its retry ladder; the FTP_* repo secrets
-      # were deleted 2026-11-04, so going back would mean setting them up again). SSH host/port/user/path are fixed
-      # account facts, not secrets -- only the key is. The pinned host key below is the
-      # server's real ed25519 key (captured via ssh-keyscan 2026-07-10); if Hostinger
-      # migrates the server this check fails loudly rather than trusting a new host
-      # silently. --delete-after keeps the web root an exact mirror of dist/ -- safe
-      # because everything the site needs (including .htaccess) ships in dist/ via
-      # public/. The -after mode matters: plain --delete means --delete-during, which
-      # removes the previous build's hashed chunks WHILE the new ones are still being
-      # transferred, so anyone mid-session on the old bundle loses their lazily-loaded
-      # route chunks for the length of the sync. --delete-after transfers everything
-      # first and only then prunes, holding both builds' assets on disk through the
-      # window (they coexist fine -- the filenames are content-hashed).
-      # The retry ladder is 5 attempts with escalating backoff (60/120/180/240s), covering
-      # ~10.5min of unreachability rather than the ~2.5min the old flat 3x60s ladder did.
-      # Widened after a real failure (2026-08-27, run 33123115212 attempt 1): all three
-      # attempts died on `ssh: connect to host ... port 65002: Connection timed out` -- a TCP
-      # connect timeout, so not the key, the pinned host key, or permissions, just Hostinger
-      # unreachable. A manual re-run ~3.5min after the last attempt succeeded in 24s, i.e. the
-      # outage outlasted the ladder by a little and nothing was wrong with the deploy itself.
-      # Note this is NOT the connection-rate/fail2ban case the concurrency comment above
-      # describes -- that needs a preceding SSH session and this was a lone push three hours
-      # after the previous deploy. Escalating rather than flat so the common case (a blip)
-      # still recovers fast while a multi-minute outage gets ridden out; the cost of the long
-      # tail is Actions minutes on a run that is already failing. A failed deploy is clean --
-      # the build has already succeeded and rsync never starts, so the site keeps serving the
-      # previous build intact.
-      # --exclude=/_ig/ protects the ad builder's temporary Instagram uploads
-      # (scripts/ad-builder-instagram.mjs): Instagram fetches a Reel from a public URL for a few
-      # minutes while it posts, and --delete-after would remove the file if a deploy landed then.
-      # Excluded paths are never deleted on the receiver (no --delete-excluded).
-      - name: Deploy to Hostinger via rsync over SSH
-        env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-        run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          echo '[45.137.159.160]:65002 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9ovrpXkuA4/afZmktfMJGvkX5pavmxwZP13E4lACJz' >> ~/.ssh/known_hosts
-          attempt=0
-          for delay in 60 120 180 240 ""; do
-            attempt=$((attempt + 1))
-            if rsync -az --delete-after --exclude=/_ig/ --timeout=60 \
-              -e "ssh -i ~/.ssh/deploy_key -p 65002 -o ConnectTimeout=15 -o BatchMode=yes" \
-              ./dist/ u141529136@45.137.159.160:domains/chromaforge.app/public_html/; then
-              echo "Deployed on attempt $attempt"
-              exit 0
-            fi
-            if [ -n "$delay" ]; then
-              echo "Attempt $attempt failed; waiting ${delay}s"
-              sleep "$delay"
-            fi
-          done
-          echo "All rsync attempts failed" >&2
-          exit 1
+      # Packed, so the build arrives as it was made, dotfiles included.
+      - name: Pack the build
+        run: tar -cf site.tar -C dist .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: site.tar
+          retention-days: 7
+
+  # Up to three tries, each on a new machine; see upload.yml for why. The third waits a few
+  # minutes, in case it's Hostinger that's down rather than one machine shut out.
+  deploy:
+    needs: build
+    uses: ./.github/workflows/upload.yml
+    secrets:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+
+  deploy-second-machine:
+    needs: deploy
+    if: needs.deploy.outputs.deployed == 'false'
+    uses: ./.github/workflows/upload.yml
+    secrets:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+
+  deploy-third-machine:
+    needs: deploy-second-machine
+    if: needs.deploy-second-machine.outputs.deployed == 'false'
+    uses: ./.github/workflows/upload.yml
+    with:
+      wait: 240
+      last: true
+    secrets:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}

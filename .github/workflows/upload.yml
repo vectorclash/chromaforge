@@ -1,0 +1,104 @@
+# One try at putting the built site on Hostinger, on a machine of its own: deploy.yml calls it
+# up to three times.
+#
+# About one deploy in seventeen gets a GitHub machine that can't reach Hostinger at all (`ssh:
+# connect to host ... port 65002: Connection timed out`), most likely because its address is
+# blocked there. Over some 180 deploys of the three sites on this account (chromaforge.app,
+# vectorclash.com, orrery.vectorclash.com) up to 2026-12-17, no retry on the same machine ever
+# got through, ten minutes of them included, while a manual re-run, which is a new machine,
+# nearly always did. So a machine that can't connect hands over to another, rather than waiting.
+#
+# Only the last try fails the run, so GitHub emails about a deploy when it really hasn't gone
+# out. A deploy that can't connect changes nothing: the site keeps serving the one before.
+name: Upload to Hostinger
+
+on:
+  workflow_call:
+    inputs:
+      wait:
+        description: Seconds to wait first
+        type: number
+        default: 0
+      last:
+        description: The last try, which fails the run if it doesn't get through
+        type: boolean
+        default: false
+    secrets:
+      DEPLOY_SSH_KEY:
+        required: true
+    outputs:
+      deployed:
+        description: "'true' once the site is up, 'false' if this machine couldn't do it"
+        value: ${{ jobs.upload.outputs.deployed }}
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      deployed: ${{ steps.rsync.outputs.deployed }}
+
+    steps:
+      - name: Wait
+        if: inputs.wait > 0
+        run: sleep ${{ inputs.wait }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+
+      # An empty or broken build must never reach rsync, which deletes what it doesn't have.
+      - name: Unpack the build
+        run: |
+          mkdir dist
+          tar -xf site.tar -C dist
+          test -s dist/index.html
+
+      # rsync over SSH replaced the old FTP deploy (2026-07-10): Hostinger's FTP endpoint
+      # had repeated multi-minute outages that survived even three spaced retry attempts
+      # (see git history for the FTP version and its retry ladder; the FTP_* repo secrets
+      # were deleted 2026-11-04, so going back would mean setting them up again). SSH host/port/user/path are fixed
+      # account facts, not secrets -- only the key is. The pinned host key below is the
+      # server's real ed25519 key (captured via ssh-keyscan 2026-07-10); if Hostinger
+      # migrates the server this check fails loudly rather than trusting a new host
+      # silently. --delete-after keeps the web root an exact mirror of dist/ -- safe
+      # because everything the site needs (including .htaccess) ships in dist/ via
+      # public/. The -after mode matters: plain --delete means --delete-during, which
+      # removes the previous build's hashed chunks WHILE the new ones are still being
+      # transferred, so anyone mid-session on the old bundle loses their lazily-loaded
+      # route chunks for the length of the sync. --delete-after transfers everything
+      # first and only then prunes, holding both builds' assets on disk through the
+      # window (they coexist fine -- the filenames are content-hashed).
+      # --exclude=/_ig/ protects the ad builder's temporary Instagram uploads
+      # (scripts/ad-builder-instagram.mjs): Instagram fetches a Reel from a public URL for a few
+      # minutes while it posts, and --delete-after would remove the file if a deploy landed then.
+      # Excluded paths are never deleted on the receiver (no --delete-excluded).
+      - name: Deploy to Hostinger via rsync over SSH
+        id: rsync
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          LAST: ${{ inputs.last }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo '[45.137.159.160]:65002 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9ovrpXkuA4/afZmktfMJGvkX5pavmxwZP13E4lACJz' >> ~/.ssh/known_hosts
+
+          # Twice, for a passing blip.
+          for attempt in 1 2; do
+            if rsync -az --delete-after --exclude=/_ig/ --timeout=60 \
+              -e "ssh -i ~/.ssh/deploy_key -p 65002 -o ConnectTimeout=15 -o BatchMode=yes" \
+              ./dist/ u141529136@45.137.159.160:domains/chromaforge.app/public_html/; then
+              echo "Deployed on attempt $attempt"
+              echo "deployed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Attempt $attempt failed"
+            sleep 10
+          done
+          echo "deployed=false" >> "$GITHUB_OUTPUT"
+          if [ "$LAST" = true ]; then
+            echo "::error::Not deployed: no machine got through to Hostinger. The site is still the one before. Re-run the failed jobs to try again."
+            exit 1
+          fi
+          echo "::warning::This machine couldn't deploy to Hostinger; trying another."
