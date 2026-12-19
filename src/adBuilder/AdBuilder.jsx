@@ -46,7 +46,7 @@ import { keepFile, listSavedAds, loadAd, saveAd, adSlug } from './devApi';
 const DEFAULT_EXPLAIN = {
   salt: 0,
   garment: 'tee',
-  captionStyle: 'line',
+  captionStyle: 'blocks',
   motionBlur: 'heavy'
 };
 
@@ -79,8 +79,12 @@ const INSTAGRAM_VIDEO_BITRATE = 18_000_000;
 const fmt = t => `${t.toFixed(2)}s`;
 
 // Product slots carry a stable id so each keeps its own mockup state when one is removed.
-let nextSlotId = 1;
-const newSlot = productId => ({ uid: nextSlotId++, productId, photos: [], fit: 'full' });
+// A slot's identity (its React key, and how an edit finds its slot). Random rather than a module
+// counter: a counter restarts at 1 whenever the dev server hot-reloads this file, while the slots
+// on screen keep their old ids, so the next slot added took the first one's id and every edit then
+// changed both (Aaron, 2026-12-19, after this file was edited mid-session).
+const slotId = () => crypto.randomUUID();
+const newSlot = productId => ({ uid: slotId(), productId, photos: [], fit: 'full' });
 
 // The design a saved row prints: the row's own design for an image, an animation's one design.
 function designOfRow(row) {
@@ -132,10 +136,13 @@ export default function AdBuilder() {
   const [music, setMusic] = useState({ link: '', plan: null, audioUrl: null, duration: null });
   const [musicBuffer, setMusicBuffer] = useState(null);
   const [timing, setTiming] = useState({ flightBars: 1, productBars: 1 });
+  // style: 'blocks' (blockType.js, the text system since 2026-12-19) or 'line' (lockup.js). An ad
+  // saved before it existed opens as 'line', as it was made.
   const [overlay, setOverlay] = useState({
     show: true,
     text: 'chromaforge.app',
-    position: 'bottom'
+    position: 'bottom',
+    style: 'blocks'
   });
   const [name, setName] = useState('');
   const [post, setPost] = useState(DEFAULT_POST);
@@ -152,7 +159,9 @@ export default function AdBuilder() {
   // Instagram's UI overlay and posting are for Reels, which are 9:16.
   const isReelSize = sz.id === '9:16';
   const [explain, setExplain] = useState(DEFAULT_EXPLAIN);
-  const [flight, setFlight] = useState({});
+  // `text`: the Blocks text over the flight (the DNA block and the name). On for new work; an ad
+  // saved before it existed has none, so it stays as it was made.
+  const [flight, setFlight] = useState({ text: true });
   // The flight's quality in every export (flightQuality.js), remembered on this machine.
   const [flightQuality, setFlightQuality] = useState(readFlightQuality);
   useEffect(() => writeFlightQuality(flightQuality), [flightQuality]);
@@ -247,6 +256,7 @@ export default function AdBuilder() {
     : null;
   const flightPlay = flightBars ? { ...flight, seconds: flightBars * barSec } : flight;
   const flightSeconds = flightOptions(flightPlay).seconds;
+  const flightTextOn = flight.text ? { title: design?.title ?? null } : null;
   const explainTL = useMemo(() => explainTimeline(tempo), [tempo]);
   // The timeline the preview, export and music follow: the Reel's or the explainer's.
   const activeTimeline = format === 'explain' ? explainTL : timeline;
@@ -343,7 +353,7 @@ export default function AdBuilder() {
     if (readout) showTime(t);
   };
 
-  const flightKey = reelDesign ? JSON.stringify([reelDesign, size]) : '';
+  const flightKey = reelDesign ? JSON.stringify([reelDesign, design?.title, size]) : '';
   useEffect(() => {
     if (!reelDesign) return;
     let cancelled = false;
@@ -353,6 +363,7 @@ export default function AdBuilder() {
     // Layered: the flight shows on its own canvas under the frame canvas -- see createAdComposer.
     createAdComposer({
       design: reelDesign,
+      title: design?.title,
       width: previewW,
       height: previewH,
       exact: false,
@@ -372,7 +383,10 @@ export default function AdBuilder() {
           if (cancelled) return;
         } while (placed.key !== photosRef.current.key);
         flightHostRef.current?.appendChild(c.flightCanvas);
+        // The Blocks name ticker sits just over the flight (a cut's layer goes over it).
+        if (c.tickerCanvas) flightHostRef.current?.appendChild(c.tickerCanvas);
         lockupHostRef.current?.appendChild(c.lockupCanvas);
+        lockupHostRef.current?.appendChild(c.blocksCanvas);
         composerRef.current = c;
         setPreviewState('ready');
         drawAt(play.current.t);
@@ -403,7 +417,7 @@ export default function AdBuilder() {
   // copied in), so it needs none of the Reel's layering.
   const explainKey =
     format === 'explain' && flightDesign
-      ? JSON.stringify([flightDesign, explain.salt, explain.garment, size])
+      ? JSON.stringify([flightDesign, design?.title, explain.salt, explain.garment, size])
       : '';
   useEffect(() => {
     if (!explainKey) return;
@@ -413,6 +427,7 @@ export default function AdBuilder() {
     setPreviewError(null);
     createExplainComposer({
       design: flightDesign,
+      title: design?.title,
       width: previewW,
       height: previewH,
       salt: explain.salt,
@@ -830,7 +845,7 @@ export default function AdBuilder() {
           ...slot,
           photo: undefined,
           photos: slotPhotos(slot),
-          uid: nextSlotId++
+          uid: slotId()
         }))
       );
       // The saved take is decoded BEFORE any of the ad is applied, so the take arrives in the same
@@ -838,7 +853,7 @@ export default function AdBuilder() {
       // and replace the one that was saved.
       renderToken.current++;
       setTiming(ad.timing);
-      setOverlay(ad.overlay);
+      setOverlay({ style: 'line', ...ad.overlay });
       setPost(ad.post ?? DEFAULT_POST);
       setFormat(ad.format ?? 'reel');
       setSize(adSize(ad.size).id);
@@ -867,6 +882,7 @@ export default function AdBuilder() {
     if (format === 'explain')
       return createExplainComposer({
         design: flightDesign,
+        title: design?.title,
         width: sz.width,
         height: sz.height,
         salt: explain.salt,
@@ -875,6 +891,7 @@ export default function AdBuilder() {
       });
     const comp = await createAdComposer({
       design: flightDesign,
+      title: design?.title,
       width: sz.width,
       height: sz.height,
       exact: true,
@@ -1099,6 +1116,7 @@ export default function AdBuilder() {
         audio: music.plan ? musicBuffer : null,
         audioMaxBitrate,
         quality: clipQuality(flightQuality),
+        text: flightTextOn,
         onProgress: f => setExportState({ label: 'Rendering the flight clip', progress: f })
       });
     } finally {
@@ -1116,7 +1134,8 @@ export default function AdBuilder() {
         Math.min(play.current.t, flightSeconds),
         sz.width,
         sz.height,
-        clipQuality(flightQuality)
+        clipQuality(flightQuality),
+        flightTextOn
       );
     } finally {
       setExportState(null);
@@ -1459,6 +1478,18 @@ export default function AdBuilder() {
                   : null
               }
             />
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <span className="text-sm">Seed and name</span>
+              <Toggle
+                on={!!flight.text}
+                onClick={() => setFlight(f => ({ ...f, text: !f.text }))}
+                aria-label="Show the design's seed and name over the flight"
+              />
+            </div>
+            <p className="mt-1 text-xs text-neutral-500">
+              The design&rsquo;s seed and palette as a block, and its name sliding up the right edge
+              (saved designs only). Both wipe on at the start of the loop and off at its end.
+            </p>
           </Section>
         )}
 
@@ -1652,11 +1683,31 @@ export default function AdBuilder() {
                   onChange={v => setOverlay(o => ({ ...o, position: v }))}
                 />
               </div>
-              <p className="mt-2 text-xs text-neutral-500">
-                The Chromaforge wordmark, with this line under it, arrives a beat after the first
-                product. CHROMA&rsquo;s color wave marks new products, at most once every 2 bars.
-                Products are placed clear of it.
-              </p>
+              <div className="mt-3">
+                <Segmented
+                  label="Text style"
+                  value={overlay.style ?? 'line'}
+                  options={[
+                    ['blocks', 'Blocks'],
+                    ['line', 'Line']
+                  ]}
+                  onChange={v => setOverlay(o => ({ ...o, style: v }))}
+                />
+              </div>
+              {(overlay.style ?? 'line') === 'blocks' ? (
+                <p className="mt-2 text-xs text-neutral-500">
+                  The design&rsquo;s seed and palette over the flight, a block naming each product as
+                  it arrives, and the wordmark and this line as blocks a beat after the first
+                  product. The design&rsquo;s name slides up the right edge behind it all (saved
+                  designs only).
+                </p>
+              ) : (
+                <p className="mt-2 text-xs text-neutral-500">
+                  The Chromaforge wordmark, with this line under it, arrives a beat after the first
+                  product. CHROMA&rsquo;s color wave marks new products, at most once every 2 bars.
+                  Products are placed clear of it.
+                </p>
+              )}
             </Section>
           </>
         )}
@@ -1799,6 +1850,7 @@ export default function AdBuilder() {
                   play.current.playing ? Math.min(clockNow(), lengthRef.current) : play.current.t
                 }
                 frozen={busy || stockBusy}
+                text={flightTextOn}
               />
             ) : (
               <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-neutral-400">

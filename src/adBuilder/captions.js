@@ -18,7 +18,9 @@ import { layoutFacets, drawFacets } from '../components/ui/facetMosaic';
 // Every word is drawn ONCE into its own sprite, shadow included, so no canvas shadow is drawn per
 // frame (Safari is slow at those -- the lockup's lesson).
 
+// 'blocks' is drawn by blockType.js (the explainer draws it, and the matching lockup, itself).
 export const CAPTION_STYLES = [
+  ['blocks', 'Blocks'],
   ['line', 'Line'],
   ['pop', 'Pop'],
   ['facet', 'Facet']

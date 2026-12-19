@@ -1,4 +1,5 @@
 import { generateArtwork } from '../render/generateArtwork';
+import { createFlightText } from './blockType';
 import renderArtwork from '../render/renderArtwork';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { getGeometrySettings, getGeometryPresence } from '../render/designSettings';
@@ -433,13 +434,36 @@ async function stockFlight(design, slide, width, height, quality) {
   });
 }
 
+// The Flight mode's Blocks text (the DNA block and the name ticker) for this flight. `text` is
+// { title }, the design's name.
+export async function flightText(design, slide, width, height, text) {
+  return createFlightText({
+    width,
+    height,
+    seed: design.seed,
+    palette: resolveDesignPalette(design),
+    title: text?.title ?? null,
+    seconds: flightOptions(slide, design).seconds
+  });
+}
+
 // One frame of the flight at `t` seconds into its loop, exact, as a JPEG: the Flight mode's cover.
 // Copied out of WebGL in the same task it was drawn, before the browser can clear the buffer.
-export async function renderFlightFrame(design, slide, t, width, height, quality = null) {
+export async function renderFlightFrame(design, slide, t, width, height, quality = null, text = null) {
+  const overlay = text ? await flightText(design, slide, width, height, text) : null;
+  // The frame with the Blocks text over it, when the Flight mode has it on.
+  const withText = c => {
+    if (!overlay) return c;
+    const out = canvas(width, height);
+    const g = out.getContext('2d');
+    g.drawImage(c, 0, 0);
+    overlay.draw(g, t);
+    return out;
+  };
   if (quality) {
     const r = await stockFlight(design, slide, width, height, quality);
     try {
-      return await canvasToJpeg(r.frameCanvas(t));
+      return await canvasToJpeg(withText(r.frameCanvas(t)));
     } finally {
       r.dispose();
     }
@@ -452,6 +476,7 @@ export async function renderFlightFrame(design, slide, t, width, height, quality
   try {
     loop.draw(t);
     out.getContext('2d').drawImage(loop.canvas, 0, 0);
+    overlay?.draw(out.getContext('2d'), t);
   } finally {
     loop.dispose();
   }
@@ -466,7 +491,8 @@ export async function renderFlightFrame(design, slide, t, width, height, quality
 /**
  * @param {{ seed: string, colors?: string[], settings?: any }} design
  * @param {{ onProgress?: (f: number) => void, slide?: any, width?: number, height?: number,
- *   audio?: AudioBuffer | null, audioMaxBitrate?: number, quality?: any }} [opts]
+ *   audio?: AudioBuffer | null, audioMaxBitrate?: number, quality?: any, text?: { title?: string | null } | null }} [opts]
+ *   `text`: the Flight mode's Blocks text over the flight (flightText).
  */
 export async function renderFlightClip(design, opts = {}) {
   const {
@@ -476,7 +502,8 @@ export async function renderFlightClip(design, opts = {}) {
     height = FEED_H,
     audio = null,
     audioMaxBitrate = Infinity,
-    quality = null
+    quality = null,
+    text = null
   } = opts;
   const options = flightOptions(slide, design);
   const releases = [];
@@ -492,6 +519,8 @@ export async function renderFlightClip(design, opts = {}) {
       loop = await createFlightLoop(design, width, height, { exact: true, ...options });
     }
     releases.push(loop.dispose);
+    const overlay = text ? await flightText(design, slide, width, height, text) : null;
+    const framed = overlay ? canvas(width, height) : null;
     const totalFrames = Math.round(options.seconds * CLIP_FPS);
     return await encodeMp4({
       width,
@@ -504,7 +533,11 @@ export async function renderFlightClip(design, opts = {}) {
       audioMaxBitrate,
       renderFrame: f => {
         loop.draw(f / CLIP_FPS);
-        return loop.canvas;
+        if (!overlay) return loop.canvas;
+        const g = framed.getContext('2d');
+        g.drawImage(loop.canvas, 0, 0);
+        overlay.draw(g, f / CLIP_FPS);
+        return framed;
       },
       onFrame: f => onProgress?.(f / totalFrames)
     });

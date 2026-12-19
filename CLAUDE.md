@@ -3039,6 +3039,30 @@ site's flight so they play in real time. Things worth not re-deriving:
   `kill -9` of the runner's browser requeues the loop (2 attempts, then failed) and relaunches.
 - The image Read tool shows ffmpeg's 16-bit PNG grabs as banded; extract with `-pix_fmt rgb24`.
 
+(15) **Blocks: the brand's kinetic type (`blockType.js`, 2026-12-19, Aaron picked it from four
+directions: https://claude.ai/artifact/7qqaPNnDwHtHGtvUqyzTMe -- "the approach I would prefer for
+motion graphics for chromaforge").** Words on solid blocks in the design's own palette, wiping on
+left to right and handing off between cuts. Default for new Explainer captions (`captionStyle`),
+new Reels (Brand > Text style; a saved ad opens as Line, the way it was made) and Flight mode
+(Seed and name). Pieces: caption stairs, a block lockup (logo tile, CHROMA**FORGE**, URL, optional
+MAKE · KEEP · WEAR), a DNA block (seed decoding, palette strip), product-name stacks
+(`PRODUCT_SHORT_NAMES` -- a new product needs a short name there), and a giant outline name ticker
+sliding down the right edge (`tickerName`: no ticker for an untitled/studio/shared design). Things
+worth not re-deriving:
+- **Colours come from the palette by contrast**: key blocks are vivid lights (chroma, not HSL
+  saturation -- a pale #CEE9FF reads 100% saturated), small blocks darks, the URL the palest light;
+  a palette missing one gets its nearest colour lightened or darkened.
+- **The Reel's product stacks and DNA sit directly over the lockup, on its left edge** (under it
+  when Text position is Top; in 16:9 the left column). At the top of the products' area they
+  covered faces on on-model photos at every size but 9:16.
+- **Explainer off 9:16:** at 4:5/1:1 the DNA takes the bottom-right corner and, with Blocks, the
+  garment shrinks (hem held) to clear the deeper block text (`blockFit`). At 9:16 the garment steps
+  back and up when the block lockup lands.
+- **Flight mode's text wipes off before the loop ends**, so a looping Reel restarts clean.
+- Product slot ids are `crypto.randomUUID()`: a module counter reset on every hot reload and
+  linked new slots to existing ones.
+Verified at all four sizes from real-composer frames; two Reels posted with it 2026-12-19.
+
 ### The animation logo mark picks light or dark ink (2026-09-30, `render/logoInk.js`)
 Aaron: "it just adds the light logo". Same decision and threshold as the printed label_outside
 (`labelBackdrop`'s `LABEL_BRIGHT_BACKDROP`), measured over the square the mark occupies at the loop

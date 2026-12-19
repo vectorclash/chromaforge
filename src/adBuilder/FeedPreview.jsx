@@ -5,6 +5,7 @@ import {
   SLIDE_LABELS,
   createFlightLoop,
   flightOptions,
+  flightText,
   renderStillSlide
 } from './feedPost';
 
@@ -20,25 +21,46 @@ import {
 // idle preview still redrew the whole flight every animation frame).
 // Draws of one unchanged moment before a still preview stops redrawing (see the tick below).
 const SETTLE_FRAMES = 8;
-export function FlightPlayer({ design, options, width, height, clock = null, frozen = false }) {
+// `text`: the Flight mode's Blocks text ({ title }), drawn on a full-size layer over the flight.
+export function FlightPlayer({ design, options, width, height, clock = null, frozen = false, text = null }) {
   const host = useRef(null);
   const [error, setError] = useState(null);
   const clockRef = useRef(clock);
   clockRef.current = clock;
   const frozenRef = useRef(frozen);
   frozenRef.current = frozen;
-  const key = JSON.stringify([design, options, width, height]);
+  const key = JSON.stringify([design, options, width, height, text]);
   useEffect(() => {
     let loop = null;
     let raf = 0;
     let cancelled = false;
+    let layer = null;
     setError(null);
-    createFlightLoop(design, width / 2, height / 2, options)
-      .then(l => {
+    Promise.all([
+      createFlightLoop(design, width / 2, height / 2, options),
+      text ? flightText(design, options, width, height, text) : null
+    ])
+      .then(([l, overlay]) => {
         if (cancelled) return l.dispose();
         loop = l;
         Object.assign(l.canvas.style, { width: '100%', height: '100%', display: 'block' });
         host.current?.appendChild(l.canvas);
+        // The text at the export's size, so it is as sharp as the file (the flight is half size).
+        if (overlay) {
+          layer = document.createElement('canvas');
+          layer.width = width;
+          layer.height = height;
+          Object.assign(layer.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
+          host.current?.appendChild(layer);
+        }
+        const drawFrame = t => {
+          l.draw(t);
+          if (layer) {
+            const g = layer.getContext('2d');
+            g.clearRect(0, 0, width, height);
+            overlay.draw(g, t);
+          }
+        };
         const t0 = performance.now();
         let drawn = false;
         let lastT = NaN;
@@ -51,7 +73,7 @@ export function FlightPlayer({ design, options, width, height, clock = null, fro
           // cache refines over a few frames after a jump, so the same moment is drawn SETTLE_FRAMES
           // times, then left on screen. It used to redraw the same frame every refresh.
           if ((!frozenRef.current || !drawn) && still < SETTLE_FRAMES) {
-            l.draw(t);
+            drawFrame(t);
             still++;
           }
           drawn = true;
@@ -64,6 +86,7 @@ export function FlightPlayer({ design, options, width, height, clock = null, fro
       cancelled = true;
       cancelAnimationFrame(raf);
       loop?.dispose();
+      layer?.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

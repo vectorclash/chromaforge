@@ -12,6 +12,7 @@ import { createFlightLoop } from './feedPost';
 import { createLockup } from './lockup';
 import { createExplainShirt } from './explainShirt';
 import { createCaptions } from './captions';
+import { createBlockCaptions, createBlockLockup, createDnaBlock, createNameTicker, tickerName } from './blockType';
 import { createRippleLens } from './rippleLens';
 
 // The explainer Reel ("How it works"), 2026-10-26: Aaron's friends were seeing the Reels and not
@@ -276,13 +277,14 @@ export function wallStyle(rng, style) {
 }
 
 /**
- * @param {{ design: { seed: string, colors?: string[], settings?: any }, width: number, height: number, salt?: number, garment?: 'tee' | 'hoodie', blurSamples?: number, exact?: boolean, quality?: any }} o
+ * @param {{ design: { seed: string, colors?: string[], settings?: any }, title?: string | null, width: number, height: number, salt?: number, garment?: 'tee' | 'hoodie', blurSamples?: number, exact?: boolean, quality?: any }} o
  *   `blurSamples`: moments averaged per frame when motion blur is on -- fewer for the live preview,
  *   more for the file, where the fastest move (a tap's burst) shows steps at 10.
  *   `exact`: the flight's exact path, for the file (see adComposer); the preview runs its cache.
  */
 export async function createExplainComposer({
   design,
+  title = null, // the design's name, for the Blocks style's name ticker
   width,
   height,
   salt = 0,
@@ -611,6 +613,66 @@ export async function createExplainComposer({
     }))
   });
 
+  // The Blocks style (blockType.js): each caption as a stair of colour blocks in the KEPT design's
+  // palette -- one palette for the whole film, the piece the film is about. Consecutive plain words
+  // make one small line; the key word is the big block. At 9:16 the stack sits a little above the
+  // middle for Tap and Keep, and lower for Wear so the garment keeps its chest (the mockups'
+  // positions); off 9:16 it takes the line captions' place, centred on the lockup's column.
+  const blockItems = EXPLAIN_CAPTIONS.map((words, i) => {
+    const lines = [];
+    for (const w of words) {
+      if (w.key) lines.push({ text: w.text, big: true });
+      else if (lines.length && !lines.at(-1).big) lines.at(-1).text += ` ${w.text}`;
+      else lines.push({ text: w.text });
+    }
+    return { lines, top: tall ? (i === 2 ? 0.563 : 0.4) * height : textTop };
+  });
+  const blockUnit = tall ? k : frame.unit;
+  const blockCaptions = await createBlockCaptions({
+    width,
+    height,
+    items: blockItems,
+    palette: palettes[KEPT],
+    unit: blockUnit,
+    ...(tall ? {} : { cx: frame.lockup.cx })
+  });
+  const blockLockup = await createBlockLockup({
+    width,
+    palette: palettes[KEPT],
+    verbs: EXPLAIN_CAPTIONS.map(words => words.find(w => w.key)?.text ?? '').filter(Boolean),
+    unit: blockUnit,
+    top: tall ? 0.597 * height : lockupTop,
+    ...(tall ? {} : { cx: frame.lockup.cx })
+  });
+  // The kept design's name, giant outline capitals sliding down the right edge, once it is chosen.
+  // A design with no name of its own (a studio or shared one) has none.
+  const name = tickerName(title);
+  const nameTicker = name ? await createNameTicker({ width, height, name, unit: blockUnit }) : null;
+  // The kept design's DNA (its seed and palette), top right, from just after it is chosen.
+  const dnaBlock = await createDnaBlock({
+    width,
+    seed: design.seed,
+    palette: palettes[KEPT],
+    unit: blockUnit,
+    right: width - (tall ? 65 * k : 0.05 * width),
+    top: tall ? 0.185 * height : 0.05 * height
+  });
+  // At 4:5 and 1:1 the captions and the lockup hold the top band, so the DNA block takes the
+  // bottom-right corner instead.
+  if (square) dnaBlock.setTop(0.95 * height - dnaBlock.height);
+  // The block captions and lockup run deeper than the line captions the garment's room was measured
+  // for, so with Blocks at 4:5 and 1:1 the garment shrinks (its hem held where it was) to start a
+  // small gap under the deepest of them: WEAR's stack or the lockup.
+  const blockFit = (() => {
+    if (!square) return { s: 1, y: SHIRT_Y };
+    const below = Math.max(blockCaptions.bottoms[2], lockupTop + blockLockup.height) + 0.03 * height;
+    const top = SHIRT_Y + silhouette.top * shirtSize;
+    const bottom = SHIRT_Y + silhouette.bottom * shirtSize;
+    if (below <= top) return { s: 1, y: SHIRT_Y };
+    const fs = (bottom - below) / (bottom - top);
+    return { s: fs, y: bottom - fs * silhouette.bottom * shirtSize };
+  })();
+
   /**
    * @param {CanvasRenderingContext2D} ctx
    * @param {number} t
@@ -618,6 +680,10 @@ export async function createExplainComposer({
    */
   function drawFrame(ctx, t, { timeline: tl, overlay, explain }) {
     const { beat, taps, keep, wear, impact } = tl;
+    const blocks = explain?.captionStyle === 'blocks';
+    // The garment's place this frame (see blockFit), and its chest with it.
+    const fit = blocks ? blockFit : { s: 1, y: SHIRT_Y };
+    const chestY = fit.y + fit.s * (CHEST_Y - SHIRT_Y);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
@@ -660,7 +726,7 @@ export async function createExplainComposer({
         ? lens.draw({
             live: flight.canvas,
             reuseLive,
-            centre: [SHIRT_X, CHEST_Y],
+            centre: [SHIRT_X, chestY],
             radius: waveReach(hit / HIT_WAVE) * WAVE_REACH,
             strength: 1 - hit / HIT_WAVE,
             tint: palettes[KEPT]
@@ -771,6 +837,9 @@ export async function createExplainComposer({
       ctx.restore();
     }
 
+    // Behind the garment, the card and the text: the kept design's name (Blocks only).
+    if (blocks && nameTicker) nameTicker.draw(ctx, t, { appearAt: KEEP_CAPTION_BEAT * beat, jolt });
+
     // ── Wear ──
     if (t >= wear) {
       const u = t - wear;
@@ -794,10 +863,13 @@ export async function createExplainComposer({
       const side = c.width;
       // A squash on the impact, sprung back.
       const sq = t >= impact ? 0.06 * Math.exp(-(t - impact) / 0.12) * Math.cos((t - impact) * 30) : 0;
-      const gy = SHIRT_Y + (1 - rise) * 0.75 * height;
+      // With the Blocks lockup at 9:16 the garment steps back and up to make room for it.
+      const back =
+        tall && blocks && overlay.show ? easeInOut(clamp01((t - (wear + LOCKUP_BEATS_INTO_WEAR * beat) + 0.1) / 0.7)) : 0;
+      const gy = fit.y + (1 - rise) * 0.75 * height - 0.109 * height * back;
       ctx.save();
       ctx.translate(SHIRT_X + jolt.x, gy + jolt.y);
-      ctx.scale(1 + sq, 1 - sq);
+      ctx.scale((1 + sq) * (1 - 0.36 * back) * fit.s, (1 - sq) * (1 - 0.36 * back) * fit.s);
       ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
       ctx.shadowBlur = 60 * k;
       ctx.shadowOffsetY = 36 * k;
@@ -811,8 +883,8 @@ export async function createExplainComposer({
         const hover = easeInOut(clamp01(u / 0.5));
         const wind = clamp01((t - (impact - 0.32)) / 0.14);
         const slam = easeIn(clamp01((t - (impact - 0.18)) / 0.18));
-        const scale = lerp(z0, CARD_ON_CHEST, hover) * (1 + 0.12 * wind) * lerp(1, 0.35, slam);
-        const cy = lerp(lerp(CENTRE.y, CHEST_Y - 0.03 * height, hover), CHEST_Y, slam);
+        const scale = lerp(z0, CARD_ON_CHEST * fit.s, hover) * (1 + 0.12 * wind) * lerp(1, 0.35, slam);
+        const cy = lerp(lerp(CENTRE.y, chestY - 0.03 * height, hover), chestY, slam);
         const tilt = lerp(0, -0.08, hover) * (1 - slam) + 0.02 * Math.sin(u * 5) * hover * (1 - wind);
         const w = width * scale;
         const h = height * scale;
@@ -906,7 +978,7 @@ export async function createExplainComposer({
         ctx.shadowColor = palettes[KEPT][0];
         ctx.shadowBlur = 40 * k;
         ctx.beginPath();
-        ctx.arc(SHIRT_X + jolt.x, CHEST_Y + jolt.y, easeOut(hitP) * (tall ? 0.75 * width : 0.833 * shirtSize), 0, Math.PI * 2);
+        ctx.arc(SHIRT_X + jolt.x, chestY + jolt.y, easeOut(hitP) * (tall ? 0.75 * width : 0.833 * shirtSize * fit.s), 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -925,16 +997,18 @@ export async function createExplainComposer({
     // One line of text at a time: the last caption leaves as the lockup arrives in its place.
     const lockupAt = wear + LOCKUP_BEATS_INTO_WEAR * beat;
     const keepCaption = KEEP_CAPTION_BEAT * beat;
-    captions.draw(ctx, t, {
-      style: explain?.captionStyle || 'line',
-      beat,
-      spans: [
-        [0, keepCaption],
-        [keepCaption, wear],
-        [wear, overlay.show ? lockupAt : Infinity]
-      ]
-    });
-    if (overlay.show) {
+    /** @type {Array<[number, number]>} */
+    const spans = [
+      [0, keepCaption],
+      [keepCaption, wear],
+      [wear, overlay.show ? lockupAt : Infinity]
+    ];
+    if (blocks) {
+      blockCaptions.draw(ctx, t, { beat, spans, jolt, flashAt: impact });
+      dnaBlock.draw(ctx, t, { appearAt: keepCaption + 0.55, beat, jolt });
+      if (overlay.show) blockLockup.draw(ctx, t, { appearAt: lockupAt, beat, url: overlay.text });
+    } else captions.draw(ctx, t, { style: explain?.captionStyle || 'line', beat, spans });
+    if (overlay.show && !blocks) {
       lockup.draw(ctx, t, {
         top: lockupTop,
         appearAt: lockupAt,

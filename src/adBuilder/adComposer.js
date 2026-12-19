@@ -3,6 +3,7 @@ import { rampTime, rampRush, RAMP_FLOOR_3D } from '../utils/speedRamp';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { SCENE_DURATION, SEAM_LEAD, AD_FPS, AD_WIDTH, AD_HEIGHT, adLayout } from './adTimeline';
 import { createLockup } from './lockup';
+import { createBlockLockup, createDnaBlock, createNameTicker, createProductBlocks, tickerName } from './blockType';
 import { createShutter } from './shutter';
 import { createCutShader } from './cutShader';
 
@@ -97,10 +98,12 @@ export function analyseAlpha(img) {
  * `exportWidth`/`exportHeight`: the size the ad exports at, for the layered preview's full-size
  * lockup layer (the preview itself draws at half that). `blurSamples`: moments averaged per
  * frame for motion blur, at most, fewer for the live preview; under 2 turns it off.
- * @param {{ design: { seed: string, colors?: string[], settings?: any }, width: number, height: number, exact: boolean, layered?: boolean, exportWidth?: number, exportHeight?: number, blurSamples?: number, quality?: any, flightBlur?: number }} o
+ * `title`: the design's name, for the Blocks style's name ticker.
+ * @param {{ design: { seed: string, colors?: string[], settings?: any }, title?: string | null, width: number, height: number, exact: boolean, layered?: boolean, exportWidth?: number, exportHeight?: number, blurSamples?: number, quality?: any, flightBlur?: number }} o
  */
 export async function createAdComposer({
   design,
+  title = null,
   width,
   height,
   exact,
@@ -140,6 +143,48 @@ export async function createAdComposer({
     cx: frame.lockup.cx * lockupScale,
     palette
   });
+  // The Blocks style (blockType.js), the text system picked 2026-12-19: the lockup as blocks in the
+  // band the line lockup had (compact: no verbs, at 0.7 of the explainer's size, which fills that
+  // band), the design's DNA over the flight, a block stack naming each product, and the design's
+  // name sliding up the right edge behind the products. All but the name are built at the
+  // export's size: in the preview they draw on a full-size layer of their own (`blocksCanvas`), for
+  // the reason the line lockup has one. The name is a soft outline behind the products, so it draws
+  // at the frame's own size, on its own layer just over the flight in the preview.
+  const S = lockupScale;
+  const blockUnit = frame.unit * S;
+  const blockLockup = await createBlockLockup({
+    width: width * S,
+    palette,
+    unit: 0.75 * blockUnit,
+    top: frame.lockup.top * S,
+    cx: frame.lockup.cx * S
+  });
+  // The DNA block (over the flight) and then each product's stack sit directly over the lockup, on
+  // its left edge, as one lower-third group: placed at the top of the products' area they covered
+  // the faces in on-model photos at every size (Aaron, 2026-12-19). In a landscape frame that is
+  // the empty left column; a stack never runs into the products' column there.
+  const blockLeft = blockLockup.left;
+  const blockRight = (frame.landscape ? frame.product.x0 - 0.02 * width : width - Math.max(65 * frame.unit, 0.05 * width)) * S;
+  const dna = await createDnaBlock({ width: width * S, seed: design.seed, palette, unit: blockUnit, left: blockLeft, top: 0 });
+  const productBlocks = await createProductBlocks({ width: width * S, palette, unit: blockUnit, left: blockLeft, right: blockRight });
+  const name = tickerName(title);
+  const ticker = name ? await createNameTicker({ width, height, name, unit: frame.unit }) : null;
+  const exposeBlocks = createShutter(Math.round(width * S), Math.round(height * S));
+  let blocksCanvas = null;
+  let tickerCanvas = null;
+  if (layered) {
+    blocksCanvas = document.createElement('canvas');
+    blocksCanvas.width = exportWidth;
+    blocksCanvas.height = exportHeight;
+    Object.assign(blocksCanvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
+    if (ticker) {
+      tickerCanvas = document.createElement('canvas');
+      tickerCanvas.width = width;
+      tickerCanvas.height = height;
+      Object.assign(tickerCanvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
+    }
+  }
+
   let lockupCanvas = null;
   if (layered) {
     lockupCanvas = document.createElement('canvas');
@@ -173,6 +218,8 @@ export async function createAdComposer({
     renderer.forceContextLoss();
     renderer.domElement.remove();
     lockupCanvas?.remove();
+    blocksCanvas?.remove();
+    tickerCanvas?.remove();
   };
   try {
     renderer.setPixelRatio(1);
@@ -349,7 +396,7 @@ export async function createAdComposer({
   // Only the latest call lands: decodes finish in any order, and an older list arriving last
   // would put photos the ad no longer has back on screen, in the new list's slots.
   let photosToken = 0;
-  /** @param {Array<{ url: string, fit?: string }>} photos */
+  /** @param {Array<{ url: string, fit?: string, productId?: number | string }>} photos */
   async function setPhotos(photos, { position = 'top', showText = true } = {}) {
     const token = ++photosToken;
     const place = adLayout(width, height, position, showText);
@@ -365,6 +412,12 @@ export async function createAdComposer({
       })
     );
     if (token !== photosToken) return;
+    // Over the lockup (under it when the lockup is at the top), with a small gap.
+    const lockTop = place.lockup.top * S;
+    const gap = 18 * frame.unit * S;
+    const blockTop = h => (position === 'top' ? lockTop + blockLockup.height + gap : lockTop - gap - h);
+    productBlocks.setProducts(photos.map(p => p.productId), blockTop);
+    dna.setTop(blockTop(dna.height));
     sprites = photos.map(({ fit }, i) => {
       const sprite = buildSprite(imgs[i], fit || 'cutout', place);
       return { ...sprite, figure: figureOf(sprite.canvas) };
@@ -529,22 +582,26 @@ export async function createAdComposer({
   function showCutLayer(on) {
     if (!layered) return;
     const parent = renderer.domElement.parentNode;
-    if (on && glass.canvas.parentNode !== parent && parent) renderer.domElement.after(glass.canvas);
+    // Over the name ticker's layer when there is one, as the export draws the cut over it.
+    const under = tickerCanvas?.parentNode === parent ? tickerCanvas : renderer.domElement;
+    if (on && parent && glass.canvas.previousSibling !== under) under.after(glass.canvas);
     glass.canvas.style.display = on ? '' : 'none';
   }
 
   /**
    * @param {CanvasRenderingContext2D} ctx  a width x height canvas
    * @param {number} t  seconds into the ad
-   * @param {{ timeline: ReturnType<typeof import('./adTimeline').adTimeline>, overlay: { text: string, position: string, show: boolean } }} o
+   * @param {{ timeline: ReturnType<typeof import('./adTimeline').adTimeline>, overlay: { text: string, position: string, show: boolean, style?: string } }} o
    */
   function draw(ctx, t, { timeline, overlay }) {
     if (layered) ctx.clearRect(0, 0, width, height);
+    const blocks = overlay.style === 'blocks';
     const open = SHUTTER / AD_FPS;
     const moments = momentsFor(t, open, timeline);
     const exposed = moments > 1 ? open : 0;
     // Once per frame, sharp, whatever the products do over it -- and if any of the exposure shows it.
     if (flightShowsAt(t - exposed / 2, timeline) || flightShowsAt(t + exposed / 2, timeline)) drawFlight(ctx, t, timeline);
+    drawTicker(ctx, t, blocks && overlay.show);
     const cut = cutAt(t, open, moments, timeline);
     showCutLayer(cut >= 0);
     const i = productAt(t, timeline);
@@ -555,7 +612,60 @@ export async function createAdComposer({
     } else if (i >= 0) {
       drawProduct(ctx, i, t, timeline);
     }
-    drawLockup(ctx, t, timeline, overlay);
+    if (blocks) {
+      if (lockupCanvas) lockupCanvas.getContext('2d').clearRect(0, 0, lockupCanvas.width, lockupCanvas.height);
+      drawBlocks(ctx, t, timeline, overlay);
+    } else {
+      if (blocksCanvas) blocksCanvas.getContext('2d').clearRect(0, 0, blocksCanvas.width, blocksCanvas.height);
+      drawLockup(ctx, t, timeline, overlay);
+    }
+  }
+
+  // The name ticker, from the start, behind the products: on its own layer in the preview.
+  function drawTicker(ctx, t, on) {
+    if (tickerCanvas) {
+      tickerCanvas.style.display = on ? '' : 'none';
+      if (!on) return;
+      const g = tickerCanvas.getContext('2d');
+      g.clearRect(0, 0, width, height);
+      ticker.draw(g, t, { appearAt: 0.15 });
+    } else if (on && ticker) ticker.draw(ctx, t, { appearAt: 0.15 });
+  }
+
+  // The Blocks style's text: the DNA over the flight, each product's block stack, then the lockup
+  // (one beat after the first product, a sweep across it on later cuts at most once every 2 bars).
+  // Motion-blurred while anything is moving, like the line lockup.
+  function drawBlocks(ctx, t, timeline, overlay) {
+    const target = blocksCanvas ? blocksCanvas.getContext('2d') : ctx;
+    if (blocksCanvas) target.clearRect(0, 0, blocksCanvas.width, blocksCanvas.height);
+    if (!overlay.show) return;
+    const products = timeline.products.slice(0, sprites.length);
+    const appearAt = products.length ? products[0].start + timeline.beat : timeline.total - 1.5;
+    const flourishes = [];
+    let last = appearAt - timeline.beat;
+    for (const p of products.slice(1)) {
+      if (p.start - last < 2 * timeline.bar - 1e-6) continue;
+      flourishes.push(p.start);
+      last = p.start;
+    }
+    const dnaTimes = { appearAt: 0.3, exitAt: products.length ? products[0].start + 0.1 : Infinity };
+    const lockupTimes = { appearAt, beat: timeline.beat, flourishes };
+    const at = { beat: timeline.beat, products };
+    const paint = (g, tt) => {
+      dna.draw(g, tt, { ...dnaTimes, beat: timeline.beat });
+      productBlocks.draw(g, tt, at);
+      // Built in the bottom band; moved to the band Text position asks for.
+      const dy = (adLayout(width, height, overlay.position, true).lockup.top - frame.lockup.top) * S;
+      g.save();
+      g.translate(0, dy);
+      blockLockup.draw(g, tt, { ...lockupTimes, url: overlay.text });
+      g.restore();
+    };
+    const open = SHUTTER / AD_FPS;
+    const busy = tt => dna.busy(tt, dnaTimes) || productBlocks.busy(tt, at) || blockLockup.busy(tt, lockupTimes);
+    if (blurSamples >= 2 && (busy(t - open / 2) || busy(t + open / 2))) {
+      target.drawImage(exposeBlocks(t, open, blurSamples, paint), 0, 0);
+    } else paint(target, t);
   }
 
   let lockupTop = null;
@@ -598,6 +708,8 @@ export async function createAdComposer({
     setPhotos,
     dispose: release,
     flightCanvas: layered ? renderer.domElement : null,
-    lockupCanvas
+    lockupCanvas,
+    blocksCanvas,
+    tickerCanvas
   };
 }
