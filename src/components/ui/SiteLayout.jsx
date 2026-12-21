@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import SiteHeader from './SiteHeader';
 import SiteFooter from './SiteFooter';
@@ -15,13 +15,8 @@ import RouteSkeleton from './RouteSkeleton';
 export default function SiteLayout() {
   const { pathname } = useLocation();
 
-  // Restores the scroll reset a normal document navigation would give us -- React Router
-  // changes the URL without unloading anything, so without this, scrolling down the shop
-  // and clicking a product opened the product page still scrolled to the list's position.
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
-
+  // The scroll reset on navigation lives in App's ScrollToTop, which covers "/" and "/studio"
+  // too (they are outside this layout).
   return (
     <div className="flex min-h-dvh flex-col bg-ink-950 text-text">
       <SiteHeader />

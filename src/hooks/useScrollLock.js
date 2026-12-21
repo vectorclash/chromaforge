@@ -88,6 +88,15 @@ function unlockBody() {
   listeners.forEach(fn => fn(false));
 }
 
+// A navigation made while the page is locked (a link in MobileNav's takeover) lands on a new page,
+// and the offset saved for the OLD one means nothing there: restoring it on unlock is what left a
+// visitor halfway down the homepage after tapping Home. ScrollToTop calls this on every route
+// change, so the unlock lands at the top instead.
+export function forgetScrollPosition() {
+  savedScrollY = 0;
+  if (lockCount > 0) document.body.style.top = '0px';
+}
+
 export function useScrollLock(active) {
   useEffect(() => {
     if (!active) return undefined;

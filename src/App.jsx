@@ -7,6 +7,7 @@ import { StudioProvider } from './context/StudioContext';
 import RenderLog from './components/ui/RenderLog';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import SiteLayout from './components/ui/SiteLayout';
+import ScrollToTop from './components/ScrollToTop';
 import HomePage from './pages/HomePage';
 import StudioPage from './pages/StudioPage';
 import lazyWithReload from './utils/lazyWithReload';
@@ -141,6 +142,7 @@ export default function App() {
         <AuthProvider>
           <StudioProvider>
             <TrackPageViews />
+            <ScrollToTop />
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/studio" element={<StudioPage compact={false} />} />
