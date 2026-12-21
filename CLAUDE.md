@@ -3052,12 +3052,32 @@ worth not re-deriving:
 - **Colours come from the palette by contrast**: key blocks are vivid lights (chroma, not HSL
   saturation -- a pale #CEE9FF reads 100% saturated), small blocks darks, the URL the palest light;
   a palette missing one gets its nearest colour lightened or darkened.
+- **9:16 Blocks are laid out for the 4:5 crop too (`FEED_CROP` in adTimeline.js, 2026-12-20, Aaron: the
+  cursor "gets a bit lost under the text blocks", and make the best use of a 4:5 placement).**
+  Everything to be read or seen whole sits between 0.235 and 0.8 of the height: a 4:5 placement
+  shows 0.148-0.852, the home feed lays the account name down to 0.227, and a full-screen Reel's
+  caption row starts about 0.84. Explainer: captions at the top, the tap and the pulled-back kept
+  card both centred at `STAGE_Y` (0.645) under them, WEAR and the lockup along the bottom, the
+  garment from the top line down to the lockup (~27% larger there than before). The finger draws
+  OVER blocks and lifts before the WEAR caption arrives; the DNA sits left of the kept card and
+  leaves with the wall, since over the garment it could only cover it. The Reel's blocks moved down
+  off the chest, and card/cutout products fit between the crop's top and the blocks. The Explainer's
+  other sizes follow the same rule: at 4:5/1:1 the tap and kept card share `STAGE_Y`, at 16:9 they
+  share the garment's column, and the DNA leaves with the wall. Line-style layouts are unchanged
+  (only the finger is bolder).
+- **The block lockup's logo draws in panel by panel (`logoPanels.js`, 2026-12-20, Aaron's idea)**, then
+  one soft pulse of light leaves it, gone by the tile's edge, its motion blur drawn in (the preview's
+  few shutter samples showed a fast line as several). Rejected the same day: Unfold / Assemble / Spin,
+  a bounce ("feels silly"), comets off its corners, and a shockwave that bent the wordmark ("even
+  sillier than the bounce"). Judge entrances with motion blur ON.
+- **The name ticker runs at 420 px/s (`TICKER_SPEED`, 2026-12-20, Aaron's pick of four)** and starts from
+  its first letter: at the old 70 "you almost never see the entire name". It reads "THERMAL QUARK-0A66"
+  (the tag is back at his ask) with one word space between repeats, no dash.
 - **The Reel's product stacks and DNA sit directly over the lockup, on its left edge** (under it
   when Text position is Top; in 16:9 the left column). At the top of the products' area they
   covered faces on on-model photos at every size but 9:16.
-- **Explainer off 9:16:** at 4:5/1:1 the DNA takes the bottom-right corner and, with Blocks, the
-  garment shrinks (hem held) to clear the deeper block text (`blockFit`). At 9:16 the garment steps
-  back and up when the block lockup lands.
+- **Explainer off 9:16:** at 4:5/1:1, with Blocks, the
+  garment shrinks (hem held) to clear the deeper block text (`blockFit`).
 - **Flight mode's text wipes off before the loop ends**, so a looping Reel restarts clean.
 - Product slot ids are `crypto.randomUUID()`: a module counter reset on every hot reload and
   linked new slots to existing ones.

@@ -1,7 +1,7 @@
 import { coverCanvas, layoutFacets } from '../components/ui/facetMosaic';
 import { rampTime, rampRush, RAMP_FLOOR_3D } from '../utils/speedRamp';
 import { resolveDesignPalette } from '../render/resolvedPalette';
-import { SCENE_DURATION, SEAM_LEAD, AD_FPS, AD_WIDTH, AD_HEIGHT, adLayout } from './adTimeline';
+import { SCENE_DURATION, SEAM_LEAD, AD_FPS, AD_WIDTH, AD_HEIGHT, FEED_CROP, adLayout } from './adTimeline';
 import { createLockup } from './lockup';
 import { createBlockLockup, createDnaBlock, createNameTicker, createProductBlocks, tickerName } from './blockType';
 import { createShutter } from './shutter';
@@ -159,6 +159,13 @@ export async function createAdComposer({
     top: frame.lockup.top * S,
     cx: frame.lockup.cx * S
   });
+  // The block lockup's top, in the frame's pixels: the line lockup's band, but at 9:16 at the top or
+  // bottom of the feed crop, so the blocks sit under an on-model photo's chest instead of on it.
+  const tall = height / width > 1.5;
+  const blockLockupTop = position => {
+    if (!tall) return adLayout(width, height, position, true).lockup.top;
+    return position === 'top' ? FEED_CROP.top * height : FEED_CROP.bottom * height - blockLockup.height / S;
+  };
   // The DNA block (over the flight) and then each product's stack sit directly over the lockup, on
   // its left edge, as one lower-third group: placed at the top of the products' area they covered
   // the faces in on-model photos at every size (Aaron, 2026-12-19). In a landscape frame that is
@@ -397,7 +404,7 @@ export async function createAdComposer({
   // would put photos the ad no longer has back on screen, in the new list's slots.
   let photosToken = 0;
   /** @param {Array<{ url: string, fit?: string, productId?: number | string }>} photos */
-  async function setPhotos(photos, { position = 'top', showText = true } = {}) {
+  async function setPhotos(photos, { position = 'top', showText = true, style = 'line' } = {}) {
     const token = ++photosToken;
     const place = adLayout(width, height, position, showText);
     const imgs = await Promise.all(
@@ -413,11 +420,21 @@ export async function createAdComposer({
     );
     if (token !== photosToken) return;
     // Over the lockup (under it when the lockup is at the top), with a small gap.
-    const lockTop = place.lockup.top * S;
+    const lockTop = blockLockupTop(position) * S;
     const gap = 18 * frame.unit * S;
+    // Where the text ends, for the products to be placed clear of it.
+    let textEdge = position === 'top' ? lockTop + blockLockup.height : lockTop;
     const blockTop = h => (position === 'top' ? lockTop + blockLockup.height + gap : lockTop - gap - h);
-    productBlocks.setProducts(photos.map(p => p.productId), blockTop);
+    productBlocks.setProducts(photos.map(p => p.productId), h => {
+      const y = blockTop(h);
+      textEdge = position === 'top' ? Math.max(textEdge, y + h) : Math.min(textEdge, y);
+      return y;
+    });
     dna.setTop(blockTop(dna.height));
+    if (tall && showText && style === 'blocks') {
+      place.product.y0 = position === 'top' ? (textEdge + gap) / S : FEED_CROP.top * height;
+      place.product.y1 = position === 'top' ? FEED_CROP.bottom * height : (textEdge - gap) / S;
+    }
     sprites = photos.map(({ fit }, i) => {
       const sprite = buildSprite(imgs[i], fit || 'cutout', place);
       return { ...sprite, figure: figureOf(sprite.canvas) };
@@ -655,7 +672,7 @@ export async function createAdComposer({
       dna.draw(g, tt, { ...dnaTimes, beat: timeline.beat });
       productBlocks.draw(g, tt, at);
       // Built in the bottom band; moved to the band Text position asks for.
-      const dy = (adLayout(width, height, overlay.position, true).lockup.top - frame.lockup.top) * S;
+      const dy = (blockLockupTop(overlay.position) - frame.lockup.top) * S;
       g.save();
       g.translate(0, dy);
       blockLockup.draw(g, tt, { ...lockupTimes, url: overlay.text });

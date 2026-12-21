@@ -78,6 +78,11 @@ export function segmentAt(timeline, t) {
 // frames with no UI over them, so they keep only a margin.
 export const SAFE_TOP = 0.14;
 export const SAFE_BOTTOM = 0.35;
+// The part of a 9:16 frame that every placement shows, as fractions of its height, for the Blocks
+// text and what it is laid out around (2026-12-20). A 4:5 placement keeps 0.148 to 0.852; the home
+// feed keeps about 0.17 to 0.83 with the account name laid over the top of that, down to 0.227.
+// `bottom` stops short of the crop's edge to clear a full-screen Reel's caption row, from about 0.84.
+export const FEED_CROP = { top: 0.235, bottom: 0.8 };
 // The lockup's height as a fraction of a 9:16 frame -- the band reserved for it.
 export const LOCKUP_BAND = 0.088;
 const MARGIN = 0.05;

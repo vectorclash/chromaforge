@@ -1,5 +1,7 @@
 import tinycolor from 'tinycolor2';
 import logoUrl from '../assets/images/logo.svg';
+import { FEED_CROP } from './adTimeline';
+import { createLogoEntrance, LOGO_DRAWN, LOGO_END } from './logoPanels';
 
 // Blocks: the ads' kinetic type. Every line of type sits on a solid block of colour taken from the
 // design's own palette, the blocks stepping down in a stair. Picked by Aaron (2026-12-19) from four
@@ -269,8 +271,9 @@ const stackBusy = (t, start, end, beat, n) =>
 
 /**
  * Captions as blocks. Each item is a list of lines, `{ text, big }`: the big line is the key word.
- * @param {{ width: number, height: number, items: Array<{ lines: Array<{ text: string, big?: boolean }>, top: number }>, palette: string[], unit?: number, left?: number, cx?: number | null }} o
+ * @param {{ width: number, height: number, items: Array<{ lines: Array<{ text: string, big?: boolean }>, top?: number, bottom?: number }>, palette: string[], unit?: number, left?: number, cx?: number | null }} o
  *   `left` is the stack's left edge; with `cx` the stack is centred on it instead.
+ *   An item is placed by its stack's `top`, or its `bottom`.
  */
 export async function createBlockCaptions({ width, height, items, palette, unit = width / 1080, left = 65 * (width / 1080), cx = null }) {
   await loadFonts(unit);
@@ -287,7 +290,8 @@ export async function createBlockCaptions({ width, height, items, palette, unit 
       const fill = line.big ? key : colors.darks[small++ % colors.darks.length];
       return makeBlock({ kind: line.big ? 'big' : 'small', segments: [{ text: line.text }], fill, unit, maxW: x1 - x0 - 50 * unit });
     });
-    stair(blocks, { top: item.top, x0, x1, cx, unit });
+    const top = item.top ?? item.bottom - blocks.reduce((h, b) => h + b.h, 0);
+    stair(blocks, { top, x0, x1, cx, unit });
     return { blocks };
   });
 
@@ -419,9 +423,10 @@ async function rasterLogo(heightPx, color = null) {
  * `flourishes` (a Reel's cuts) a light sweeps across the logo and wordmark.
  * The URL is given at draw time (the builder's field) and its block rebuilt when it changes.
  * `height` is the lockup's height (the Reel reserves a band for it).
- * @param {{ width: number, palette: string[], verbs?: string[], unit?: number, left?: number, top: number, cx?: number | null }} o
+ * @param {{ width: number, palette: string[], verbs?: string[], unit?: number, left?: number, top?: number, bottom?: number, cx?: number | null }} o
+ *   Placed by its `top`, or its `bottom`.
  */
-export async function createBlockLockup({ width, palette, verbs = [], unit = width / 1080, left = 50 * (width / 1080), top, cx = null }) {
+export async function createBlockLockup({ width, palette, verbs = [], unit = width / 1080, left = 50 * (width / 1080), top: topAt = 0, bottom, cx = null }) {
   await loadFonts(unit);
   const colors = blockPalette(palette);
   const key = colors.keys[0];
@@ -439,6 +444,7 @@ export async function createBlockLockup({ width, palette, verbs = [], unit = wid
   const tile = { kind: 'tile', w: T, h: T, fill: INK, x: 0, y: 0, S: Math.round(90 * unit) };
   tile.text = canvas(T, T);
   const logo = await rasterLogo(Math.round(T * 0.68));
+  const entrance = await createLogoEntrance(logo.height);
   tile.text.getContext('2d').drawImage(logo, Math.round((T - logo.width) / 2), Math.round((T - logo.height) / 2));
   // A square shadow for the tile, built the same way as a block's.
   {
@@ -454,6 +460,9 @@ export async function createBlockLockup({ width, palette, verbs = [], unit = wid
   }
   const verbBlock = verbs.length ? makeBlock({ kind: 'verbs', segments: [{ text: verbs.join(' \u00b7 ') }], fill: accent, unit }) : null;
   const rowW = T + mark.w;
+  const urlAt = text => makeBlock({ kind: 'url', segments: [{ text: text || ' ' }], fill: colors.pale, unit });
+  // A URL's height follows its letters, so a lockup placed by its bottom is measured on the brand's.
+  const top = bottom == null ? topAt : Math.round(bottom - T - urlAt('chromaforge.app').h - (verbBlock?.h ?? 0));
   const x0 = cx != null ? cx - rowW / 2 : left;
   tile.x = x0;
   tile.y = top;
@@ -462,7 +471,7 @@ export async function createBlockLockup({ width, palette, verbs = [], unit = wid
   let urlBlock = null;
   const urlFor = text => {
     if (urlBlock?.url !== text) {
-      urlBlock = makeBlock({ kind: 'url', segments: [{ text: text || ' ' }], fill: colors.pale, unit });
+      urlBlock = urlAt(text);
       urlBlock.url = text;
       urlBlock.x = x0 + T;
       urlBlock.y = top + T;
@@ -485,25 +494,21 @@ export async function createBlockLockup({ width, palette, verbs = [], unit = wid
     if (t < appearAt) return;
     const wipe = wipeOf(beat);
     const order = [tile, mark, url ? urlFor(url) : null, verbBlock].filter(Boolean);
+    const logoAt = appearAt + LOGO_WAIT;
     order.forEach((b, j) => {
       const tIn = appearAt + j * (STAGGER + 0.02);
       const p = ease((t - tIn) / wipe);
       if (b === tile) {
-        // The tile wipes on bare, then the mark pops in it.
+        // The tile wipes on bare; the mark arrives in it panel by panel, over the other blocks.
         drawBlock(ctx, bareTile, { wipe: p, slide: 1 }, unit);
-        const q = ease((t - tIn - 0.16) / 0.45);
-        if (q > 0 && p > 0) {
-          ctx.save();
-          ctx.globalAlpha = clamp01(q * 3);
-          ctx.translate(b.x + T / 2, b.y + T / 2);
-          ctx.scale(0.55 + 0.45 * q, 0.55 + 0.45 * q);
-          ctx.drawImage(b.text, -T / 2, -T / 2);
-          ctx.restore();
-        }
+        if (t >= logoAt + LOGO_DRAWN) ctx.drawImage(b.text, Math.round(b.x), Math.round(b.y));
       } else {
         drawBlock(ctx, b, { wipe: p, slide: ease((t - tIn - 0.06) / (wipe + 0.12)) }, unit);
       }
     });
+    if (t >= logoAt && t < logoAt + LOGO_END) {
+      entrance.draw(ctx, tile.x + T / 2, tile.y + T / 2, t - logoAt);
+    }
     // The sweep: a soft band of light across the logo and wordmark, left to right.
     for (const f of flourishes) {
       const q = (t - f) / SWEEP;
@@ -524,11 +529,13 @@ export async function createBlockLockup({ width, palette, verbs = [], unit = wid
     }
   }
   function busy(t, { appearAt, beat, flourishes = [] }) {
-    return (t >= appearAt && t <= appearAt + 4 * (STAGGER + 0.02) + wipeOf(beat) + 0.6) || flourishes.some(f => t >= f && t <= f + SWEEP);
+    return (t >= appearAt && t <= appearAt + Math.max(4 * (STAGGER + 0.02) + wipeOf(beat) + 0.6, LOGO_WAIT + LOGO_END)) || flourishes.some(f => t >= f && t <= f + SWEEP);
   }
   return { draw, busy, height: T + urlBlock.h + (verbBlock?.h ?? 0), left: x0, top };
 }
 const SWEEP = 0.55;
+// The logo starts drawing this long after its tile starts wiping on.
+const LOGO_WAIT = 0.14;
 
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const SCRAMBLE = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -647,21 +654,26 @@ export async function createDnaBlock({ width, seed, palette, unit = width / 1080
 const UNNAMED = new Set(['', 'untitled', 'studio design', 'shared design']);
 
 /**
- * A design's display name for the ticker: "ThermalQuark-0a66" -> "THERMAL QUARK" (the generated
- * name's words, without its four-digit tag). Null for a design with no name of its own.
+ * A design's display name for the ticker: "ThermalQuark-0a66" -> "THERMAL QUARK-0A66" (the
+ * generated name's words, then its four-digit tag). Null for a design with no name of its own.
  * @param {string | null | undefined} title
  */
 export function tickerName(title) {
   const raw = (title ?? '').trim();
   if (UNNAMED.has(raw.toLowerCase())) return null;
+  const tag = raw.match(/-[0-9a-f]{4}$/i)?.[0] ?? '';
   const name = raw
-    .replace(/-[0-9a-f]{4}$/i, '')
+    .slice(0, raw.length - tag.length)
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/[-_]+/g, ' ')
     .trim()
     .toUpperCase();
-  return name || null;
+  return name ? name + tag.toUpperCase() : null;
 }
+
+// How fast the name slides, in px per second at a 1080-wide frame's scale. It ran at 70 until
+// 2026-12-20, when a whole name almost never got past; Aaron picked this, the fastest of four tried.
+const TICKER_SPEED = 420;
 
 /**
  * The chosen design's name as a background element (Aaron, 2026-12-19): very large outline
@@ -675,7 +687,7 @@ export async function createNameTicker({ width, height, name, unit = width / 108
   const size = 420 * u;
   const font = `900 ${size}px Exo`;
   await document.fonts.load(font);
-  const text = `${name}  \u2014  `;
+  const text = `${name} `;
   const g = canvas(1, 1).getContext('2d');
   g.font = font;
   const track = 0.02 * size;
@@ -697,7 +709,9 @@ export async function createNameTicker({ width, height, name, unit = width / 108
   }
   // The baseline sits a little past the right edge, so the letters run partly off the frame.
   const baseX = width + 0.15 * capH;
-  const SPEED = 70 * u; // px per second down the frame
+  // Where the name's first letter stands when it appears: the bottom of the frame, or at 9:16 of its
+  // 4:5 crop, so the name is read from its start.
+  const from = (height > 1.5 * width ? 0.148 : 0) * height;
   const HIDE = 0.6;
   const ALPHA = 0.5;
 
@@ -720,7 +734,7 @@ export async function createNameTicker({ width, height, name, unit = width / 108
     ctx.translate(baseX + jolt.x * 0.3, height + jolt.y * 0.3);
     ctx.rotate(-Math.PI / 2);
     // Text space: x runs up the frame from its bottom edge. Sliding down = x decreasing.
-    const off = (t * SPEED) % period;
+    const off = ((((t - appearAt) * TICKER_SPEED * u - from) % period) + period) % period;
     for (let k = 0; k * period - off < height + period; k++) {
       ctx.drawImage(sprite, k * period - off - pad, -capH - pad);
     }
@@ -744,7 +758,7 @@ export async function createFlightText({ width, height, seed, palette, title = n
     palette,
     unit,
     left: tall ? 65 * unit : 0.05 * width,
-    top: tall ? 0.185 * height : 0.05 * height
+    top: (tall ? FEED_CROP.top : 0.05) * height
   });
   const name = tickerName(title);
   const ticker = name ? await createNameTicker({ width, height, name, unit }) : null;

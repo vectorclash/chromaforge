@@ -319,7 +319,7 @@ export default function AdBuilder() {
   const lengthRef = useRef(adLength);
   lengthRef.current = adLength;
   // Products are placed clear of the lockup, so where the text sits is part of their layout.
-  const photoLayout = { position: overlay.position, showText: overlay.show };
+  const photoLayout = { position: overlay.position, showText: overlay.show, style: overlay.style ?? 'line' };
   const photosKey = JSON.stringify([photos, photoLayout]);
   const photosRef = useRef({ photos, photoLayout, key: photosKey });
   photosRef.current = { photos, photoLayout, key: photosKey };

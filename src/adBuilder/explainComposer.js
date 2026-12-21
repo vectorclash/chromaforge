@@ -7,7 +7,7 @@ import { makeRng } from '../render/prng';
 import { drawStarSprite } from '../render/starSprite';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { PALETTE_PRESETS } from '../render/palettePresets';
-import { AD_FPS, SCENE_DURATION, LOCKUP_BAND, adLayout } from './adTimeline';
+import { AD_FPS, SCENE_DURATION, LOCKUP_BAND, FEED_CROP, adLayout } from './adTimeline';
 import { createFlightLoop } from './feedPost';
 import { createLockup } from './lockup';
 import { createExplainShirt } from './explainShirt';
@@ -56,11 +56,15 @@ const TAPPED_FRESH = TAP_BEATS.length - 1;
 // garment finishes its turn.
 const KEEP_CAPTION_BEAT = TAP_BEATS[TAPPED_FRESH];
 const LOCKUP_BEATS_INTO_WEAR = 6;
+// How long the last block caption waits at 9:16, so the finger has lifted (see fingerAlpha).
+const WEAR_CAPTION_WAIT = 0.45;
 // More fresh pieces for the wall. They are only ever seen small, so they render small, with the
 // decorative nebula. Enough of them that the wall (35 cards, 4 of them the tapped pieces) barely
 // repeats: with 8, its 20 outer cards drew from 8 and the same piece often sat side by side.
 const WALL_EXTRAS = 26;
 const WALL_SCALE = 0.4;
+// The camera's zoom once it has pulled back to the wall: a card's size as a share of the frame.
+const PULLED_ZOOM = 0.28;
 // The wall's columns: the kept one and two either side. Seven rows, so the sliding columns never
 // run out of cards at the top or bottom of the pulled-back view, at the slowest tempo.
 const WALL_COLS = [-2, -1, 0, 1, 2];
@@ -128,6 +132,15 @@ export function explainTimeline(tempo) {
     ]
   };
 }
+
+// How the Blocks style stacks the 9:16 frame inside its feed crop (FEED_CROP, adTimeline.js), so
+// nothing covers anything else (Aaron, 2026-12-20): Tap and Keep have the caption at the top and
+// the tap, then the kept card, under it; Wear has the garment at the top and its caption, then the
+// lockup, along the bottom.
+// The tap point and the kept card's centre, as a fraction of the height.
+const STAGE_Y = 0.645;
+// The gap between the garment's hem and the lockup.
+const LOCKUP_GAP = 0.018;
 
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
 const lerp = (a, b, f) => a + (b - a) * f;
@@ -475,21 +488,29 @@ export async function createExplainComposer({
   // still. World units per second.
   const columnDrift = c => (c === 0 ? 0 : (c % 2 ? 1 : -1) * 0.22 * height * (1 + 0.15 * Math.abs(c)));
 
-  const FINGER = { x: 0.5 * width, y: 0.6 * height };
   const CENTRE = { x: 0.5 * width, y: 0.5 * height };
-  // Where the fingertip falls on a full-frame piece, under the camera's usual overscan, for the wave
-  // to start from: the wave is drawn on the piece, and the camera then moves the piece.
-  const TAP_ON_ART = [
-    CENTRE.x + (FINGER.x - CENTRE.x) / 1.06,
-    CENTRE.y + (FINGER.y - CENTRE.y) / 1.06
-  ];
-  // Far enough past the furthest corner that the whole wave has left when it ends.
-  const WAVE_REACH =
-    Math.hypot(
-      Math.max(TAP_ON_ART[0], width - TAP_ON_ART[0]),
-      Math.max(TAP_ON_ART[1], height - TAP_ON_ART[1])
-    ) +
-    0.45 * width;
+  // Where the fingertip taps, and where the pulled-back wall centres the kept card.
+  // With Blocks both are one point clear of the caption stack -- under it, or in a landscape frame
+  // in the garment's column beside it -- so the finger never has to travel and no block covers it
+  // or the card (see STAGE_Y).
+  const stageOf = blocks => {
+    const finger =
+      blocks && frame.landscape
+        ? { x: SHIRT_X, y: 0.5 * height }
+        : { x: 0.5 * width, y: (blocks ? STAGE_Y : 0.6) * height };
+    // Where that falls on a full-frame piece, under the camera's usual overscan, for the wave to
+    // start from: the wave is drawn on the piece, and the camera then moves the piece.
+    const tapOnArt = [CENTRE.x + (finger.x - CENTRE.x) / 1.06, CENTRE.y + (finger.y - CENTRE.y) / 1.06];
+    return {
+      finger,
+      card: blocks ? finger : CENTRE,
+      tapOnArt,
+      // Far enough past the furthest corner that the whole wave has left when it ends.
+      waveReach:
+        Math.hypot(Math.max(tapOnArt[0], width - tapOnArt[0]), Math.max(tapOnArt[1], height - tapOnArt[1])) + 0.45 * width
+    };
+  };
+  const STAGES = { line: stageOf(false), blocks: stageOf(true) };
   const SHAKE_ROOM = 36 * k;
   let liveAt = -Infinity;
   // The chest, where the card lands: a tenth of the garment's size above its centre.
@@ -553,25 +574,33 @@ export async function createExplainComposer({
   }
 
   // A fingertip, the way a screen recording shows touches: it presses on each tap.
+  // Solid enough, and ringed dark outside the white, to be followed over any artwork, white included.
   function drawFinger(ctx, t, pos, taps, alpha) {
     if (alpha <= 0) return;
+    // Sized to the type in a landscape frame, where the width would make it huge.
+    const fk = frame.landscape ? 1.2 * frame.unit : k;
     let press = 0;
     for (const at of taps) {
       const d = t - at;
       if (d > -0.08 && d < 0.22) press = Math.max(press, d < 0 ? 1 + d / 0.08 : 1 - d / 0.22);
     }
-    const r = 46 * k * (1 - 0.14 * press);
+    const r = 56 * fk * (1 - 0.18 * press);
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.shadowColor = 'rgba(0,0,0,0.35)';
-    ctx.shadowBlur = 18 * k;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r + 6 * fk, 0, Math.PI * 2);
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 26 * fk;
+    ctx.lineWidth = 5 * fk;
+    ctx.strokeStyle = 'rgba(18,15,26,0.6)';
+    ctx.stroke();
+    ctx.shadowColor = 'transparent';
     ctx.beginPath();
     ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255,255,255,${0.28 + 0.3 * press})`;
+    ctx.fillStyle = `rgba(255,255,255,${0.45 + 0.4 * press})`;
     ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.lineWidth = 3 * k;
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 7 * fk;
+    ctx.strokeStyle = '#ffffff';
     ctx.stroke();
     ctx.restore();
   }
@@ -615,9 +644,9 @@ export async function createExplainComposer({
 
   // The Blocks style (blockType.js): each caption as a stair of colour blocks in the KEPT design's
   // palette -- one palette for the whole film, the piece the film is about. Consecutive plain words
-  // make one small line; the key word is the big block. At 9:16 the stack sits a little above the
-  // middle for Tap and Keep, and lower for Wear so the garment keeps its chest (the mockups'
-  // positions); off 9:16 it takes the line captions' place, centred on the lockup's column.
+  // make one small line; the key word is the big block. At 9:16 the stack takes the top of the feed
+  // crop for Tap and Keep and the bottom of it for Wear (see STAGE_Y); off 9:16 it takes the line
+  // captions' place, centred on the lockup's column.
   const blockItems = EXPLAIN_CAPTIONS.map((words, i) => {
     const lines = [];
     for (const w of words) {
@@ -625,7 +654,8 @@ export async function createExplainComposer({
       else if (lines.length && !lines.at(-1).big) lines.at(-1).text += ` ${w.text}`;
       else lines.push({ text: w.text });
     }
-    return { lines, top: tall ? (i === 2 ? 0.563 : 0.4) * height : textTop };
+    if (!tall) return { lines, top: textTop };
+    return i === 2 ? { lines, bottom: FEED_CROP.bottom * height } : { lines, top: FEED_CROP.top * height };
   });
   const blockUnit = tall ? k : frame.unit;
   const blockCaptions = await createBlockCaptions({
@@ -641,29 +671,31 @@ export async function createExplainComposer({
     palette: palettes[KEPT],
     verbs: EXPLAIN_CAPTIONS.map(words => words.find(w => w.key)?.text ?? '').filter(Boolean),
     unit: blockUnit,
-    top: tall ? 0.597 * height : lockupTop,
+    ...(tall ? { bottom: FEED_CROP.bottom * height } : { top: lockupTop }),
     ...(tall ? {} : { cx: frame.lockup.cx })
   });
   // The kept design's name, giant outline capitals sliding down the right edge, once it is chosen.
   // A design with no name of its own (a studio or shared one) has none.
   const name = tickerName(title);
   const nameTicker = name ? await createNameTicker({ width, height, name, unit: blockUnit }) : null;
-  // The kept design's DNA (its seed and palette), top right, from just after it is chosen.
+  // The kept design's DNA (its seed and palette), from just after it is chosen until the wall
+  // leaves (over the garment it could only ever cover it): in the space left of the kept card, its
+  // bottom on the card's, or top right in a landscape frame.
   const dnaBlock = await createDnaBlock({
     width,
     seed: design.seed,
     palette: palettes[KEPT],
-    unit: blockUnit,
-    right: width - (tall ? 65 * k : 0.05 * width),
-    top: tall ? 0.185 * height : 0.05 * height
+    ...(!frame.landscape
+      ? { unit: 0.6 * blockUnit, left: tall ? 65 * k : 0.05 * width, top: 0 }
+      : { unit: blockUnit, right: width - 0.05 * width, top: 0.05 * height })
   });
-  // At 4:5 and 1:1 the captions and the lockup hold the top band, so the DNA block takes the
-  // bottom-right corner instead.
-  if (square) dnaBlock.setTop(0.95 * height - dnaBlock.height);
+  if (!frame.landscape) dnaBlock.setTop((STAGE_Y + PULLED_ZOOM / 2) * height - dnaBlock.height);
   // The block captions and lockup run deeper than the line captions the garment's room was measured
   // for, so with Blocks at 4:5 and 1:1 the garment shrinks (its hem held where it was) to start a
   // small gap under the deepest of them: WEAR's stack or the lockup.
+  // At 9:16 the garment's collar comes up to the top of the feed crop.
   const blockFit = (() => {
+    if (tall) return { s: 1, y: FEED_CROP.top * height - silhouette.top * shirtSize };
     if (!square) return { s: 1, y: SHIRT_Y };
     const below = Math.max(blockCaptions.bottoms[2], lockupTop + blockLockup.height) + 0.03 * height;
     const top = SHIRT_Y + silhouette.top * shirtSize;
@@ -671,6 +703,17 @@ export async function createExplainComposer({
     if (below <= top) return { s: 1, y: SHIRT_Y };
     const fs = (bottom - below) / (bottom - top);
     return { s: fs, y: bottom - fs * silhouette.bottom * shirtSize };
+  })();
+
+  // At 9:16 it then steps back for the lockup: as large as fits between the same line and the
+  // lockup's top.
+  const lockupFit = (() => {
+    const top = FEED_CROP.top * height;
+    const fs = Math.min(
+      1,
+      (blockLockup.top - LOCKUP_GAP * height - top) / ((silhouette.bottom - silhouette.top) * shirtSize)
+    );
+    return { s: fs, y: top - fs * silhouette.top * shirtSize };
   })();
 
   /**
@@ -681,6 +724,7 @@ export async function createExplainComposer({
   function drawFrame(ctx, t, { timeline: tl, overlay, explain }) {
     const { beat, taps, keep, wear, impact } = tl;
     const blocks = explain?.captionStyle === 'blocks';
+    const stage = blocks ? STAGES.blocks : STAGES.line;
     // The garment's place this frame (see blockFit), and its chest with it.
     const fit = blocks ? blockFit : { s: 1, y: SHIRT_Y };
     const chestY = fit.y + fit.s * (CHEST_Y - SHIRT_Y);
@@ -702,10 +746,10 @@ export async function createExplainComposer({
     for (const at of [...taps, keep]) if (t >= at) punch = 0.05 * Math.exp(-(t - at) / 0.16);
     const drift = 1.06 + 0.03 * Math.sin(t * 0.7);
     const pull = easeInOut(clamp01((t - keep - 0.12) / 1.0));
-    const zoom = lerp(drift + punch, 0.3 - 0.02 * clamp01((t - keep - 1.12) / 2), pull);
+    const zoom = lerp(drift + punch, PULLED_ZOOM + 0.02 - 0.02 * clamp01((t - keep - 1.12) / 2), pull);
     const turn = lerp(0.012 * Math.sin(t * 0.9), 0, clamp01((t - keep) / 1.2)) - 0.05 * Math.sin(pull * Math.PI);
     const camera = ctx2 => {
-      ctx2.translate(CENTRE.x + jolt.x, CENTRE.y + jolt.y);
+      ctx2.translate(lerp(CENTRE.x, stage.card.x, pull) + jolt.x, lerp(CENTRE.y, stage.card.y, pull) + jolt.y);
       ctx2.rotate(turn);
       ctx2.scale(zoom, zoom);
     };
@@ -727,7 +771,7 @@ export async function createExplainComposer({
             live: flight.canvas,
             reuseLive,
             centre: [SHIRT_X, chestY],
-            radius: waveReach(hit / HIT_WAVE) * WAVE_REACH,
+            radius: waveReach(hit / HIT_WAVE) * stage.waveReach,
             strength: 1 - hit / HIT_WAVE,
             tint: palettes[KEPT]
           })
@@ -764,8 +808,8 @@ export async function createExplainComposer({
           ? lens.draw({
               from: i > 0 ? arts[i - 1] : opener,
               to: arts[i],
-              centre: TAP_ON_ART,
-              radius: open * WAVE_REACH,
+              centre: stage.tapOnArt,
+              radius: open * stage.waveReach,
               // A wave leaving the frame has nothing left to bend; it eases off as it goes.
               strength: Math.min(1, since / 0.04 + 0.2) * (1 - open ** 4),
               fromScale: 1 - 0.08 * open,
@@ -804,8 +848,8 @@ export async function createExplainComposer({
             ? lens.draw({
                 from: arts[KEPT],
                 to: arts[KEPT],
-                centre: TAP_ON_ART,
-                radius: waveReach(u / KEEP_WAVE) * WAVE_REACH,
+                centre: stage.tapOnArt,
+                radius: waveReach(u / KEEP_WAVE) * stage.waveReach,
                 strength: KEEP_WAVE_STRENGTH * (1 - u / KEEP_WAVE),
                 tint: palettes[KEPT]
               })
@@ -863,13 +907,14 @@ export async function createExplainComposer({
       const side = c.width;
       // A squash on the impact, sprung back.
       const sq = t >= impact ? 0.06 * Math.exp(-(t - impact) / 0.12) * Math.cos((t - impact) * 30) : 0;
-      // With the Blocks lockup at 9:16 the garment steps back and up to make room for it.
+      // With the Blocks lockup at 9:16 the garment steps back to make room for it.
       const back =
-        tall && blocks && overlay.show ? easeInOut(clamp01((t - (wear + LOCKUP_BEATS_INTO_WEAR * beat) + 0.1) / 0.7)) : 0;
-      const gy = fit.y + (1 - rise) * 0.75 * height - 0.109 * height * back;
+        tall && blocks && overlay.show ? easeInOut(clamp01((t - (wear + LOCKUP_BEATS_INTO_WEAR * beat) + 0.35) / 0.7)) : 0;
+      const gs = lerp(fit.s, lockupFit.s, back);
+      const gy = lerp(fit.y, lockupFit.y, back) + (1 - rise) * 0.75 * height;
       ctx.save();
       ctx.translate(SHIRT_X + jolt.x, gy + jolt.y);
-      ctx.scale((1 + sq) * (1 - 0.36 * back) * fit.s, (1 - sq) * (1 - 0.36 * back) * fit.s);
+      ctx.scale((1 + sq) * gs, (1 - sq) * gs);
       ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
       ctx.shadowBlur = 60 * k;
       ctx.shadowOffsetY = 36 * k;
@@ -884,7 +929,7 @@ export async function createExplainComposer({
         const wind = clamp01((t - (impact - 0.32)) / 0.14);
         const slam = easeIn(clamp01((t - (impact - 0.18)) / 0.18));
         const scale = lerp(z0, CARD_ON_CHEST * fit.s, hover) * (1 + 0.12 * wind) * lerp(1, 0.35, slam);
-        const cy = lerp(lerp(CENTRE.y, chestY - 0.03 * height, hover), chestY, slam);
+        const cy = lerp(lerp(stage.card.y, chestY - 0.03 * height, hover), chestY, slam);
         const tilt = lerp(0, -0.08, hover) * (1 - slam) + 0.02 * Math.sin(u * 5) * hover * (1 - wind);
         const w = width * scale;
         const h = height * scale;
@@ -893,7 +938,7 @@ export async function createExplainComposer({
         const live = hover * (1 - wind);
         const yaw = 0.42 * Math.sin(u * 2.4) * live;
         ctx.save();
-        ctx.translate(lerp(CENTRE.x, SHIRT_X, hover) + jolt.x, cy + jolt.y);
+        ctx.translate(lerp(stage.card.x, SHIRT_X, hover) + jolt.x, cy + jolt.y);
         ctx.rotate(tilt);
         ctx.save();
         ctx.transform(Math.cos(yaw), 0.14 * Math.sin(yaw), 0, 1, 0, 0);
@@ -985,13 +1030,17 @@ export async function createExplainComposer({
     }
 
     // ── Ripples and the fingertip ──
-    taps.forEach((at, i) => drawRipple(ctx, t, at, FINGER, palettes[i]));
-    drawRipple(ctx, t, keep, FINGER, palettes[KEPT]);
-    drawRipple(ctx, t, wear, CENTRE, palettes[KEPT]);
+    taps.forEach((at, i) => drawRipple(ctx, t, at, stage.finger, palettes[i]));
+    drawRipple(ctx, t, keep, stage.finger, palettes[KEPT]);
+    drawRipple(ctx, t, wear, stage.card, palettes[KEPT]);
     const toCard = easeInOut(clamp01((t - (wear - 0.4)) / 0.35));
-    const fingerPos = { x: FINGER.x, y: lerp(FINGER.y, CENTRE.y, toCard) };
-    const fingerAlpha = t < wear + 0.3 ? clamp01(t / 0.15) : 1 - clamp01((t - wear - 0.3) / 0.3);
-    drawFinger(ctx, t, fingerPos, [...taps, keep, wear], fingerAlpha);
+    const fingerPos = { x: lerp(stage.finger.x, stage.card.x, toCard), y: lerp(stage.finger.y, stage.card.y, toCard) };
+    // With Blocks it lifts sooner, before the garment and the last caption arrive over it.
+    const [liftAt, liftFor] = blocks ? [wear + 0.08, 0.18] : [wear + 0.3, 0.3];
+    const fingerAlpha = t < liftAt ? clamp01(t / 0.15) : 1 - clamp01((t - liftAt) / liftFor);
+    const finger = () => drawFinger(ctx, t, fingerPos, [...taps, keep, wear], fingerAlpha);
+    // Under the line captions, over the blocks: a block is solid and would hide it.
+    if (!blocks) finger();
 
     // ── Captions and the lockup ──
     // One line of text at a time: the last caption leaves as the lockup arrives in its place.
@@ -1004,8 +1053,12 @@ export async function createExplainComposer({
       [wear, overlay.show ? lockupAt : Infinity]
     ];
     if (blocks) {
+      // At 9:16 the last caption wipes on where the finger has just tapped, so it waits for the
+      // finger to lift.
+      if (tall) spans[2][0] = wear + WEAR_CAPTION_WAIT;
       blockCaptions.draw(ctx, t, { beat, spans, jolt, flashAt: impact });
-      dnaBlock.draw(ctx, t, { appearAt: keepCaption + 0.55, beat, jolt });
+      dnaBlock.draw(ctx, t, { appearAt: keepCaption + 0.55, beat, jolt, exitAt: wear });
+      finger();
       if (overlay.show) blockLockup.draw(ctx, t, { appearAt: lockupAt, beat, url: overlay.text });
     } else captions.draw(ctx, t, { style: explain?.captionStyle || 'line', beat, spans });
     if (overlay.show && !blocks) {
