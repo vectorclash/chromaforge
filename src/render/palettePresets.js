@@ -33,6 +33,7 @@ export const MAX_PRESET_COLORS = 6;
 
 export const PALETTE_PRESETS = [
   { name: 'Chromaforge', colors: ['#FF004A', '#008AFC', '#FFFFFF', '#67FF0E', '#202020'] },
+  { name: 'Aurora', colors: ['#1B2A8F', '#FF3D6E', '#FFB000', '#12C2A9', '#7A3CFF', '#E8F0FF'] },
   { name: 'Plasma', colors: ['#FF04D3', '#001E96', '#61FF95', '#FFCE63', '#FD0087'] },
   { name: 'Diamonds', colors: ['#FFFFFF', '#F9FF00', '#00CDFF', '#FF00D6', '#000000'] },
   { name: 'Nebula', colors: ['#12327E', '#FF048B', '#BFFF56', '#1FF177'] },
