@@ -15,6 +15,7 @@ import { StudioProvider, useStudio } from '../context/StudioContext';
 import ProductPhoto from '../components/ui/ProductPhoto';
 import { SHOP_CATEGORIES } from '../components/ui/ShopFilter';
 import ProofShirt from './proofShirt';
+import Studio from './proofStudio';
 import { PRODUCT_SHORT_NAMES, blockPalette } from '../adBuilder/blockType';
 import { randomSeed } from '../render/prng';
 import { shuffleDesign } from '../render/shuffleDesign';
@@ -495,7 +496,8 @@ function Site() {
   const [slow, setSlowOn] = useState(false);
   const kind = useRef('new');
   const again = useRef(null);
-  const home = page === 'home';
+  // The two pages that print the piece as it is made
+  const home = page === 'home' || page === 'studio';
   const waiting = home && (phase !== 'done' || inked !== currentDesign) && kind.current !== 'tune';
   const facts = useFacts(home ? drawn : currentDesign);
   const inks = useMemo(
@@ -534,7 +536,7 @@ function Site() {
   const go = to => {
     history.replaceState(null, '', `#${to}`);
     kind.current = 'new';
-    setPhase(to === 'home' ? 'plot' : 'done');
+    setPhase(to === 'home' || to === 'studio' ? 'plot' : 'done');
     setPage(to);
     scrollTo(0, 0);
   };
@@ -547,6 +549,8 @@ function Site() {
     shares,
     phase,
     waiting,
+    make,
+    inkedDesign: inked,
     printed: phase !== 'plot' && inked === currentDesign,
     saved,
     shown: home ? drawn : currentDesign,
@@ -596,6 +600,7 @@ function Site() {
     <div
       className="opt proof"
       data-look="proof"
+      data-page={page}
       style={/** @type {any} */ ({ '--accent': accent, '--on-accent': inkOn(accent) })}
     >
       <header className="top">
@@ -605,6 +610,7 @@ function Site() {
         </button>
         <nav aria-label="Main">
           {link('home', 'Create')}
+          {link('studio', 'Studio')}
           {link('shop', 'Shop')}
           {link('product', 'Product')}
         </nav>
@@ -620,7 +626,15 @@ function Site() {
         </button>
       </header>
       <main key={page}>
-        {page === 'shop' ? <Shop s={s} /> : page === 'product' ? <Product s={s} /> : <Home s={s} />}
+        {page === 'studio' ? (
+          <Studio site={s} />
+        ) : page === 'shop' ? (
+          <Shop s={s} />
+        ) : page === 'product' ? (
+          <Product s={s} />
+        ) : (
+          <Home s={s} />
+        )}
       </main>
       <footer className="foot">
         <ShareBar palette={inks} shares={shares} />
