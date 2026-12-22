@@ -598,6 +598,11 @@ function Site() {
       })
   };
   const accent = blockPalette(inks).keys[0];
+  // The piece on its way, which the page only takes its colour from once it lands
+  const arriving = useMemo(
+    () => (currentDesign ? blockPalette(resolveDesignPalette(currentDesign)).keys[0] : accent),
+    [currentDesign, accent]
+  );
   const link = (to, label) => (
     <button aria-current={page === to ? 'page' : undefined} onClick={() => go(to)}>
       {label}
@@ -653,7 +658,7 @@ function Site() {
           <span className="data">chromaforge.app</span>
         </div>
       </footer>
-      <Takeover phase={phase} />
+      <Takeover phase={phase} color={arriving} seed={currentDesign?.seed ?? ''} />
       <button
         className="slowmo"
         aria-pressed={slow}

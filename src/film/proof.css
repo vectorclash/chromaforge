@@ -532,11 +532,27 @@
   position: fixed;
   inset: 0;
   z-index: 30;
-  mix-blend-mode: difference;
   pointer-events: none;
 }
-.proof {
-  isolation: isolate;
+.takeover-band {
+  display: none;
+  position: fixed;
+  z-index: 31;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: #0c0c0e;
+  color: #fff;
+  font-size: 15px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.takeover-band b {
+  font-stretch: 125%;
+  font-weight: 750;
+}
+.takeover-band i {
+  font-style: normal;
 }
 .override {
   position: absolute;
@@ -566,5 +582,5 @@
 }
 .override > * {
   animation: ink-x calc(0.12s * var(--k)) steps(4, jump-end) backwards;
-  animation-delay: calc((0.2s + var(--i, -1) * 0.06s) * var(--k));
+  animation-delay: calc((0.06s + var(--i, -1) * 0.06s) * var(--k));
 }

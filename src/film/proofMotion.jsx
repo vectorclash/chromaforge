@@ -273,30 +273,6 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
         return n === cells.length;
       });
     };
-    // Torn in: each strip lands as one column of itself smeared across, then as the picture. It is
-    // always in its right place, so nothing jumps when it resolves.
-    const tear = (img, secs) => {
-      const rows = [];
-      for (let y = 0; y < h;) {
-        const rh = Math.min(h - y, Math.round(dpr * (6 + Math.random() ** 2 * 60)));
-        rows.push({ y, h: rh, t: Math.random() * 0.55, x: Math.floor(Math.random() * (w - 2)) });
-        y += rh;
-      }
-      return run(t => {
-        const p = t / secs;
-        for (const r of rows) {
-          if (!r.smeared && p >= r.t) {
-            r.smeared = true;
-            g.drawImage(img, r.x, r.y, 2, r.h, 0, r.y, w, r.h);
-          }
-          if (!r.down && p >= r.t + 0.45) {
-            r.down = true;
-            g.drawImage(img, 0, r.y, w, r.h, 0, r.y, w, r.h);
-          }
-        }
-        return p >= 1;
-      });
-    };
     const settle = m => {
       s.px = m.px;
       s.drawn = design;
@@ -315,14 +291,13 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
         const hacked = isHack() && !calm() && !resized && s.drawn;
         const began = performance.now();
         full = await fullJob;
-        // The page has to be taken over before anything lands
-        if (hacked) await run(() => performance.now() - began > 260 * K);
+        // It goes down unseen, once the takeover (proofHack) has covered the plate
+        if (hacked) await run(() => performance.now() - began > 420 * K);
         if (!on) return;
         if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
         const m = measure(full, resolveDesignPalette(design));
         onPhase('ink', design, m.shares);
-        if (calm() || resized) g.drawImage(full, 0, 0);
-        else if (hacked) await tear(full, 0.34);
+        if (calm() || resized || hacked) g.drawImage(full, 0, 0);
         else await lay(full, 0.22);
         settle(m);
         onPhase('done', design, m.shares);
