@@ -1,0 +1,632 @@
+/* The site mockup's cut-sheet look: flat fields butted together, one ink rule between them, square
+   corners, hard changes of colour. --key, --second and --dark come from the current artwork. */
+body {
+  background: #0b0a0f;
+}
+.mock {
+  --rule: 3px;
+  --ink: #0b0a0f;
+  --paper: #f2f2ee;
+  font-family: Archivo, sans-serif;
+  font-weight: 500;
+  color: var(--fg);
+  background: var(--line);
+  min-height: 100dvh;
+}
+.on-paper {
+  --bg: var(--paper);
+  --fg: var(--ink);
+  --line: var(--ink);
+}
+.on-ink {
+  --bg: #131118;
+  --fg: var(--paper);
+  --line: #37333f;
+}
+.mock .wide {
+  font-stretch: 125%;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.mock .tight {
+  font-stretch: 62%;
+  font-weight: 900;
+  line-height: 0.85;
+}
+.mock .mono {
+  font: 700 13px/1.3 'JetBrains Mono', monospace;
+}
+.mock .cell {
+  position: relative;
+  background: var(--bg);
+  color: var(--fg);
+  text-align: left;
+  min-width: 0;
+}
+.mock button.cell {
+  cursor: pointer;
+}
+.mock button.cell:focus-visible,
+.mock-tools button:focus-visible {
+  outline: 4px solid var(--second);
+  outline-offset: -4px;
+  z-index: 2;
+}
+.mock .fit {
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+  line-height: 0.74;
+  padding: 0.05em 0 0.04em;
+}
+.bar,
+.about,
+.title,
+.tabs,
+.grid-cells,
+.product,
+.product-views {
+  display: grid;
+  gap: var(--rule);
+}
+.mock main > *,
+.mock .bar {
+  border-bottom: var(--rule) solid var(--line);
+}
+
+/* Header */
+.bar {
+  grid-template-columns: 1fr auto 160px 160px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding: 0 20px;
+  font-size: 24px;
+}
+.brand img {
+  height: 32px;
+}
+.nav {
+  font-weight: 800;
+  font-size: 18px;
+  padding: 0 20px;
+}
+.nav:hover,
+.nav[aria-current],
+.tabs button:hover,
+.tabs button[aria-pressed='true'] {
+  background: var(--fg) !important;
+  color: var(--bg) !important;
+}
+
+/* Home */
+.play {
+  position: relative;
+  height: calc(100dvh - 67px);
+  min-height: 600px;
+  overflow: hidden;
+  background: #0b0a0f;
+}
+.play-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mock .block {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-shadow: 0 0 0 var(--rule) var(--line);
+  will-change: transform;
+}
+.mock .play-tee {
+  background: var(--dark);
+  z-index: 2;
+}
+.play-shirt {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.play .tshirt-shop-hint {
+  display: none;
+}
+.play .tshirt-preview-btn:focus-visible {
+  outline: 4px solid var(--second);
+}
+.tag {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  min-height: 44px;
+  background: var(--key);
+  color: var(--on-key);
+  font-weight: 800;
+  font-size: 18px;
+  padding: 0 16px;
+  cursor: pointer;
+}
+.tag:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.mock .play-gen {
+  background: var(--key);
+  color: var(--on-key);
+  padding: 22px 26px;
+  overflow: hidden;
+  font-weight: 900;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.play-gen span {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  line-height: 0;
+  margin-top: 0.01em;
+  white-space: pre;
+}
+.mock .play-gen:active {
+  background: var(--fg);
+  color: var(--bg);
+}
+.play .play-gen,
+.play .act {
+  z-index: 3;
+}
+.mock .play-handle {
+  z-index: 4;
+  background: var(--key);
+  color: var(--on-key);
+  cursor: grab;
+  touch-action: none;
+  box-shadow: none;
+}
+.play-handle:active {
+  cursor: grabbing;
+}
+.play-handle:hover,
+.play-handle:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+}
+.play-handle svg {
+  width: 24px;
+  height: 24px;
+  margin: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+.act {
+  font-size: 20px;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px;
+}
+.mock .shuffle {
+  background: var(--second);
+  color: var(--on-second);
+}
+.mock .save[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+}
+.mock .act:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.spec {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+.spec .row {
+  display: flex;
+  justify-content: space-between;
+}
+.barcode {
+  width: 100%;
+  height: 28px;
+  fill: currentColor;
+  flex: none;
+}
+.swatches {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.swatches button {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  cursor: pointer;
+  transition: flex-grow 0.18s cubic-bezier(0.2, 1.4, 0.4, 1);
+  animation: swatch-in 0.16s steps(4) backwards;
+}
+.swatches button:hover,
+.swatches button:focus-visible {
+  flex-grow: 1.9;
+}
+.seed {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.seed:hover .barcode {
+  fill: var(--second);
+}
+.spec button:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: -3px;
+}
+.hint {
+  opacity: 0.75;
+}
+.about {
+  grid-template-columns: 1.6fr 1fr;
+}
+.mock .about-head {
+  background: var(--dark);
+  color: var(--on-dark);
+  padding: 56px 28px;
+}
+.about-head h2 {
+  font-size: clamp(34px, 5vw, 84px);
+  text-wrap: balance;
+}
+.about-text {
+  padding: 56px 28px;
+  font-size: 22px;
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-end;
+}
+
+/* Shop */
+.title {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+}
+.mock .title-word {
+  background: var(--key);
+  color: var(--on-key);
+  padding: 32px 28px;
+  display: flex;
+  align-items: center;
+}
+.mock .title-count {
+  background: var(--dark);
+  color: var(--on-dark);
+  overflow: hidden;
+  padding: 28px 28px 0;
+}
+.title-count .fit {
+  margin-bottom: -0.08em;
+}
+.tabs {
+  grid-template-columns: repeat(5, auto);
+}
+.tabs button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  font-weight: 800;
+  font-size: 18px;
+}
+.grid-cells {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.card {
+  display: flex;
+  flex-direction: column;
+}
+.photo {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #fff;
+}
+.card-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 16px;
+  font-size: 19px;
+  border-top: var(--rule) solid var(--line);
+}
+.who {
+  margin-left: auto;
+}
+.card:hover .card-foot {
+  background: var(--key);
+  color: var(--on-key);
+}
+
+/* Product */
+.product {
+  grid-template: 'photo views side' / minmax(0, 1fr) 104px minmax(0, 460px);
+  height: calc(100dvh - 67px);
+  min-height: 760px;
+}
+.mock .product-photo {
+  background: #fff;
+  overflow: hidden;
+}
+.product-photo img {
+  object-fit: contain !important;
+}
+.product-views {
+  grid-auto-rows: 1fr;
+}
+.mock .product-views button {
+  background: #fff;
+  overflow: hidden;
+}
+.product-views .mono {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 7px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.product-views [aria-pressed='true'] .mono {
+  background: var(--key);
+  color: var(--on-key);
+}
+/* One loud thing in this column, Buy. Everything above it is plain type on one field, spaced
+   rather than boxed. */
+.mock .product-side {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding-top: 32px;
+}
+.product-side > :not(.buy) {
+  margin: 0 28px;
+}
+.product-name h1 {
+  font-size: 64px;
+}
+.product-name p {
+  margin-top: 10px;
+  font-size: 17px;
+}
+.choice {
+  font-size: 17px;
+}
+.choice-head,
+.choice-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.choice-head {
+  margin-bottom: 12px;
+}
+.choice > span:first-child,
+.choice-head > span:first-child {
+  font-weight: 800;
+}
+.quiet {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.strip {
+  display: flex;
+  height: 20px;
+}
+.strip i {
+  flex: 1;
+}
+.sizes {
+  display: flex;
+  gap: 4px;
+  margin: 0 -8px;
+}
+.sizes button,
+.qty button {
+  min-width: 48px;
+  height: 48px;
+  font-weight: 700;
+  font-size: 18px;
+  cursor: pointer;
+}
+.sizes button {
+  flex: 1;
+}
+.sizes button:hover,
+.qty button:hover:not(:disabled) {
+  background: var(--key);
+  color: var(--on-key);
+}
+.sizes [aria-pressed='true'] {
+  background: var(--fg) !important;
+  color: var(--bg) !important;
+}
+.qty {
+  display: flex;
+  align-items: center;
+  margin-right: -14px;
+}
+.qty b {
+  min-width: 28px;
+  text-align: center;
+  font-size: 18px;
+}
+.qty button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.mock .buy {
+  margin-top: auto;
+  background: var(--key);
+  color: var(--on-key);
+  border-top: var(--rule) solid var(--line);
+  padding: 22px 28px 26px;
+  text-align: left;
+  cursor: pointer;
+}
+.buy-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+.buy-line span:first-child {
+  font-weight: 800;
+  font-size: 28px;
+}
+.product-side button:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 2px;
+}
+.mock .foot {
+  overflow: hidden;
+  padding: 28px 28px 0;
+}
+.foot .fit {
+  margin-bottom: -0.12em;
+}
+.mock-tools {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 20px;
+}
+.mock-tools button {
+  font: 700 13px 'JetBrains Mono', monospace;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .bar {
+    grid-template-columns: 1fr auto auto;
+  }
+  .mock-tools {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 38px;
+  }
+  .brand {
+    font-size: 17px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .brand img {
+    height: 26px;
+  }
+  .nav {
+    font-size: 15px;
+    padding: 0 12px;
+  }
+  .play {
+    height: calc(100svh - 108px);
+    min-height: 480px;
+  }
+  .mock .play-gen {
+    padding: 14px 14px;
+  }
+  .act {
+    padding: 14px;
+  }
+  .tag {
+    font-size: 15px;
+    padding: 0 12px;
+  }
+  .spec {
+    padding: 12px;
+    gap: 8px;
+  }
+  .about,
+  .product {
+    grid-template: none;
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .about > .cell {
+    padding: 36px 16px;
+  }
+  .title {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+  .mock .title-word {
+    padding: 20px 14px;
+  }
+  .mock .title-count {
+    padding: 14px 10px 0;
+  }
+  .tabs {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tabs button {
+    padding: 14px;
+    font-size: 15px;
+  }
+  .tabs button:first-child {
+    grid-column: 1 / -1;
+  }
+  .grid-cells {
+    grid-template-columns: 1fr 1fr;
+  }
+  .card-foot {
+    font-size: 13px;
+    gap: 8px;
+    padding: 12px;
+  }
+  .who {
+    display: none;
+  }
+  .product-photo {
+    aspect-ratio: 1;
+  }
+  .product-views {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    height: 72px;
+  }
+  .product-side > :not(.buy) {
+    margin: 0 16px;
+  }
+  .mock .buy {
+    padding: 18px 16px 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swatches button {
+    animation: none;
+  }
+}
+@media (max-width: 370px) {
+  .card-foot {
+    font-size: 11px;
+    padding: 12px 8px;
+  }
+  .brand span {
+    display: none;
+  }
+  .sizes button {
+    min-width: 44px;
+  }
+}

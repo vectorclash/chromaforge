@@ -1,0 +1,360 @@
+/* Proof's motion. The interface moves in hard steps, 0.2s or less; see proofMotion.jsx for the rules.
+   Every duration is multiplied by --k, which the slow-motion switch raises. */
+:root {
+  --k: 1;
+}
+.proof {
+  --bar: 0px;
+  overflow-x: clip;
+}
+.set-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* registration marks: open while something is being made, snapped shut when it lands */
+.marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.marks i {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background:
+    linear-gradient(var(--fg), var(--fg)) 0 100% / 100% 1px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) 100% 0 / 1px 100% no-repeat;
+  -webkit-mask:
+    linear-gradient(#000, #000) 0 100% / calc(100% - 5px) 1px no-repeat,
+    linear-gradient(#000, #000) 100% 0 / 1px calc(100% - 5px) no-repeat;
+  mask:
+    linear-gradient(#000, #000) 0 100% / calc(100% - 5px) 1px no-repeat,
+    linear-gradient(#000, #000) 100% 0 / 1px calc(100% - 5px) no-repeat;
+  transition: translate calc(0.14s * var(--k)) steps(3, jump-end);
+}
+.marks i:nth-child(1) {
+  left: -14px;
+  top: -14px;
+  --x: -1;
+  --y: -1;
+}
+.marks i:nth-child(2) {
+  right: -14px;
+  top: -14px;
+  scale: -1 1;
+  --x: 1;
+  --y: -1;
+}
+.marks i:nth-child(3) {
+  right: -14px;
+  bottom: -14px;
+  scale: -1 -1;
+  --x: 1;
+  --y: 1;
+}
+.marks i:nth-child(4) {
+  left: -14px;
+  bottom: -14px;
+  scale: 1 -1;
+  --x: -1;
+  --y: 1;
+}
+.hero-proof:not([data-phase='done']) .plate > .marks i {
+  translate: calc(var(--x) * 7px) calc(var(--y) * 7px);
+}
+
+/* line work before colour */
+.proof .plate .artwin {
+  box-shadow: 0 0 0 1px var(--line);
+  background: var(--bg);
+}
+.lined .emblem polygon {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 0.02;
+}
+.proof .sharebar i {
+  transition: flex-grow calc(0.2s * var(--k)) steps(5, jump-end);
+}
+.colorbar .sharebar i,
+.proof .swatches i {
+  animation: ink-x calc(0.16s * var(--k)) steps(4, jump-end) backwards;
+  animation-delay: calc(var(--i, 0) * 0.05s * var(--k));
+}
+[data-phase='plot'] .colorbar .sharebar i,
+[data-phase='plot'] .swatches i {
+  background: none !important;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+[data-phase='plot'] .swatches span {
+  visibility: hidden;
+}
+.proof .swatches i {
+  transition: translate calc(0.09s * var(--k)) steps(2, jump-end);
+}
+.proof .swatches button:hover i {
+  transform: none;
+  translate: 0 -6px;
+}
+
+/* pressing: blocks flicker across the button */
+.press {
+  position: relative;
+  overflow: hidden;
+}
+.press > :not(.press-cells) {
+  position: relative;
+}
+.press-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 1fr 1fr / repeat(12, 1fr);
+}
+.press-cells i {
+  background: var(--fg);
+  opacity: 0;
+  animation: flick calc(0.2s * var(--k)) steps(1, jump-end) calc(var(--d) * 0.1s * var(--k));
+}
+@keyframes flick {
+  0% {
+    opacity: 0.85;
+  }
+  30% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 0.4;
+  }
+  75%,
+  100% {
+    opacity: 0;
+  }
+}
+.proof .primary {
+  transition: none;
+}
+.proof .second {
+  background: linear-gradient(var(--fg), var(--fg)) 0 0 / 0 100% no-repeat var(--raise);
+  transition: background-size calc(0.12s * var(--k)) steps(4, jump-end);
+}
+.proof .second:hover,
+.proof .second[aria-pressed='true'] {
+  background-size: 100% 100%;
+}
+.proof .sizes button {
+  background: linear-gradient(var(--fg), var(--fg)) 0 0 / 0 100% no-repeat var(--raise);
+  transition: background-size calc(0.12s * var(--k)) steps(4, jump-end);
+}
+.proof .sizes [aria-pressed='true'] {
+  background-size: 100% 100%;
+}
+
+/* the inspector glides: it is the one quiet thing moving at rest */
+.probe.auto .px,
+.probe.auto .py,
+.probe.auto span {
+  transition:
+    left calc(0.5s * var(--k)) cubic-bezier(0.7, 0, 0.15, 1),
+    top calc(0.5s * var(--k)) cubic-bezier(0.7, 0, 0.15, 1);
+}
+.probe {
+  animation: probe-in calc(0.12s * var(--k)) steps(2, jump-end);
+}
+@keyframes probe-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* sections: boxes drawn, then filled */
+.proof .plotbox,
+.proof .photo {
+  box-shadow: 0 0 0 1px var(--line);
+  background: var(--bg);
+}
+.proof .photo {
+  background: #fff;
+}
+.proof .plotbox > *,
+.proof .photo > * {
+  clip-path: inset(0 0 100% 0);
+}
+[data-seen] .plotbox > *,
+[data-seen] .photo > * {
+  clip-path: none;
+  animation: ink-y calc(0.22s * var(--k)) steps(6, jump-end) backwards;
+  animation-delay: calc((0.14s + var(--i, 0) * 0.07s) * var(--k));
+}
+[data-seen] .plot path {
+  stroke-dasharray: 1;
+  animation: plot calc(0.9s * var(--k)) linear backwards;
+  animation-delay: calc((0.14s + var(--i, 0) * 0.07s) * var(--k));
+}
+@keyframes ink-y {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes ink-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes plot {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* a card is picked out by its own crop marks */
+.proof .card {
+  position: relative;
+}
+.card .marks {
+  aspect-ratio: 1;
+  bottom: auto;
+}
+.card .marks i {
+  opacity: 0;
+  width: 10px;
+  height: 10px;
+  margin: 3px;
+  translate: calc(var(--x) * 6px) calc(var(--y) * 6px);
+}
+.card:hover .marks i,
+.card:focus-visible .marks i {
+  opacity: 1;
+  translate: 0 0;
+}
+.proof .card .sharebar {
+  transition:
+    height calc(0.12s * var(--k)) steps(3, jump-end),
+    margin calc(0.12s * var(--k)) steps(3, jump-end);
+}
+
+.slowmo {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+  min-height: 40px;
+  padding: 0 14px;
+  background: #0c0c0e;
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+}
+.slowmo[aria-pressed='true'] {
+  background: #ff3d6e;
+}
+@media (prefers-reduced-motion: reduce) {
+  .proof *,
+  .proof *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+  .proof .plotbox > *,
+  .proof .photo > * {
+    clip-path: none;
+  }
+}
+
+/* the shirt */
+.proof .pshirt {
+  position: relative;
+  display: block;
+  touch-action: pan-y;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.slowmo {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+}
+.proof .hero-proof .shirt .textlink {
+  bottom: -24px;
+}
+
+/* colors: outlined so pale ones hold their edge on the paper, and each with its code where it fits */
+.proof .swatches {
+  container-type: inline-size;
+}
+.proof .swatches i,
+.proof .colorbar .sharebar {
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
+}
+.proof .colorbar .sharebar i {
+  position: relative;
+  z-index: -1;
+}
+.proof .colorbar .sharebar {
+  isolation: isolate;
+}
+.proof .swatches {
+  align-items: start;
+}
+/* the code hangs off its swatch, so a long one never widens it */
+.proof .swatches:has(> :nth-child(4)) button {
+  position: relative;
+  padding-bottom: 23px;
+}
+.proof .swatches:has(> :nth-child(4)) span {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  visibility: hidden;
+}
+.proof .swatches:has(> :nth-child(4)) [data-late] span {
+  left: auto;
+  right: 0;
+}
+.proof .hero-proof:not([data-phase='plot']) .swatches:has(> :nth-child(4)) [data-shown] span {
+  visibility: visible;
+}
+@container (min-width: 400px) {
+  .proof .hero-proof:not([data-phase='plot']) .swatches:has(> :nth-child(4)) button span {
+    visibility: visible;
+    left: 0;
+    right: auto;
+  }
+}
+/* a share's label only where its bar has room for it */
+.proof .sharebar i {
+  container-type: size;
+}
+.proof .sharebar b {
+  display: none;
+}
+@container (min-width: 37px) and (min-height: 28px) {
+  .proof .sharebar b {
+    display: block;
+  }
+}
+@media (min-width: 761px) and (max-width: 1240px) {
+  .proof .caption {
+    grid-template-columns: 1.25fr 1fr 230px;
+    grid-template-rows: 220px auto;
+    height: auto;
+  }
+  .proof .caption .swatches {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .proof .hero-proof .swatches i {
+    height: 64px;
+  }
+}

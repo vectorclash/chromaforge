@@ -1,0 +1,54 @@
+body {
+  background: #0d0b12;
+}
+#lab {
+  min-height: 100dvh;
+  max-width: calc((100dvh - 150px) * 16 / 9);
+  margin: 0 auto;
+  padding: 16px;
+  color: #fafafa;
+  font-size: 14px;
+}
+#lab canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+#lab #seek {
+  width: 100%;
+  margin: 12px 0;
+}
+#lab .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+#lab button,
+#lab select,
+#lab input[type='text'],
+#lab input[type='number'] {
+  padding: 6px 12px;
+  border: 1px solid rgba(250, 250, 250, 0.25);
+  border-radius: 8px;
+  background: #17141f;
+  color: inherit;
+}
+#lab button:hover {
+  border-color: #2cd8fe;
+}
+#lab input[type='number'] {
+  width: 72px;
+}
+#lab input[type='text'] {
+  width: 260px;
+}
+#lab [hidden] {
+  display: none;
+}
+#lab [aria-pressed='true'] {
+  background: #ccff00;
+  color: #0b0a0f;
+}
