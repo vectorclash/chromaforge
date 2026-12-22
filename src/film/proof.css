@@ -525,3 +525,46 @@
     display: none;
   }
 }
+
+/* Shuffle taking over (proofHack.jsx) */
+.takeover {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+.proof {
+  isolation: isolate;
+}
+.override {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  pointer-events: none;
+}
+.override > * {
+  padding: 2px 8px;
+  background: #0c0c0e;
+  color: #fff;
+}
+.override dt {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.override b {
+  display: inline-block;
+  min-width: 58px;
+  color: #a5a5a0;
+  font-weight: 500;
+}
+.override > * {
+  animation: ink-x calc(0.12s * var(--k)) steps(4, jump-end) backwards;
+  animation-delay: calc((0.2s + var(--i, -1) * 0.06s) * var(--k));
+}

@@ -16,6 +16,7 @@ import { colorsForNewWork } from '../render/autoPalette';
 import { randomSeed } from '../render/prng';
 import { shuffleDesign } from '../render/shuffleDesign';
 import { REROLL, rollColors } from './proofLayers';
+import { Override, overrides } from './proofHack';
 import { STAR_STYLES, TELESCOPES } from '../render/starLayers';
 import { NEBULA_SHAPES } from '../render/nebulaShapes';
 import { NEBULA_STYLES } from '../render/nebulaStyles';
@@ -874,7 +875,7 @@ export default function Studio({ site }) {
       loaded: true,
       edited: false
     });
-    site.make('new', () => next);
+    site.make('hack', () => ({ design: next, lines: overrides(p, mine, next) }));
   };
   const reset = () => {
     if (!sure) return setSure(true);
@@ -975,9 +976,11 @@ export default function Studio({ site }) {
               design={design}
               renderDesignBlob={site.renderDesignBlob}
               isTune={site.isTune}
+              isHack={site.isHack}
               onPhase={site.onPhase}
             />
             <Guide guide={guide} />
+            <Override lines={site.override} phase={phase} />
             {flying && !sheet && <Flight s={s} flight={flight} hidden={site.waiting} />}
             <div className="colorbar">
               <ShareBar palette={inks} shares={inked ? site.shares : null} label={inked} />

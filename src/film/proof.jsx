@@ -16,6 +16,7 @@ import ProductPhoto from '../components/ui/ProductPhoto';
 import { SHOP_CATEGORIES } from '../components/ui/ShopFilter';
 import ProofShirt from './proofShirt';
 import Studio from './proofStudio';
+import { Override, Takeover, overrides } from './proofHack';
 import { REROLL, rollColors } from './proofLayers';
 import { PRODUCT_SHORT_NAMES, blockPalette } from '../adBuilder/blockType';
 import { randomSeed } from '../render/prng';
@@ -139,9 +140,11 @@ function Hero({ s }) {
           design={s.design}
           renderDesignBlob={s.renderDesignBlob}
           isTune={s.isTune}
+          isHack={s.isHack}
           onPhase={s.onPhase}
         />
         <Guide guide={s.guide} />
+        <Override lines={s.override} phase={s.phase} />
         <div className="colorbar">
           <ShareBar
             palette={s.inks}
@@ -472,6 +475,7 @@ function Site() {
   const [saved, setSaved] = useState(false);
   const [rolls, setRolls] = useState({ shapes: 0, stars: 0, nebula: 0, color: 0 });
   const [slow, setSlowOn] = useState(false);
+  const [override, setOverride] = useState(null);
   const [guide, setGuide] = useState(null);
   useEffect(() => setGuide(null), [inked]);
   const kind = useRef('new');
@@ -497,6 +501,8 @@ function Site() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // `what`: 'new' prints a piece from its line work, 'tune' changes the one on the plate, 'hack' is
+  // Shuffle taking over (proofHack), with what it overrode
   const make = (what, build) => {
     if (waiting) {
       again.current = () => make(what, build);
@@ -505,7 +511,10 @@ function Site() {
     kind.current = what;
     setSaved(false);
     if (what === 'new') setPhase('plot');
-    setCurrentDesign(build());
+    if (what === 'hack') setPhase('hack');
+    const made = build();
+    setOverride(what === 'hack' ? made.lines : null);
+    setCurrentDesign(what === 'hack' ? made.design : made);
   };
   useEffect(() => {
     if (waiting || !again.current) return;
@@ -536,7 +545,9 @@ function Site() {
     shown: home ? drawn : currentDesign,
     design: currentDesign,
     renderDesignBlob,
-    isTune: () => kind.current === 'tune',
+    isTune: () => kind.current !== 'new',
+    isHack: () => kind.current === 'hack',
+    override,
     onPhase: (to, d, sh) => {
       setPhase(to);
       setDrawn(d);
@@ -549,11 +560,12 @@ function Site() {
         pinned(randomSeed(), SIX ?? chosenSettings.colors, { geometry: chosenSettings.geometry })
       ),
     shuffle: () =>
-      make('new', () => {
+      make('hack', () => {
         const p = shuffleDesign(chosenSettings);
-        return pinned(randomSeed(), SIX ?? p.colors ?? chosenSettings.colors, {
+        const design = pinned(randomSeed(), SIX ?? p.colors ?? chosenSettings.colors, {
           geometry: p.geometry
         });
+        return { design, lines: overrides(p, chosenSettings, design) };
       }),
     rolls,
     guide,
@@ -641,6 +653,7 @@ function Site() {
           <span className="data">chromaforge.app</span>
         </div>
       </footer>
+      <Takeover phase={phase} />
       <button
         className="slowmo"
         aria-pressed={slow}
