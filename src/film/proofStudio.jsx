@@ -10,13 +10,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
 import SettingsRange from '../components/ui/SettingsRange';
 import Animation3DPreview from '../components/Animation3DPreview';
-import { generateArtwork } from '../render/generateArtwork';
 import { generateLogoMark } from '../render/generateLogoMark';
-import { shapeOutline } from '../render/shapePath';
 import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
 import { colorsForNewWork } from '../render/autoPalette';
 import { randomSeed } from '../render/prng';
-import { nebulaLook, shuffleDesign, starLook } from '../render/shuffleDesign';
+import { shuffleDesign } from '../render/shuffleDesign';
+import { REROLL, rollColors } from './proofLayers';
 import { STAR_STYLES, TELESCOPES } from '../render/starLayers';
 import { NEBULA_SHAPES } from '../render/nebulaShapes';
 import { NEBULA_STYLES } from '../render/nebulaStyles';
@@ -26,15 +25,16 @@ import {
   NEBULA_AMOUNTS,
   STUDIO_DEFAULT_GEOMETRY_SETTINGS,
   getGeometrySettings,
-  isSameDesign
+  isSameDesign,
+  isSameSettings
 } from '../render/designSettings';
 import { dimsFor, imageFileName, RATIOS, SIZE_LABELS } from '../lib/downloadOptions';
 import { recentDesignKey } from '../lib/recentDesigns';
 import { RAMP_FLOOR_3D, rampTime } from '../utils/speedRamp';
 import { useStudio } from '../context/StudioContext';
 import { pinned } from './siteHero';
-import { Blueprint, Emblem, GasPlot, ShareBar, StarMap, nameOf } from './artData';
-import { Count, Marks, Plate, Press, Set } from './proofMotion';
+import { Blueprint, Emblem, GasPlot, ShareBar, StarClose, nameOf } from './artData';
+import { Count, Guide, Marks, Plate, Press, Set } from './proofMotion';
 import './proofStudio.css';
 
 const cap = v => v.charAt(0).toUpperCase() + v.slice(1);
@@ -573,60 +573,6 @@ function RampPlot({ ramp }) {
 
 /* ---------- the plate ---------- */
 
-// Line work over the plate while a control is being dragged
-function Guide({ guide, ratio }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!guide) return undefined;
-    const raf = requestAnimationFrame(() => {
-      const c = ref.current;
-      if (!c) return;
-      const dpr = Math.min(2, devicePixelRatio);
-      const [cw, ch] = [Math.round(c.clientWidth * dpr), Math.round(c.clientHeight * dpr)];
-      if (c.width !== cw || c.height !== ch) [c.width, c.height] = [cw, ch];
-      const w = 1600;
-      const h = Math.round(w / ratio);
-      const cfg = generateArtwork(guide.seed, w, h, guide.colors, guide.settings);
-      const g = c.getContext('2d');
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.clearRect(0, 0, cw, ch);
-      g.setTransform(cw / w, 0, 0, ch / h, 0, 0);
-      g.strokeStyle = '#131313';
-      g.lineWidth = (dpr * w) / cw;
-      g.beginPath();
-      if (guide.layer === 'shapes')
-        for (const sh of (cfg.geometryConfig?.shapes ?? []).slice(0, 400)) {
-          (sh.path ? shapeOutline(sh) : sh.points.slice(0, 3)).forEach(([x, y], i) =>
-            g[i ? 'lineTo' : 'moveTo'](w / 2 - y, h / 2 + x)
-          );
-          g.closePath();
-        }
-      else {
-        const geo = cfg.settings.geometry;
-        const arms = geo.starType === 'hubble' ? 4 : 6;
-        for (const st of [...cfg.starFieldConfig.stars]
-          .sort((a, b) => b.size - a.size)
-          .slice(0, 90)) {
-          const r = st.size / 2;
-          g.moveTo(st.x + r * 0.35, st.y);
-          g.arc(st.x, st.y, r * 0.35, 0, Math.PI * 2);
-          for (let k = 0; k < arms; k++) {
-            const a = (k * 2 * Math.PI) / arms + (arms === 6 ? Math.PI / 6 : 0);
-            g.moveTo(st.x + Math.cos(a) * r * 0.35, st.y + Math.sin(a) * r * 0.35);
-            g.lineTo(
-              st.x + Math.cos(a) * r * geo.starLength,
-              st.y + Math.sin(a) * r * geo.starLength
-            );
-          }
-        }
-      }
-      g.stroke();
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [guide, ratio]);
-  return <canvas ref={ref} className="guide" data-on={guide ? '' : undefined} aria-hidden="true" />;
-}
-
 function Flight({ s, flight, hidden }) {
   const [paused, setPaused] = useState(false);
   const [broken, setBroken] = useState(false);
@@ -755,31 +701,6 @@ function DownloadPanel({ sheet, setSheet, dims }) {
 
 /* ---------- the page ---------- */
 
-const near = (lo, hi) => Math.round((lo + Math.random() * (hi - lo)) * 100) / 100;
-const pickOf = list => list[Math.floor(Math.random() * list.length)];
-const REROLL = {
-  shapes: () => {
-    const pointsMin = 3 + Math.floor(Math.random() * 6);
-    const ringsMin = 1 + Math.floor(Math.random() * 4);
-    const scaleMin = near(0, 0.6);
-    return {
-      style: pickOf(GEOMETRY_STYLES),
-      coherence: near(0, 1),
-      density: near(0.4, 1),
-      pointsMin,
-      pointsMax: Math.min(12, pointsMin + Math.floor(Math.random() * 5)),
-      ringsMin,
-      ringsMax: Math.min(6, ringsMin + Math.floor(Math.random() * 3)),
-      scaleMin,
-      scaleMax: Math.min(1, scaleMin + near(0.1, 0.5))
-    };
-  },
-  stars: () => starLook(Math.random),
-  nebula: () => {
-    const { chance: _odds, ...look } = nebulaLook(Math.random);
-    return look;
-  }
-};
 const KEYS = {
   color: ['finish'],
   shapes: [
@@ -817,6 +738,8 @@ const KEYS = {
     'nebulaLinked'
   ]
 };
+// Tabs whose changes can be drawn before they are printed
+const LINED = { shapes: 'shapes', stars: 'stars' };
 const DOING = { plot: 'Plotting', ink: 'Printing', stars: 'Printing' };
 
 /** @param {{ site: any }} props */
@@ -831,12 +754,20 @@ export default function Studio({ site }) {
   const [sure, setSure] = useState(false);
   // What the controls show. `loaded` is a piece that was not made from your settings (a Shuffle, a
   // recent one); it only becomes yours once `edited`.
-  const [panel, setPanel] = useState(() => ({
-    geo: { ...chosenSettings.geometry },
-    colors: chosenSettings.colors,
-    loaded: false,
-    edited: false
-  }));
+  const [panel, setPanel] = useState(() => {
+    // A piece can arrive from another page already rerolled or shuffled: then it is a loaded one
+    const { seed, colors, settings } = site.design;
+    const mine = pinned(seed, colors, { geometry: chosenSettings.geometry });
+    const loaded = !isSameSettings(mine.settings, settings);
+    return {
+      geo: loaded
+        ? { ...getGeometrySettings(settings), chance: chosenSettings.geometry.chance }
+        : { ...chosenSettings.geometry },
+      colors: chosenSettings.colors,
+      loaded,
+      edited: false
+    };
+  });
   const { design, facts: f, phase, inks } = site;
   const palette = useMemo(() => design.colors.map(toHex), [design]);
 
@@ -854,6 +785,14 @@ export default function Studio({ site }) {
   const tune = next => {
     const { inks: _inks, ...rest } = next;
     keep({ ...rest, edited: true });
+    // The line work is up at once, whatever the print takes
+    if (!next.inks && LINED[tab])
+      setGuide({
+        layer: LINED[tab],
+        seed: design.seed,
+        colors: design.colors,
+        settings: { geometry: geometryOf(next) }
+      });
     site.make('tune', () => madeOf(next));
   };
   const committed = useRef(true);
@@ -905,6 +844,13 @@ export default function Studio({ site }) {
   }, [phase, design]);
   useEffect(() => setSure(false), [tab]);
 
+  const reroll = layer => {
+    if (layer === 'color') {
+      // Only this piece's colors: whether they are kept for the next one stays as it was
+      const list = rollColors(palette.length);
+      tune({ ...panel, colors: panel.colors.length ? list : [], inks: list });
+    } else (layer === 'shapes' ? s.addShapes : s.edit)(REROLL[layer]());
+  };
   const generate = () => {
     const mine =
       panel.loaded && !panel.edited
@@ -970,7 +916,8 @@ export default function Studio({ site }) {
   };
 
   const inked = phase !== 'plot';
-  const starred = phase === 'stars' || phase === 'done';
+  // A reroll or an edit goes straight to ink, with the stars already in it
+  const starred = phase !== 'plot' && (phase !== 'ink' || site.isTune());
   const plates = [
     [
       'color',
@@ -994,9 +941,9 @@ export default function Studio({ site }) {
       'stars',
       'Stars',
       <>
-        <Count key="n" value={f.stars} /> by {f.scope}
+        {f.starStyle} by {f.scope}
       </>,
-      starred && <StarMap key={f.seed} cfg={f.cfg} />
+      starred && <StarClose key={f.seed} cfg={f.cfg} />
     ],
     [
       'nebula',
@@ -1030,7 +977,7 @@ export default function Studio({ site }) {
               isTune={site.isTune}
               onPhase={site.onPhase}
             />
-            <Guide guide={guide} ratio={a / b} />
+            <Guide guide={guide} />
             {flying && !sheet && <Flight s={s} flight={flight} hidden={site.waiting} />}
             <div className="colorbar">
               <ShareBar palette={inks} shares={inked ? site.shares : null} label={inked} />
@@ -1098,11 +1045,8 @@ export default function Studio({ site }) {
             >
               <header>
                 <span className="data">{on[2]}</span>
-                {REROLL[on[0]] && (
-                  <button
-                    className="textlink"
-                    onClick={() => (tab === 'shapes' ? s.addShapes : s.edit)(REROLL[on[0]]())}
-                  >
+                {Panel && (
+                  <button className="textlink" onClick={() => reroll(on[0])}>
                     Reroll
                   </button>
                 )}

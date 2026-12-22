@@ -7,6 +7,7 @@ import { generateArtwork } from '../render/generateArtwork';
 import renderArtwork from '../render/renderArtwork';
 import { prepareNebula } from '../render/nebula';
 import { shapeOutline } from '../render/shapePath';
+import { drawLayeredStar } from '../render/starLayers';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 
 const names = new Map();
@@ -33,6 +34,7 @@ export function useFacts(design) {
       style: shapes.length ? STYLE[g.style] : 'None',
       symmetry: Math.round(g.coherence * 100),
       stars: cfg.starFieldConfig.stars.length + cfg.starFieldConfig.smallStars.length,
+      starStyle: cap(g.starStyle),
       scope: SCOPE[g.starType] ?? cap(g.starType),
       nebula: cfg.nebulaConfig.tier === 'none' ? 'None' : cap(cfg.nebulaConfig.tier),
       nebulaShape: cap(g.nebulaShape)
@@ -128,7 +130,7 @@ export const Blueprint = React.memo(function Blueprint({ cfg }) {
   const d = useMemo(() => {
     const { shapes, width, height } = cfg.geometryConfig ?? { shapes: [] };
     return shapes
-      .slice(0, 260)
+      .slice(0, 1200)
       .map(s => (s.path ? shapeOutline(s) : s.points.slice(0, 3)).map(([x, y], i) => `${i ? 'L' : 'M'}${(width / 2 - y).toFixed(0)} ${(height / 2 + x).toFixed(0)}`).join('') + 'Z')
       .join('');
   }, [cfg]);
@@ -145,17 +147,40 @@ export const StarMap = React.memo(function StarMap({ cfg }) {
     <svg className="plot" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <g fill="currentColor">
         {big.slice(12).map((s, i) => (
-          <circle key={i} cx={s.x} cy={s.y} r={Math.max(2.5, s.size / 8)} opacity="0.6" />
+          <circle key={i} cx={s.x + s.size / 2} cy={s.y + s.size / 2} r={Math.max(2.5, s.size / 8)} opacity="0.6" />
         ))}
       </g>
       <g stroke="currentColor" fill="none">
         {big.slice(0, 12).map((s, i) => {
+          const [x, y] = [s.x + s.size / 2, s.y + s.size / 2];
           const r = Math.max(18, s.size / 2);
-          return <path key={i} vectorEffect="non-scaling-stroke" d={`M${s.x - r * 1.6} ${s.y}h${r * 3.2}M${s.x} ${s.y - r * 1.6}v${r * 3.2}M${s.x - r} ${s.y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`} />;
+          return <path key={i} vectorEffect="non-scaling-stroke" d={`M${x - r * 1.6} ${y}h${r * 3.2}M${x} ${y - r * 1.6}v${r * 3.2}M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`} />;
         })}
       </g>
     </svg>
   );
+});
+
+// The piece's largest star, close up and in ink: the one thing a new star look changes (where the
+// stars sit belongs to the seed, so a map of them stays the same)
+export const StarClose = React.memo(function StarClose({ cfg }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const c = ref.current;
+    const g = c.getContext('2d');
+    const { look, stars } = cfg.starFieldConfig;
+    const at = stars.reduce((best, s, i) => (s.size > stars[best].size ? i : best), 0);
+    // Its spikes reach about this many half-widths out
+    const reach = Math.max(1.6, cfg.settings.geometry.starLength ?? 3);
+    const size = c.width / (reach * 0.72); // the tips run off the edge, so the middle reads
+    g.clearRect(0, 0, c.width, c.height);
+    drawLayeredStar(g, c.width / 2, c.height / 2, size, stars[at].size / look.scale, { ...look, seed: at });
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#131313';
+    g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-over';
+  }, [cfg]);
+  return <canvas ref={ref} width={420} height={420} className="plot" aria-hidden="true" />;
 });
 
 // The piece with its shapes and stars taken out: background and nebula alone

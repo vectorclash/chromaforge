@@ -16,6 +16,7 @@ import ProductPhoto from '../components/ui/ProductPhoto';
 import { SHOP_CATEGORIES } from '../components/ui/ShopFilter';
 import ProofShirt from './proofShirt';
 import Studio from './proofStudio';
+import { REROLL, rollColors } from './proofLayers';
 import { PRODUCT_SHORT_NAMES, blockPalette } from '../adBuilder/blockType';
 import { randomSeed } from '../render/prng';
 import { shuffleDesign } from '../render/shuffleDesign';
@@ -24,8 +25,8 @@ import { getCatalogProduct, getPrintfileSpecs } from '../lib/printful';
 import { resolvePlacementEntries } from '../lib/printfulPlacements';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { pinned } from './siteHero';
-import { Blueprint, Emblem, GasPlot, ShareBar, StarMap, useFacts } from './artData';
-import { Count, Marks, Plate, Press, Set, setSlow, useSeen } from './proofMotion';
+import { Blueprint, Emblem, GasPlot, ShareBar, StarClose, StarMap, useFacts } from './artData';
+import { Guide, Marks, Plate, Press, Set, setSlow, useSeen } from './proofMotion';
 
 const PRODUCTS = SHOP_CATEGORIES.flatMap(c => c.ids).map(id => ({
   id,
@@ -38,28 +39,47 @@ const inkOn = fill => (tinycolor(fill).getLuminance() > 0.3 ? '#0c0c0e' : '#ffff
 
 /* ---------- shared pieces ---------- */
 
-// The readouts fill in as the press gets to them: line work first, then colour, then stars
-function Facts({ s }) {
+// The piece's own layers, each a picture of what is on the plate. Press one and only that layer is
+// made again. They fill in as the press gets to them: line work first, then color, then stars.
+function Layers({ s }) {
   const f = s.facts;
   const inked = s.phase !== 'plot';
-  const starred = s.phase === 'stars' || s.phase === 'done';
-  const rows = [
-    ['Seed', <Set key={f.seed} text={f.seed} />],
-    ['Style', <Set key="v" text={f.style} delay={0.05} />],
-    ['Symmetry', <Set key="v" text={f.symmetry ? `${f.symmetry}%` : 'None'} delay={0.1} />],
-    ['Shapes', <Count key={f.seed} value={f.shapes} time={0.36} delay={0.16} />],
-    ['Nebula', inked && <Set key={f.seed} text={f.nebula} />],
-    ['Stars', starred && <Count key={f.seed} value={f.stars} time={0.3} />]
+  // A reroll or an edit goes straight to ink, with the stars already in it
+  const starred = s.phase !== 'plot' && (s.phase !== 'ink' || s.isTune());
+  // Drawn afresh when the piece changes or this layer is rerolled, and not when another one is
+  const key = id => `${f.seed}-${s.rolls[id]}`;
+  const list = [
+    [
+      'shapes',
+      'Shapes',
+      f.shapes ? `${f.shapes} in ${f.style}` : 'None',
+      <Blueprint key={key('shapes')} cfg={f.cfg} />
+    ],
+    [
+      'stars',
+      'Stars',
+      starred && `${f.starStyle} by ${f.scope}`,
+      starred && <StarClose key={key('stars')} cfg={f.cfg} />
+    ],
+    [
+      'nebula',
+      'Nebula',
+      inked && (f.nebula === 'None' ? 'None' : `${f.nebula} ${f.nebulaShape.toLowerCase()}`),
+      inked && <GasPlot key={key('nebula')} design={s.shown} />
+    ]
   ];
   return (
-    <dl className="facts">
-      {rows.map(([k, v]) => (
-        <div key={k}>
-          <dt>{k}</dt>
-          <dd>{v || ' '}</dd>
-        </div>
+    <div className="layers" role="group" aria-label="Layers. Press one to reroll it">
+      {list.map(([id, name, note, art]) => (
+        <Press key={id} className="layer" onClick={() => s.reroll(id)}>
+          <span className="layer-art">{art}</span>
+          <span className="layer-name">
+            {name} <u>Reroll</u>
+          </span>
+          <span className="data">{note ? <Set text={note} /> : '\u00a0'}</span>
+        </Press>
       ))}
-    </dl>
+    </div>
   );
 }
 
@@ -121,6 +141,7 @@ function Hero({ s }) {
           isTune={s.isTune}
           onPhase={s.onPhase}
         />
+        <Guide guide={s.guide} />
         <div className="colorbar">
           <ShareBar
             palette={s.inks}
@@ -133,14 +154,24 @@ function Hero({ s }) {
         <div className="cap-main">
           <div className={`piece ${s.phase === 'plot' ? 'lined' : ''}`}>
             <Emblem seed={f.seed} palette={f.palette} size={44} />
-            <h1>
-              <Set text={f.name} />
-            </h1>
+            <div>
+              <h1>
+                <Set text={f.name} />
+              </h1>
+              <span className="data">
+                <Set text={f.seed} />
+              </span>
+            </div>
           </div>
           <Actions s={s} />
         </div>
-        <Facts s={s} />
-        <Swatches s={s} />
+        <Layers s={s} />
+        <div className="coloring">
+          <Swatches s={s} />
+          <button className="layer-name" onClick={() => s.reroll('color')}>
+            Color <u>Reroll</u>
+          </button>
+        </div>
         <div className="shirt">
           <ProofShirt
             size={s.phone ? 150 : 200}
@@ -177,59 +208,6 @@ function Section({ title, more = null, className = '', children }) {
   );
 }
 
-// The piece taken apart into its real layers
-function Anatomy({ s }) {
-  const f = s.facts;
-  const parts = [
-    {
-      t: 'Color',
-      n: `${f.palette.length} colors`,
-      note: 'Each bar is as wide as its share of the piece.',
-      plot: seen => <ShareBar palette={f.palette} shares={seen ? s.shares : null} label />
-    },
-    {
-      t: 'Nebula',
-      n: f.nebula === 'None' ? 'None in this one' : `${f.nebula}, ${f.nebulaShape.toLowerCase()}`,
-      note: 'The color underneath, before anything lands on it.',
-      plot: () => <GasPlot design={s.shown} />
-    },
-    {
-      t: 'Shapes',
-      n: f.shapes ? `${f.shapes} in ${f.style}` : 'None in this one',
-      note: !f.shapes
-        ? 'Some pieces are only color and stars.'
-        : f.symmetry
-          ? `Built with ${f.symmetry}% symmetry.`
-          : 'Placed freely, with no symmetry.',
-      plot: () => <Blueprint key={f.seed} cfg={f.cfg} />
-    },
-    {
-      t: 'Stars',
-      n: f.stars.toLocaleString('en-US'),
-      note: `Drawn the way ${f.scope} sees them. The largest twelve are circled.`,
-      plot: () => <StarMap key={f.seed} cfg={f.cfg} />
-    }
-  ];
-  return (
-    <Section title={`What ${f.name} is made of`} className="anatomy">
-      {seen => (
-        <div className="parts">
-          {parts.map((p, i) => (
-            <article key={p.t} style={/** @type {any} */ ({ '--i': i })}>
-              <div className="plotbox">{p.plot(seen)}</div>
-              <h3>{p.t}</h3>
-              <p className="data">
-                <Set text={p.n} on={seen} delay={0.1 + i * 0.09} />
-              </p>
-              <p>{p.note}</p>
-            </article>
-          ))}
-        </div>
-      )}
-    </Section>
-  );
-}
-
 function Cards({ s, products }) {
   return (
     <div className="cards">
@@ -259,7 +237,6 @@ function Home({ s }) {
   return (
     <>
       <Hero s={s} />
-      <Anatomy s={s} />
       <Section
         title="Wear it"
         more={
@@ -493,7 +470,10 @@ function Site() {
   const [phase, setPhase] = useState('plot');
   const [shares, setShares] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [rolls, setRolls] = useState({ shapes: 0, stars: 0, nebula: 0, color: 0 });
   const [slow, setSlowOn] = useState(false);
+  const [guide, setGuide] = useState(null);
+  useEffect(() => setGuide(null), [inked]);
   const kind = useRef('new');
   const again = useRef(null);
   // The two pages that print the piece as it is made
@@ -575,6 +555,21 @@ function Site() {
           geometry: p.geometry
         });
       }),
+    rolls,
+    guide,
+    reroll: layer => {
+      setRolls(v => ({ ...v, [layer]: v[layer] + 1 }));
+      make('tune', () => {
+        const { seed, settings } = currentDesign;
+        const inksNow = currentDesign.colors;
+        if (layer === 'color') return pinned(seed, rollColors(inksNow.length), settings);
+        const geometry = { ...settings.geometry, ...REROLL[layer]() };
+        // Asked for, so a piece that came up without shapes gets some
+        if (layer === 'shapes') geometry.present = true;
+        if (layer !== 'nebula') setGuide({ layer, seed, colors: inksNow, settings: { geometry } });
+        return pinned(seed, inksNow, { geometry });
+      });
+    },
     recolor: i =>
       make('tune', () => {
         const h = tinycolor(inks[i]).toHsl().h;

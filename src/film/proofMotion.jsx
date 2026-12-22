@@ -282,7 +282,7 @@ export function Plate({ design, renderDesignBlob, isTune, onPhase }) {
         .filter(q => q.x > w * 0.06 && q.x < w * 0.94 && q.y > h * 0.1 && q.y < h * 0.88)
         .slice(0, 9)
         .sort((a, b) => a.x - b.x)
-        .map(q => ({ x: q.x / w, y: q.y / h }));
+        .map(q => ({ x: (q.x + q.size / 2) / w, y: (q.y + q.size / 2) / h }));
     };
 
     (async () => {
@@ -338,7 +338,7 @@ export function Plate({ design, renderDesignBlob, isTune, onPhase }) {
         };
         return [sheet({ geometryConfig: null }), sheet({})];
       });
-      const shapes = (cfg.geometryConfig?.shapes ?? []).slice(0, 400).map(sh => {
+      const shapes = (cfg.geometryConfig?.shapes ?? []).slice(0, 1200).map(sh => {
         const path = new Path2D();
         (sh.path ? shapeOutline(sh) : sh.points.slice(0, 3)).forEach(([x, y], i) =>
           path[i ? 'lineTo' : 'moveTo'](w / 2 - y * 2, h / 2 + x * 2)
@@ -458,4 +458,59 @@ export function Plate({ design, renderDesignBlob, isTune, onPhase }) {
       )}
     </div>
   );
+}
+
+/* ---------- line work before the print is ready ---------- */
+
+// Over the plate while a control is dragged, and from the press of a reroll until its ink lands.
+// `guide`: { layer: 'shapes' | 'stars', seed, colors, settings }
+export function Guide({ guide }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!guide) return undefined;
+    const raf = requestAnimationFrame(() => {
+      const c = ref.current;
+      if (!c) return;
+      const dpr = Math.min(2, devicePixelRatio);
+      const [cw, ch] = [Math.round(c.clientWidth * dpr), Math.round(c.clientHeight * dpr)];
+      if (c.width !== cw || c.height !== ch) [c.width, c.height] = [cw, ch];
+      const w = 1600;
+      const h = Math.round((w * ch) / cw);
+      const cfg = generateArtwork(guide.seed, w, h, guide.colors, guide.settings);
+      const g = c.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, cw, ch);
+      g.setTransform(cw / w, 0, 0, ch / h, 0, 0);
+      g.strokeStyle = '#131313';
+      g.lineWidth = (dpr * w) / cw;
+      g.beginPath();
+      if (guide.layer === 'shapes')
+        for (const sh of (cfg.geometryConfig?.shapes ?? []).slice(0, 1200)) {
+          (sh.path ? shapeOutline(sh) : sh.points.slice(0, 3)).forEach(([x, y], i) =>
+            g[i ? 'lineTo' : 'moveTo'](w / 2 - y, h / 2 + x)
+          );
+          g.closePath();
+        }
+      else {
+        const geo = cfg.settings.geometry;
+        const arms = geo.starType === 'hubble' ? 4 : 6;
+        for (const st of [...cfg.starFieldConfig.stars]
+          .sort((a, b) => b.size - a.size)
+          .slice(0, 90)) {
+          const r = st.size / 2;
+          const [x, y] = [st.x + r, st.y + r];
+          g.moveTo(x + r * 0.35, y);
+          g.arc(x, y, r * 0.35, 0, Math.PI * 2);
+          for (let k = 0; k < arms; k++) {
+            const a = (k * 2 * Math.PI) / arms + (arms === 6 ? Math.PI / 6 : 0);
+            g.moveTo(x + Math.cos(a) * r * 0.35, y + Math.sin(a) * r * 0.35);
+            g.lineTo(x + Math.cos(a) * r * geo.starLength, y + Math.sin(a) * r * geo.starLength);
+          }
+        }
+      }
+      g.stroke();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [guide]);
+  return <canvas ref={ref} className="guide" data-on={guide ? '' : undefined} aria-hidden="true" />;
 }
