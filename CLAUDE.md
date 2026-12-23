@@ -3083,6 +3083,29 @@ worth not re-deriving:
   linked new slots to existing ones.
 Verified at all four sizes from real-composer frames; two Reels posted with it 2026-12-19.
 
+(16) **The Proof look (`src/adBuilder/proof/`, 2026-12-22; Aaron: "stunning", "no notes").** A **Look**
+switch (Proof / Glass) on the Reel and the Explainer. New ads start in Proof; a saved ad without `look`
+opens in Glass, as it was made. Flight mode and feed posts are unchanged. It came out of the Proof site
+mockup (branch `proof-redesign`, see TODO.md) and Marathon's released motion graphics, studied for how
+they are EDITED, never for their marks. Things worth not re-deriving:
+- **It is an edit, not a layout.** Two earlier versions kept one layout and changed what was inside it
+  ("so much unused space", "still a little chunky", "they just need more"). What fixed it: a completely
+  different full-frame idea every beat or two, with the camera always moving.
+- **`press.js` is what makes it possible**: one WebGL2 pass prints any picture, live ones included (the
+  flight, the turning garment, a photo), as flat inks, halftone or contour lines. `shots.js` has the
+  title bars, block bursts, brackets and rows; `kit.js` the frame, type and inks.
+- **Things that move glide; things that appear cut or fade within 0.1s.** No stepped motion: it reads as
+  dropped frames. No motion blur, and the Flight quality blur does not apply.
+- **`inksOf` only ever uses the design's own colors**, lifted until black reads on them, always at least
+  two. `place()` frames each photo by what is in it, so the Framing option is hidden.
+- **Laid out at 9:16 through `spot`** (`top`/`bot`/`mid`), which moves things for the other sizes.
+- **Fast songs lose cuts, not legibility**: the Explainer counts in steps (two beats when a beat is under
+  0.55s, so it runs longer on a fast song); the Reel drops cuts when a beat is under 0.42s.
+- **Flashing is a real limit.** Run `scripts/check-ad-flash.mjs <saved ad>` after changing a shot. What
+  pushed it over: flat inks on a full-speed flight, moving contour lines, bursts in a color neither side
+  of the cut has, and bright tiles rushing past dark gaps.
+- `FileName(roll)` takes a seeded source, so the pieces in a preview and its file have the same names.
+
 ### The animation logo mark picks light or dark ink (2026-09-30, `render/logoInk.js`)
 Aaron: "it just adds the light logo". Same decision and threshold as the printed label_outside
 (`labelBackdrop`'s `LABEL_BRIGHT_BACKDROP`), measured over the square the mark occupies at the loop
