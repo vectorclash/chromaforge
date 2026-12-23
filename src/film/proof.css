@@ -613,3 +613,244 @@
 .sep .taken b {
   display: none;
 }
+
+/* the header: everywhere is one press away at every width, so there is no menu to open */
+.proof .top {
+  grid-template-columns: 1fr auto 1fr auto;
+  column-gap: 24px;
+}
+.account {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+}
+.account svg {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+@media (max-width: 760px) {
+  .proof .top {
+    display: flex;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .proof .top nav {
+    gap: 0;
+  }
+  .proof .top nav button {
+    padding: 0 9px;
+  }
+  .proof .top .chip {
+    display: none;
+  }
+  .proof .brand {
+    font-stretch: 100%;
+    gap: 7px;
+  }
+}
+@media (max-width: 350px) {
+  .proof .brand span {
+    display: none;
+  }
+}
+
+/* product */
+.proof .buybox {
+  gap: 24px;
+}
+.proof .buybox .wearing {
+  padding: 10px 0;
+}
+.field {
+  display: block;
+  font-weight: 700;
+}
+.measure {
+  margin-top: 10px;
+  min-height: 1.5em;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.panels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.opt .print-panel .layer-art {
+  display: grid;
+  place-items: center;
+  height: auto;
+  aspect-ratio: 1;
+  width: 100%;
+  background: var(--raise);
+}
+.print-panel .layer-art img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+.print-panel .press-cells {
+  display: none;
+}
+.print-panel .taken {
+  padding: 6px 7px;
+}
+.proof .print-panel .taken b,
+.print-panel .data {
+  font-size: 11px;
+}
+.print-panel .layer-name {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.panel-state {
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.print-panel:hover .panel-state {
+  text-decoration-thickness: 2px;
+}
+.print-panel:disabled {
+  cursor: default;
+}
+.print-panel:disabled .panel-state {
+  color: var(--dim);
+  text-decoration: none;
+}
+.checkout {
+  display: flex;
+  gap: 12px;
+}
+.checkout .qty {
+  background: var(--raise);
+}
+.checkout .qty button {
+  width: 40px;
+  height: 64px;
+}
+.checkout .buy {
+  flex: 1;
+}
+.proof .buybox .fine {
+  margin-top: -14px;
+}
+
+/* the size picked, measured on the photo. The square is the photo's own. */
+.shot {
+  container-type: size;
+}
+.dims {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  margin: auto;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  pointer-events: none;
+}
+.dim {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+.dim::before,
+.dim::after {
+  content: '';
+  position: absolute;
+  background: #0c0c0e;
+  box-shadow: 0 0 0 1px #fff;
+}
+.dim.wide {
+  left: 23.6%;
+  width: 52.7%;
+  top: 41%;
+  height: 17px;
+}
+.dim.wide::before {
+  inset: 8px 0 auto;
+  height: 1px;
+  animation: ink-x calc(0.16s * var(--k)) steps(6, jump-end) backwards;
+}
+.dim.wide::after {
+  inset: 0;
+  background: none;
+  box-shadow: none;
+  border-inline: 2px solid #0c0c0e;
+}
+.dim.tall {
+  top: 7.8%;
+  height: 83%;
+  left: 79%;
+  width: 17px;
+}
+.dim.tall::before {
+  inset: 0 auto 0 8px;
+  width: 1px;
+  animation: ink-y calc(0.16s * var(--k)) steps(6, jump-end) calc(0.08s * var(--k)) backwards;
+}
+.dim.tall::after {
+  inset: 0;
+  background: none;
+  box-shadow: none;
+  border-block: 2px solid #0c0c0e;
+}
+.dim b {
+  position: relative;
+  z-index: 1;
+  padding: 3px 8px;
+  background: #0c0c0e;
+  color: #fff;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* room for the underline */
+.opt .print-panel {
+  padding-bottom: 6px;
+}
+.checkout .buy {
+  white-space: nowrap;
+}
+@media (max-width: 1240px) {
+  .proof .shots {
+    height: auto;
+    min-height: 0;
+  }
+  .proof .shot {
+    aspect-ratio: 1;
+    align-self: start;
+  }
+}
+@media (max-width: 1100px) {
+  .slowmo {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .proof .sizes {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 350px) {
+  .print-panel .layer-name {
+    font-size: 11px;
+  }
+  .print-panel .data {
+    font-size: 10px;
+  }
+  .checkout .qty button {
+    width: 34px;
+  }
+  .proof .checkout .buy {
+    padding: 0 14px;
+    font-size: 15px;
+  }
+}

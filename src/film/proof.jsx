@@ -15,15 +15,13 @@ import { StudioProvider, useStudio } from '../context/StudioContext';
 import ProductPhoto from '../components/ui/ProductPhoto';
 import { SHOP_CATEGORIES } from '../components/ui/ShopFilter';
 import ProofShirt from './proofShirt';
+import Product from './proofProduct';
 import Studio from './proofStudio';
 import { Taken, Takeover, overrides, settingsOf } from './proofHack';
 import { REROLL, rollColors } from './proofLayers';
 import { PRODUCT_SHORT_NAMES, blockPalette } from '../adBuilder/blockType';
 import { randomSeed } from '../render/prng';
 import { shuffleDesign } from '../render/shuffleDesign';
-import { instantViews } from '../lib/instantMockupStore';
-import { getCatalogProduct, getPrintfileSpecs } from '../lib/printful';
-import { resolvePlacementEntries } from '../lib/printfulPlacements';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { pinned } from './siteHero';
 import { Blueprint, Emblem, GasPlot, ShareBar, StarClose, StarMap, useFacts } from './artData';
@@ -291,177 +289,6 @@ function Shop({ s }) {
   );
 }
 
-const PANEL = {
-  default: 'Front',
-  front: 'Front',
-  back: 'Back',
-  sleeve_left: 'Left sleeve',
-  sleeve_right: 'Right sleeve'
-};
-
-function Product({ s }) {
-  const f = s.facts;
-  const product = PRODUCTS[0];
-  const views = useMemo(() => instantViews(product.id).slice(0, 6), [product.id]);
-  const [view, setView] = useState(views[0]?.id ?? 'card');
-  const [variants, setVariants] = useState([]);
-  const [specs, setSpecs] = useState(null);
-  const [size, setSize] = useState('M');
-  const [qty, setQty] = useState(1);
-  useEffect(() => {
-    getCatalogProduct(product.id)
-      .then(r => setVariants(r.variants ?? []))
-      .catch(() => {});
-    getPrintfileSpecs(product.id)
-      .then(setSpecs)
-      .catch(() => {});
-  }, [product.id]);
-  const variant = variants.find(v => v.size === size);
-  const panels = (specs && variant && resolvePlacementEntries(specs, variant)) || [];
-  const files = panels
-    .map(([key, id]) => ({ key, file: specs.printfiles.find(p => p.printfile_id === id) }))
-    .filter(p => p.file && PANEL[p.key]);
-  const sizes = variants.length ? variants.map(v => v.size) : ['XS', 'S', 'M', 'L', 'XL', '2XL'];
-  const price = Number(variant?.price ?? 0);
-  const at = views.findIndex(v => v.id === view);
-  return (
-    <>
-      <section className="product">
-        <div className="shots">
-          <div className="shot">
-            <ProductPhoto product={product} view={view} lazy={false} />
-            <span className="data shot-note">
-              {views[at]?.name || views[at]?.display_name || 'Front'} {at + 1}/{views.length}
-            </span>
-          </div>
-          <div className="thumbs">
-            {views.map(v => (
-              <button
-                key={v.id}
-                aria-pressed={v.id === view}
-                aria-label={v.name || v.display_name}
-                onClick={() => setView(v.id)}
-              >
-                <ProductPhoto product={product} view={v.id} lazy={false} thumb shimmer={false} />
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="buybox">
-          <div>
-            <h1>
-              <Set text="Men's all-over tee" />
-            </h1>
-            <p className="price">{price ? `$${price.toFixed(2)}` : ' '}</p>
-          </div>
-          <div className="wearing">
-            <Emblem seed={f.seed} palette={f.palette} size={48} />
-            <div>
-              <strong>{f.name}</strong>
-              <span className="data">{f.seed}</span>
-            </div>
-            <button className="textlink">Change</button>
-          </div>
-          <div>
-            <div className="field-head">
-              <span id="opt-size">Size</span>
-              <button className="textlink">Size guide</button>
-            </div>
-            <div className="sizes" role="group" aria-labelledby="opt-size">
-              {sizes.map(z => (
-                <button key={z} aria-pressed={z === size} onClick={() => setSize(z)}>
-                  {z}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="field-head">
-            <span>Quantity</span>
-            <span className="qty">
-              <button
-                aria-label="One fewer"
-                disabled={qty === 1}
-                onClick={() => setQty(q => q - 1)}
-              >
-                −
-              </button>
-              <b aria-live="polite">{qty}</b>
-              <button
-                aria-label="One more"
-                disabled={qty === 10}
-                onClick={() => setQty(q => q + 1)}
-              >
-                +
-              </button>
-            </span>
-          </div>
-          <Press className="primary buy">
-            <span>Buy now</span>
-            <span>{price ? `$${(price * qty).toFixed(2)}` : ''}</span>
-          </Press>
-          <p className="fine">Shipping and tax are added at checkout.</p>
-        </div>
-      </section>
-      <Section title="How it prints" className="printinfo">
-        {() => (
-          <div className="parts">
-            {files.map(({ key, file }, i) => (
-              <article key={key} style={/** @type {any} */ ({ '--i': i })}>
-                <div className="plotbox">
-                  <div
-                    className="panel"
-                    style={{
-                      aspectRatio: `${file.width} / ${file.height}`,
-                      [file.height > file.width ? 'height' : 'width']: '100%'
-                    }}
-                  >
-                    <PanelArt s={s} file={file} mirrorX={key === 'back'} />
-                  </div>
-                </div>
-                <h3>{PANEL[key]}</h3>
-                <p className="data">
-                  {file.width} × {file.height} px, {file.dpi} DPI
-                </p>
-                <p>
-                  {(file.width / file.dpi).toFixed(1)} × {(file.height / file.dpi).toFixed(1)}{' '}
-                  inches
-                </p>
-              </article>
-            ))}
-          </div>
-        )}
-      </Section>
-    </>
-  );
-}
-
-// The artwork as this panel's own print file composes it. The back is mirrored, as it is by default
-// in an order, so the two meet at the side seams.
-function PanelArt({ s, file, mirrorX }) {
-  const [url, setUrl] = useState(null);
-  useEffect(() => {
-    let on = true;
-    let made = null;
-    const k = 420 / Math.max(file.width, file.height);
-    s.renderDesignBlob(s.design, Math.round(file.width * k), Math.round(file.height * k), {
-      highDensity: true,
-      mirrorX
-    })
-      .then(b => {
-        if (!on) return;
-        made = URL.createObjectURL(b);
-        setUrl(made);
-      })
-      .catch(() => {});
-    return () => {
-      on = false;
-      if (made) URL.revokeObjectURL(made);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.design, file]);
-  return url && <img src={url} alt="" />;
-}
-
 /* ---------- the shell ---------- */
 
 // ?six: six colors on every Generate (Aurora), the most a piece can have.
@@ -532,6 +359,12 @@ function Site() {
     again.current = null;
     run();
   }, [waiting]);
+  // Off the pages that print it, a new piece has nothing to wait for
+  useEffect(() => {
+    if (home || phase === 'done') return undefined;
+    const t = setTimeout(() => setPhase('done'), 400);
+    return () => clearTimeout(t);
+  }, [home, phase]);
   const go = to => {
     history.replaceState(null, '', `#${to}`);
     kind.current = 'new';
@@ -613,7 +446,10 @@ function Site() {
   };
   const accent = blockPalette(inks).keys[0];
   const link = (to, label) => (
-    <button aria-current={page === to ? 'page' : undefined} onClick={() => go(to)}>
+    <button
+      aria-current={page === to || (page === 'product' && to === 'shop') ? 'page' : undefined}
+      onClick={() => go(to)}
+    >
       {label}
     </button>
   );
@@ -627,13 +463,13 @@ function Site() {
       <header className="top">
         <button className="brand" onClick={() => go('home')}>
           <img src={logoUrl} alt="" />
-          Chromaforge
+          <span>Chromaforge</span>
         </button>
         <nav aria-label="Main">
           {link('home', 'Create')}
           {link('studio', 'Studio')}
           {link('shop', 'Shop')}
-          {link('product', 'Product')}
+          <button>Gallery</button>
         </nav>
         <button
           className={`chip ${home && phase === 'plot' ? 'lined' : ''}`}
@@ -645,6 +481,11 @@ function Site() {
             <Set text={facts.name} />
           </span>
         </button>
+        <button className="account" aria-label="Account">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 4h8v8H8zM4 20v-5h16v5" />
+          </svg>
+        </button>
       </header>
       <main key={page}>
         {page === 'studio' ? (
@@ -652,7 +493,19 @@ function Site() {
         ) : page === 'shop' ? (
           <Shop s={s} />
         ) : page === 'product' ? (
-          <Product s={s} />
+          <>
+            <Product s={s} />
+            <Section
+              title="Also wearing it"
+              more={
+                <button className="textlink" onClick={() => go('shop')}>
+                  All {PRODUCTS.length} products
+                </button>
+              }
+            >
+              {() => <Cards s={s} products={PRODUCTS.slice(1, 5)} />}
+            </Section>
+          </>
         ) : (
           <Home s={s} />
         )}
