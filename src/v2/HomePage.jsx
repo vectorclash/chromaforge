@@ -320,7 +320,8 @@ const titled = row => {
 };
 
 // Aaron's own picks. Pressing one makes it the piece everything wears, and opens the shop.
-function Favorites() {
+/** @param {{ onLeave: () => void }} props `onLeave`: this page's own piece is not to be handed on */
+function Favorites({ onLeave }) {
   const { activateSavedDesign } = useStudio();
   const navigate = useNavigate();
   // null while asked for
@@ -347,6 +348,7 @@ function Favorites() {
   if (rows && !rows.length) return null;
   const wear = row => {
     if (!activateSavedDesign(row)) return;
+    onLeave();
     track('shop_click', { from: 'featured' });
     navigate('/shop');
   };
@@ -506,7 +508,7 @@ function Home() {
         />
         <Wear design={last.current ?? currentDesign} />
         <About seed={inked.seed} palette={inks} />
-        <Favorites />
+        <Favorites onLeave={site.leaveFor} />
       </main>
       <Footer palette={inks} />
       {note && (

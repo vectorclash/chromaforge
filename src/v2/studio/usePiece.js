@@ -73,7 +73,14 @@ export function usePiece(first) {
       clearTimeout(b);
     };
   }, [finished, design, setCurrentDesign]);
-  useEffect(() => () => setCurrentDesign(now.current), [setCurrentDesign]);
+  // ...unless the page is being left for another piece, which is then the shared one (`leaveFor`)
+  const kept = useRef(true);
+  useEffect(() => {
+    kept.current = true;
+    return () => {
+      if (kept.current) setCurrentDesign(now.current);
+    };
+  }, [setCurrentDesign]);
   const amount = chosenSettings.geometry.nebulaAmount ?? 'auto';
   useEffect(() => (finished ? stockSeeds([amount, 'full']) : undefined), [finished, amount]);
 
@@ -120,6 +127,7 @@ export function usePiece(first) {
     taken,
     waiting,
     make,
+    leaveFor: () => (kept.current = false),
     renderDesignBlob,
     isTune: () => kind.current !== 'new',
     isHack: () => kind.current === 'hack',
