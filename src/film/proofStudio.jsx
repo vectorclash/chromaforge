@@ -14,6 +14,7 @@ import { generateLogoMark } from '../render/generateLogoMark';
 import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
 import { colorsForNewWork } from '../render/autoPalette';
 import { randomSeed } from '../render/prng';
+import { take, useReady } from './proofReady';
 import { shuffleDesign } from '../render/shuffleDesign';
 import { REROLL, rollColors } from './proofLayers';
 import { Taken, Takeover, overrides } from './proofHack';
@@ -862,23 +863,37 @@ export default function Studio({ site }) {
       tune({ ...panel, colors: panel.colors.length ? list : [], inks: list });
     } else (layer === 'shapes' ? s.addShapes : s.edit)(REROLL[layer]());
   };
-  const generate = () => {
-    const mine =
-      panel.loaded && !panel.edited
-        ? { geo: { ...chosenSettings.geometry }, colors: chosenSettings.colors }
-        : { geo: panel.geo, colors: panel.colors };
-    keep({ ...mine, loaded: false, edited: false });
+  // What the next Generate is made from, and what Shuffle starts from
+  const own =
+    panel.loaded && !panel.edited
+      ? { geo: { ...chosenSettings.geometry }, colors: chosenSettings.colors }
+      : { geo: panel.geo, colors: panel.colors };
+  const key = `studio ${JSON.stringify([own, chosenSettings])}`;
+  const makeNew = () => {
     const seed = randomSeed();
-    site.make('new', () =>
-      pinned(seed, colorsForNewWork(seed, mine.colors).colors, { geometry: mine.geo })
-    );
+    return pinned(seed, colorsForNewWork(seed, own.colors).colors, { geometry: own.geo });
   };
-  const shuffle = () => {
+  const makeHack = () => {
     const mine = { colors: chosenSettings.colors, geometry: chosenSettings.geometry };
     const p = shuffleDesign(mine);
     const seed = randomSeed();
     const colors = p.colors ?? colorsForNewWork(seed, mine.colors).colors;
-    const next = pinned(seed, colors, { geometry: p.geometry });
+    return { p, mine, next: pinned(seed, colors, { geometry: p.geometry }) };
+  };
+  useReady({
+    idle: phase === 'done' && !site.waiting && !flying && !sheet,
+    key,
+    makeNew,
+    makeHack,
+    designOf: m => m.next ?? m,
+    render: site.renderDesignBlob
+  });
+  const generate = () => {
+    keep({ ...own, loaded: false, edited: false });
+    site.make('new', () => take('new', key, makeNew));
+  };
+  const shuffle = () => {
+    const { p, mine, next } = take('hack', key, makeHack);
     setPanel({
       geo: { ...getGeometrySettings(next.settings), chance: mine.geometry.chance },
       colors: mine.colors,

@@ -26,6 +26,7 @@ import { shuffleDesign } from '../render/shuffleDesign';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { pinned } from './siteHero';
 import { Blueprint, Emblem, GasPlot, ShareBar, StarClose, StarMap, useFacts } from './artData';
+import { take, useReady } from './proofReady';
 import { Guide, Marks, Plate, Press, Set, setSlow, useSeen } from './proofMotion';
 
 const PRODUCTS = SHOP_CATEGORIES.flatMap(c => c.ids).map(id => ({
@@ -374,6 +375,28 @@ function Site() {
     setPage(to);
     scrollTo(0, 0);
   };
+  const makeNew = () =>
+    pinned(randomSeed(), SIX ?? chosenSettings.colors, { geometry: chosenSettings.geometry });
+  const makeHack = () => {
+    const p = shuffleDesign(chosenSettings);
+    const design = pinned(randomSeed(), SIX ?? p.colors ?? chosenSettings.colors, {
+      geometry: p.geometry
+    });
+    return {
+      design,
+      taken: overrides(SIX ? { ...p, colors: null } : p, chosenSettings),
+      mine: chosenSettings
+    };
+  };
+  const key = `home ${JSON.stringify(chosenSettings)}`;
+  useReady({
+    idle: page === 'home' && phase === 'done' && inked === currentDesign,
+    key,
+    makeNew,
+    makeHack,
+    designOf: m => m.design ?? m,
+    render: renderDesignBlob
+  });
   const s = {
     page,
     phone,
@@ -406,22 +429,8 @@ function Site() {
       go(to);
     },
     save: () => setSaved(v => !v),
-    generate: () =>
-      make('new', () =>
-        pinned(randomSeed(), SIX ?? chosenSettings.colors, { geometry: chosenSettings.geometry })
-      ),
-    shuffle: () =>
-      make('hack', () => {
-        const p = shuffleDesign(chosenSettings);
-        const design = pinned(randomSeed(), SIX ?? p.colors ?? chosenSettings.colors, {
-          geometry: p.geometry
-        });
-        return {
-          design,
-          taken: overrides(SIX ? { ...p, colors: null } : p, chosenSettings),
-          mine: chosenSettings
-        };
-      }),
+    generate: () => make('new', () => take('new', key, makeNew)),
+    shuffle: () => make('hack', () => take('hack', key, makeHack)),
     takeFlight: () => {
       const f = flightRef.current;
       flightRef.current = null;

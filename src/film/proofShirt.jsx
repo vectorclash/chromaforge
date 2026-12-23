@@ -383,7 +383,13 @@ export default function ProofShirt({ size, design, plotting, printed, renderDesi
   useEffect(() => {
     if (design.colors.length < 2) return undefined;
     let on = true;
-    const opts = { priority: PRIORITY_SHIRT, nebulaPixels: NEBULA_PIXELS_LITE };
+    // Pressed again before these are made: they leave the queue instead of holding up the next piece
+    const gone = new AbortController();
+    const opts = {
+      priority: PRIORITY_SHIRT,
+      nebulaPixels: NEBULA_PIXELS_LITE,
+      signal: gone.signal
+    };
     Promise.all(
       [BODY, SLEEVE].map(([w, h]) =>
         renderDesignBlob(design, w, h, opts).then(b => createImageBitmap(b))
@@ -394,10 +400,11 @@ export default function ProofShirt({ size, design, plotting, printed, renderDesi
         body.close();
         sleeve.close();
       },
-      e => console.warn('Shirt print failed:', e)
+      e => on && console.warn('Shirt print failed:', e)
     );
     return () => {
       on = false;
+      gone.abort();
     };
   }, [design, renderDesignBlob]);
 

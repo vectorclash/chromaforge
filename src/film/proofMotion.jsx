@@ -10,6 +10,7 @@ import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../render/generateArtwork';
 import renderArtwork from '../render/renderArtwork';
 import { prepareNebula } from '../render/nebula';
+import { platePrint } from './proofReady';
 import { shapeOutline } from '../render/shapePath';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { measure, nameOf } from './artData';
@@ -246,6 +247,7 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
     const quick = calm() || resized || (isTune() && s.drawn);
     let on = true;
     let stop = () => {};
+    const gone = new AbortController();
     let full = null;
     s.stars = [];
     setProbe(null);
@@ -286,7 +288,9 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
     };
 
     (async () => {
-      const fullJob = renderDesignBlob(design, w, h).then(createImageBitmap);
+      const fullJob = platePrint(design, w, h, renderDesignBlob, gone.signal).then(
+        createImageBitmap
+      );
       if (quick) {
         const hacked = isHack() && !calm() && !resized && s.drawn;
         const began = performance.now();
@@ -399,6 +403,7 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
     return () => {
       on = false;
       stop();
+      gone.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [design, w0, h0]);
