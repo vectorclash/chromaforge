@@ -227,7 +227,7 @@ export function strip(g, text, { t, at, off = Infinity, icon = null, size = 34, 
 }
 
 // The seed's emblem, the same marks as the site's (artData.jsx Emblem)
-function emblemOf(seed, palette, size) {
+export function emblemOf(seed, palette, size) {
   let h = 2166136261;
   const next = () => {
     h ^= h << 13;

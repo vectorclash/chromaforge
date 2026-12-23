@@ -1,4 +1,7 @@
-// The first Explainer in the Proof look, kept to compare adExplainer.js against.
+// The Explainer in the Proof look, as one shot: a finger taps, pieces land one over another faster and
+// faster until one is kept; the camera pulls back from it to a wall of others, comes in again, and it
+// goes into a shirt. The first version (adExplainerBefore.js) played the same long print for every tap,
+// in blocks an eighth of the screen wide, as three separate scenes (Aaron: "a little chunky").
 import logoUrl from '../assets/images/logo.svg';
 import { loadAd } from '../adBuilder/devApi';
 import { explainTimeline } from '../adBuilder/explainComposer';
@@ -14,9 +17,7 @@ import {
   ROW,
   TICKET,
   W,
-  blocks,
   clamp01,
-  dice,
   fitWide,
   hit,
   inkOn,
@@ -27,265 +28,292 @@ import {
   makePiece,
   paper,
   print,
-  setType,
-  strip,
-  through,
+  rollType,
+  spread,
   ticket,
+  wave,
   wide
 } from './adProofKit';
 
 const EXPLAINER = 'refracted-fluence-explainer';
+// In beats: when the finger comes down. The first is shown being made; then each new piece lands
+// over the last, closer and closer, and the last one is kept. Never more than about two a second:
+// a full screen changing faster than that can be harmful to watch.
+const TAPS = [0, 2.5, 3.5, 4.25, 4.75, 5.25, 5.75, 6.25];
+// The pieces, picked by eye. The one before the first tap, then one for each tap but the last.
+const TAPPED = [38, 25, 34, 15, 9, 27, 7, 8];
+const WALL = [
+  5, 22, 2, 31, 12, 39, 0, 23, 6, 37, 33, 10, 3, 35, 17, 19, 36, 13, 26, 20, 25, 34, 15, 38
+];
+const FINGER = { x: 850, y: ROW.y + ROW.h / 2 + 4 };
+const ease = p => {
+  const q = clamp01(p);
+  return q < 0.5 ? 4 * q ** 3 : 1 - (2 - 2 * q) ** 3 / 2;
+};
 
 export async function createExplainerBefore() {
   const ad = await loadAd(EXPLAINER);
   const design = ad.design.data;
-  const tl = explainTimeline(ad.music.plan.state.tempo);
-  const { beat, taps, keep, wear, impact, total } = tl;
-  const PLATE = { x: 0, y: 0, w: W, h: H };
-  // Picked by eye from forty, one palette after another
-  const fresh = i => {
-    const preset = PALETTE_PRESETS[i % 8];
-    return pinned(`tap-${i}`, preset.colors, { geometry: STUDIO_DEFAULT_GEOMETRY_SETTINGS });
-  };
-  const TAPPED = [38, 25, 34, 15];
-  const WALL = [
-    8, 5, 9, 22, 7, 2, 31, 27, 12, 39, 0, 23, 6, 37, 33, 10, 3, 35, 17, 19, 36, 13, 26, 20
-  ];
+  const { beat, keep, wear, impact, total } = explainTimeline(ad.music.plan.state.tempo);
+  const taps = TAPS.map(b => b * beat);
+  const love = keep + 3 * beat;
+  const fresh = i =>
+    pinned(`tap-${i}`, PALETTE_PRESETS[i % 8].colors, {
+      geometry: STUDIO_DEFAULT_GEOMETRY_SETTINGS
+    });
   const logo = await loadImage(logoUrl);
   const made = [];
-  // The piece before the first tap, one for each tap, the last of them the one that is kept
-  for (let i = 0; i <= taps.length; i++)
-    made.push(
-      await makePiece(
-        i === taps.length ? design : fresh(TAPPED[i % TAPPED.length]),
-        PLATE.w,
-        PLATE.h
-      )
-    );
-  const kept = made.at(-1);
-  const flight = await createFlight(design);
+  for (const [i, n] of TAPPED.entries())
+    made.push(await makePiece(fresh(n), W, H, { lines: i === 1 }));
+  const kept = await makePiece(design, W, H, { lines: false });
+  made.push(kept);
   const wall = [];
-  for (const i of WALL) wall.push(await makePiece(fresh(i), 352, 264, { lines: false }));
-  // The shirt, and its three prints
-  const sheet = async (w, h) => (await makePiece(design, w, h, { lines: false })).art;
-  const [body, sleeve] = [await sheet(1062, 1366), await sheet(728, 437)];
+  for (const n of WALL) wall.push((await makePiece(fresh(n), 432, 768, { lines: false })).art);
+  const flight = await createFlight(design);
+  const print = async (w, h) => (await makePiece(design, w, h, { lines: false })).art;
+  const [body, sleeve] = [await print(1062, 1366), await print(728, 437)];
   const mount = document.createElement('div');
   const shirt = await createScene(mount, Math.round(1500 / Math.min(2, devicePixelRatio || 1)));
   shirt.load(composeShirtSheet(body, body, sleeve));
   const shirtCanvas = mount.querySelector('canvas');
 
-  const caption = (g, t, line, at, off) => {
-    ticket(g);
-    setType(g, line, ROW.x - 4, TICKET.y + 106, {
-      font: wide(fitWide(g, line, ROW.w, 104, 850), 850),
-      t,
-      at,
-      off,
-      secs: 0.24
-    });
+  const waves = made.map((_, i) => spread(`tap${i}`, FINGER.x, FINGER.y));
+  const inkWave = spread('ink', FINGER.x, FINGER.y);
+  const offWave = spread('off', FINGER.x, FINGER.y);
+  const airWave = spread('air', W / 2, 900);
+
+  /* ----- the picture ----- */
+
+  // The first tap, from start to finish: lines come up behind the clearing, color behind the lines
+  const plotted = document.createElement('canvas');
+  [plotted.width, plotted.height] = [W, H];
+  const lined = document.createElement('canvas');
+  [lined.width, lined.height] = [W, H];
+  const stroke = (q, piece, from, to) => {
+    q.strokeStyle = INK;
+    q.lineWidth = 2.5;
+    for (const path of piece.paths.slice(from, to)) q.stroke(path);
+  };
+  lined.getContext('2d').drawImage(made[1].art, 0, 0);
+  stroke(lined.getContext('2d'), made[1], 0, Infinity);
+  const firstTap = (g, t) => {
+    const u = t / (2.1 * beat);
+    g.drawImage(made[0].art, 0, 0);
+    if (u < 0.75) {
+      const q = plotted.getContext('2d');
+      paper(q);
+      stroke(q, made[1], 0, Math.ceil(clamp01((u - 0.06) / 0.4) * made[1].paths.length));
+      wave(g, waves[0], u / 0.26, plotted);
+    }
+    wave(g, inkWave, (u - 0.42) / 0.3, lined);
+    wave(g, offWave, (u - 0.72) / 0.28, made[1].art);
+  };
+  const tapped = (g, t) => {
+    const i = lastOf(taps, a => t >= a);
+    if (i === 0) return firstTap(g, t);
+    const next = made[i + 1];
+    const p = (t - taps[i]) / Math.min(0.42, (taps[i + 1] ?? Infinity) - taps[i]);
+    if (p < 1) g.drawImage(made[i].art, 0, 0);
+    // The new piece's color runs just ahead of it
+    if (p < 1) wave(g, waves[i], p * 1.14, next.keys[0]);
+    wave(g, waves[i], p * 1.14 - 0.14, next.art);
+    return undefined;
   };
 
-  const tapScene = (g, t) => {
-    const i = lastOf(taps, a => t >= a);
-    const from = taps[i];
-    const since = t - from;
-    const room = (taps[i + 1] ?? keep) - from;
-    // As many as fit: the whole print at first, quicker each time
-    const secs = Math.min(1.25, room * 0.82);
-    const u = clamp01((t - from - 0.06) / secs);
-    print(g, made[i + 1], PLATE.x, PLATE.y, u, made[i]);
-    const now = u > 0.5 ? made[i + 1] : made[i];
-    const next = made[i + 1];
-    caption(g, t, 'Tap to make art.', -1, keep - 0.13);
-    strip(g, next.name, { t, at: i === 0 && since < 0.06 ? -1 : from + 0.06, icon: now.emblem });
-    // Generate, the one loud thing, in the piece's own color
-    const accent = now.keys[0];
-    const { x: bx, y: by, w: bw, h: bh } = ROW;
-    g.fillStyle = accent;
-    g.fillRect(bx, by, bw, bh);
-    if (since < 0.3) {
-      const roll = dice(`press${i}`);
-      g.fillStyle = '#0c0c0e';
-      for (let k = 0; k < 24; k++) {
-        const d = roll() * 0.12;
-        const v = since - d;
-        if (v > 0 && (v < 0.05 || (v > 0.09 && v < 0.13)))
-          g.fillRect(
-            bx + (k % 12) * (bw / 12),
-            by + Math.floor(k / 12) * (bh / 2),
-            bw / 12 + 1,
-            bh / 2 + 1
-          );
+  // One camera for the rest: back from the kept piece until it hangs among the others, then in again
+  const [stepX, stepY] = [W + 70, H + 70];
+  const camera = t => {
+    const back = ease((t - keep) / (2.4 * beat)) * (1 - ease((t - wear) / (1.9 * beat)));
+    const drift = 0.1 * clamp01((t - keep) / (wear - keep));
+    return { back, z: Math.exp(Math.log(0.33 * (1 - drift)) * back), y: lerp(H / 2, 730, back) };
+  };
+  const among = (g, t) => {
+    const { back, z, y } = camera(t);
+    g.fillStyle = INK;
+    g.fillRect(0, 0, W, H);
+    const dim = 0.6 * hit((t - love) / 0.35);
+    const place = (cx, cy) => [W / 2 + (cx - W / 2) * z, y + (cy - H / 2) * z];
+    for (let c = -2; c <= 2; c++) {
+      if (!c || back === 0) continue;
+      // The columns either side keep sliding, one up, one down
+      const slide = (t - keep) * 300 * (c % 2 ? 1 : -1);
+      for (let r = -4; r <= 4; r++) {
+        const [px, py] = place(c * stepX, r * stepY + slide);
+        if (px > W || px + W * z < 0 || py > H || py + H * z < 0) continue;
+        g.drawImage(wall[(((c + 2) * 9 + r + 4) * 7) % wall.length], px, py, W * z, H * z);
       }
     }
-    const word = u <= 0 || u >= 1 ? 'Generate' : u < 0.5 ? 'Plotting' : 'Printing';
-    const wordAt =
-      u <= 0 ? -1 : u < 0.5 ? from + 0.06 : u < 1 ? from + 0.06 + secs / 2 : from + 0.06 + secs;
-    setType(g, word, bx + 36, by + 78, {
-      font: wide(56),
-      fill: inkOn(accent),
-      t,
-      at: wordAt,
-      secs: 0.14
-    });
-    // The finger
-    const down = since < 0.14 || taps.concat(keep).some(a => a - t > 0 && a - t < 0.05);
-    const r = down ? 38 : 52;
+    for (let r = -3; r <= 3; r++) {
+      const [px, py] = place(0, r * stepY);
+      if (!r || py > H || py + H * z < 0) continue;
+      g.drawImage(wall[(r + 3) * 3 + 2], px, py, W * z, H * z);
+    }
+    if (dim > 0) {
+      g.fillStyle = `rgba(19,19,19,${dim})`;
+      g.fillRect(0, 0, W, H);
+    }
+    const [px, py] = place(0, 0);
+    const o = 9 * hit((t - love) / 0.25) * clamp01(back * 4);
+    if (o > 0) {
+      g.fillStyle = kept.keys[0];
+      g.fillRect(px - o, py - o, W * z + 2 * o, H * z + 2 * o);
+    }
+    g.drawImage(kept.art, px, py, W * z, H * z);
+  };
+
+  // The shirt rises in front of it, the picture goes into the shirt, and what is left is the flight
+  const show = impact + 1.6 * beat;
+  // Round once, stopping to show its back
+  const half = (total - 0.8 * beat - show - 1.1 * beat) / 2;
+  const turned = t =>
+    Math.PI * (ease((t - show) / half) + ease((t - show - half - 1.1 * beat) / half));
+  const wearing = (g, t) => {
+    if (t < impact + 1.3) among(g, t);
+    if (t >= impact) {
+      flight.draw(t - impact, total - impact);
+      wave(g, airWave, (t - impact) / 1.2, flight.canvas);
+    }
+    const up = hit((t - wear - 0.5 * beat) / (1.4 * beat));
+    if (up <= 0) return;
+    shirt.climb(t < impact ? 0 : Math.min(1.3, (t - impact) / 1.1));
+    shirt.draw({ yaw: turned(t) + 0.5 * (1 - up), pitch: 0, open: 0, seams: 0 });
+    const size = 1600;
+    g.drawImage(shirtCanvas, W / 2 - size / 2, 850 - size / 2 + 1250 * (1 - up), size, size);
+  };
+
+  /* ----- the ticket ----- */
+
+  /** @type {[string, number, number][]} */
+  const LINES = [
+    ['Tap to make art.', -1, keep],
+    ['Keep the ones you love.', keep, wear],
+    ['Then wear it.', wear, Infinity]
+  ];
+  const caption = (g, t) => {
+    for (const [line, from, to] of LINES) {
+      const size = fitWide(g, line, ROW.w, 104, 850);
+      rollType(g, line, ROW.x - 4, TICKET.y + 106, {
+        font: wide(size, 850),
+        size,
+        t,
+        at: from < 0 ? -1 : from + 0.12,
+        off: to - 0.1
+      });
+    }
+  };
+  const bar = (g, color, p = 1) => {
+    g.fillStyle = color;
+    g.fillRect(ROW.x, ROW.y, ROW.w * p, ROW.h);
+  };
+  const word = (g, text, fill, t, at, off) =>
+    rollType(g, text, ROW.x + 34, ROW.y + 78, { font: wide(56), size: 60, fill, t, at, off });
+  const row = (g, t) => {
+    const i = lastOf(taps, a => t >= a);
+    const [was, now] = [made[i].keys[0], made[i + 1].keys[0]];
+    const saved = kept.keys[0];
+    if (t < keep + 0.2) {
+      bar(g, was);
+      const p = hit((t - taps[i] - 0.05) / 0.3);
+      bar(g, now, p);
+      word(g, 'Generate', inkOn(p > 0.3 ? now : was), t, -1, keep - 0.1);
+    }
+    if (t >= keep) {
+      bar(g, '#0c0c0e', hit((t - keep) / 0.4));
+      if (t < love + 0.2) word(g, 'Save', '#fff', t, keep + 0.14, love);
+      if (t < wear + 0.4) {
+        bar(g, saved, hit((t - love) / 0.35));
+        word(g, 'Saved', inkOn(saved), t, love + 0.08, wear - 0.1);
+      }
+    }
+    if (t >= wear) {
+      bar(g, saved);
+      bar(g, '#0c0c0e', hit((t - wear) / 0.4));
+      const filled = clamp01((t - impact) / 1.1);
+      bar(g, saved, filled);
+      // The word changes color where the bar has reached it
+      if (t < impact + 1.1)
+        for (const [from, part, fill] of [
+          [0, filled, inkOn(saved)],
+          [filled, 1 - filled, '#ffffff']
+        ]) {
+          g.save();
+          g.beginPath();
+          g.rect(ROW.x + ROW.w * +from, ROW.y, ROW.w * +part, ROW.h);
+          g.clip();
+          word(g, 'Printing', fill, t, impact - 0.25);
+          g.restore();
+        }
+    }
+    lockup(g, logo, { t, at: impact + 1.1, accent: saved });
+  };
+  // Whose picture it is, on the ticket's edge; its width follows the name
+  const plate = (g, t) => {
+    const done = t - impact;
+    const i = lastOf(taps, a => t >= a);
+    const turn = turned(t) / (2 * Math.PI);
+    const side =
+      ['Front', 'Left sleeve', 'Back', 'Right sleeve', 'Front'][Math.floor(turn * 4 + 0.5)] ??
+      'Front';
+    const say =
+      done > 1.1
+        ? side
+        : done > 0
+          ? `Printing ${Math.min(100, Math.round((done / 1.1) * 100))}%`
+          : made[t - taps[i] > 0.12 ? i + 1 : i].name;
+    const icon = done > 0 ? null : made[t - taps[i] > 0.12 ? i + 1 : i].emblem;
+    g.font = wide(34);
+    g.fillStyle = '#0c0c0e';
+    g.fillRect(TICKET.x, TICKET.y - 72, g.measureText(say).width + (icon ? 122 : 52), 72);
+    if (icon) g.drawImage(icon, TICKET.x + 22, TICKET.y - 63, 54, 54);
+    g.fillStyle = '#fff';
+    g.fillText(say, TICKET.x + (icon ? 94 : 26), TICKET.y - 24);
+  };
+  // It taps, and taps again, and saves, and goes
+  const finger = (g, t) => {
+    const presses = [...taps, love];
+    const gone = clamp01((t - love - 0.35) / 0.4) ** 2;
+    if (gone >= 1) return;
+    const i = lastOf(presses, a => t >= a);
+    const since = t - presses[i];
+    const next = (presses[i + 1] ?? Infinity) - t;
+    const down = Math.max(1 - hit((since - 0.05) / 0.25), 1 - clamp01(next / 0.09));
+    const y = FINGER.y + 560 * gone;
     g.beginPath();
-    g.arc(850, by + bh / 2 + 6, r, 0, 7);
+    g.arc(FINGER.x, y, lerp(54, 38, down), 0, 7);
     g.fillStyle = 'rgba(12,12,14,.92)';
     g.fill();
     g.lineWidth = 7;
     g.strokeStyle = '#fff';
     g.stroke();
+    // and leaves a ring
+    const ring = clamp01(since / 0.45);
+    if (ring < 1) {
+      g.beginPath();
+      g.arc(FINGER.x, y, lerp(44, 130, hit(ring)), 0, 7);
+      g.lineWidth = 5 * (1 - ring);
+      g.strokeStyle = `rgba(12,12,14,${1 - ring})`;
+      g.stroke();
+    }
   };
 
-  // The contact sheet: frames on black, the kept one in the middle
-  const [cw, ch, gap] = [352, 264, 12];
-  const slot = i => ({ x: (i % 3) * (cw + gap), y: Math.floor(i / 3) * (ch + gap) });
-  const MIDDLE = 10;
-  const keepScene = (g, t) => {
-    const u = t - keep;
-    const p = hit(u / 0.3);
-    const to = slot(MIDDLE);
-    g.fillStyle = INK;
-    g.fillRect(PLATE.x, PLATE.y, PLATE.w, PLATE.h);
-    for (let i = 0; i < 21; i++) {
-      if (i === MIDDLE) continue;
-      const s = slot(i);
-      const beats = Math.floor(u / beat);
-      const roll = dice(`frame${i}`);
-      const on = 0.18 + roll() * 0.4;
-      if (u < on) continue;
-      // Every beat, a few of them turn over to something new
-      let now = i;
-      let turned = on;
-      for (let b = 1; b <= beats; b++)
-        if (dice(`turn${i}.${b}`)() < 0.34) [now, turned] = [i + b * 5, b * beat];
-      const a = wall[now % wall.length];
-      g.fillStyle = '#2b2b2b';
-      g.fillRect(s.x, s.y, cw, ch);
-      through(g, blocks(cw, ch, `w${i}${now}`, 5), (u - turned) / 0.2, s.x, s.y, () =>
-        g.drawImage(a.art, s.x, s.y, cw, ch)
-      );
-    }
-    const r = {
-      x: lerp(PLATE.x, to.x, p),
-      y: lerp(PLATE.y, to.y, p),
-      w: lerp(PLATE.w, cw, p),
-      h: lerp(PLATE.h, ch, p)
-    };
-    g.drawImage(kept.art, r.x, r.y, r.w, r.h);
-    const love = keep + beat;
-    if (t > love) {
-      g.strokeStyle = kept.keys[0];
-      g.lineWidth = 10;
-      const o = 5 + 10 * (1 - hit((t - love) / 0.12));
-      g.strokeRect(to.x - o, to.y - o, cw + 2 * o, ch + 2 * o);
-    }
-    // The same row Generate was on, now a Save that is pressed on the beat
-    caption(g, t, 'Keep the ones you love.', keep + 0.05, wear - 0.13);
-    const q = hit((t - love) / 0.14);
-    g.fillStyle = '#0c0c0e';
-    g.fillRect(ROW.x, ROW.y, ROW.w, ROW.h);
-    g.fillStyle = kept.keys[0];
-    g.fillRect(ROW.x, ROW.y, ROW.w * q, ROW.h);
-    setType(g, t < love ? 'Save' : 'Saved', ROW.x + 36, ROW.y + 78, {
-      font: wide(56),
-      fill: t < love ? '#fff' : inkOn(kept.keys[0]),
-      t,
-      at: t < love ? keep : love + 0.08,
-      secs: 0.14
-    });
-    g.drawImage(kept.emblem, ROW.x + ROW.w - 100, ROW.y + 18, 80, 80);
-  };
-
-  // The shirt, blank, then printed from the hem up; then shown from every side, one hit a beat
-  const VIEWS = [
-    [0, 'Front'],
-    [-0.75, 'Left sleeve'],
-    [Math.PI, 'Back'],
-    [0.75, 'Right sleeve'],
-    [0, 'Front']
-  ];
-  const CENTER = 850;
-  const wearScene = (g, t) => {
-    const accent = kept.keys[0];
-    // The kept piece comes back up to fill the sheet, and leaves it for the shirt: under it, the same
-    // piece in flight
-    const p = hit((t - wear) / 0.24);
-    const from = slot(MIDDLE);
-    g.fillStyle = INK;
-    g.fillRect(PLATE.x, PLATE.y, PLATE.w, PLATE.h);
-    if (t >= impact) {
-      flight.draw(t - impact, total - impact);
-      g.drawImage(flight.canvas, 0, 0, W, H);
-    }
-    through(
-      g,
-      kept.cells,
-      (t - impact) / 1.1,
-      PLATE.x,
-      PLATE.y,
-      () =>
-        g.drawImage(
-          kept.art,
-          lerp(from.x, PLATE.x, p),
-          lerp(from.y, PLATE.y, p),
-          lerp(cw, PLATE.w, p),
-          lerp(ch, PLATE.h, p)
-        ),
-      true
-    );
-    const show = impact + 1.25 + beat * 0.5;
-    const v = t < show ? 0 : Math.min(VIEWS.length - 1, 1 + Math.floor((t - show) / beat));
-    shirt.climb(t < impact ? 0 : Math.min(1.3, ((t - impact) / 1.1) * 1.02));
-    const size = 1600 * (shirtCanvas.width / shirtCanvas.height);
-    const [x, y] = [W / 2 - size / 2, CENTER - size / 2];
-    const cut = t < show ? wear + 0.25 : show + (v - 1) * beat;
-    const landed = (t - cut) / 0.16;
-    const side = (n, rest) => {
-      shirt.draw({ yaw: VIEWS[n][0], pitch: 0, open: 0, seams: t < impact ? 0.8 : 0 });
-      through(
-        g,
-        blocks(size, size, `view${v}`, 12),
-        landed,
-        x,
-        y,
-        () => g.drawImage(shirtCanvas, x, y, size, size),
-        rest
-      );
-    };
-    // One side leaves in the same blocks the next arrives in, so there is always a shirt
-    if (v > 0 && landed < 1) side(v - 1, true);
-    side(v, false);
-    caption(g, t, 'Then wear it.', wear + 0.05);
-    const done = t - impact;
-    strip(
-      g,
-      done < 0
-        ? 'Blank'
-        : done < 1.1
-          ? `Printing ${Math.min(100, Math.round((done / 1.1) * 100))}%`
-          : VIEWS[v][1],
-      { t, at: done < 0 ? wear + 0.3 : -1 }
-    );
-    const brand = impact + 1.1;
-    if (t < brand) {
-      // The press's own progress, on the row the address lands on
-      g.fillStyle = '#0c0c0e';
-      g.fillRect(ROW.x, ROW.y, ROW.w, ROW.h);
-      g.fillStyle = accent;
-      g.fillRect(ROW.x, ROW.y, ROW.w * clamp01(done / 1.1), ROW.h);
-    }
-    lockup(g, logo, { t, at: brand, accent });
-  };
+  // Everything drawn once now, so nothing is met for the first time while it plays
+  const spare = document.createElement('canvas');
+  [spare.width, spare.height] = [W, H];
+  const warm = spare.getContext('2d');
+  for (const m of made) warm.drawImage(m.art, 0, 0);
+  for (const w of wall) warm.drawImage(w, 0, 0);
+  for (let t = 0; t < total; t += 0.7) draw(warm, t);
+  spare.width = 0;
 
   function draw(g, t) {
-    paper(g);
-    if (t < keep) tapScene(g, t);
-    else if (t < wear) keepScene(g, t);
-    else wearScene(g, t);
+    if (t < keep) tapped(g, t);
+    else if (t < wear) among(g, t);
+    else wearing(g, t);
+    ticket(g);
+    caption(g, t);
+    row(g, t);
+    plate(g, t);
+    finger(g, t);
   }
-  return { draw, total, audioUrl: ad.music.audioUrl, name: `${EXPLAINER}-before` };
+  return { draw, total, audioUrl: ad.music.audioUrl, name: EXPLAINER };
 }

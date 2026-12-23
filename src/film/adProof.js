@@ -9,12 +9,13 @@ import { createExplainer } from './adExplainer';
 import { createExplainerBefore } from './adExplainerBefore';
 import { H, W, mono, wide } from './adProofKit';
 import { createReel } from './adReel';
+import { createReelBefore } from './adReelBefore';
 
 const FPS = 30;
 
 const root = document.getElementById('ads');
 root.innerHTML =
-  ['Explainer, new', 'Explainer, before', 'Reel']
+  ['Explainer, new', 'Reel, new', 'Explainer, before', 'Reel, before']
     .map(
       (n, i) => `<section data-i="${i}">
       <header><h2>${n}</h2><button class="play" disabled>Making it…</button><button class="save" disabled>Save video</button></header>
@@ -124,10 +125,14 @@ requestAnimationFrame(function tick() {
 });
 /** @type {any} */ (root.querySelector('.guides input')).onchange = e =>
   root.querySelectorAll('.crop').forEach(c => c.toggleAttribute('hidden', !e.target.checked));
-const [fresh, before, reel] = root.querySelectorAll('section');
-mountAd(fresh, createExplainer)
-  .then(() => mountAd(before, createExplainerBefore))
-  .then(() => mountAd(reel, createReel))
+const sections = [...root.querySelectorAll('section')];
+const only = new URLSearchParams(location.search).get('only'); // one of them, for checking it
+[createExplainer, createReel, createExplainerBefore, createReelBefore]
+  .reduce(
+    (wait, build, i) =>
+      only === null || +only === i ? wait.then(() => mountAd(sections[i], build)) : wait,
+    Promise.resolve()
+  )
   .catch(e => {
     console.error(e);
     root.insertAdjacentHTML(
