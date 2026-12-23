@@ -27,7 +27,7 @@ const TAU = Math.PI * 2;
 
 // Atlas rects, and the panel each belongs to (0 front, 1 back, 2 and 3 sleeves). `at` puts a trim
 // strip under its panel's hem or over its neckline.
-const PIECES = [
+export const PIECES = [
   { x: 61, y: 440, w: 916, h: 1332, panel: 0 },
   { x: 1114, y: 520, w: 872, h: 1267, panel: 1 },
   { x: 125, y: 30, w: 729, h: 385, panel: 2 },
@@ -99,15 +99,18 @@ vec3 unfoldNormal(vec3 n) {
 }
 `;
 
-export async function createScene(mount, size) {
+/** `model`, `sheet` and `ratio`: the film's own, sharper (wear.js). */
+export async function createScene(
+  mount,
+  size,
+  { model = '/models/tshirt/tshirt.glb', sheet = TEXTURE_SIZE, ratio = 0 } = {}
+) {
   const [THREE, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
     import('three'),
     import('three/examples/jsm/loaders/GLTFLoader.js'),
     import('three/examples/jsm/libs/meshopt_decoder.module.js')
   ]);
-  const gltf = await new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync('/models/tshirt/tshirt.glb');
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(model);
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   const undo = [
     () => {
@@ -121,7 +124,7 @@ export async function createScene(mount, size) {
   };
   try {
     const px = size + 2 * Math.round((size * (ROOM - 1)) / 2);
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    renderer.setPixelRatio(ratio || Math.min(2, devicePixelRatio || 1));
     renderer.setSize(px, px);
     Object.assign(renderer.domElement.style, {
       position: 'absolute',
@@ -149,12 +152,12 @@ export async function createScene(mount, size) {
     undo.push(() => fabric.dispose());
     const { materials, printed } = applyFabricToShells(THREE, gltf.scene, fabric);
     const blank = document.createElement('canvas');
-    blank.width = blank.height = TEXTURE_SIZE;
+    blank.width = blank.height = sheet;
     const bg = blank.getContext('2d');
     bg.fillStyle = '#fff';
-    bg.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
+    bg.fillRect(0, 0, sheet, sheet);
     const bare = printed.find(m => m.map?.image)?.map.image;
-    if (bare) bg.drawImage(bare, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
+    if (bare) bg.drawImage(bare, 0, 0, sheet, sheet);
     // Two sheets: the print being worn, and the one on its way
     const sheets = [0, 1].map(() => {
       const canvas = document.createElement('canvas');
@@ -343,6 +346,24 @@ export async function createScene(mount, size) {
       climb(p) {
         uniforms.uClimb.value = p;
       },
+      /** A sheet kept on the GPU, for `show`: the film swaps between several, and scrubs. */
+      keep(img) {
+        const c = document.createElement('canvas');
+        c.width = c.height = sheet;
+        c.getContext('2d').drawImage(img, 0, 0, sheet, sheet);
+        const texture = new THREE.CanvasTexture(c);
+        texture.flipY = false;
+        texture.colorSpace = THREE.SRGBColorSpace;
+        renderer.initTexture(texture);
+        undo.push(() => texture.dispose());
+        return texture;
+      },
+      show(worn, fresh = null, p = 0) {
+        for (const m of printed) m.map = worn;
+        uniforms.uFresh.value = fresh ?? worn;
+        uniforms.uClimb.value = fresh ? p : 0;
+      },
+      canvas: renderer.domElement,
       // The new print is on: it becomes the one being worn
       wear() {
         sheets.reverse();

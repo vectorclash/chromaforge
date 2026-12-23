@@ -4,7 +4,9 @@ import { H, W, lastOf, loadFonts, setFrame } from '../adBuilder/proof/kit';
 import { createPress } from '../adBuilder/proof/press';
 import { burst } from '../adBuilder/proof/shots';
 import { BPM, createOpening } from './opening';
-import { SETTINGS_END, createSettings } from './settings';
+import { createSettings } from './settings';
+import { createWear } from './wear';
+import { FILM_END, createClose } from './close';
 
 /** @param {{ design: any, width?: number, height?: number, bpm?: number }} o */
 export async function createFilm({ design, width = 1920, height = 1080, bpm = BPM }) {
@@ -14,9 +16,11 @@ export async function createFilm({ design, width = 1920, height = 1080, bpm = BP
   const press = createPress();
   const opening = await createOpening({ design, press, bpm });
   const settings = await createSettings({ design, press, bpm, opening });
+  const wear = await createWear({ design, press, bpm, opening });
+  const close = await createClose({ design, bpm, opening });
   /** @type {[number, Function, string[]?][]} */
-  const cuts = [...opening.cuts, ...settings.cuts];
-  const total = SETTINGS_END;
+  const cuts = [...opening.cuts, ...settings.cuts, ...wear.cuts, ...close.cuts];
+  const total = FILM_END;
   const seconds = total * beat;
 
   function draw(g, t) {
@@ -47,6 +51,7 @@ export async function createFilm({ design, width = 1920, height = 1080, bpm = BP
     figure: opening.figure,
     dispose() {
       opening.dispose();
+      wear.dispose();
       press.dispose();
     }
   };

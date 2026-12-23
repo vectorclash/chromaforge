@@ -35,7 +35,17 @@ const NEBULA = 76;
 const DRAWN = 78;
 const YOURS = 80;
 const TOMS = [80.25, 80.5, 80.75, 81, 81.25, 81.5, 81.75, 82];
-export const SETTINGS_END = 86;
+// The outline looks along the wall, a note at a time, and settles on the piece the film began with
+const HOPS = [
+  [82, 0, 0],
+  [83, 1, 0],
+  [83.5, 1, 1],
+  [84, 0, 1],
+  [84.75, -1, 1],
+  [85.5, -1, 0],
+  [86, -1, -1]
+];
+const DIVE = 86.4;
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const cap = s => s.toUpperCase();
@@ -440,42 +450,73 @@ export async function createSettings({ design, press, bpm, opening }) {
   };
   const pool = [...styles, ...steps, ...palettes, ...drawn].map(p => small(p.art));
   const mineSmall = small(mine.art);
+  const first = small(opening.piece.art);
   const [key] = inksOf(named('Plasma').colors);
   const GAP = 60;
   const wall = (g, b, t, at) => {
     flood(g, BLACK);
     const now = YOURS + b;
     const back = TOMS.reduce((n, h) => n + hit((now - h) / 0.3), 0) / TOMS.length;
-    const z = Math.exp(lerp(0, Math.log(0.2), back)) * (1 - 0.012 * Math.max(0, now - 82));
+    const dive = ease(now - DIVE);
+    const far = Math.log(0.2 * (1 - 0.012 * clamp01((now - 82) / 5) * 5));
+    const z = Math.exp(lerp(lerp(0, far, back), 0, dive));
     const [tw, th] = [W + GAP, H + GAP];
     const [cols, rows] = [Math.ceil(0.5 / z) + 1, Math.ceil(0.5 / z) + 1];
     g.save();
     g.translate(W / 2, H / 2);
     g.scale(z, z);
-    g.rotate(-0.05 * back);
+    g.rotate(-0.05 * back * (1 - dive));
+    const [, homeC, homeR] = HOPS[HOPS.length - 1];
+    // The tile it dives to keeps its place on screen until the frame has closed on it
+    const go = 1 - ((1 - dive) * Math.exp(far)) / z;
+    g.translate(-homeC * tw * (dive > 0 ? go : 0), -homeR * th * (dive > 0 ? go : 0));
     // Dim while the camera is knocked back, or bright tiles rushing past flicker; lit by the crash
-    g.globalAlpha = 0.22 + 0.78 * hit((now - 82) / 0.5);
+    // And dark again once one is picked, for the same reason
+    const lit = (0.22 + 0.78 * hit((now - 82) / 0.5)) * (1 - 0.84 * hit((now - 86) / 0.4));
     for (let r = -rows; r <= rows; r++)
       for (let c = -cols; c <= cols; c++) {
         if (!r && !c) continue;
         const i = (((c * 7 + r * 11) % pool.length) + pool.length) % pool.length;
-        g.drawImage(pool[i], c * tw - W / 2, r * th - H / 2, W, H);
+        const home = c === homeC && r === homeR;
+        g.globalAlpha = home ? Math.max(lit, clamp01((now - 82) / 0.3)) : lit;
+        const pic = home ? (z > 0.4 ? opening.piece.art : first) : pool[i];
+        g.drawImage(pic, c * tw - W / 2, r * th - H / 2, W, H);
       }
-    g.globalAlpha = 1;
+    g.globalAlpha = now < 86 ? 1 : lit;
     g.drawImage(z > 0.4 ? mine.art : mineSmall, -W / 2, -H / 2, W, H);
-    const line = hit((now - 82) / 0.4);
-    if (line > 0) {
-      g.lineWidth = (18 * line) / z;
+    g.globalAlpha = 1;
+    if (now > 82) {
+      let [c, r] = [0, 0];
+      for (const [at, hc, hr] of HOPS) {
+        const p = hit((now - at) / 0.28);
+        c += (hc - c) * p;
+        r += (hr - r) * p;
+      }
+      g.lineWidth = (18 * hit((now - 82) / 0.4) * (1 - dive)) / z;
       g.strokeStyle = '#ffffff';
-      g.strokeRect(-W / 2, -H / 2, W, H);
+      if (dive < 1) g.strokeRect(c * tw - W / 2, r * th - H / 2, W, H);
     }
     g.restore();
-    order(g, 'MAKE IT YOURS', t, at + 0.02, { w: 760, y: H - 220 });
+    title(g, {
+      t,
+      at: at + 0.02,
+      off: 87.5 * beat,
+      words: [
+        ['MAKE IT YOURS', at + 0.05],
+        ['KEEP YOUR FAVORITE', 84 * beat]
+      ],
+      x: 96,
+      w: 860,
+      y: H - 220,
+      h: 132,
+      fill: '#ffffff'
+    });
     if (now > 82)
       title(g, {
         t,
-        at: 82.6 * beat,
-        words: [['ALL FROM ONE SEED', 82.7 * beat]],
+        at: 82.4 * beat,
+        off: 85.4 * beat,
+        words: [['ALL FROM ONE SEED', 82.5 * beat]],
         x: W - 96 - 960,
         w: 960,
         y: 84,

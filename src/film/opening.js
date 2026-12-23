@@ -754,16 +754,15 @@ export async function createOpening({ design, press, bpm = BPM }) {
   };
   // The four plates apart in space, square-on by the drop. Seen without perspective, so a plate is a
   // plain slanted picture and the four of them close up exactly.
-  const stack = (g, b, t, at) => {
-    flood(g, BLACK);
-    // Held apart, then knocked together by the snare roll, a hit at a time
-    const knocks = ROLL.reduce((sum, h) => sum + hit((b + PLATES - h) / 0.22), 0) / ROLL.length;
-    const rest = (1 - 0.1 * clamp01(b / 3)) * (1 - knocks);
-    const yaw = (0.86 - 0.05 * b) * rest;
+  // The plates `rest` apart (0: closed up, square-on). Returns where each one's near corner is
+  /** @type {(g: any, rest: number, o?: { turn?: number, spread?: number, shown?: (i: number) => number }) => number[][]} */
+  const apart = (g, rest, { turn = 0.86, spread = 1, shown = () => 1 } = {}) => {
+    const corners = [];
+    const yaw = turn * rest;
     const pitch = 0.44 * rest;
     const z = lerp(1, 0.52, rest);
     const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
-    const gap = 560 * rest * hit((b + 0.35) / 1.1);
+    const gap = 560 * rest * spread;
     plates.forEach((plate, i) => {
       const d = (i - 1.5) * gap;
       // x' = x cos + d sin; y' = y cos p + (x sin - d cos) sin p
@@ -772,7 +771,7 @@ export async function createOpening({ design, press, bpm = BPM }) {
       g.save();
       g.transform(m[0], m[1], m[2], m[3], ox, oy);
       g.translate(-W / 2, -H / 2);
-      const on = hit((b - i * 0.25) / 0.3);
+      const on = shown(i);
       g.globalAlpha = on * (i ? 1 : 0.92);
       g.drawImage(plate.art, 0, 0);
       g.globalAlpha = on * clamp01(rest * 6);
@@ -782,8 +781,23 @@ export async function createOpening({ design, press, bpm = BPM }) {
       g.fillStyle = plate.ink;
       for (const x of [0, W]) for (const y of [0, H]) g.fillRect(x - 14, y - 14, 28, 28);
       g.restore();
+      corners.push([ox - (W / 2) * m[0], oy - (W / 2) * m[1] + (H / 2) * m[3]]);
+    });
+    return corners;
+  };
+  const stack = (g, b, t, at) => {
+    flood(g, BLACK);
+    // Held apart, then knocked together by the snare roll, a hit at a time
+    const knocks = ROLL.reduce((sum, h) => sum + hit((b + PLATES - h) / 0.22), 0) / ROLL.length;
+    const rest = (1 - 0.1 * clamp01(b / 3)) * (1 - knocks);
+    const near = apart(g, rest, {
+      turn: 0.86 - 0.05 * b,
+      spread: hit((b + 0.35) / 1.1),
+      shown: i => hit((b - i * 0.25) / 0.3)
+    });
+    plates.forEach((plate, i) => {
       // Its label stands on the corner nearest the viewer
-      const [lx, ly] = [ox - (W / 2) * m[0], oy - (W / 2) * m[1] + (H / 2) * m[3]];
+      const [lx, ly] = near[i];
       data(g, [plate.name], lx + 10, ly + 48, {
         t,
         at: at + (0.2 + i * 0.25) * beat,
@@ -876,6 +890,9 @@ export async function createOpening({ design, press, bpm = BPM }) {
     piece,
     inks,
     plateOf,
+    apart,
+    cells,
+    run,
     look: { ...field.look, u: hero?.u ?? 0.2 },
     /** The figure as the shapes make it at the moment they line up, to test against the artwork's own. */
     aligned(g) {
