@@ -160,6 +160,7 @@ export function Takeover({ phase, taken, air = false }) {
       cells.sort((a, b) => a.at - b.at).forEach((q, i) => (q.at = i / cells.length));
       const run = { color, done: false, stop: () => {} };
       live.current = run;
+      let tick = -1;
       let out = 0; // when the wave set off
       const end = () => {
         c.style.display = 'none';
@@ -187,7 +188,10 @@ export function Takeover({ phase, taken, air = false }) {
           end();
           return true;
         }
-        draw(t);
+        // It moves in hard steps, like everything here
+        const k = Math.floor(t / 0.04);
+        if (k !== tick) draw(t);
+        tick = k;
         return false;
       });
       run.stop = () => {

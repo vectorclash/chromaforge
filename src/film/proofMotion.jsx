@@ -1,8 +1,8 @@
 // How Proof moves. Four rules, taken from stepping through Marathon's own menus and brand films
 // (2026-12-22) and turned into a print shop's process, which is what this look is about:
-//   1. Hold, then hit. Interface changes are quick and settle softly. (They moved in hard steps of 3 to
-//      6 positions at first, as Marathon's do; on a phone that read as dropped frames -- Aaron: "just
-//      not smooth".)
+//   1. Hold, then hit. Interface changes are hard steps, over in 0.2s. Nothing slides or blurs. (Eased
+//      versions were tried for one round and undone: Aaron prefers these, as in the reference. What
+//      had felt "not smooth" on his phone was mostly the page running slowly.)
 //   2. Plot, then ink. Line work comes first, colour lands on it, and the crop marks close round it.
 //   3. Type is set in place: letters appear where they belong, in no order.
 //   4. One quiet thing moves at a time. At rest that is the inspector, going from star to star.
@@ -111,7 +111,7 @@ export function Count({ value, time = 0.35, delay = 0 }) {
       return undefined;
     }
     return play(t => {
-      const p = clamp01((t - delay) / time);
+      const p = clamp01((Math.floor(Math.max(0, t - delay) / 0.04) * 0.04) / time);
       setN(Math.round(value * p));
       return p >= 1;
     });
@@ -289,33 +289,19 @@ export function Plate({
         });
       });
     // Lay an image down block by block, or a flat color, or (`false`) open the plate onto what is
-    // under it. Each block opens from its top edge rather than appearing whole.
-    const OPEN = 0.15;
-    const lay = async (img, secs) => {
-      if (calm()) {
-        if (img) g.drawImage(img, 0, 0);
-        else if (img === false) g.clearRect(0, 0, w, h);
-        else g.fillRect(0, 0, w, h);
-        return;
-      }
+    // under it
+    const lay = (img, secs) => {
       const cells = blocks(w, h).sort((a, b) => a.t - b.t);
-      let first = 0;
-      await run(t => {
-        for (let i = first; i < cells.length; i++) {
-          const b = cells[i];
-          const p = clamp01((t - b.t * secs) / OPEN);
-          if (p <= 0) break;
-          const y = b.y + (b.done ?? 0);
-          const tall = Math.ceil(b.h * (1 - (1 - p) ** 3)) - (b.done ?? 0);
-          if (tall > 0) {
-            if (img) g.drawImage(img, b.x, y, b.w, tall, b.x, y, b.w, tall);
-            else if (img === false) g.clearRect(b.x, y, b.w, tall);
-            else g.fillRect(b.x, y, b.w, tall);
-            b.done = (b.done ?? 0) + tall;
-          }
-          if (i === first && p === 1) first++;
+      let n = 0;
+      return run(t => {
+        const p = calm() ? 1 : t / secs;
+        while (n < cells.length && cells[n].t <= p) {
+          const b = cells[n++];
+          if (img) g.drawImage(img, b.x, b.y, b.w, b.h, b.x, b.y, b.w, b.h);
+          else if (img === false) g.clearRect(b.x, b.y, b.w, b.h);
+          else g.fillRect(b.x, b.y, b.w, b.h);
         }
-        return first === cells.length;
+        return n === cells.length;
       });
     };
     // The one picture everything below is played from. It is asked for before anything moves, and

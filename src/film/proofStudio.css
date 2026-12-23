@@ -237,7 +237,7 @@
   font-size: 14px;
   font-weight: 600;
   background: linear-gradient(var(--fg), var(--fg)) 0 0 / 0 100% no-repeat;
-  transition: background-size calc(0.23s * var(--k)) var(--ease);
+  transition: background-size calc(0.12s * var(--k)) steps(4, jump-end);
 }
 .choice button:hover {
   text-decoration: underline;
@@ -256,7 +256,7 @@
   height: 20px;
   border: 1px solid var(--fg);
   background: linear-gradient(var(--fg), var(--fg)) center / 0 0 no-repeat;
-  transition: background-size calc(0.19s * var(--k)) var(--ease);
+  transition: background-size calc(0.1s * var(--k)) steps(3, jump-end);
 }
 .check[aria-checked='true'] i {
   background-size: 12px 12px;
@@ -528,9 +528,9 @@
   box-shadow: inset 0 0 0 1px var(--fg);
 }
 
-/* the ticket sets itself: rows come up in place, in order */
+/* the ticket sets itself: rows appear in place, in order, in hard steps */
 .ticket > :not(header) {
-  animation: set-row calc(0.2s * var(--k)) ease-out backwards;
+  animation: set-row calc(0.06s * var(--k)) steps(1, jump-end) backwards;
 }
 .ticket > :nth-child(3) {
   animation-delay: calc(0.03s * var(--k));
@@ -697,7 +697,7 @@
 .one {
   height: 80px;
   padding: 0 var(--m);
-  animation: set-row calc(0.18s * var(--k)) ease-out;
+  animation: set-row calc(0.06s * var(--k)) steps(1, jump-end);
 }
 .one .ctl {
   height: 80px;
