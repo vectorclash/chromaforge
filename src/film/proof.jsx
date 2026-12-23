@@ -27,6 +27,7 @@ import { pinned } from './siteHero';
 import { Blueprint, Emblem, GasPlot, ShareBar, StarClose, StarMap, useFacts } from './artData';
 import { readySeed, stockSeeds } from './proofSeed';
 import { logPress } from './proofLog';
+import { useScrollLock } from '../hooks/useScrollLock';
 import { Guide, Marks, Plate, Press, Set, setSlow, useSeen } from './proofMotion';
 
 const PRODUCTS = SHOP_CATEGORIES.flatMap(c => c.ids).map(id => ({
@@ -481,6 +482,30 @@ function Site() {
       })
   };
   const accent = blockPalette(inks).keys[0];
+  // Phones: the header is the logo and one button (Aaron: four links across a phone are "a little
+  // crowded after all"). What it opens has room to say what is on each page.
+  const [menu, setMenu] = useState(false);
+  useScrollLock(menu);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const key = e => e.key === 'Escape' && setMenu(false);
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [menu]);
+  // The page is let go before it changes, or it would open at the old one's scroll position
+  const leave = then => {
+    setMenu(false);
+    setTimeout(then, 0);
+  };
+  const place = (to, label, what) => (
+    <button
+      aria-current={page === to || (page === 'product' && to === 'shop') ? 'page' : undefined}
+      onClick={() => leave(() => page !== to && go(to))}
+    >
+      <b>{label}</b>
+      <span className="data">{what}</span>
+    </button>
+  );
   const link = (to, label) => (
     <button
       aria-current={page === to || (page === 'product' && to === 'shop') ? 'page' : undefined}
@@ -497,7 +522,7 @@ function Site() {
       style={/** @type {any} */ ({ '--accent': accent, '--on-accent': inkOn(accent) })}
     >
       <header className="top">
-        <button className="brand" onClick={() => go('home')}>
+        <button className="brand" onClick={() => leave(() => go('home'))}>
           <img src={logoUrl} alt="" />
           <span>Chromaforge</span>
         </button>
@@ -517,13 +542,54 @@ function Site() {
             <Set text={facts.name} />
           </span>
         </button>
+        <button
+          className="menu-key"
+          aria-expanded={menu}
+          aria-controls="menu"
+          onClick={() => setMenu(v => !v)}
+        >
+          <Set text={menu ? 'Close' : 'Menu'} />
+        </button>
         <button className="account" aria-label="Account">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 4h8v8H8zM4 20v-5h16v5" />
           </svg>
         </button>
       </header>
-      <main key={page}>
+      {menu && (
+        <div className="menu" id="menu">
+          <nav aria-label="Menu">
+            {place('home', 'Create', 'Make a piece')}
+            {place('studio', 'Studio', 'Every setting')}
+            {place('shop', 'Shop', `${PRODUCTS.length} products`)}
+            {place('gallery', 'Gallery', 'By everyone')}
+            <button onClick={() => setMenu(false)}>
+              <b>Account</b>
+              <span className="data">Sign in</span>
+            </button>
+          </nav>
+          <div className="menu-now">
+            <Emblem seed={facts.seed} palette={facts.palette} size={44} />
+            <div>
+              <h2>{facts.name}</h2>
+              <span className="data">{facts.seed}</span>
+            </div>
+            <Press
+              className="primary"
+              onClick={() =>
+                leave(() => {
+                  // The gallery shows other people's pieces, so a new one is watched on Create
+                  if (page === 'gallery') go('home');
+                  s.generate();
+                })
+              }
+            >
+              Generate
+            </Press>
+          </div>
+        </div>
+      )}
+      <main key={page} inert={menu}>
         {page === 'studio' ? (
           <Studio site={s} />
         ) : page === 'shop' ? (
