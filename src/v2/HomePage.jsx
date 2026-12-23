@@ -239,6 +239,7 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
           <Shirt
             size={phone ? 150 : 182}
             design={site.rest}
+            hit={taken}
             renderDesignBlob={renderDesignBlob}
             onClick={shop}
           />

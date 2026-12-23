@@ -18,6 +18,7 @@ import { PALETTE_PRESETS, isPresetPalette } from '../../render/palettePresets';
 import { valueNoise } from '../../render/valueNoise';
 import { inkOn } from '../ink';
 import { Set, calm, play, tempo } from '../motion';
+import { time } from '../tokens';
 import { FADE } from './plate';
 
 const HIT = 0.16; // how much of the artwork is hit while the new piece is made
@@ -89,19 +90,24 @@ export function Taken({ taken, id, i, phase }) {
 
 // Either side of the picture: what is happening, then that it has happened
 function Words({ phase, taken }) {
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState('');
   useEffect(() => {
-    if (!taken || phase === 'plot' || calm()) return setOn(false);
-    if (phase === 'hack') return setOn(true);
+    if (!taken || phase === 'plot' || calm()) return setOn('');
+    if (phase === 'hack') return setOn('in');
     if (phase !== 'done') return undefined;
-    const t = setTimeout(() => setOn(false), 1500 * tempo());
-    return () => clearTimeout(t);
+    // Long enough to be read once, then each shuts the way a title bar does
+    const a = setTimeout(() => setOn('out'), 800 * tempo());
+    const b = setTimeout(() => setOn(''), (800 + time.glide[0] * 1000) * tempo());
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
   }, [taken, phase]);
   if (!on || !taken) return null;
   const landed = phase === 'done';
   const all = Object.values(taken).filter(v => v === true).length;
   return (
-    <div className="takeover-words data" aria-hidden="true">
+    <div className="takeover-words data" data-out={on === 'out' || undefined} aria-hidden="true">
       <span>
         <Set text={landed ? 'Shuffle' : 'Ignoring'} />
       </span>

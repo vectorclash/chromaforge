@@ -177,6 +177,12 @@
   background: var(--black);
   color: var(--white);
   white-space: nowrap;
+  clip-path: inset(0);
+  animation: snap var(--d-glide) var(--glide) backwards;
+}
+.takeover-words[data-out] > span {
+  clip-path: inset(50% 0);
+  transition: clip-path var(--d-glide) var(--glide);
 }
 /* ---------- the piece, and the last nine ---------- */
 

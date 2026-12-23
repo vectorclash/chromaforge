@@ -7814,3 +7814,8 @@ there. The shop's cards used to glide to new places on a filter; they no longer 
 and every caption shares the row of the buttons below (`--art`, `--cap` in home.css). **A color never just switches** (Aaron,
 2026-12-23): `Ink` (parts.jsx) makes the new one rise over the old, one after another when several change; `Shares`, and the star
 and nebula pictures (`useRising`, studio/pictures.jsx), change the same way, and all of them drain while a new piece is plotted.
+**Home's shirt** (Aaron, 2026-12-23): Shuffle breaks its picture up while the new print climbs (tears in whole squares, a color
+split and one ring, from v1's shader, drawn only while it is on), and a hard spin does it lightly. It turns to the pointer only
+within about one and a half shirt-widths ("it's always just facing one direction" when followed from anywhere). One layer of
+cloth, white inside: the model's lining is hidden, since it stuck out past the cuffs in splinters. The words over a shuffled
+picture stay 0.8s ("lingers a little too long" at 1.5) and shut like a title bar.

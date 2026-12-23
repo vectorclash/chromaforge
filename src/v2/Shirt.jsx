@@ -1,5 +1,6 @@
 // The shirt on the homepage. Spin it, flick it, press it for the shop. A new piece is printed on it last: the
 // print climbs from hem to collar in blocks, over cloth left bare just ahead of it.
+// Shuffle breaks its picture up (the tearing and color split of v1's shirt) while the new print goes on, and so does a hard spin.
 // It has no other tricks on purpose. Unfolding into its panels ("doesn't really have much purpose") and turning
 // round as it was printed ("a little silly") were both tried and taken out.
 import React, { useEffect, useRef, useState } from 'react';
@@ -38,6 +39,46 @@ vec4 climb(vec4 worn, vec2 uv) {
   return mix(bare, texture2D(uFresh, uv), smoothstep(0.1, 0.18, gone));
 }
 `;
+// The picture breaking up: rows knocked aside in whole squares, the colors coming apart, and one ring passing
+// through. From the shirt on v1's homepage, kept for the moment something hits this one: Shuffle, or a hard spin.
+const GLITCH = /* glsl */ `
+uniform sampler2D uPicture;
+uniform float uAmount;
+uniform float uTime;
+uniform float uStrike;
+uniform float uFront;
+uniform float uScale;
+varying vec2 vUv;
+float hash(float n) { return fract(sin(n * 78.233) * 43758.5453); }
+void main() {
+  vec2 uv = (vUv - 0.5) * uScale + 0.5;
+  float beat = floor(uTime * 16.0);
+  float rows = mix(9.0, 28.0, step(0.5, hash(beat * 0.7 + floor(uv.y * 4.0))));
+  float row = floor(uv.y * rows);
+  // Worst where the new print is going on
+  float near = uFront < 0.0 ? 0.5 : 1.0 - smoothstep(0.04, 0.3, abs(uv.y - uFront));
+  float torn = step(1.0 - (0.1 + 0.5 * near) * uAmount, hash(row * 3.7 + beat * 1.73));
+  vec2 shift = vec2(floor((hash(row * 1.31 + beat * 7.13) - 0.5) * 9.0) / 26.0 * torn, 0.0);
+  float age = (uTime - uStrike) * 1.5;
+  if (age > 0.0 && age < 1.0) {
+    vec2 away = uv - 0.5;
+    float far = length(away);
+    float x = (far - age * 0.9) / 0.09;
+    shift += away / max(far, 1e-4) * -x * exp(-x * x) * 0.07 * (1.0 - age) * uAmount;
+  }
+  vec2 at = vUv + shift / uScale;
+  vec2 apart = vec2(0.04 * uAmount * (0.35 + 0.65 * near) / uScale, 0.0);
+  vec4 r = texture2D(uPicture, at - apart);
+  vec4 g = texture2D(uPicture, at);
+  vec4 b = texture2D(uPicture, at + apart);
+  float a = max(max(r.a, g.a), b.a);
+  // The scene is in linear light and the screen wants sRGB
+  vec3 lin = clamp(vec3(r.r, g.g, b.b) / max(a, 1e-4), 0.0, 1.0);
+  vec3 srgb = mix(lin * 12.92, 1.055 * pow(lin, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, lin));
+  gl_FragColor = vec4(srgb * a, a);
+}
+`;
+
 async function createScene(mount, size) {
   const [THREE, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
     import('three'),
@@ -78,7 +119,8 @@ async function createScene(mount, size) {
       0.05,
       50
     );
-    camera.position.z = box.getBoundingSphere(new THREE.Sphere()).radius * 3.1;
+    const dist = box.getBoundingSphere(new THREE.Sphere()).radius * 3.1;
+    camera.position.z = dist;
     const pivot = new THREE.Group();
     gltf.scene.position.sub(box.getCenter(new THREE.Vector3()));
     pivot.add(gltf.scene);
@@ -119,7 +161,14 @@ async function createScene(mount, size) {
       uSpan: { value: new THREE.Vector2(-tall, tall) }
     };
     gltf.scene.traverse(o => {
-      if (!o.isMesh || !printed.includes(o.material)) return;
+      if (!o.isMesh) return;
+      // The model's own lining pokes out past the cuffs in splinters. The cloth is one layer here instead, bare
+      // on its inside.
+      if (!printed.includes(o.material)) {
+        o.visible = false;
+        return;
+      }
+      o.material.side = THREE.DoubleSide;
       // From the model's own numbers to where the cloth hangs, whichever way it is turned
       const uHang = { value: o.matrixWorld.clone() };
       o.material.onBeforeCompile = sh => {
@@ -137,13 +186,57 @@ async function createScene(mount, size) {
           .replace('#include <common>', `#include <common>\n${CLIMB}`)
           .replace(
             '#include <map_fragment>',
-            'diffuseColor *= climb(texture2D(map, vMapUv), vMapUv);'
+            'diffuseColor *= gl_FrontFacing ? climb(texture2D(map, vMapUv), vMapUv) : vec4(vec3(0.93), 1.0);'
           );
       };
     });
+    // Only while something is hitting it is the shirt drawn by way of this
+    const across = px * renderer.getPixelRatio();
+    const picture = new THREE.WebGLRenderTarget(across, across, {
+      type: THREE.HalfFloatType,
+      samples: 4
+    });
+    const broken = new THREE.ShaderMaterial({
+      uniforms: {
+        uPicture: { value: picture.texture },
+        uAmount: { value: 0 },
+        uTime: { value: 0 },
+        uStrike: { value: -9 },
+        uFront: { value: -1 },
+        uScale: { value: px / size }
+      },
+      vertexShader:
+        'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: GLITCH,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.NoBlending
+    });
+    const sheetOf = new THREE.PlaneGeometry(2, 2);
+    const screen = new THREE.Scene();
+    const quad = new THREE.Mesh(sheetOf, broken);
+    quad.frustumCulled = false;
+    screen.add(quad);
+    undo.push(() => {
+      picture.dispose();
+      broken.dispose();
+      sheetOf.dispose();
+    });
+    const fx = broken.uniforms;
+    const reach = tall / (dist * half); // how much of the layout box the shirt stands in
+    const through = () => {
+      renderer.setRenderTarget(picture);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(screen, camera);
+    };
+    through(); // its shaders are ready before the first hit
     mount.appendChild(renderer.domElement);
 
     return {
+      strike() {
+        fx.uStrike.value = fx.uTime.value;
+      },
       dispose,
       // One upload; `climb` then brings it on without touching it again
       load(img) {
@@ -163,9 +256,14 @@ async function createScene(mount, size) {
         uniforms.uFresh.value = sheets[1].texture;
         uniforms.uClimb.value = 0;
       },
-      draw(yaw, pitch) {
+      draw(yaw, pitch, broke = 0, secs = 0) {
         pivot.rotation.set(pitch, yaw, 0);
-        renderer.render(scene, camera);
+        fx.uTime.value += secs;
+        if (broke < 0.01) return renderer.render(scene, camera);
+        const p = uniforms.uClimb.value;
+        fx.uFront.value = p ? 0.5 + (p / 0.8 - 0.5) * reach : -1;
+        fx.uAmount.value = broke;
+        return through();
       }
     };
   } catch (e) {
@@ -175,10 +273,11 @@ async function createScene(mount, size) {
 }
 
 /**
- * `design`: the piece to wear, or null while the next one is being made.
- * @param {{ size: number, design: any, renderDesignBlob: any, onClick: () => void }} props
+ * `design`: the piece to wear, or null while the next one is being made. `hit`: Shuffle's own object while the
+ * piece on its way is Shuffle's (a new one each time), else null.
+ * @param {{ size: number, design: any, hit?: any, renderDesignBlob: any, onClick: () => void }} props
  */
-export default function Shirt({ size, design, renderDesignBlob, onClick }) {
+export default function Shirt({ size, design, hit = null, renderDesignBlob, onClick }) {
   const button = useRef(null);
   const mount = useRef(null);
   const [scene, setScene] = useState(null);
@@ -240,6 +339,21 @@ export default function Shirt({ size, design, renderDesignBlob, onClick }) {
   // The new print climbs from hem to collar, once the shirt is on screen to be seen doing it
   const ready = sheet?.design === design ? sheet.img : null;
   const printing = useRef(null);
+  // How broken up the picture is, and is heading for
+  const fx = useRef({ now: 0, to: 0, hit: null }).current;
+  useEffect(() => {
+    fx.hit = hit;
+    if (!scene || !hit || calm()) {
+      fx.to = 0;
+      return undefined;
+    }
+    fx.to = 0.6;
+    scene.strike();
+    wake.current();
+    // Whatever becomes of the print, it doesn't go on for ever
+    const t = setTimeout(() => !printing.current && (fx.to = 0), 1500 * tempo());
+    return () => clearTimeout(t);
+  }, [scene, hit, fx]);
   const worn = useRef(false);
   useEffect(() => {
     if (!scene || !ready) return undefined;
@@ -256,8 +370,10 @@ export default function Shirt({ size, design, renderDesignBlob, onClick }) {
           return;
         }
         printing.current = true;
+        if (fx.hit) fx.to = 1;
         const halt = play(t => {
           const p = Math.min(1, t / 0.9);
+          if (p > 0.85) fx.to = 0;
           if (p === 1) {
             printing.current = null;
             scene.wear();
@@ -271,6 +387,7 @@ export default function Shirt({ size, design, renderDesignBlob, onClick }) {
           halt();
           if (printing.current) scene.wear();
           printing.current = null;
+          fx.to = 0;
           wake.current();
         };
       },
@@ -281,14 +398,14 @@ export default function Shirt({ size, design, renderDesignBlob, onClick }) {
       io.disconnect();
       stop();
     };
-  }, [scene, ready]);
+  }, [scene, ready, fx]);
 
   // The hand: spin and flick
   useEffect(() => {
     if (!scene) return undefined;
     const el = button.current;
     const still = calm();
-    const q = { yaw: 0, pitch: 0, vel: 0, look: 0, lookTo: 0 };
+    const q = { yaw: 0, pitch: 0, vel: 0, look: 0, lookTo: 0, tip: 0, tipTo: 0 };
     let raf = 0;
     let last = 0;
     let press = null;
@@ -312,11 +429,18 @@ export default function Shirt({ size, design, renderDesignBlob, onClick }) {
           spring = null;
         }
       }
-      if (Math.abs(q.lookTo - q.look) > 0.001) {
-        q.look += (q.lookTo - q.look) * (1 - Math.exp(-7 * dt));
+      if (Math.abs(q.lookTo - q.look) + Math.abs(q.tipTo - q.tip) > 0.001) {
+        const p = 1 - Math.exp(-7 * dt);
+        q.look += (q.lookTo - q.look) * p;
+        q.tip += (q.tipTo - q.tip) * p;
         busy = true;
       }
-      scene.draw(q.yaw + q.look, q.pitch);
+      // A hard spin shakes it loose too
+      const held = still || (press?.drag && now - press.at > 80);
+      const spun = held ? 0 : Math.min(0.5, Math.max(0, Math.abs(q.vel) - 7) / 20);
+      fx.now += (fx.to - fx.now) * (1 - Math.exp(-14 * dt));
+      if (fx.to || fx.now > 0.01) busy = true;
+      scene.draw(q.yaw + q.look, q.pitch + q.tip, Math.max(fx.now, spun), dt);
       raf = busy ? requestAnimationFrame(step) : 0;
     };
     wake.current = () => {
@@ -370,9 +494,20 @@ export default function Shirt({ size, design, renderDesignBlob, onClick }) {
     const touch = e => {
       if (press?.drag && e.cancelable) e.preventDefault();
     };
+    // It turns to a pointer that comes near, and back to the front when that leaves: followed from anywhere on
+    // the page it spent its life facing whichever side the page was on
     const look = e => {
       const r = el.getBoundingClientRect();
-      q.lookTo = Math.max(-0.42, Math.min(0.42, (e.clientX - r.left - r.width / 2) / 900));
+      const x = (e.clientX - r.left - r.width / 2) / size;
+      const y = (e.clientY - r.top - r.height / 2) / size;
+      const near = Math.min(1, Math.max(0, (1.5 - Math.hypot(x, y)) / 0.7));
+      const [to, tip] = [near * x * 0.95, near * y * 0.35];
+      if (to === q.lookTo && tip === q.tipTo) return;
+      [q.lookTo, q.tipTo] = [to, tip];
+      wake.current();
+    };
+    const away = () => {
+      q.lookTo = q.tipTo = 0;
       wake.current();
     };
     el.addEventListener('pointerdown', down);
@@ -381,7 +516,10 @@ export default function Shirt({ size, design, renderDesignBlob, onClick }) {
     el.addEventListener('pointercancel', up);
     el.addEventListener('touchmove', touch, { passive: false });
     const follows = !still && matchMedia('(hover: hover)').matches;
-    if (follows) window.addEventListener('mousemove', look);
+    if (follows) {
+      window.addEventListener('mousemove', look);
+      document.documentElement.addEventListener('mouseleave', away);
+    }
     wake.current();
     return () => {
       cancelAnimationFrame(raf);
@@ -392,8 +530,9 @@ export default function Shirt({ size, design, renderDesignBlob, onClick }) {
       el.removeEventListener('pointercancel', up);
       el.removeEventListener('touchmove', touch);
       window.removeEventListener('mousemove', look);
+      document.documentElement.removeEventListener('mouseleave', away);
     };
-  }, [scene, size]);
+  }, [scene, size, fx]);
 
   if (failed) return null;
   return (
