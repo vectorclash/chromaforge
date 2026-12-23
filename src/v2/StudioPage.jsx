@@ -53,13 +53,13 @@ import {
   isSameSettings
 } from '../render/designSettings';
 import { resolveDesignPalette } from '../render/resolvedPalette';
-import { shuffleDesign } from '../render/shuffleDesign';
 import { copyText } from '../utils/clipboard';
 import { isMobileDevice } from '../utils/device';
 import { isChunkLoadError, reloadForNewBuild } from '../utils/staleChunk';
 import { buildStudioShareUrl, getDesignIdFromUrl } from '../utils/urlConfig';
 import Header from './Header';
 import { Count, Set } from './motion';
+import { usePhone } from './phone';
 import { Button, Emblem, Marks, Note, Shares, V2Root } from './parts';
 import { flightFile, saveFile, shapesFile, stillFile } from './studio/files';
 import { Flight, RampPlot } from './studio/flight';
@@ -73,12 +73,12 @@ import {
   ShapePanel,
   StarPanel
 } from './studio/panels';
-import { Blueprint, GasPlot, StarClose, giveName, nameOf, useFacts } from './studio/pictures';
+import { Blueprint, GasPlot, StarClose, giveTitle, nameOf, useFacts } from './studio/pictures';
 import { Guide, Plate } from './studio/plate';
 import { REROLL, rollColors } from './studio/reroll';
 import { readySeed } from './studio/seeds';
-import { Taken, Takeover, overrides } from './studio/shuffle';
-import { build, newWork, pinned, toHex, usePiece } from './studio/usePiece';
+import { Taken, Takeover } from './studio/shuffle';
+import { build, newWork, pinned, shuffled, toHex, usePiece } from './studio/usePiece';
 import './studio.css';
 
 const MOBILE = isMobileDevice();
@@ -145,16 +145,6 @@ const DEFAULT_GET = {
   exportFps: DEFAULT_VIDEO_PREFS.exportFps,
   exportSize: '4k'
 };
-
-const small = matchMedia('(max-width: 759px)');
-const usePhone = () =>
-  useSyncExternalStore(
-    fn => {
-      small.addEventListener('change', fn);
-      return () => small.removeEventListener('change', fn);
-    },
-    () => small.matches
-  );
 
 /** @param {any} v */
 const vars = v => /** @type {any} */ (v);
@@ -353,19 +343,14 @@ function Studio({ first }) {
     track('generate', { surface: 'studio_shuffle' });
     unlink();
     const mine = { colors: chosenSettings.colors, geometry: chosenSettings.geometry };
-    const p = shuffleDesign(mine);
-    const seed = readySeed(p.geometry);
-    const next = pinned(seed, p.colors ?? colorsForNewWork(seed, mine.colors).colors, {
-      geometry: p.geometry
-    });
-    if (!mine.colors.length) next.autoPalette = true;
+    const deal = shuffled(mine);
     setPanel({
-      geo: { ...getGeometrySettings(next.settings), chance: mine.geometry.chance },
+      geo: { ...getGeometrySettings(deal.design.settings), chance: mine.geometry.chance },
       colors: mine.colors,
       loaded: true,
       edited: false
     });
-    site.make('hack', { design: next, taken: overrides(p, mine), mine });
+    site.make('hack', deal);
   };
 
   // Back to the defaults, at once, with a way back. `layer` null is everything the studio remembers.
@@ -909,7 +894,7 @@ export default function StudioPage() {
   const { currentDesign, isCurrentDesignSaved, savedDesignId, savedDesignTitle, markDesignSaved } =
     useStudio();
   const here = useCallback(() => {
-    if (isCurrentDesignSaved && savedDesignTitle) giveName(currentDesign.seed, savedDesignTitle);
+    if (isCurrentDesignSaved && savedDesignTitle) giveTitle(currentDesign.seed, savedDesignTitle);
     return {
       design: currentDesign,
       saved:
@@ -933,8 +918,7 @@ export default function StudioPage() {
             note: 'That piece can’t be opened any more. Here’s another.'
           });
         const design = build(seed, colors ?? [], settings ?? null);
-        if (row.title)
-          giveName(seed, row.title.replace(/-.*/, '').replace(/([a-z])([A-Z])/g, '$1 $2'));
+        if (row.title) giveTitle(seed, row.title);
         let flight = null;
         if (flies) {
           const v = storedVideo(row.data);

@@ -1,6 +1,7 @@
 // Pictures and facts of a piece, all read from the piece itself: nothing here stands in for information.
 import React, { useEffect, useMemo, useRef } from 'react';
 import tinycolor from 'tinycolor2';
+import { makeRng } from '../../render/prng';
 import FileName from '../../components/FileNameGenerator';
 import { generateArtwork } from '../../render/generateArtwork';
 import renderArtwork from '../../render/renderArtwork';
@@ -15,7 +16,7 @@ export const nameOf = seed => {
   if (!names.has(seed))
     names.set(
       seed,
-      FileName()
+      FileName(makeRng(`${seed}-name`))
         .replace(/-.*/, '')
         .replace(/([a-z])([A-Z])/g, '$1 $2')
     );
@@ -23,6 +24,8 @@ export const nameOf = seed => {
 };
 // A saved piece keeps the name it was saved under, everywhere it goes
 export const giveName = (seed, name) => names.set(seed, name);
+export const giveTitle = (seed, title) =>
+  title && giveName(seed, title.replace(/-.*/, '').replace(/([a-z])([A-Z])/g, '$1 $2'));
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const hex = c => tinycolor(c).toHexString().toUpperCase();
 const STYLE = { lattice: 'Lattice', mosaic: 'Mosaic', flower: 'Flower', golden: 'Golden' };

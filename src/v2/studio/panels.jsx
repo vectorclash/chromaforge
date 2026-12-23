@@ -512,6 +512,8 @@ export function Contact({ s }) {
         const url = thumbs.get(recentDesignKey(e.design));
         return (
           <button
+            type="button"
+            className="pic"
             key={e.id}
             aria-pressed={isSameDesign(e.design, s.design)}
             aria-label={`Back to ${nameOf(e.design.seed)}${e.savedId ? ', saved' : ''}`}

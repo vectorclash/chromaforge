@@ -1,0 +1,538 @@
+/* A product: its photo on the left, which stays while the column beside it scrolls. */
+html:has(.v2 .product) {
+  scroll-padding: 76px 0 96px;
+}
+.product {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  grid-template-rows: auto 1fr;
+  gap: 0 var(--s7);
+  padding: var(--s3) var(--s6) 0;
+}
+.lost {
+  display: grid;
+  justify-items: start;
+  gap: var(--s4);
+  padding: var(--s8) var(--s6);
+}
+
+/* ---------- the photo ---------- */
+
+.shots {
+  position: sticky;
+  top: 72px;
+  grid-row: 1 / -1;
+  align-self: start;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--s3);
+  height: calc(100dvh - 96px);
+  min-height: 460px;
+}
+.shot {
+  order: 2;
+  container-type: size;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  background: var(--white);
+}
+/* the photo's own square, so what is drawn over it lands where it should */
+.shot-in {
+  position: relative;
+  overflow: hidden;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+:is(.shot-in, .card-photo) > :is(canvas, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.shot-note {
+  position: absolute;
+  left: 14px;
+  bottom: var(--s3);
+}
+.shot-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.shot-strip button {
+  flex: none;
+  aspect-ratio: 1;
+  background: var(--white);
+}
+.shot-strip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* a size's measurements */
+.dims {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+.dim-line {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+.dim-line.x {
+  height: 17px;
+  translate: 0 -50%;
+  border-inline: 2px solid var(--black);
+}
+.dim-line.y {
+  width: 17px;
+  translate: -50% 0;
+  border-block: 2px solid var(--black);
+}
+.dim-line::before {
+  content: '';
+  position: absolute;
+  background: var(--black);
+  box-shadow: 0 0 0 1px var(--white);
+}
+.dim-line.x::before {
+  inset: 7px 0 auto;
+  height: 1px;
+  animation: draw-x var(--d-press) var(--glide) backwards;
+}
+.dim-line.y::before {
+  inset: 0 auto 0 7px;
+  width: 1px;
+  animation: draw-y var(--d-press) var(--glide) backwards;
+}
+@keyframes draw-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes draw-y {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+}
+.dim-line b {
+  position: relative;
+  padding: 3px var(--s2);
+  background: var(--black);
+  color: var(--white);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ---------- the column ---------- */
+
+.buying {
+  display: grid;
+  align-content: start;
+  gap: var(--s5);
+  min-width: 0;
+}
+.buying-head {
+  display: grid;
+  gap: var(--s2);
+}
+.v2 .buying h1 {
+  min-height: 1.05em;
+  font-size: 34px;
+  text-wrap: balance;
+}
+.price {
+  min-height: 1.3em;
+  font: var(--t-head);
+}
+.wearing {
+  border-block: 1px solid var(--line);
+}
+.worn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 14px;
+  padding: var(--s3) 0 0;
+}
+.worn > div {
+  display: grid;
+}
+.worn strong {
+  font: var(--t-part);
+  font-stretch: var(--w-part);
+}
+.worn .dim {
+  font: var(--t-label);
+}
+.worn .data {
+  font: var(--t-data);
+}
+.worn-acts {
+  grid-column: 2;
+  display: flex;
+  gap: var(--s5);
+}
+.worn + :is(.worn, .worn-same) {
+  border-top: 1px solid var(--line);
+}
+.worn-same {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+}
+.worn-same .dim {
+  margin-right: var(--s2);
+}
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--hit);
+}
+.sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 6px;
+  min-height: 48px;
+}
+.sizes[data-long] {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+.sizes button {
+  min-height: 48px;
+  text-align: center;
+  background: linear-gradient(var(--fg), var(--fg)) 0 0 / 0 100% no-repeat var(--raise);
+  transition: background-size var(--d-glide) var(--glide);
+}
+.sizes button:hover {
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+.sizes [aria-pressed='true'] {
+  background-size: 100% 100%;
+  color: var(--bg);
+}
+.v2 .size-facts {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 3em;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.size-facts > div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+/* Buy, pressed with no size picked: they all answer */
+.sizes[data-asked] button {
+  animation: ask var(--d-blocks) linear;
+}
+@keyframes ask {
+  0%,
+  60% {
+    box-shadow: inset 0 0 0 2px var(--fg);
+  }
+}
+.size-facts > .dim {
+  display: block;
+}
+.size-facts dt {
+  color: var(--dim);
+}
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.panel {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.panel-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  background: var(--raise);
+}
+.panel-art img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+.v2 .panel .data {
+  font-size: 11px;
+}
+.panel-name {
+  font-size: 13px;
+}
+.panel-state {
+  font-size: 13px;
+  font-weight: 500;
+  justify-self: start;
+  border-bottom: 1px solid currentColor;
+}
+.panel:hover .panel-art::after {
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+.print-options {
+  border-top: 1px solid var(--line);
+}
+.hint {
+  padding: 6px 0;
+  color: var(--dim);
+}
+.print-options .ctl:has(+ .hint) {
+  border-bottom: 0;
+}
+.print-options div:has(> .hint) {
+  border-bottom: 1px solid var(--line);
+}
+.fine {
+  color: var(--dim);
+  font: var(--t-label);
+  font-weight: 450;
+}
+.fine a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* always in reach, however long the column is */
+.checkout {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  align-self: start;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s2) var(--s2);
+  padding: var(--s3) 0;
+  background: var(--bg);
+}
+.checkout[hidden] {
+  display: none;
+}
+.checkout p {
+  grid-column: 1 / -1;
+  font: var(--t-label);
+}
+.checkout .btn-main > span:last-child {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+  white-space: nowrap;
+}
+.checkout .btn-main .data {
+  font-size: 16px;
+}
+.quantity {
+  display: flex;
+  align-items: center;
+  background: var(--raise);
+}
+.v2 .quantity button {
+  width: var(--hit);
+  height: 60px;
+  font-size: 20px;
+  text-align: center;
+}
+.quantity b {
+  min-width: 20px;
+  text-align: center;
+}
+
+/* ---------- what the column turns into ---------- */
+
+.sheet {
+  display: grid;
+  align-content: start;
+  gap: var(--s4);
+  min-width: 0;
+  padding-bottom: var(--s6);
+  animation: appear var(--d-appear) linear;
+}
+.sheet > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--fg);
+}
+.wall {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s2);
+}
+.wall button {
+  aspect-ratio: 1;
+  background: var(--raise);
+}
+.wall img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sheet .contact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-self: start;
+}
+.sheet .contact button {
+  width: auto;
+}
+.guide-part {
+  min-width: 0;
+}
+.guide-part table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.guide-part :is(th, td) {
+  padding: 0 var(--s2);
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.guide-part :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.guide-part thead th {
+  padding-block: var(--s2);
+  font: var(--t-label);
+  color: var(--dim);
+  vertical-align: bottom;
+}
+.guide-part tbody button {
+  width: 100%;
+  min-height: var(--hit);
+}
+.guide-part tr[data-on] :is(th, td) {
+  border-bottom: 2px solid var(--fg);
+}
+.guide-part tr:not([data-on]):hover :is(th, td) {
+  border-color: var(--fg);
+}
+.guide-part .fold-in :is(img, p) {
+  margin-bottom: var(--s3);
+}
+.guide-part img {
+  max-width: 260px;
+}
+
+/* the photo, small, while something about it changes out of sight */
+.glance {
+  position: fixed;
+  z-index: 15;
+  top: 72px;
+  right: var(--s4);
+  width: min(42vw, 180px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--white);
+  outline: 1px solid var(--fg);
+  animation: snap var(--d-open) var(--glide);
+}
+.glance canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- more in the same piece ---------- */
+
+.also {
+  padding: var(--s7) var(--s6) var(--s8);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s5) var(--s3);
+  margin-top: var(--s4);
+}
+.card {
+  display: grid;
+  gap: var(--s2);
+  align-content: start;
+}
+.card-photo {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--white);
+}
+.card-name {
+  min-height: 1.35em;
+  font: var(--t-label);
+}
+.card:hover .card-name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 1100px) {
+  .product {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    column-gap: var(--s6);
+  }
+  .shots {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+  .shot {
+    order: 0;
+    aspect-ratio: 1;
+  }
+  .shot-strip {
+    flex-direction: row;
+    overflow: auto hidden;
+  }
+  .shot-strip button {
+    width: 64px;
+  }
+}
+@media (max-width: 759px) {
+  .product {
+    display: block;
+    padding: 0 var(--s4);
+  }
+  .shots {
+    position: static;
+    margin: 0 calc(-1 * var(--s4)) var(--s5);
+  }
+  .shot-strip {
+    padding: 0 var(--s4);
+    scroll-padding: 0 var(--s4);
+  }
+  .v2 .buying h1 {
+    font-size: 28px;
+  }
+  .also {
+    padding: var(--s6) var(--s4) var(--s8);
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .checkout {
+    margin: 0 calc(-1 * var(--s4));
+    padding: 10px var(--s4) max(10px, env(safe-area-inset-bottom));
+  }
+  .v2 .checkout .btn-main {
+    padding: 0 14px;
+    font-size: 18px;
+  }
+  .v2 .quantity button {
+    width: 36px;
+  }
+}

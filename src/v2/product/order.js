@@ -1,0 +1,124 @@
+// What can be chosen about a product, what those choices mean for its print, and the order made from them.
+// The photos, the panels and the order all read printOptions, so what is bought is what was shown.
+import { createCheckoutSession } from '../../lib/checkout';
+import {
+  describePrintFileStrategy,
+  getGeometryPlacementOptions,
+  getHatWrap,
+  getLabelInsideRegion,
+  getLabelOutsideRegion,
+  getLegPanel,
+  getLegWrap,
+  getMirrorPlacements,
+  getSecondaryDesignConfig,
+  hasTwoLegCanvas,
+  renderAndUploadPrintFiles,
+  resolvePlacementEntries,
+  uploadMockupSourceImage
+} from '../../lib/printful';
+import { instantMockupBlob, instantMockupKey } from '../../lib/instantMockupStore';
+import { guessShippingRegion } from '../../lib/regionGuess';
+import { toCompactDesign } from '../../render/compactDesign';
+
+export const firstChoices = cfg => ({
+  off: [], // panels with their shapes switched off
+  legs: 'front', // two-legged products: 'front' (one piece across both), 'detailed', 'oversized'
+  scale: cfg.defaultGeometryScale ?? null,
+  mirror: true,
+  logo: false,
+  stitch: cfg.productOptions?.[0]?.value ?? null
+});
+
+/** `second`: a different design for the other face of a reversible product, or null */
+export function printOptions(cfg, choices, second = null) {
+  const twoLegs = hasTwoLegCanvas(cfg);
+  const legWrap = twoLegs && choices.legs === 'front' ? getLegWrap(cfg) : null;
+  return {
+    geometryPlacements: new Set(
+      getGeometryPlacementOptions(cfg)
+        .map(o => o.key)
+        .filter(k => !choices.off.includes(k))
+    ),
+    geometryLayout: twoLegs && !legWrap ? 'mirror' : null,
+    sizeFrame: choices.legs === 'detailed' ? getLegPanel(cfg) : null,
+    geometryScale: cfg.geometryScaleOptions?.find(o => o.key === choices.scale)?.value ?? 1,
+    legSymmetry: false,
+    legWrap,
+    labelOutsideRegion: getLabelOutsideRegion(cfg),
+    labelInsideRegion: getLabelInsideRegion(cfg),
+    logo: choices.logo,
+    mirrorPlacements: choices.mirror ? getMirrorPlacements(cfg) : null,
+    secondaryDesign: second,
+    secondaryPlacements: getSecondaryDesignConfig(cfg)?.placements || null
+  };
+}
+
+// As an order line reads: a color that is only a finish says so ("L / Black stitching"), or it would promise a
+// black jacket
+export function variantLabel(cfg, variants, variant) {
+  const colors = new Set(variants.map(v => v.color).filter(Boolean));
+  if (colors.size < 2 || !variant.color) return `${variant.size}`;
+  const kind =
+    cfg.colorLabel && cfg.colorLabel !== 'Color' ? ` ${cfg.colorLabel.toLowerCase()}` : '';
+  return `${variant.size} / ${variant.color}${kind}`;
+}
+
+// Starts checkout and resolves to { url, orderId }. Print files are made after payment: this only describes
+// them, and draws the small label marks.
+export async function startOrder({
+  cfg,
+  product,
+  variants,
+  variant,
+  specs,
+  design,
+  options,
+  stitch,
+  quantity,
+  photo
+}) {
+  const entries = resolvePlacementEntries(specs, variant);
+  if (!entries) throw new Error('No printfile mapping for this variant.');
+  const made = await renderAndUploadPrintFiles(entries, {
+    printfileSpecs: specs,
+    design,
+    renderOne: describePrintFileStrategy,
+    pocketCrop: cfg.pocketCrop || null,
+    hatWrap: getHatWrap(cfg),
+    ...options
+  });
+  const printFileUrls = {};
+  const printJobs = {};
+  for (const [key, value] of Object.entries(made)) {
+    if (typeof value === 'string') printFileUrls[key] = value;
+    else printJobs[key] = value.job;
+  }
+  // The photo on screen, somewhere Stripe can show it from. Never what stops an order.
+  let mockupImageUrl = product.image;
+  const blob =
+    photo &&
+    instantMockupBlob(
+      instantMockupKey(product.id, design, options, photo.view, photo.config, true)
+    );
+  if (blob) {
+    try {
+      mockupImageUrl = await uploadMockupSourceImage(blob, `instant-${product.id}`);
+    } catch (e) {
+      console.warn('Photo upload failed, using the stock photo:', e);
+    }
+  }
+  return createCheckoutSession({
+    productId: product.id,
+    productTitle: product.title,
+    variantId: variant.id,
+    variantLabel: variantLabel(cfg, variants, variant),
+    quantity,
+    design: toCompactDesign(design),
+    secondaryDesign: options.secondaryDesign ? toCompactDesign(options.secondaryDesign) : null,
+    printFileUrls,
+    printJobs,
+    productOptions: stitch ? [{ name: 'stitch_color', value: stitch }] : cfg.productOptions,
+    mockupImageUrl,
+    guessedRegion: guessShippingRegion()
+  });
+}

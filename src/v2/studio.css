@@ -3,7 +3,6 @@
 /* --head: the rail's first row. The artwork starts under it, level with the layers' pictures. */
 .studio {
   --head: 46px;
-  --swatch-edge: color-mix(in srgb, var(--black) 16%, transparent);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 376px;
   gap: 40px;
@@ -158,41 +157,6 @@
     top var(--d-drift) var(--glide);
 }
 
-/* passes over the plate while a piece is still being made. Only transform moves, so it keeps going when the
-   page is busy. */
-.printbar {
-  position: absolute;
-  z-index: 4;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  visibility: hidden;
-}
-.printbar[data-on] {
-  visibility: visible;
-}
-.printbar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-right: 2px solid var(--white);
-  box-shadow: inset -3px 0 0 var(--black);
-  background: linear-gradient(
-    90deg,
-    transparent 62%,
-    color-mix(in srgb, var(--accent) 45%, transparent)
-  );
-  transform: translateX(-101%);
-}
-.printbar[data-on]::before {
-  animation: printbar var(--d-wait) linear infinite;
-}
-@keyframes printbar {
-  to {
-    transform: translateX(40%);
-  }
-}
-
 /* Shuffle overriding */
 .takeover {
   display: none;
@@ -215,53 +179,6 @@
   color: var(--white);
   white-space: nowrap;
 }
-.taken {
-  display: grid;
-  place-items: center start;
-  container-type: inline-size;
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  padding: 0 6px;
-  overflow: hidden;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.taken[data-yours] {
-  background: var(--black);
-  color: var(--white);
-}
-/* the tabs have room for one word, as large as it goes: about 0.47em a letter this narrow */
-.taken b {
-  display: none;
-}
-.taken strong {
-  font: 750 min(34px, 100cqw / (var(--n) * 0.47)) / 1 var(--sans);
-  font-stretch: 62%;
-  white-space: nowrap;
-}
-.taken.in {
-  animation: take var(--d-press) var(--glide) backwards;
-  animation-delay: calc(var(--i) * var(--d-block));
-}
-.taken.out {
-  clip-path: inset(100% 0 0);
-  animation: untake var(--d-press) var(--glide);
-}
-@keyframes take {
-  from {
-    clip-path: inset(0 0 100%);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-@keyframes untake {
-  from {
-    clip-path: inset(0);
-  }
-}
-
 /* ---------- the piece, and the last nine ---------- */
 
 .understrip {
@@ -293,25 +210,9 @@
   flex: none;
 }
 .contact button {
-  position: relative;
   width: clamp(40px, 4.2vw, 76px);
   aspect-ratio: 16 / 9;
   background: var(--raise);
-}
-.contact button::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 0 0 1px var(--swatch-edge);
-}
-.contact button:hover::after {
-  box-shadow: inset 0 0 0 1px var(--fg);
-}
-/* a line of paper inside the ink, so it shows on a dark piece too */
-.contact [aria-pressed='true']::after {
-  box-shadow:
-    inset 0 0 0 2px var(--fg),
-    inset 0 0 0 3px var(--bg);
 }
 .contact img {
   display: block;
@@ -462,7 +363,7 @@
 :is(.inks, .offers) i {
   display: block;
   height: 100%;
-  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 .inks [aria-pressed='true'] {
   outline: 2px solid var(--fg);
@@ -563,7 +464,7 @@
   display: flex;
   height: 22px;
   margin-bottom: var(--s1);
-  box-shadow: 0 0 0 1px var(--swatch-edge);
+  box-shadow: 0 0 0 1px var(--edge);
 }
 .palettes :is(button:hover, [aria-pressed='true']) > span {
   box-shadow: 0 0 0 2px var(--fg);
@@ -917,19 +818,4 @@
 }
 .getit .choice {
   grid-template-columns: 70px 1fr;
-}
-/* over the panel's edge, not its buttons */
-.v2[data-page='studio']:has(.over) .note {
-  top: 72px;
-  bottom: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .printbar[data-on]::before {
-    animation: none;
-    transform: none;
-    border: 0;
-    box-shadow: none;
-    background: color-mix(in srgb, var(--accent) 25%, transparent);
-  }
 }

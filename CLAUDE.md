@@ -7781,3 +7781,13 @@ yours; a loaded or saved piece never goes through `pinned` (it would redraw diff
 a design from before the lattice model gets `model: 'lattice'` with its first lattice edit; "Reset shapes" (etc.)
 and "Reset everything" act at once with an Undo, and keep the seed. Phones: the artwork is the whole screen, one
 panel lies on it, and dragging a slider clears everything else away.
+
+**Product pages (`/shop/<id>`, `src/v2/ProductPage.jsx` + `src/v2/product/`); v1's are at `/v1/shop/<id>`.**
+One page for every product, from its own data. `order.js` holds every choice and turns it into print options; the
+photos, the panels and the order all read that, so what is bought is what was shown. Its request to
+create-checkout-session was compared field by field with v1's on nine products (12/23): the same, except that v2
+sends compact designs (3 KB against 430 KB). Rules: no size starts picked (v1 started on the first, so 2XS could be bought
+unnoticed); any choice turns the photo to the side it shows on; with the photo scrolled away, a small one glances
+in; there is no Printful preview step, only the calibrated photos (a version without them shows the stock photo and
+says so). A new product needs nothing here beyond its config; `dims.jsx` can draw its measurements on the front photo.
+A piece's name comes from its seed (`nameOf`), or from its gallery title.

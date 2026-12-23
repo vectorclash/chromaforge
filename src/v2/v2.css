@@ -3,6 +3,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@500;700&display=swap');
 
 .v2 {
+  --edge: color-mix(in srgb, var(--black) 16%, transparent);
   min-height: 100dvh;
   background: var(--bg);
   color: var(--fg);
@@ -164,7 +165,7 @@ body:has(.v2) {
   background: linear-gradient(var(--fg), var(--fg)) 0 0 / 0 100% no-repeat;
   transition: background-size var(--d-glide) var(--glide);
 }
-.choice button:hover {
+.choice button:not([aria-pressed='true']):hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -325,8 +326,11 @@ body:has(.v2) {
     100% 2px,
     2px 0;
 }
+/* a little wider than its rows: a chosen word's ground stands out past the text it lines up with */
 .fold-in {
   overflow: hidden;
+  margin: 0 calc(-1 * var(--s2));
+  padding: 0 var(--s2);
 }
 .fold-in > div {
   padding-bottom: var(--s4);
@@ -525,8 +529,125 @@ body:has(.v2) {
   }
 }
 
+/* one of a set of pictures to pick from, wherever it is */
+.pic {
+  position: relative;
+  overflow: hidden;
+}
+.pic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.pic:hover::after {
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+/* a line of paper inside the ink, so it shows on a dark piece too */
+.pic[aria-pressed='true']::after {
+  box-shadow:
+    inset 0 0 0 2px var(--fg),
+    inset 0 0 0 3px var(--bg);
+}
+/* passes over the plate while a piece is still being made. Only transform moves, so it keeps going when the
+   page is busy. */
+.printbar {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+.printbar[data-on] {
+  visibility: visible;
+}
+.printbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-right: 2px solid var(--white);
+  box-shadow: inset -3px 0 0 var(--black);
+  background: linear-gradient(
+    90deg,
+    transparent 62%,
+    color-mix(in srgb, var(--accent) 45%, transparent)
+  );
+  transform: translateX(-101%);
+}
+.printbar[data-on]::before {
+  animation: printbar var(--d-wait) linear infinite;
+}
+@keyframes printbar {
+  to {
+    transform: translateX(40%);
+  }
+}
+
+/* a picture covered by its own name while it is made again */
+.taken {
+  display: grid;
+  place-items: center start;
+  container-type: inline-size;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.taken[data-yours] {
+  background: var(--black);
+  color: var(--white);
+}
+/* the tabs have room for one word, as large as it goes: about 0.47em a letter this narrow */
+.taken b {
+  display: none;
+}
+.taken strong {
+  font: 750 min(34px, 100cqw / (var(--n) * 0.47)) / 1 var(--sans);
+  font-stretch: 62%;
+  white-space: nowrap;
+}
+.taken.in {
+  animation: take var(--d-press) var(--glide) backwards;
+  animation-delay: calc(var(--i) * var(--d-block));
+}
+.taken.out {
+  clip-path: inset(100% 0 0);
+  animation: untake var(--d-press) var(--glide);
+}
+@keyframes take {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes untake {
+  from {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .printbar[data-on]::before {
+    animation: none;
+    transform: none;
+    border: 0;
+    box-shadow: none;
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+}
+
 /* the header */
 .top {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  background: var(--bg);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -609,5 +730,9 @@ body:has(.v2) {
     display: flex;
     justify-content: space-between;
     padding: 0 var(--s4);
+  } /* clear of whatever is at the thumb's end of the screen */
+  .note {
+    top: 72px;
+    bottom: auto;
   }
 }

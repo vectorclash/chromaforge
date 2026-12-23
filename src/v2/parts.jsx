@@ -237,7 +237,9 @@ export function Fold({ title, summary = '', children, open: first = false }) {
     const key = root.current.getBoundingClientRect();
     const head = root.current.firstChild.offsetHeight;
     // Enough to show the section, but never pushing its own heading off the top
-    const below = key.top - view.top + head + to - view.height;
+    // Room kept at the foot for what stays there (a page's scroll-padding-bottom)
+    const kept = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0;
+    const below = key.top - view.top + head + to - view.height + kept;
     const up = open ? Math.max(0, Math.min(below + 16, key.top - view.top - 64)) : 0;
     const start = scroller.scrollTop;
     el.style.height = `${from}px`;

@@ -19,8 +19,7 @@ import { PRIORITY_PLATE } from './seeds';
 export const FADE = time.block[0]; // one block, from nothing to there
 
 // Blocks of mixed sizes covering w x h, each with its moment (0..1)
-export function blocks(w, h) {
-  const rows = 9;
+export function blocks(w, h, rows = 9) {
   const cols = Math.max(4, Math.round((w / h) * rows));
   const taken = new Uint8Array(rows * cols);
   const out = [];

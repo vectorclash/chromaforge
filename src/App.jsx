@@ -35,6 +35,7 @@ const CheckoutSuccessPage = lazyWithReload(
 const TermsPage = lazyWithReload(() => import('./pages/TermsPage'), 'TermsPage');
 const PrivacyPage = lazyWithReload(() => import('./pages/PrivacyPage'), 'PrivacyPage');
 // v2 (the Proof redesign, on its own branch until it replaces the site)
+const V2Product = lazyWithReload(() => import('./v2/ProductPage'), 'V2Product');
 const V2Studio = lazyWithReload(() => import('./v2/StudioPage'), 'V2Studio');
 const StyleGuide = lazyWithReload(() => import('./v2/StyleGuide'), 'StyleGuide');
 const NotFoundPage = lazyWithReload(() => import('./pages/NotFoundPage'), 'NotFoundPage');
@@ -156,7 +157,15 @@ export default function App() {
                   </Suspense>
                 }
               />
-              {/* The studio v2 replaces, kept to compare the two until v2 goes live */}
+              <Route
+                path="/shop/:productId"
+                element={
+                  <Suspense fallback={null}>
+                    <V2Product />
+                  </Suspense>
+                }
+              />
+              {/* The pages v2 replaces, kept to compare the two until v2 goes live */}
               <Route path="/v1/studio" element={<StudioPage compact={false} />} />
               <Route
                 path="/style"
@@ -168,7 +177,7 @@ export default function App() {
               />
               <Route element={<SiteLayout />}>
                 <Route path="/shop" element={<ShopPage />} />
-                <Route path="/shop/:productId" element={<ProductPage />} />
+                <Route path="/v1/shop/:productId" element={<ProductPage />} />
                 <Route path="/gallery" element={<GalleryPage />} />
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/checkout/success" element={<CheckoutSuccessPage />} />

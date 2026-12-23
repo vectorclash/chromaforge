@@ -7,8 +7,9 @@ import { colorsForNewWork } from '../../render/autoPalette';
 import { generateArtwork } from '../../render/generateArtwork';
 import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { inksOf } from '../ink';
-import { stockSeeds } from './seeds';
-import { settingsOf } from './shuffle';
+import { shuffleDesign } from '../../render/shuffleDesign';
+import { readySeed, stockSeeds } from './seeds';
+import { overrides, settingsOf } from './shuffle';
 
 export const toHex = c => tinycolor(c).toHexString().toUpperCase();
 
@@ -32,6 +33,16 @@ export function newWork(seed, own) {
   const design = pinned(seed, colors, { geometry: own.geo });
   if (!own.colors.length) design.autoPalette = true;
   return design;
+}
+
+// What Shuffle deals: its own settings over yours, and which of them it overrode
+export function shuffled(mine) {
+  const p = shuffleDesign(mine);
+  const seed = readySeed(p.geometry);
+  const list = p.colors ?? colorsForNewWork(seed, mine.colors).colors;
+  const design = pinned(seed, list, { geometry: p.geometry });
+  if (!mine.colors.length) design.autoPalette = true;
+  return { design, taken: overrides(p, mine), mine };
 }
 
 export function usePiece(first) {
