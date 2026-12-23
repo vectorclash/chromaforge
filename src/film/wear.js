@@ -1,8 +1,7 @@
 // The film's second chorus (2026-12-23): the piece becomes a shirt -- four blank panels, printed, then
 // sewn round into a tee that turns while its shapes are switched on and off a panel at a time -- and
 // then every product, one a beat. The panels are the tee's real ones at their real print sizes, and the
-// photos are the site's own instant mockups of this piece (lib/instantMockupStore), cut out of their
-// white backgrounds.
+// photos are real mockups of this piece with their backgrounds out (scripts/film-products.mjs).
 import { composeShirtSheet, BODY_RENDER, SLEEVE_RENDER } from '../components/TshirtPreview';
 import teeHdUrl from '../assets/models/tshirt-hd/tshirt-hd.glb?url';
 import { generateArtwork } from '../render/generateArtwork';
@@ -57,7 +56,7 @@ const SWITCHES = [
   [97.5, [1, 1, 1, 1]]
 ];
 // The products that get a beat each, in the order they come, and the photo of each
-const CAST = [388, 390, 784, 274, 654, 630, 458, 798];
+export const CAST = [388, 390, 784, 274, 654, 630, 458, 798];
 const PRODUCTS = [
   257, 261, 276, 320, 388, 717, 801, 615, 390, 693, 784, 604, 654, 458, 630, 420, 274, 744, 83, 798
 ];
@@ -153,6 +152,41 @@ function cutOut(img, white = 232) {
   return { art: cut, stands: y1 >= h - 3 };
 }
 
+// The photo each product is shown by: on a person where there is one
+export const photoView = id => {
+  const views = instantViews(id);
+  return (views.find(x => /^front.* on model/i.test(x.name)) || views[0]).id;
+};
+
+export const blobOf = async (d, w, h, o = {}) => {
+  const { signal: _s, priority: _p, highDensity: _h, ...renderContext } = /** @type {any} */ (o);
+  const cfg = generateArtwork(d.seed, w, h, d.colors, d.settings, renderContext);
+  await prepareNebula(cfg);
+  return new Promise(done => renderArtwork(cfg).toBlob(done, 'image/jpeg', 0.92));
+};
+
+// The same photo from Printful, 2000px with its background already out (scripts/film-products.mjs), trimmed
+async function clean(id, seed) {
+  const img = await loadImage(`/.ads/film/products/${seed}/${id}.png`);
+  const [w, h] = [img.naturalWidth, img.naturalHeight];
+  const c = canvas(w, h);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, w, h).data;
+  let [x0, y0, x1, y1] = [w, h, 0, 0];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (d[(y * w + x) * 4 + 3] > 24) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
+  const art = canvas(x1 - x0 + 1, y1 - y0 + 1);
+  art.getContext('2d').drawImage(c, -x0, -y0);
+  return { art, stands: y1 >= h - 6 };
+}
+
 /** @param {{ design: any, press: any, bpm: number, opening: any }} o */
 export async function createWear({ design, press, bpm, opening }) {
   const beat = 60 / bpm;
@@ -212,26 +246,18 @@ export async function createWear({ design, press, bpm, opening }) {
 
   /* ---------- the products ---------- */
 
-  const blobOf = async (d, w, h, o = {}) => {
-    const { signal: _s, priority: _p, highDensity: _h, ...renderContext } = /** @type {any} */ (o);
-    const cfg = generateArtwork(d.seed, w, h, d.colors, d.settings, renderContext);
-    await prepareNebula(cfg);
-    return new Promise(done => renderArtwork(cfg).toBlob(done, 'image/jpeg', 0.92));
-  };
-  const photo = async (id, model, detail) => {
-    const views = instantViews(id);
-    const v = (model && views.find(x => /^front.* on model/i.test(x.name))) || views[0];
+  const photo = async (id, detail) => {
     const url = await requestInstantMockup(id, design, stableDefaultMockupOptions(id), blobOf, {
-      view: v.id,
+      view: photoView(id),
       detail
     });
     return loadImage(url);
   };
   const cast = [];
   for (const [i, id] of CAST.entries()) {
-    const { art, stands } = cutOut(
-      await photo(id, true, true),
-      id === 798 ? 241 : 232 // the case is pale to its own edge
+    // Another seed (?seed=) has no such photos: the site's own instant one, cut out here
+    const { art, stands } = await clean(id, design.seed).catch(async () =>
+      cutOut(await photo(id, true), id === 798 ? 241 : 232)
     );
     cast.push({
       name: cap(PRODUCT_SHORT_NAMES[id]),
@@ -243,7 +269,7 @@ export async function createWear({ design, press, bpm, opening }) {
   }
   const range = [];
   for (const id of PRODUCTS) {
-    const img = await photo(id, true, false);
+    const img = await photo(id, false);
     const c = canvas(400, 400);
     const g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
@@ -478,7 +504,7 @@ export async function createWear({ design, press, bpm, opening }) {
         n ? [BLACK, amber, '#ffffff'] : [BLACK, coral, '#ffffff']
       );
     real(g, c, p);
-    upright(g, c.name, 190, H - 70, { t, at: at + 0.1 * beat, size: 170, fill: BLACK });
+    upright(g, c.name, 176, H - 56, { t, at: at + 0.1 * beat, size: 146, fill: '#ffffff' });
   };
   const ghosts = (g, c, b, t, at) => {
     flood(g, BLACK);

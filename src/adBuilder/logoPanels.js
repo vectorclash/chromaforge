@@ -82,7 +82,7 @@ function paint(ctx, p, flash) {
 // Each panel arrives this long after the one before it.
 const STEP = 0.055;
 
-function drawPanels(ctx, panels, s) {
+function drawPanels(ctx, panels, s, line) {
   for (const p of panels) {
     const q = easeInOut(clamp01((s - p.turn * STEP - 0.14) / 0.3));
     if (q <= 0) continue;
@@ -108,7 +108,7 @@ function drawPanels(ctx, panels, s) {
     ctx.globalAlpha = fade;
     ctx.setLineDash([len * q, len]);
     ctx.lineWidth = 2.6;
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = line;
     ctx.stroke();
     ctx.restore();
   }
@@ -126,7 +126,7 @@ const pulseFront = s => 40 + PULSE_REACH * (1 - (1 - clamp01((s - PULSE_AT) / (L
 // Its motion blur is drawn into it: a soft band as wide as the distance it covers in one frame. The
 // ad's own shutter averages only a few moments in the preview, which showed a fast thin line as
 // that many separate lines.
-function drawPulse(ctx, s) {
+function drawPulse(ctx, s, line) {
   const e = (s - PULSE_AT) / (LOGO_END - PULSE_AT);
   if (e <= 0 || e >= 1) return;
   const [r0, r1] = [pulseFront(s - 0.5 / AD_FPS), pulseFront(s + 0.5 / AD_FPS)];
@@ -136,7 +136,7 @@ function drawPulse(ctx, s) {
   const light = PULSE_LIGHT * (1 - e) ** 1.5 * clamp01(e * 6);
   ctx.save();
   ctx.lineJoin = 'miter';
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = line;
   // Side by side strokes, brightest in the middle. A hexagon's sides are nearer the middle than its
   // corners, hence the cosine.
   ctx.lineWidth = step * Math.cos(Math.PI / 6);
@@ -158,9 +158,9 @@ function drawPulse(ctx, s) {
 /**
  * The logo's entrance for a mark `size` px tall. `draw(ctx, cx, cy, s)` paints it centred on
  * (cx, cy), `s` seconds in; from LOGO_DRAWN on, only the pulse.
- * @param {number} size
+ * @param {number} size @param {string} [line] what its outlines are drawn in: white, or dark on a pale ground
  */
-export async function createLogoEntrance(size) {
+export async function createLogoEntrance(size, line = '#ffffff') {
   const panels = await loadPanels();
   const k = size / VIEW_H;
   return {
@@ -172,8 +172,8 @@ export async function createLogoEntrance(size) {
       ctx.translate(-CENTRE[0], -CENTRE[1]);
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      drawPulse(ctx, s);
-      if (s < LOGO_DRAWN) drawPanels(ctx, panels, s);
+      drawPulse(ctx, s, line);
+      if (s < LOGO_DRAWN) drawPanels(ctx, panels, s, line);
       ctx.restore();
     }
   };
