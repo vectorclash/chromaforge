@@ -25,7 +25,8 @@ import { shuffleDesign } from '../render/shuffleDesign';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { pinned } from './siteHero';
 import { Blueprint, Emblem, GasPlot, ShareBar, StarClose, StarMap, useFacts } from './artData';
-import { readySeed } from './proofSeed';
+import { readySeed, stockSeeds } from './proofSeed';
+import { logPress } from './proofLog';
 import { Guide, Marks, Plate, Press, Set, setSlow, useSeen } from './proofMotion';
 
 const PRODUCTS = SHOP_CATEGORIES.flatMap(c => c.ids).map(id => ({
@@ -59,13 +60,13 @@ function Layers({ s }) {
       'stars',
       'Stars',
       starred && `${f.starStyle} by ${f.scope}`,
-      starred && <StarClose key={key('stars')} cfg={f.cfg} />
+      s.rest === s.shown && <StarClose key={key('stars')} cfg={f.cfg} />
     ],
     [
       'nebula',
       'Nebula',
       inked && (f.nebula === 'None' ? 'None' : `${f.nebula} ${f.nebulaShape.toLowerCase()}`),
-      inked && <GasPlot key={key('nebula')} design={s.shown} />
+      s.rest === s.shown && <GasPlot key={key('nebula')} design={s.shown} />
     ]
   ];
   return (
@@ -183,9 +184,7 @@ function Hero({ s }) {
         <div className="shirt">
           <ProofShirt
             size={s.phone ? 150 : 200}
-            design={s.design}
-            plotting={s.phase === 'plot'}
-            printed={s.printed}
+            design={s.rest}
             renderDesignBlob={s.renderDesignBlob}
             onClick={() => s.go('shop')}
           />
@@ -298,7 +297,15 @@ const SIX = new URLSearchParams(location.search).has('six')
   : null;
 
 function Site() {
-  const { currentDesign, setCurrentDesign, chosenSettings, renderDesignBlob } = useStudio();
+  const {
+    currentDesign: shared,
+    setCurrentDesign: share,
+    chosenSettings,
+    renderDesignBlob
+  } = useStudio();
+  const [currentDesign, setCurrentDesign] = useState(shared);
+  // The last piece whose reveal is over. The shirt and the layers' pictures are made from this one.
+  const [rest, setRest] = useState(null);
   const [page, setPage] = useState(location.hash.slice(1) || 'home');
   const [phone] = useState(() => innerWidth < 760);
   // `drawn` is the piece whose line work is up; `inked` is the one whose colours are
@@ -318,6 +325,19 @@ function Site() {
   // The two pages that print the piece as it is made
   const home = page === 'home' || page === 'studio';
   const waiting = home && (phase !== 'done' || inked !== currentDesign) && kind.current !== 'tune';
+  const finished = phase === 'done' && (!home || inked === currentDesign);
+  useEffect(() => {
+    if (!finished) return undefined;
+    const a = setTimeout(() => setRest(currentDesign), home ? 140 : 0);
+    // The product photos wear the site's shared design, so it hears last
+    const b = setTimeout(() => share(currentDesign), home ? 1400 : 0);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [finished, home, currentDesign, share]);
+  const amount = chosenSettings.geometry.nebulaAmount ?? 'auto';
+  useEffect(() => (finished ? stockSeeds([amount, 'full']) : undefined), [finished, amount]);
   const facts = useFacts(home ? drawn : currentDesign);
   const inks = useMemo(
     () =>
@@ -344,6 +364,7 @@ function Site() {
       return;
     }
     kind.current = what;
+    logPress(what);
     setSaved(false);
     if (what === 'new') setPhase('plot');
     if (what === 'hack') setPhase('hack');
@@ -400,10 +421,11 @@ function Site() {
     waiting,
     make,
     inkedDesign: inked,
-    printed: phase !== 'plot' && inked === currentDesign,
     saved,
     shown: home ? drawn : currentDesign,
     design: currentDesign,
+    // null from a press until its reveal is over, which also drops the last piece's unfinished work
+    rest: finished && rest === currentDesign ? rest : null,
     renderDesignBlob,
     isTune: () => kind.current !== 'new',
     isHack: () => kind.current === 'hack',

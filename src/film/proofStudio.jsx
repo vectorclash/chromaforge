@@ -959,13 +959,13 @@ export default function Studio({ site }) {
       <>
         {f.starStyle} by {f.scope}
       </>,
-      starred && <StarClose key={f.seed} cfg={f.cfg} />
+      site.rest === site.shown && <StarClose key={f.seed} cfg={f.cfg} />
     ],
     [
       'nebula',
       'Nebula',
       f.nebula === 'None' ? 'None' : `${f.nebula} ${f.nebulaShape.toLowerCase()}`,
-      inked && <GasPlot key={f.seed} design={site.shown} />
+      site.rest === site.shown && <GasPlot key={f.seed} design={site.shown} />
     ],
     ...(flying
       ? [['flight', 'Flight', `${flight.seconds}s loop`, <RampPlot key="p" ramp={flight.ramp} />]]

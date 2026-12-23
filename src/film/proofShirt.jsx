@@ -1,15 +1,12 @@
 // The shirt in Proof (2026-12-22). The homepage shirt's glitch, sparks and charge belong to the
 // old look (Aaron: "i'm not sure any of the effects on the 3d shirt feels connected"), so this one
 // is treated as what it is, a printed and sewn thing:
-//   Generate  the print clears off the fabric in blocks, the new line work is plotted on it, and
-//             the ink lands with the plate's.
+//   Generate  the shirt is the last thing printed: it changes in one cut, once the plate is done.
 // Spin, flick and click work as they do on the homepage. Holding does nothing: it unfolded the tee
 // into its four panels for a day, and Aaron found that neither useful nor fun. The scene can still
 // do it (`open` in draw), for the film, where the panels wrap onto the tee. The flat pieces are the
 // model's own UV islands (measured in TshirtPreview.jsx), and the seam lines are their edges.
 import React, { useEffect, useRef, useState } from 'react';
-import { generateArtwork } from '../render/generateArtwork';
-import { shapeOutline } from '../render/shapePath';
 import { PRIORITY_SHIRT } from '../render/renderOffThread';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { composeShirtSheet, TEXTURE_SIZE } from '../components/TshirtPreview';
@@ -18,7 +15,7 @@ import {
   makeFabricTexture,
   applyFabricToShells
 } from '../components/shirtStudio';
-import { blocks, calm, play, tempo } from './proofMotion';
+import { calm, tempo } from './proofMotion';
 
 const ATLAS = 2048;
 const BODY = [1062, 1366]; // the homepage shirt's own render sizes
@@ -57,36 +54,6 @@ function pieceAt(px, py) {
     if (dx + dy < near) [near, best] = [dx + dy, i];
   });
   return best;
-}
-
-// The design's line work on bare fabric, as a print sheet
-async function lineSheet(design) {
-  const draw = ([w, h]) => {
-    const c = document.createElement('canvas');
-    [c.width, c.height] = [w, h];
-    const g = c.getContext('2d');
-    g.fillStyle = '#fff';
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#131313';
-    g.lineWidth = 4;
-    const cfg = generateArtwork(design.seed, w, h, design.colors, design.settings);
-    for (const sh of (cfg.geometryConfig?.shapes ?? []).slice(0, 160)) {
-      g.beginPath();
-      (sh.path ? shapeOutline(sh) : sh.points.slice(0, 3)).forEach(([x, y], i) =>
-        g[i ? 'lineTo' : 'moveTo'](w / 2 - y, h / 2 + x)
-      );
-      g.closePath();
-      g.stroke();
-    }
-    return c;
-  };
-  // A frame between steps: each is a few ms, and the plate is animating
-  const frame = () => new Promise(requestAnimationFrame);
-  const body = draw(BODY);
-  await frame();
-  const sleeve = draw(SLEEVE);
-  await frame();
-  return composeShirtSheet(body, body, sleeve);
 }
 
 const UNFOLD = /* glsl */ `
@@ -345,10 +312,10 @@ async function createScene(mount, size) {
 }
 
 /**
- * `plotting`: the plate is on its line work. `printed`: `design`'s colour is down on the plate.
- * @param {{ size: number, design: any, plotting: boolean, printed: boolean, renderDesignBlob: any, onClick: () => void }} props
+ * `design`: the piece to wear, or null while the next one is being made.
+ * @param {{ size: number, design: any, renderDesignBlob: any, onClick: () => void }} props
  */
-export default function ProofShirt({ size, design, plotting, printed, renderDesignBlob, onClick }) {
+export default function ProofShirt({ size, design, renderDesignBlob, onClick }) {
   const button = useRef(null);
   const mount = useRef(null);
   const [scene, setScene] = useState(null);
@@ -356,7 +323,6 @@ export default function ProofShirt({ size, design, plotting, printed, renderDesi
   const [sheet, setSheet] = useState(null);
   const wake = useRef(() => {});
   const dragged = useRef(false);
-  const lined = useRef(false);
 
   useEffect(() => {
     let on = true;
@@ -381,7 +347,7 @@ export default function ProofShirt({ size, design, plotting, printed, renderDesi
 
   // The new print's sheet
   useEffect(() => {
-    if (design.colors.length < 2) return undefined;
+    if (!design || design.colors.length < 2) return undefined;
     let on = true;
     // Pressed again before these are made: they leave the queue instead of holding up the next piece
     const gone = new AbortController();
@@ -408,55 +374,21 @@ export default function ProofShirt({ size, design, plotting, printed, renderDesi
     };
   }, [design, renderDesignBlob]);
 
-  // Lays a sheet onto the fabric block by block
-  const lay = (img, secs, then) => {
-    const cells = blocks(TEXTURE_SIZE, TEXTURE_SIZE).sort((a, b) => a.t - b.t);
-    let n = 0;
-    return play(t => {
-      const start = n;
-      while (n < cells.length && cells[n].t <= t / secs) n++;
-      if (n > start) scene.put(img, cells.slice(start, n));
-      wake.current();
-      if (n < cells.length) return false;
-      then?.();
-      return true;
-    });
-  };
-  useEffect(() => {
-    if (!scene || !plotting || calm() || design.colors.length < 2) return undefined;
-    let on = true;
-    let stop = lay(scene.blank, 0.16, () => {
-      lineSheet(design).then(img => {
-        if (on) stop = lay(img, 0.3);
-      });
-    });
-    lined.current = true;
-    wake.current();
-    return () => {
-      on = false;
-      stop();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene, plotting, design]);
+  // The new print goes on in one cut: the fabric is a 1024px texture, and laying it block by block
+  // sent all of it to the graphics chip again every frame
   const ready = sheet?.design === design ? sheet.img : null;
   useEffect(() => {
-    if (!scene || !printed || !ready) return undefined;
-    lined.current = false;
-    if (calm()) {
-      scene.put(ready);
-      wake.current();
-      return undefined;
-    }
-    return lay(ready, 0.3);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene, printed, ready]);
+    if (!scene || !ready) return;
+    scene.put(ready);
+    wake.current();
+  }, [scene, ready]);
 
   // The hand: spin, flick, hold
   useEffect(() => {
     if (!scene) return undefined;
     const el = button.current;
     const still = calm();
-    const q = { yaw: 0, pitch: 0, vel: 0, look: 0, lookTo: 0, seams: 0 };
+    const q = { yaw: 0, pitch: 0, vel: 0, look: 0, lookTo: 0 };
     let raf = 0;
     let last = 0;
     let press = null;
@@ -466,12 +398,6 @@ export default function ProofShirt({ size, design, plotting, printed, renderDesi
       const dt = Math.min(0.05, (now - last) / 1000) / tempo();
       last = now;
       let busy = !!press?.drag;
-      // Seams are drawn while the piece is line work
-      const line = lined.current ? 0.75 : 0;
-      if (q.seams !== line) {
-        q.seams = line;
-        busy = true;
-      }
       if (spring && !press?.drag) {
         // Critically damped, onto the front
         const x = q.yaw - spring.to;
@@ -490,7 +416,7 @@ export default function ProofShirt({ size, design, plotting, printed, renderDesi
         q.look += (q.lookTo - q.look) * (1 - Math.exp(-7 * dt));
         busy = true;
       }
-      scene.draw({ yaw: q.yaw + q.look, pitch: q.pitch, open: 0, seams: q.seams });
+      scene.draw({ yaw: q.yaw + q.look, pitch: q.pitch, open: 0, seams: 0 });
       raf = busy ? requestAnimationFrame(step) : 0;
     };
     wake.current = () => {

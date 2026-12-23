@@ -18,27 +18,50 @@ function miss(seed, cover, w, h, octaves) {
   return Math.abs(gas.reduce((n, v) => n + (v > 0.3 ? 1 : 0), 0) / gas.length - cover);
 }
 
-/** A random seed for a piece with these geometry settings. */
-export function readySeed(geometry) {
-  const plan = seed =>
-    generateNebula(
-      { seed, colors: ['#ffffff', '#000000'], width: 16, height: 9 },
-      { amount: geometry?.nebulaAmount }
-    );
+const planOf = (seed, amount) =>
+  generateNebula({ seed, colors: ['#ffffff', '#000000'], width: 16, height: 9 }, { amount });
+
+// Looks at one seed at a time (`next`), until `seed` is good or it has looked at enough
+function search(amount) {
   const first = randomSeed();
   // The first seed settles how much nebula, so none and faint stay as common as they were
-  const { tier, strength } = plan(first);
-  if (!strength) return first;
-  let best = { seed: first, off: Infinity };
-  let seed = first;
-  for (let i = 0; i < 80; i++) {
-    const p = plan(seed);
-    if (p.tier === tier && miss(seed, p.cover, 16, 9, 3) < 0.1) {
-      const off = miss(seed, p.cover, 24, 14, 4);
-      if (off < best.off) best = { seed, off };
-      if (off < 0.04) break;
+  const { tier, strength } = planOf(first, amount);
+  const s = { seed: first, off: Infinity, done: !strength, tries: 0 };
+  let at = first;
+  s.next = () => {
+    const p = planOf(at, amount);
+    if (p.tier === tier && miss(at, p.cover, 16, 9, 3) < 0.1) {
+      const off = miss(at, p.cover, 24, 14, 4);
+      if (off < s.off) Object.assign(s, { seed: at, off });
     }
-    seed = randomSeed();
-  }
-  return best.seed;
+    s.done = s.off < 0.04 || ++s.tries >= 80;
+    at = randomSeed();
+  };
+  return s;
+}
+
+// One seed waiting per amount, looked for a millisecond or two at a time once the page is quiet, so
+// a press starts at once
+const waiting = new Map();
+export function stockSeeds(amounts) {
+  let t = 0;
+  const step = () => {
+    const amount = amounts.find(a => !waiting.get(a)?.done);
+    if (!amount) return;
+    if (!waiting.has(amount)) waiting.set(amount, search(amount));
+    else waiting.get(amount).next();
+    t = window.setTimeout(step, 24);
+  };
+  t = window.setTimeout(step, 1200);
+  return () => clearTimeout(t);
+}
+
+/** A random seed for a piece with these geometry settings. */
+export function readySeed(geometry) {
+  const amount = geometry?.nebulaAmount ?? 'auto';
+  const s = waiting.get(amount) ?? search(amount);
+  waiting.delete(amount);
+  // Not found yet (pressed twice in a row): a few more looks, then the best so far
+  for (let i = 0; i < 6 && !s.done; i++) s.next();
+  return s.seed;
 }

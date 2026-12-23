@@ -8,8 +8,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../render/generateArtwork';
-import renderArtwork from '../render/renderArtwork';
-import { prepareNebula } from '../render/nebula';
+import { NEBULA_PIXELS_LITE } from '../render/nebula';
+import { logMark } from './proofLog';
 import { PRIORITY_PLATE } from './proofSeed';
 import { shapeOutline } from '../render/shapePath';
 import { resolveDesignPalette } from '../render/resolvedPalette';
@@ -207,7 +207,7 @@ const hexAt = (px, x, y) => {
 };
 
 /**
- * The artwork, printed: old piece cleared, line work plotted, colour laid, shapes filled, stars set. The layers are the piece's real ones, rendered apart.
+ * The artwork, printed: old piece cleared, line work plotted, color laid under it, lines cleared.
  * `onPhase(phase, design, shares)`: 'plot' | 'ink' | 'stars' | 'done'.
  * @param {{ design: any, renderDesignBlob: any, isTune: () => boolean, isHack?: () => boolean, onPhase: (phase: string, design: any, shares?: number[]) => void }} props
  */
@@ -286,40 +286,62 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
         return n === cells.length;
       });
     };
+    // The one picture everything below is played from. It is asked for before anything moves, and
+    // nothing else is made until the reveal is over (proof.jsx `rest`): on a phone the renders share
+    // the graphics chip with the page, and six of them during the reveal made every step drag.
+    const make = async () => {
+      const blob = await renderDesignBlob(design, w, h, {
+        priority: PRIORITY_PLATE,
+        signal: gone.signal,
+        // As on the site's phone surfaces: a softer copy of the same nebula, for the screen only
+        nebulaPixels: innerWidth < 760 ? NEBULA_PIXELS_LITE : null
+      });
+      logMark('made');
+      const [img, small] = await Promise.all([
+        createImageBitmap(blob),
+        createImageBitmap(blob, { resizeWidth: 240, resizeHeight: Math.round((240 * h) / w) })
+      ]);
+      const m = measure(small, resolveDesignPalette(design));
+      small.close();
+      return { img, m };
+    };
     const settle = m => {
       s.px = m.px;
       s.drawn = design;
-      const cfg = generateArtwork(design.seed, w, h, design.colors, design.settings);
-      s.stars = [...cfg.starFieldConfig.stars]
-        .sort((a, b) => b.size - a.size)
-        .filter(q => q.x > w * 0.06 && q.x < w * 0.94 && q.y > h * 0.1 && q.y < h * 0.88)
-        .slice(0, 9)
-        .sort((a, b) => a.x - b.x)
-        .map(q => ({ x: (q.x + q.size / 2) / w, y: (q.y + q.size / 2) / h }));
+      onPhase('done', design, m.shares);
+      logMark('done');
+      // Which stars the inspector reads, worked out once the page is quiet
+      window.setTimeout(() => {
+        if (!on) return;
+        const cfg = generateArtwork(design.seed, w, h, design.colors, design.settings);
+        s.stars = [...cfg.starFieldConfig.stars]
+          .sort((a, b) => b.size - a.size)
+          .filter(q => q.x > w * 0.06 && q.x < w * 0.94 && q.y > h * 0.1 && q.y < h * 0.88)
+          .slice(0, 9)
+          .sort((a, b) => a.x - b.x)
+          .map(q => ({ x: (q.x + q.size / 2) / w, y: (q.y + q.size / 2) / h }));
+        setRest(r => r + 1);
+      }, 900);
     };
 
     (async () => {
-      const fullJob = renderDesignBlob(design, w, h, {
-        priority: PRIORITY_PLATE,
-        signal: gone.signal
-      }).then(createImageBitmap);
+      const job = make();
       if (quick) {
         const hacked = isHack() && !calm() && !resized && s.drawn;
         const began = performance.now();
         if (!resized && !calm()) expect(hacked ? 0.5 : 0.25);
-        full = await fullJob;
+        const { img, m } = await job;
+        full = img;
         if (on) landed();
         // It goes down unseen, once the takeover (proofHack) has covered the plate
         if (hacked) await run(() => performance.now() - began > 420 * K);
         if (!on) return;
         if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
-        const m = measure(full, resolveDesignPalette(design));
         onPhase('ink', design, m.shares);
+        logMark('ink');
         if (calm() || resized || hacked) g.drawImage(full, 0, 0);
         else await lay(full, 0.22);
         settle(m);
-        onPhase('done', design, m.shares);
-        setRest(r => r + 1);
         return;
       }
       if (c.width !== w || c.height !== h) {
@@ -331,84 +353,61 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
         g.fillRect(0, 0, w, h);
       }
       onPhase('plot', design);
-
-      // The piece's layers, made apart at half size: they are each on screen for a moment
-      const cfg = generateArtwork(
-        design.seed,
-        Math.round(w / 2),
-        Math.round(h / 2),
-        design.colors,
-        design.settings
-      );
-      const layerJob = prepareNebula(cfg).then(() => {
-        const sheet = extra => {
-          const k = document.createElement('canvas');
-          [k.width, k.height] = [w, h];
-          const q = k.getContext('2d');
-          q.drawImage(
-            renderArtwork({
-              ...cfg,
-              starFieldConfig: { ...cfg.starFieldConfig, stars: [], smallStars: [] },
-              ...extra
-            }),
-            0,
-            0,
-            w,
-            h
-          );
-          return k;
-        };
-        return [sheet({ geometryConfig: null }), sheet({})];
-      });
-      const shapes = (cfg.geometryConfig?.shapes ?? []).slice(0, 1200).map(sh => {
-        const path = new Path2D();
-        (sh.path ? shapeOutline(sh) : sh.points.slice(0, 3)).forEach(([x, y], i) =>
-          path[i ? 'lineTo' : 'moveTo'](w / 2 - y * 2, h / 2 + x * 2)
-        );
-        path.closePath();
-        return path;
-      });
       let ready = null;
       let failed = null;
-      Promise.all([fullJob, layerJob]).then(
+      job.then(
         r => (ready = r),
         e => (failed = e)
       );
-
       if (s.drawn) {
         g.fillStyle = PAPER;
         await lay(null, 0.16);
       }
+
+      // The line work, at once: it needs only the piece's points
+      const cfg = generateArtwork(design.seed, w, h, design.colors, design.settings);
+      const shapes = (cfg.geometryConfig?.shapes ?? []).slice(0, 1200);
+      const trace = (to, sh) => {
+        to.beginPath();
+        (sh.path ? shapeOutline(sh) : sh.points.slice(0, 3)).forEach(([x, y], i) =>
+          to[i ? 'lineTo' : 'moveTo'](w / 2 - y, h / 2 + x)
+        );
+        to.closePath();
+        to.stroke();
+      };
       g.strokeStyle = INK;
       g.lineWidth = dpr;
+      logMark('lines');
       let n = 0;
       if (!ready) expect(0.5);
       await run(t => {
         const upTo = Math.ceil(clamp01(t / 0.36) * shapes.length);
-        for (; n < upTo; n++) g.stroke(shapes[n]);
+        for (; n < upTo; n++) trace(g, shapes[n]);
         return (t > 0.42 && ready) || failed;
       });
       if (on) landed();
       if (failed) throw failed;
-      const [img, [ground, filled]] = ready;
+      const { img, m } = ready;
       full = img;
-      const q = ground.getContext('2d');
+
+      // Color goes down under the line work, then the lines come away and leave the print
+      const lined = document.createElement('canvas');
+      [lined.width, lined.height] = [w, h];
+      const q = lined.getContext('2d');
+      q.drawImage(full, 0, 0);
       q.strokeStyle = INK;
       q.lineWidth = dpr;
-      shapes.forEach(p => q.stroke(p));
-      const m = measure(full, resolveDesignPalette(design));
+      shapes.forEach(sh => trace(q, sh));
       onPhase('ink', design, m.shares);
-      await lay(ground, 0.17);
-      await run(t => t > 0.07);
-      if (shapes.length) await lay(filled, 0.17);
+      logMark('ink');
+      await run(t => t > 0);
+      await lay(lined, 0.24);
+      await run(t => t > 0.08);
       onPhase('stars', design, m.shares);
-      // The stars come up in place, a few at a time, and the picture never moves: jolting the whole
-      // sheet into register here was the first version, and it felt odd (Aaron). The crop marks
-      // closing round it are the finish.
+      logMark('clear');
       await lay(full, 0.28);
+      lined.width = 0;
       settle(m);
-      onPhase('done', design, m.shares);
-      setRest(r => r + 1);
     })()
       .catch(e => {
         if (!on) return;

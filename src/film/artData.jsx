@@ -5,7 +5,7 @@ import tinycolor from 'tinycolor2';
 import FileName from '../components/FileNameGenerator';
 import { generateArtwork } from '../render/generateArtwork';
 import renderArtwork from '../render/renderArtwork';
-import { prepareNebula } from '../render/nebula';
+import { NEBULA_PIXELS_LITE, prepareNebula } from '../render/nebula';
 import { shapeOutline } from '../render/shapePath';
 import { drawLayeredStar } from '../render/starLayers';
 import { resolveDesignPalette } from '../render/resolvedPalette';
@@ -255,7 +255,9 @@ export function GasPlot({ design }) {
   useEffect(() => {
     let on = true;
     (async () => {
-      const cfg = generateArtwork(design.seed, 640, 360, design.colors, design.settings);
+      const cfg = generateArtwork(design.seed, 640, 360, design.colors, design.settings, {
+        nebulaPixels: NEBULA_PIXELS_LITE
+      });
       await prepareNebula(cfg);
       if (!on || !ref.current) return;
       const bare = {
