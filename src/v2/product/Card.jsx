@@ -59,7 +59,7 @@ export default function Card({ id, title, design }) {
         <Shot
           url={round ? turned.url : front.url}
           bare={bare?.blank}
-          waiting={!round && !front.settled}
+          waiting={near && !round && !front.settled}
           view={round ? other : 'card'}
           label=""
         />
