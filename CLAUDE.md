@@ -7800,3 +7800,13 @@ and Shuffle for any page that is not the studio; `Footer.jsx` is every page's bu
 **Waiting looks one way in v2: `Making` (parts.jsx).** Squares in the new piece's colors come and go on the picture (on a
 product, only on its fabric) until it lands in squares of its own. The bar that swept across was rejected (Aaron,
 2026-12-23: too slow, inconsistent, "doesn't look like it fits with everything else"): nothing in v2 sweeps.
+
+**Home (`/`, `src/v2/HomePage.jsx`; v1's is at `/v1`).** The hero is the studio's own plate with everything a piece is made
+of under it: each layer is a picture of itself and a button that rerolls it, each color changes to one that suits the
+rest (`recolor` in studio/reroll.js). `Shirt.jsx` is the 3D tee without v1's glitch, sparks or charge. The visit's opening
+piece now has its dealt colors written down (StudioContext), so changing one of them moves no shape. `/?id=` goes to the
+studio. `scripts/check-leaks.mjs` and `check-hero-build-race.mjs` still drive v1's hero: point them at `/v1`, or retire them,
+at the cleanup.
+**Only making something is a show** (Aaron, 2026-12-23, on whether the shop's filter should animate). Making gets the full
+show, changing gets a quick answer, finding (filters, tabs, pages) is instant: the thing pressed answers and the result is
+there. The shop's cards used to glide to new places on a filter; they no longer do.

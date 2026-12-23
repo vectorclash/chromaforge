@@ -1,6 +1,6 @@
 // Every product, all in the one piece. The bar at the foot stays put, so a new piece can be made from anywhere
 // on the page and the whole shop is seen to change into it.
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SHOP_CATEGORIES, shopCategoryFromSearch } from '../components/ui/ShopFilter';
 import { useStudio } from '../context/StudioContext';
@@ -8,12 +8,11 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { STARTER_PRODUCT_IDS, listCatalogProducts } from '../lib/printful';
 import Footer from './Footer';
 import Header from './Header';
-import { Set, animate, calm } from './motion';
+import { Set } from './motion';
 import { Button, Emblem, Tabs, V2Root } from './parts';
 import { usePhone } from './phone';
 import { useOpened, useWorn } from './piece';
 import Card, { plainTitle } from './product/Card';
-import { curve, time } from './tokens';
 import './product.css';
 import './shop.css';
 
@@ -57,39 +56,9 @@ function Shop() {
     ...SHOP_CATEGORIES.map(c => [c.key, count(c.label, c.ids.length)])
   ];
 
-  // Cards that stay glide to their new places; the ones that come in just appear
-  const grid = useRef(null);
-  const places = useRef(new Map());
-  const note = () => {
-    places.current = new Map(
-      [...grid.current.children].map(el => [el.dataset.id, { x: el.offsetLeft, y: el.offsetTop }])
-    );
-  };
+  // Finding is not a show: the mark glides to the kind pressed, and the products are simply the new ones
   const kind = active?.key ?? 'all';
-  const was = useRef(kind);
-  useLayoutEffect(() => {
-    if (was.current === kind) return;
-    was.current = kind;
-    if (calm()) return;
-    for (const el of /** @type {any} */ ([...grid.current.children])) {
-      const from = places.current.get(el.dataset.id);
-      if (!from) animate(el, [{ opacity: 0 }, { opacity: 1 }], time.appear[0], 'linear');
-      else if (from.x !== el.offsetLeft || from.y !== el.offsetTop)
-        animate(
-          el,
-          [
-            { translate: `${from.x - el.offsetLeft}px ${from.y - el.offsetTop}px` },
-            { translate: '0 0' }
-          ],
-          time.open[0],
-          `cubic-bezier(${curve})`
-        ).onfinish = e => e.currentTarget.cancel();
-    }
-  }, [kind]);
-  const pick = key => {
-    note();
-    setSearch(key === 'all' ? {} : { type: key }, { replace: true });
-  };
+  const pick = key => setSearch(key === 'all' ? {} : { type: key }, { replace: true });
 
   return (
     <V2Root palette={palette} data-page="shop">
@@ -106,9 +75,9 @@ function Shop() {
           </p>
         </header>
         <Tabs label="Kind of product" tabs={kinds} value={kind} onPick={pick} wrap />
-        <div className="cards" ref={grid}>
+        <div className="cards">
           {shown.map(id => (
-            <div key={id} data-id={id}>
+            <div key={id}>
               <Card id={id} title={titles[id] ?? ''} design={design} />
             </div>
           ))}

@@ -35,6 +35,7 @@ const CheckoutSuccessPage = lazyWithReload(
 const TermsPage = lazyWithReload(() => import('./pages/TermsPage'), 'TermsPage');
 const PrivacyPage = lazyWithReload(() => import('./pages/PrivacyPage'), 'PrivacyPage');
 // v2 (the Proof redesign, on its own branch until it replaces the site)
+const V2Home = lazyWithReload(() => import('./v2/HomePage'), 'V2Home');
 const V2Shop = lazyWithReload(() => import('./v2/ShopPage'), 'V2Shop');
 const V2Product = lazyWithReload(() => import('./v2/ProductPage'), 'V2Product');
 const V2Studio = lazyWithReload(() => import('./v2/StudioPage'), 'V2Studio');
@@ -149,7 +150,14 @@ export default function App() {
             <TrackPageViews />
             <ScrollToTop />
             <Routes>
-              <Route path="/" element={<HomePage />} />
+              <Route
+                path="/"
+                element={
+                  <Suspense fallback={null}>
+                    <V2Home />
+                  </Suspense>
+                }
+              />
               <Route
                 path="/studio"
                 element={
@@ -175,6 +183,7 @@ export default function App() {
                 }
               />
               {/* The pages v2 replaces, kept to compare the two until v2 goes live */}
+              <Route path="/v1" element={<HomePage />} />
               <Route path="/v1/studio" element={<StudioPage compact={false} />} />
               <Route
                 path="/style"

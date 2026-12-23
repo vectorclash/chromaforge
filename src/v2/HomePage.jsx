@@ -1,0 +1,512 @@
+// The first page: a piece being printed, and everything it is made of within reach. Each layer is a picture of
+// itself and a button that makes that layer again; each color is a button that changes it.
+// Below: where this came from, a few chosen pieces, and what a piece can be worn on.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import GalleryThumbnail from '../components/ui/GalleryThumbnail';
+import { useAuth } from '../context/AuthContext';
+import { useStudio } from '../context/StudioContext';
+import { useJsonLd } from '../hooks/useJsonLd';
+import { usePageMeta } from '../hooks/usePageMeta';
+import {
+  MAX_FEATURED,
+  getThumbnailUrl,
+  listFeaturedDesigns,
+  listTopLikedDesigns
+} from '../lib/designs';
+import { humanError } from '../lib/errorMessage';
+import { listCatalogProducts, STARTER_PRODUCT_IDS } from '../lib/printful';
+import { track, visibleMs } from '../lib/track';
+import { copyText } from '../utils/clipboard';
+import { buildStudioShareUrl, getDesignIdFromUrl } from '../utils/urlConfig';
+import Footer from './Footer';
+import Header from './Header';
+import Shirt from './Shirt';
+import { inkOn, inksOf } from './ink';
+import { Set as Words } from './motion';
+import { Button, Emblem, Marks, Note, Shares, V2Root } from './parts';
+import { usePhone } from './phone';
+import Card, { plainTitle } from './product/Card';
+import { Blueprint, GasPlot, StarClose, giveTitle, nameOf, useFacts } from './studio/pictures';
+import { Guide, Plate } from './studio/plate';
+import { REROLL, recolor, rollColors } from './studio/reroll';
+import { readySeed } from './studio/seeds';
+import { Taken, Takeover } from './studio/shuffle';
+import { build, newWork, shuffled, usePiece } from './studio/usePiece';
+import './studio.css';
+import './product.css';
+import './home.css';
+
+const JSON_LD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'Chromaforge', url: 'https://chromaforge.app/' },
+    {
+      '@type': 'Organization',
+      name: 'Chromaforge',
+      url: 'https://chromaforge.app/',
+      logo: 'https://chromaforge.app/apple-touch-icon.png'
+    }
+  ]
+};
+const DOING = { plot: 'Plotting', ink: 'Printing', stars: 'Printing' };
+const WORN = [257, 388, 654, 274]; // one of each kind, to stand for the shop
+/** @param {any} v */
+const vars = v => /** @type {any} */ (v);
+let notes = 0;
+
+function Hero({ site, onSave, saveWord, saving, onInks }) {
+  const navigate = useNavigate();
+  const phone = usePhone();
+  const { chosenSettings, renderDesignBlob, recordRecentDesign } = useStudio();
+  const { design, phase, inks, taken } = site;
+  const f = useFacts(site.shown);
+  const [guide, setGuide] = useState(null);
+  // The print is down: the line work over it has done its job
+  useEffect(() => setGuide(null), [site.inked]);
+  useEffect(() => onInks(inks), [inks, onInks]);
+  useEffect(() => {
+    if (phase !== 'done') return;
+    recordRecentDesign(design);
+    track(
+      'hero_shown',
+      { ms: Math.round(performance.now()), visible_ms: visibleMs() },
+      { once: 'hero_shown' }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, design]);
+
+  const mine = { colors: chosenSettings.colors, geometry: chosenSettings.geometry };
+  const generate = () => {
+    track('generate', { surface: 'hero' });
+    const own = { geo: { ...mine.geometry }, colors: mine.colors };
+    site.make('new', () => newWork(readySeed(own.geo), own));
+  };
+  const shuffle = () => {
+    track('generate', { surface: 'hero_shuffle' });
+    site.make('hack', () => shuffled(mine));
+  };
+  // How many times each layer has been made again, so its picture is drawn afresh when it is and only then
+  const [rolls, setRolls] = useState({ color: 0, shapes: 0, stars: 0, nebula: 0 });
+  const tune = (layer, colors, patch) => {
+    const geometry = { ...design.settings.geometry, ...patch };
+    if (layer !== 'color') setRolls(r => ({ ...r, [layer]: r[layer] + 1 }));
+    if (layer === 'shapes' || layer === 'stars')
+      setGuide({ layer, seed: design.seed, colors, settings: { geometry } });
+    const made = build(design.seed, colors, { geometry });
+    if (design.autoPalette) made.autoPalette = true;
+    site.make('tune', made);
+  };
+  const reroll = layer =>
+    tune(
+      layer,
+      layer === 'color' ? rollColors(site.inks.length) : design.colors,
+      layer === 'color'
+        ? null
+        : {
+            ...REROLL[layer](),
+            // A layer asked for is there: no coin is tossed again
+            ...(layer === 'shapes' ? { present: true, model: 'lattice' } : null)
+          }
+    );
+  const change = i => tune('color', recolor(inks, i), null);
+
+  const inked = phase !== 'plot';
+  const still = site.rest === site.shown;
+  const key = id => `${f.seed}-${rolls[id]}`;
+  const layers = [
+    [
+      'shapes',
+      'Shapes',
+      f.shapes ? `${f.shapes} in ${f.style}` : 'None',
+      <Blueprint key={key('shapes')} cfg={f.cfg} />
+    ],
+    [
+      'stars',
+      'Stars',
+      inked && `${f.starStyle} by ${f.scope}`,
+      still && <StarClose key={key('stars')} cfg={f.cfg} />
+    ],
+    [
+      'nebula',
+      'Nebula',
+      inked && (f.nebula === 'None' ? 'None' : `${f.nebula} ${f.nebulaShape.toLowerCase()}`),
+      still && <GasPlot key={key('nebula')} design={site.shown} />
+    ]
+  ];
+  const shop = () => {
+    track('shop_click', { from: 'hero_shirt' });
+    navigate('/shop');
+  };
+  return (
+    <section className="hero" data-phase={phase} aria-label="Make a piece">
+      <div className="plate">
+        <Marks open={phase !== 'done'} />
+        <Plate
+          design={design}
+          renderDesignBlob={renderDesignBlob}
+          isTune={site.isTune}
+          isHack={site.isHack}
+          onPhase={site.onPhase}
+        />
+        <Guide guide={guide} />
+        <Takeover phase={phase} taken={taken} />
+        <div className="colorbar">
+          <Shares palette={inks} shares={inked ? site.shares : null} />
+        </div>
+      </div>
+      <div className="under">
+        <div className="lead">
+          <div className="piece" data-lined={!inked || undefined}>
+            <Emblem seed={f.seed} palette={f.palette} size={44} />
+            <div>
+              <h1>
+                <Words text={f.name} />
+              </h1>
+              <span className="data dim">
+                <Words text={phase === 'hack' ? 'override' : f.seed} />
+              </span>
+            </div>
+          </div>
+          <div className="actions">
+            <Button kind="main" onClick={generate} aria-busy={site.waiting}>
+              <Words text={(site.waiting && DOING[phase]) || 'Generate'} />
+            </Button>
+            <Button onClick={shuffle}>Shuffle</Button>
+            <Button onClick={() => onSave(design)} aria-busy={saving}>
+              <Words text={saveWord} />
+            </Button>
+          </div>
+        </div>
+        <div className="layers" role="group" aria-label="Layers. Press one to make it again">
+          {layers.map(([id, name, note, art], i) => (
+            <button
+              type="button"
+              className="layer"
+              key={String(id)}
+              onClick={() => reroll(id)}
+              aria-label={`Reroll ${String(name).toLowerCase()}`}
+            >
+              <span className="layer-art">
+                {art}
+                <Taken taken={taken} id={id} i={i} phase={phase} />
+              </span>
+              <span className="layer-name">
+                {name} <u>Reroll</u>
+              </span>
+              <span className="data dim">{note ? <Words text={String(note)} /> : '\u00a0'}</span>
+            </button>
+          ))}
+        </div>
+        <div className="coloring">
+          <div className="ink-row" role="group" aria-label="Colors. Press one to change it">
+            {inks.map((c, i) => (
+              <button
+                type="button"
+                key={i}
+                style={vars({ background: c, color: inkOn(c) })}
+                onClick={() => change(i)}
+                aria-label={`Change ${c}`}
+              >
+                <span className="data">{c}</span>
+              </button>
+            ))}
+            <Taken taken={taken} id="color" i={3} phase={phase} />
+          </div>
+          <button type="button" className="layer layer-name" onClick={() => reroll('color')}>
+            Color <u>Reroll</u>
+          </button>
+        </div>
+        <div className="wearing-it">
+          <Shirt
+            size={phone ? 150 : 190}
+            design={site.rest}
+            renderDesignBlob={renderDesignBlob}
+            onClick={shop}
+          />
+          <Link
+            className="link"
+            to="/shop"
+            onClick={() => track('shop_click', { from: 'hero_print' })}
+          >
+            Print it
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Its seed, a character at a time, each in one of its colors with the number the generator reads it as
+function SeedPlot({ seed, palette }) {
+  const inks = inksOf(palette);
+  return (
+    <div className="seedplot" role="img" aria-label={`The seed ${seed}`}>
+      {[...seed].map((c, i) => {
+        const code = c.charCodeAt(0);
+        const ink = inks[i % inks.length];
+        return (
+          <span
+            key={i}
+            style={vars({ '--h': `${(code / 122) * 100}%`, background: ink, color: inkOn(ink) })}
+          >
+            <b>
+              <Words text={c} />
+            </b>
+            <span className="data">{code}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function About({ seed, palette }) {
+  return (
+    <section className="about-us" id="about">
+      <h2>
+        I wanted to make art with code. <span className="whole">Then I kept going.</span>
+      </h2>
+      <SeedPlot seed={seed} palette={palette} />
+      <div>
+        <p>
+          It began as a few small scripts for making my own art in code. Then I added stars. Then
+          nebulas. Then geometry that builds itself, and before I knew it I had a whole art machine.
+        </p>
+        <p>
+          Every piece grows from a seed, a short code the generator follows step by step. This is
+          yours. The same seed and settings always make the same piece, crisp at any size.
+        </p>
+        <p>
+          Hit Generate until something stops you in your tracks, save it, and put it on a tee, a hat
+          or a phone case. Or open the studio and tweak as much or as little as you like.{' '}
+          <Link className="link" to="/studio">
+            Open the studio
+          </Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+// A saved piece's name, as everywhere else in v2
+const titled = row => {
+  giveTitle(row.data.seed, row.title);
+  return nameOf(row.data.seed);
+};
+
+// Aaron's own picks. Pressing one makes it the piece everything wears, and opens the shop.
+function Favorites() {
+  const { activateSavedDesign } = useStudio();
+  const navigate = useNavigate();
+  // null while asked for
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      const list = (await listFeaturedDesigns().catch(() => [])).slice(0, MAX_FEATURED);
+      if (list.length < MAX_FEATURED) {
+        const have = new Set(list.map(d => d.id));
+        const more = await listTopLikedDesigns({ limit: MAX_FEATURED * 3 }).catch(() => []);
+        list.push(
+          ...more
+            .filter(d => d.kind !== 'animation' && !have.has(d.id))
+            .slice(0, MAX_FEATURED - list.length)
+        );
+      }
+      if (on) setRows(list);
+    })();
+    return () => {
+      on = false;
+    };
+  }, []);
+  if (rows && !rows.length) return null;
+  const wear = row => {
+    if (!activateSavedDesign(row)) return;
+    track('shop_click', { from: 'featured' });
+    navigate('/shop');
+  };
+  return (
+    <section className="picks" id="gallery">
+      <header>
+        <h2>A few of my favorites</h2>
+        <p className="dim">Pick one to see it on everything in the shop.</p>
+      </header>
+      <div>
+        {(rows ?? Array.from({ length: MAX_FEATURED }, () => null)).map((row, i) =>
+          row ? (
+            <button type="button" key={row.id} onClick={() => wear(row)}>
+              <span className="pic">
+                {getThumbnailUrl(row.user_id, row.id) && (
+                  <GalleryThumbnail design={row} className="" />
+                )}
+              </span>
+              {titled(row)}
+            </button>
+          ) : (
+            <span key={i}>
+              <span className="pic" />
+              {'\u00a0'}
+            </span>
+          )
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Wear({ design }) {
+  const [titles, setTitles] = useState({});
+  useEffect(() => {
+    let on = true;
+    listCatalogProducts().then(
+      list => on && setTitles(Object.fromEntries(list.map(p => [p.id, plainTitle(p.title)]))),
+      () => {}
+    );
+    return () => {
+      on = false;
+    };
+  }, []);
+  return (
+    <section className="wear" id="shop">
+      <header>
+        <h2>Wear what you make</h2>
+        <Link className="link" to="/shop">
+          All {STARTER_PRODUCT_IDS.length} products
+        </Link>
+      </header>
+      <div className="cards">
+        {WORN.map(id => (
+          <Card key={id} id={id} title={titles[id] ?? ''} design={design} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// How far down a visit gets: one event as each section's top first reaches the middle of the screen
+function useSections() {
+  useEffect(() => {
+    const left = new Map([
+      ['about', '#about'],
+      ['gallery', '#gallery'],
+      ['shop', '#shop'],
+      ['footer', '.foot']
+    ]);
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      for (const [section, find] of left) {
+        const top = document.querySelector(find)?.getBoundingClientRect().top;
+        if (top === undefined || top > innerHeight * (section === 'footer' ? 1 : 0.5)) continue;
+        left.delete(section);
+        track('home_section', { section }, { once: `home_section:${section}` });
+      }
+    };
+    const onScroll = () => {
+      raf ||= requestAnimationFrame(check);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+}
+
+function Home() {
+  const navigate = useNavigate();
+  const phone = usePhone();
+  const { user } = useAuth();
+  const {
+    currentDesign,
+    setCurrentDesign,
+    saveCurrentDesign,
+    isCurrentDesignSaved,
+    savedDesignId,
+    savedDesignTitle
+  } = useStudio();
+  if (isCurrentDesignSaved && savedDesignTitle) giveTitle(currentDesign.seed, savedDesignTitle);
+  const site = usePiece(currentDesign);
+  const { design } = site;
+  const [inks, setInks] = useState(site.inks);
+  useSections();
+  // The gallery row this piece is, if it is one
+  const [saved, setSaved] = useState(
+    isCurrentDesignSaved && savedDesignId ? { design: currentDesign, id: savedDesignId } : null
+  );
+  const isSaved = saved?.design === design;
+  const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState(null);
+  const say = (text, action = '', onAction = null) =>
+    setNote({ id: ++notes, text, action, onAction });
+  const link = async id => {
+    const ok = await copyText(buildStudioShareUrl(id));
+    say(ok ? 'Link copied.' : 'We couldn’t copy the link. Your browser may be blocking it.');
+  };
+  const busy = useRef(false);
+  const save = async piece => {
+    track('save_click', { surface: 'hero' });
+    if (isSaved) return link(saved.id);
+    if (!user)
+      return say('Saving needs an account. It’s free.', 'Sign in', () => {
+        setCurrentDesign(piece);
+        navigate('/account', { state: { from: '/' } });
+      });
+    if (busy.current) return undefined;
+    busy.current = true;
+    setSaving(true);
+    try {
+      setCurrentDesign(piece);
+      const row = await saveCurrentDesign('image', piece, nameOf(piece.seed));
+      setSaved({ design: piece, id: row.id });
+      say('Saved, and in the public gallery.', 'Copy link', () => link(row.id));
+    } catch (e) {
+      say(humanError(e, 'We couldn’t save this piece. Try again.'));
+    }
+    busy.current = false;
+    return setSaving(false);
+  };
+  const { inked } = site;
+  const name = nameOf(inked.seed);
+  // What the products wear: the last piece whose reveal is over
+  const last = useRef(null);
+  if (site.rest) last.current = site.rest;
+  const piece = useMemo(() => ({ seed: inked.seed, name, palette: inks }), [inked, name, inks]);
+  return (
+    <V2Root palette={inks} data-page="home">
+      <Header phone={phone} palette={inks} piece={piece} />
+      <main className="home">
+        <Hero
+          site={site}
+          onSave={save}
+          saving={saving}
+          saveWord={saving ? 'Saving' : isSaved ? 'Copy link' : 'Save'}
+          onInks={setInks}
+        />
+        <Wear design={last.current ?? currentDesign} />
+        <About seed={inked.seed} palette={inks} />
+        <Favorites />
+      </main>
+      <Footer palette={inks} />
+      {note && (
+        <Note
+          key={note.id}
+          action={note.action}
+          onAction={note.onAction}
+          onDone={() => setNote(null)}
+        >
+          {note.text}
+        </Note>
+      )}
+    </V2Root>
+  );
+}
+
+export default function HomePage() {
+  usePageMeta({ path: '/' });
+  useJsonLd(JSON_LD);
+  // A shared piece opens in the studio, whichever page its link names
+  const id = getDesignIdFromUrl();
+  return id ? <Navigate to={`/studio?id=${id}`} replace /> : <Home />;
+}

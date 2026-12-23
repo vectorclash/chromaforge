@@ -35,6 +35,10 @@ const RULES = [
     'Touch something and it changes now, and the change shows what happened. If the work takes longer, something says so while it does.'
   ],
   [
+    'Only making something is a show',
+    'Making a piece gets the full show. Changing one gets a quick answer that points at what changed. Finding something, like a filter, a tab or another page, is simply done: the thing pressed answers, and the result is there.'
+  ],
+  [
     'One loud thing on a screen',
     'The accent fills one button. Giant type appears once. Everything people read or choose from is plain and calm.'
   ],

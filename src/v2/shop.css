@@ -42,9 +42,6 @@
   min-width: 0;
   white-space: nowrap;
 }
-.whole {
-  white-space: nowrap;
-}
 .wearbar strong {
   overflow: hidden;
   font: inherit;

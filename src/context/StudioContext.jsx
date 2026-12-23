@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
+import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../render/generateArtwork';
 import { randomSeed } from '../render/prng';
 import renderArtwork from '../render/renderArtwork';
@@ -199,8 +200,15 @@ export function StudioProvider({ children }) {
     if (restored) return restored.design;
     const seed = randomSeed();
     const picked = colorsForNewWork(seed, chosenSettings.colors);
-    const first = generateArtwork(seed, 1080, 1080, picked.colors, { geometry: chosenSettings.geometry });
-    if (picked.autoPalette) first.autoPalette = true;
+    let first = generateArtwork(seed, 1080, 1080, picked.colors, { geometry: chosenSettings.geometry });
+    // Its colors written down, like all of v2's new work (v2/studio/usePiece `pinned`), so changing one of them
+    // moves nothing else
+    const dealt = picked.autoPalette || !chosenSettings.colors.length;
+    if (first.colors.length < 2) {
+      const stated = resolvedPalette(first).map(c => tinycolor(c).toHexString().toUpperCase());
+      first = generateArtwork(seed, 1080, 1080, stated.slice(0, 6), { geometry: chosenSettings.geometry });
+    }
+    if (dealt) first.autoPalette = true;
     return first;
   });
   // The design on screen as of the last render, for async work that must not land on a newer one.

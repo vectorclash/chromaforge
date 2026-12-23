@@ -19,6 +19,7 @@ import { STAR_STYLES, TELESCOPES } from '../../render/starLayers';
 import { Button, Check, Choice, Fold, Shares, Slide, Stepper } from '../parts';
 import { color } from '../tokens';
 import { giveName, nameOf } from './pictures';
+import { suggest } from './reroll';
 import { build, toHex } from './usePiece';
 
 const cap = v => v.charAt(0).toUpperCase() + v.slice(1);
@@ -53,30 +54,6 @@ function Setting({ s, keys, off = false, ...rest }) {
 /* ---------- color ---------- */
 
 const HEX = /^#?([0-9a-f]{6})$/i;
-
-// Colors that suit the others: hues in the widest gaps between them, light where the set is dark
-function suggest(inks, at) {
-  const rest = inks.filter((_, i) => i !== at).map(c => tinycolor(c).toHsl());
-  const hues = rest
-    .filter(c => c.s > 0.15)
-    .map(c => c.h)
-    .sort((a, b) => a - b);
-  const gaps = hues.length
-    ? hues.map((h, i) => [h, (hues[(i + 1) % hues.length] - h + 360) % 360 || 360])
-    : [[0, 360]];
-  gaps.sort((a, b) => b[1] - a[1]);
-  const mean = rest.reduce((n, c) => n + c.l, 0) / (rest.length || 1);
-  const l = mean > 0.55 ? 0.42 : 0.6;
-  const [h, g] = gaps[0];
-  const [h2, g2] = gaps[1] ?? [h + 40, g];
-  return [
-    { h: h + g / 2, s: 0.92, l },
-    { h: h + g / 3, s: 0.9, l: l + 0.04 },
-    { h: h2 + g2 / 2, s: 0.92, l },
-    { h: h + g / 2, s: 0.75, l: 0.18 },
-    { h: h2 + g2 / 2, s: 0.8, l: 0.94 }
-  ].map(c => toHex({ ...c, h: c.h % 360 }));
-}
 
 function Tray({ inks, at, was, setDraft, commit, onRemove, onMove, onDone }) {
   const c = inks[at];
