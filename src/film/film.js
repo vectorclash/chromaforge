@@ -3,7 +3,8 @@ import { STUDIO_DEFAULT_GEOMETRY_SETTINGS } from '../render/designSettings';
 import { PALETTE_PRESETS } from '../render/palettePresets';
 import { encodeMp4, exportBitrate } from '../lib/videoEncode';
 import { planFromLink, renderMusic } from '../adBuilder/orrery';
-import { BPM, createOpening } from './opening';
+import { createFilm } from './cut';
+import { BPM } from './opening';
 
 // The film's star: a Mosaic in Aurora, picked from 24 (2026-12-23)
 export const STAR = {
@@ -120,7 +121,7 @@ async function save() {
     });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'chromaforge-film-opening.mp4';
+    a.download = 'chromaforge-film.mp4';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     $('note').textContent = 'Saved.';
@@ -145,7 +146,7 @@ addEventListener('keydown', e => {
 });
 
 try {
-  film = await createOpening({ design: STAR });
+  film = await createFilm({ design: STAR });
   music = await song(film.seconds);
   $('play').disabled = $('save').disabled = false;
   $('note').textContent = '';

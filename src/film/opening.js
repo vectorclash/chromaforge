@@ -20,27 +20,14 @@ import {
   clamp01,
   hit,
   inkOn,
-  lastOf,
   lerp,
-  loadFonts,
   makePiece,
   mono,
-  setFrame,
   setType,
   wide
 } from '../adBuilder/proof/kit';
-import { createPress, tonesOf } from '../adBuilder/proof/press';
-import {
-  BLACK,
-  burst,
-  corners,
-  data,
-  ease,
-  flood,
-  ruler,
-  spread,
-  title
-} from '../adBuilder/proof/shots';
+import { tonesOf } from '../adBuilder/proof/press';
+import { BLACK, corners, data, ease, flood, ruler, spread, title } from '../adBuilder/proof/shots';
 import { HOME, createDrift } from './drift';
 import { createFilmGl } from './filmGl';
 
@@ -57,17 +44,15 @@ const NEBULA = 40;
 const PLATES = 45;
 const ROLL = [48, 48.5, 49, 49.25, 49.5, 49.75];
 const DROP = 50;
-const TOTAL = 58;
 const LOCKS = [19, 20, 21, 22, 23, 24, 25, 26, 26.5, 27, 27.5, 27.75, 28.25, 28.5, 29.25, 29.5];
 const STOPS = [32.75, 33, 33.5, 34, 34.5, 35, 35.5, 36, 36.5, 37, 37.5, 38, 38.5, 39];
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const num = n => n.toLocaleString('en-US');
 
-/** @param {{ design: any, width?: number, height?: number, bpm?: number }} o */
-export async function createOpening({ design, width = 1920, height = 1080, bpm = BPM }) {
-  setFrame(width, height);
-  await loadFonts();
+/** @param {{ design: any, press: any, bpm?: number }} o */
+/** Its shots as [beat, shot, burst colors] for cut.js, and the parts of it later sections reuse. */
+export async function createOpening({ design, press, bpm = BPM }) {
   const beat = 60 / bpm;
   const { seed } = design;
   const cfg = generateArtwork(seed, W, H, design.colors ?? [], design.settings ?? null);
@@ -82,7 +67,6 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
         .toHexString()
     );
   const [cColor, cShapes, cStars, cNebula] = inks;
-  const press = createPress();
 
   /* ---------- the layers ---------- */
 
@@ -99,10 +83,12 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
   gasBox.drawImage(gas, 0, 0);
   const gasTones = tonesOf(onBlack);
   // The gas as a halftone wants it: dark where it is bright, its own range stretched to the full one
-  const gasPlate = canvas(W, H);
-  {
-    const g = gasPlate.getContext('2d');
-    g.drawImage(onBlack, 0, 0);
+  const plateOf = layer => {
+    const c = canvas(W, H);
+    const g = c.getContext('2d');
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, W, H);
+    g.drawImage(layer, 0, 0);
     const px = g.getImageData(0, 0, W, H);
     const d = px.data;
     const light = i => (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255;
@@ -113,7 +99,9 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
     for (let i = 0; i < d.length; i += 4)
       d[i] = d[i + 1] = d[i + 2] = 255 * (1 - clamp01((light(i) - lo) / Math.max(0.05, hi - lo)));
     g.putImageData(px, 0, 0);
-  }
+    return c;
+  };
+  const gasPlate = plateOf(gas);
 
   // A layer in one ink: its own light and shade, as tints
   const separate = (layer, ink, { flat = false, alpha = 1 } = {}) => {
@@ -883,37 +871,17 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
     [PLATES, stack, [BLACK, cColor]],
     [DROP, whole]
   ];
-  const seconds = TOTAL * beat;
-  function draw(g, t) {
-    setFrame(width, height);
-    g.setTransform(g.canvas.width / W, 0, 0, g.canvas.height / H, 0, 0);
-    g.imageSmoothingQuality = 'high';
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = 'source-over';
-    const now = Math.min(t, seconds - 0.001) / beat;
-    const [from, shot] = CUTS[lastOf(CUTS, ([b]) => now >= b)];
-    shot(g, now - from, t, from * beat);
-    for (const [b, , colors] of CUTS)
-      if (colors) burst(g, `film${b}`, (t - b * beat + 0.13) / 0.29, colors, 0.42);
-    g.setTransform(1, 0, 0, 1, 0, 0);
-  }
-  // Everything met once now, so nothing is drawn for the first time while it plays
-  const spare = canvas(W, H);
-  for (let b = 0; b < TOTAL; b += 0.7) draw(spare.getContext('2d'), b * beat);
-  spare.width = 0;
-
   return {
-    draw,
-    seconds,
+    cuts: CUTS,
     piece,
+    inks,
+    plateOf,
+    look: { ...field.look, u: hero?.u ?? 0.2 },
     /** The figure as the shapes make it at the moment they line up, to test against the artwork's own. */
     aligned(g) {
       drawDrift(g, ALIGNED * beat, HOME, { line: BLACK, solid: () => '#fff' });
     },
     figure,
-    dispose() {
-      press.dispose();
-      gl.dispose();
-    }
+    dispose: () => gl.dispose()
   };
 }
