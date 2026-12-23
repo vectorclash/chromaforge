@@ -43,7 +43,8 @@ vec4 climb(vec4 worn, vec2 uv) {
 // The picture breaking up, the way a signal does: several faults at once, each on its own uneven clock, most of
 // them slight and a few hard. In one pass, three reads a pixel.
 //   bands   cut to uneven heights; most slip a hair, now and then one goes far, and a thin one smears
-//   blocks  of three sizes, wide like a video codec's: from elsewhere in the picture, gone coarse, or down to one ink
+//   patches a few areas at a time, each a grid whose cells split into smaller grids. A patch has one fault it mostly
+//           shows -- its cells taken from the same way over, gone coarse, or down to one ink -- so it hangs together
 //   color   never apart by the same amount twice
 const GLITCH = /* glsl */ `
 uniform sampler2D uPicture;
@@ -89,19 +90,52 @@ void main() {
   if (tall < 0.05 && hash(vec2(id, 6.0)) < 0.35 * power) at.x = (floor(at.x * 7.0) + 0.5) / 7.0;
 
   float inked = 0.0;
+  float edge = 0.0;
+  float loose = 0.0;
+  vec2 unit = vec2(0.09, 0.055);
   for (int i = 0; i < 3; i++) {
     float n = float(i);
-    float many = 5.0 * exp2(n);
-    vec2 cell = floor(uv * vec2(many, many * 1.7));
-    vec2 key = cell + vec2(beat(9.0 + 4.0 * n, n * 5.0) * 7.3, n * 31.0);
-    if (hash(key) > (0.03 + 0.012 * n) * (0.3 + 2.0 * near) * power) continue;
-    float what = hash(key + 0.37);
-    if (what < 0.45) at += (vec2(hash(key + 0.11), hash(key + 0.71)) - 0.5) * vec2(0.22, 0.1);
-    else if (what < 0.75) at = (floor(at * 34.0) + 0.5) / 34.0;
-    else inked = 1.0;
+    vec2 key = vec2(beat(5.0 + 1.3 * n, n * 9.0), n * 17.0 + 3.0);
+    if (hash(key) > 0.2 + 0.5 * uAmount) continue;
+    vec2 most = vec2(3.0 + floor(4.0 * hash(key + 0.2)), 2.0 + floor(4.0 * hash(key + 0.4)));
+    float up = uFront < 0.0 ? hash(key + 0.6) * 0.8 + 0.1 : uFront + (hash(key + 0.6) - 0.5) * 0.3;
+    vec2 from = floor(vec2(0.12 + 0.76 * hash(key + 0.8), up) / unit - most * 0.5);
+    vec2 spot = uv / unit - from;
+    if (spot.x < 0.0 || spot.y < 0.0 || spot.x >= most.x || spot.y >= most.y) continue;
+    // Which cell of the grid, going down into a smaller grid wherever one has split
+    vec2 cell = floor(spot);
+    vec2 inside = fract(spot);
+    float fine = 1.0;
+    float roll = hash(cell + key * 1.7);
+    // Its outline is ragged: cells at the rim are often whole
+    bool rim = cell.x < 1.0 || cell.y < 1.0 || cell.x > most.x - 2.0 || cell.y > most.y - 2.0;
+    if (rim && roll < 0.45) continue;
+    for (int k = 0; k < 2; k++) {
+      if (hash(vec2(roll, float(k) + 2.0)) < 0.45) break;
+      vec2 quarter = floor(inside * 2.0);
+      inside = fract(inside * 2.0);
+      fine *= 2.0;
+      roll = hash(quarter + vec2(roll * 91.0, float(k)));
+    }
+    loose = 1.0;
+    float lead = hash(key + 1.1);
+    float what = hash(vec2(roll, 8.0)) < 0.65 ? lead : hash(vec2(roll, 9.0));
+    float on = hash(vec2(roll, 10.0));
+    if (on < 0.3) continue;
+    if (what < 0.45) {
+      // The whole patch looks the same way over; smaller cells look further
+      vec2 way = floor((vec2(hash(key + 1.3), hash(key + 1.5)) - 0.5) * vec2(5.0, 4.0) + 0.5);
+      at += way * unit * (0.5 + 0.5 * fine) * 0.5;
+    } else if (what < 0.72) at = (floor(at * 17.0 * fine) + 0.5) / (17.0 * fine);
+    else if (on > 0.55) inked = 1.0;
+    else {
+      // Only its outline, a pixel or so wide
+      vec2 gap = min(inside, 1.0 - inside) * unit / fine;
+      edge = max(edge, step(min(gap.x, gap.y), 0.004));
+    }
   }
 
-  float apart = 0.006 * uAmount + 0.032 * power * hash(vec2(id, 7.0)) * (0.3 + near);
+  float apart = 0.006 * uAmount + 0.032 * power * hash(vec2(id, 7.0)) * (0.3 + near) + 0.012 * loose * uAmount;
   vec2 split = vec2(apart, apart * 0.25 * (hash(vec2(now, 8.0)) - 0.5));
   vec4 r = texture2D(uPicture, (at - split - 0.5) / uScale + 0.5);
   vec4 g = texture2D(uPicture, (at - 0.5) / uScale + 0.5);
@@ -112,6 +146,7 @@ void main() {
   vec3 srgb = mix(lin * 12.92, 1.055 * pow(lin, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, lin));
   float light = dot(srgb, vec3(0.3, 0.59, 0.11));
   srgb = mix(srgb, mix(uInk * 0.25, uInk, step(0.38, light)), inked);
+  srgb = mix(srgb, uInk, edge * step(0.5, a));
   gl_FragColor = vec4(srgb * a, a);
 }
 `;
@@ -237,7 +272,7 @@ async function createScene(mount, size) {
       uniforms: {
         uPicture: { value: picture.texture },
         uAmount: { value: 0 },
-        uTime: { value: 0 },
+        uTime: { value: Math.random() * 99 }, // or the first one of a visit would always be the same
         uInk: { value: new THREE.Vector3() },
         uFront: { value: -1 },
         uScale: { value: px / size }
