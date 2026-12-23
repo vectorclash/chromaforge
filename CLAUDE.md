@@ -7816,8 +7816,9 @@ and every caption shares the row of the buttons below (`--art`, `--cap` in home.
 and nebula pictures (`useRising`, studio/pictures.jsx), change the same way, and all of them drain while a new piece is plotted.
 **Home's shirt** (Aaron, 2026-12-23): Shuffle breaks its picture up while the new print climbs, and a hard spin does it
 lightly (`GLITCH` in Shirt.jsx, one pass, drawn only while it is on). Several faults at once on uneven clocks, most slight and a
-few hard: bands of uneven height, patches (grids whose cells split into smaller grids, each patch mostly one fault: moved, coarse, or in the new
-piece's ink -- Aaron: faults happen "in clusters... grid-like, interconnected", not scattered),
+few hard: bands of uneven height, patches (grids whose cells split into smaller grids, each patch mostly one fault: moved, coarse, static or a
+barcode in the new piece's inks, with flat bars running out past it -- Aaron: "in clusters... grid-like, interconnected", then a
+reference picture of exactly those parts),
 trembling lines, a color split that keeps changing. A first version of same-sized bands knocked far aside was "a little uniform"; a
 shockwave and about twice this much of everything was too much. It turns to the pointer only
 within about one and a half shirt-widths ("it's always just facing one direction" when followed from anywhere). One layer of

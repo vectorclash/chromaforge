@@ -94,6 +94,7 @@ export function usePiece(first) {
         ? {
             ...m.taken,
             ink: inksOf(resolveDesignPalette(next))[0],
+            inks: inksOf(resolveDesignPalette(next)),
             now: settingsOf(m.taken, m.mine, next)
           }
         : null

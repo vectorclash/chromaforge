@@ -13,6 +13,8 @@ import {
 import { TEXTURE_SIZE, composeShirtSheet } from '../components/TshirtPreview';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { PRIORITY_SHIRT } from '../render/renderOffThread';
+import { resolveDesignPalette } from '../render/resolvedPalette';
+import { inksOf } from './ink';
 import { calm, play, tempo } from './motion';
 import { color } from './tokens';
 
@@ -43,8 +45,9 @@ vec4 climb(vec4 worn, vec2 uv) {
 // The picture breaking up, the way a signal does: several faults at once, each on its own uneven clock, most of
 // them slight and a few hard. In one pass, three reads a pixel.
 //   bands   cut to uneven heights; most slip a hair, now and then one goes far, and a thin one smears
-//   patches a few areas at a time, each a grid whose cells split into smaller grids. A patch has one fault it mostly
-//           shows -- its cells taken from the same way over, gone coarse, or down to one ink -- so it hangs together
+//   patches a few areas at a time, wide ones, each a grid whose cells split into smaller grids. A cell is taken from
+//           elsewhere, gone coarse, or turned to static or a barcode in the new piece's colors, and a patch mostly
+//           has one of these, so it hangs together. Flat bars lie over it and run out past its ends.
 //   color   never apart by the same amount twice
 const GLITCH = /* glsl */ `
 uniform sampler2D uPicture;
@@ -52,13 +55,18 @@ uniform float uAmount;
 uniform float uTime;
 uniform float uFront;
 uniform float uScale;
-uniform vec3 uInk;
+uniform vec3 uInks[5];
 varying vec2 vUv;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // Counts up unevenly: some of its beats are held, some hardly seen
 float beat(float rate, float from) {
   float t = uTime * rate + from;
   return floor(t + 0.5 * sin(t * 1.7) + 0.2 * sin(t * 0.61));
+}
+vec3 inkAt(float h) {
+  int n = int(h * 4.999);
+  for (int i = 0; i < 5; i++) if (i == n) return uInks[i];
+  return uInks[0];
 }
 void main() {
   vec2 uv = (vUv - 0.5) * uScale + 0.5;
@@ -89,18 +97,33 @@ void main() {
   vec2 at = uv + vec2(slip, 0.0);
   if (tall < 0.05 && hash(vec2(id, 6.0)) < 0.35 * power) at.x = (floor(at.x * 7.0) + 0.5) / 7.0;
 
-  float inked = 0.0;
-  float edge = 0.0;
+  vec4 paint = vec4(0.0); // a flat color over the picture, and how much of it there is
+  float bars = 0.0;
   float loose = 0.0;
-  vec2 unit = vec2(0.09, 0.055);
+  vec2 unit = vec2(0.075, 0.045);
   for (int i = 0; i < 3; i++) {
     float n = float(i);
     vec2 key = vec2(beat(5.0 + 1.3 * n, n * 9.0), n * 17.0 + 3.0);
     if (hash(key) > 0.2 + 0.5 * uAmount) continue;
-    vec2 most = vec2(3.0 + floor(4.0 * hash(key + 0.2)), 2.0 + floor(4.0 * hash(key + 0.4)));
+    vec2 most = vec2(4.0 + floor(5.0 * hash(key + 0.2)), 2.0 + floor(3.0 * hash(key + 0.4)));
     float up = uFront < 0.0 ? hash(key + 0.6) * 0.8 + 0.1 : uFront + (hash(key + 0.6) - 0.5) * 0.3;
-    vec2 from = floor(vec2(0.12 + 0.76 * hash(key + 0.8), up) / unit - most * 0.5);
+    vec2 from = floor(vec2(0.15 + 0.7 * hash(key + 0.8), up) / unit - most * 0.5);
     vec2 spot = uv / unit - from;
+
+    for (int k = 0; k < 4; k++) {
+      vec2 bar = key + float(k) * 3.7 + 40.0;
+      if (hash(bar) > 0.25 + 0.6 * uAmount) continue;
+      float thick = hash(bar + 0.1);
+      thick = 0.06 + 0.7 * thick * thick * thick;
+      float mid = hash(bar + 0.3) * most.y;
+      float left = (hash(bar + 0.5) * 1.1 - 0.35) * most.x;
+      float wide = (0.25 + 0.7 * hash(bar + 0.7)) * most.x;
+      if (abs(spot.y - mid) < thick * 0.5 && spot.x > left && spot.x < left + wide) {
+        paint = vec4(inkAt(hash(bar + 0.9)), 1.0);
+        bars = 1.0;
+      }
+    }
+
     if (spot.x < 0.0 || spot.y < 0.0 || spot.x >= most.x || spot.y >= most.y) continue;
     // Which cell of the grid, going down into a smaller grid wherever one has split
     vec2 cell = floor(spot);
@@ -118,20 +141,19 @@ void main() {
       roll = hash(quarter + vec2(roll * 91.0, float(k)));
     }
     loose = 1.0;
-    float lead = hash(key + 1.1);
-    float what = hash(vec2(roll, 8.0)) < 0.65 ? lead : hash(vec2(roll, 9.0));
-    float on = hash(vec2(roll, 10.0));
-    if (on < 0.3) continue;
-    if (what < 0.45) {
+    float what = hash(vec2(roll, 8.0)) < 0.65 ? hash(key + 1.1) : hash(vec2(roll, 9.0));
+    if (hash(vec2(roll, 10.0)) < 0.35) continue;
+    if (what < 0.32) {
       // The whole patch looks the same way over; smaller cells look further
       vec2 way = floor((vec2(hash(key + 1.3), hash(key + 1.5)) - 0.5) * vec2(5.0, 4.0) + 0.5);
       at += way * unit * (0.5 + 0.5 * fine) * 0.5;
-    } else if (what < 0.72) at = (floor(at * 17.0 * fine) + 0.5) / (17.0 * fine);
-    else if (on > 0.55) inked = 1.0;
-    else {
-      // Only its outline, a pixel or so wide
-      vec2 gap = min(inside, 1.0 - inside) * unit / fine;
-      edge = max(edge, step(min(gap.x, gap.y), 0.004));
+    } else if (what < 0.5) at = (floor(at * 17.0 * fine) + 0.5) / (17.0 * fine);
+    else if (bars < 0.5) {
+      // Static is whole pixels of its own, the same size in every cell, and a barcode runs on from cell to cell
+      vec2 speck = floor(uv / unit * vec2(5.0, 3.0));
+      if (what > 0.78) speck = vec2(speck.x * 2.0 + floor(fract(uv.x / unit.x * 5.0) * 2.0), cell.y);
+      float h = hash(speck + key);
+      if (what <= 0.78 || h > 0.45) paint = vec4(inkAt(hash(speck + key + 0.5)), 1.0);
     }
   }
 
@@ -144,9 +166,9 @@ void main() {
   // The scene is in linear light and the screen wants sRGB
   vec3 lin = clamp(vec3(r.r, g.g, b.b) / max(a, 1e-4), 0.0, 1.0);
   vec3 srgb = mix(lin * 12.92, 1.055 * pow(lin, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, lin));
-  float light = dot(srgb, vec3(0.3, 0.59, 0.11));
-  srgb = mix(srgb, mix(uInk * 0.25, uInk, step(0.38, light)), inked);
-  srgb = mix(srgb, uInk, edge * step(0.5, a));
+  // Bars run on past the shirt; everything else stays on it
+  a = max(a, bars);
+  srgb = mix(srgb, paint.rgb, paint.a);
   gl_FragColor = vec4(srgb * a, a);
 }
 `;
@@ -273,7 +295,7 @@ async function createScene(mount, size) {
         uPicture: { value: picture.texture },
         uAmount: { value: 0 },
         uTime: { value: Math.random() * 99 }, // or the first one of a visit would always be the same
-        uInk: { value: new THREE.Vector3() },
+        uInks: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) },
         uFront: { value: -1 },
         uScale: { value: px / size }
       },
@@ -306,10 +328,12 @@ async function createScene(mount, size) {
     mount.appendChild(renderer.domElement);
 
     return {
-      // The ink a block of it goes down to while it is broken up, from the piece arriving
-      ink(c) {
-        const { r, g, b } = tinycolor(c).toRgb();
-        fx.uInk.value.set(r / 255, g / 255, b / 255);
+      // What it is painted with while it is broken up: the arriving piece's colors, and black
+      inks(list) {
+        fx.uInks.value.forEach((v, i) => {
+          const { r, g, b } = tinycolor(i === 4 ? color.black[0] : list[i % list.length]).toRgb();
+          v.set(r / 255, g / 255, b / 255);
+        });
       },
       dispose,
       // One upload; `climb` then brings it on without touching it again
@@ -422,7 +446,7 @@ export default function Shirt({ size, design, hit = null, renderDesignBlob, onCl
       return undefined;
     }
     fx.to = 0.45;
-    scene.ink(hit.ink);
+    scene.inks(hit.inks);
     wake.current();
     // Whatever becomes of the print, it doesn't go on for ever
     const t = setTimeout(() => !printing.current && (fx.to = 0), 1500 * tempo());
@@ -431,6 +455,7 @@ export default function Shirt({ size, design, hit = null, renderDesignBlob, onCl
   const worn = useRef(false);
   useEffect(() => {
     if (!scene || !ready) return undefined;
+    if (!fx.hit) scene.inks(inksOf(resolveDesignPalette(design)));
     let stop = () => {};
     const io = new IntersectionObserver(
       ([e]) => {
@@ -472,6 +497,8 @@ export default function Shirt({ size, design, hit = null, renderDesignBlob, onCl
       io.disconnect();
       stop();
     };
+    // `ready` is this design's
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, ready, fx]);
 
   // The hand: spin and flick
