@@ -7827,3 +7827,6 @@ picture stay 0.8s ("lingers a little too long" at 1.5) and shut like a title bar
 **Home's About is built round the seed** (Aaron, 2026-12-23: v1's "I wanted to make art with code. Then I kept going." headline
 was in the old voice and broke badly). "8 characters / made your artwork." (the count is the real seed's), its columns, then three
 short parts. The headline is two set lines at every width; don't let a loud line wrap on its own and strand a word or two.
+**A saved piece shown larger than its 640px thumbnail is drawn again from its seed** (`SavedPic.jsx`): the thumbnail first, the
+sharp one over it as it nears the screen, at the lowest render priority. Phones need no more than the thumbnail. Use it in the
+gallery.

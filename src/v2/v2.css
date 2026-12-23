@@ -585,6 +585,13 @@ body:has(.v2) {
 .pic:hover::after {
   box-shadow: inset 0 0 0 1px var(--fg);
 }
+.v2 .pic-sharp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: appear var(--d-appear) linear;
+}
 /* a line of paper inside the ink, so it shows on a dark piece too */
 .pic[aria-pressed='true']::after {
   box-shadow:

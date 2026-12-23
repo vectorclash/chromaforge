@@ -3,17 +3,11 @@
 // Below: where this came from, a few chosen pieces, and what a piece can be worn on.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import GalleryThumbnail from '../components/ui/GalleryThumbnail';
 import { useAuth } from '../context/AuthContext';
 import { useStudio } from '../context/StudioContext';
 import { useJsonLd } from '../hooks/useJsonLd';
 import { usePageMeta } from '../hooks/usePageMeta';
-import {
-  MAX_FEATURED,
-  getThumbnailUrl,
-  listFeaturedDesigns,
-  listTopLikedDesigns
-} from '../lib/designs';
+import { MAX_FEATURED, listFeaturedDesigns, listTopLikedDesigns } from '../lib/designs';
 import { humanError } from '../lib/errorMessage';
 import { listCatalogProducts, STARTER_PRODUCT_IDS } from '../lib/printful';
 import { track, visibleMs } from '../lib/track';
@@ -21,6 +15,7 @@ import { copyText } from '../utils/clipboard';
 import { buildStudioShareUrl, getDesignIdFromUrl } from '../utils/urlConfig';
 import Footer from './Footer';
 import Header from './Header';
+import SavedPic from './SavedPic';
 import Shirt from './Shirt';
 import { inkOn, inksOf } from './ink';
 import { Set as Words } from './motion';
@@ -365,11 +360,7 @@ function Favorites() {
         {(rows ?? Array.from({ length: MAX_FEATURED }, () => null)).map((row, i) =>
           row ? (
             <button type="button" key={row.id} onClick={() => wear(row)}>
-              <span className="pic">
-                {getThumbnailUrl(row.user_id, row.id) && (
-                  <GalleryThumbnail design={row} className="" />
-                )}
-              </span>
+              <SavedPic row={row} />
               {titled(row)}
             </button>
           ) : (
