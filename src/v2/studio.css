@@ -1,6 +1,8 @@
 /* The studio: the artwork on the left at a stated ratio, one rail of controls on the right. On phones the
    artwork is the whole screen, with one panel on it. */
+/* --head: the rail's first row. The artwork starts under it, level with the layers' pictures. */
 .studio {
+  --head: 46px;
   --swatch-edge: color-mix(in srgb, var(--black) 16%, transparent);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 376px;
@@ -27,8 +29,8 @@
 .window {
   container-type: size;
   display: grid;
-  place-items: center;
-  padding-right: 56px;
+  place-items: start center;
+  padding: var(--head) 56px 0 0;
 }
 .plate {
   position: relative;
@@ -320,7 +322,7 @@
 .mode {
   display: flex;
   gap: 22px;
-  margin-bottom: 14px;
+  height: var(--head);
 }
 .mode button {
   height: 32px;
@@ -406,6 +408,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  height: var(--head);
   border-bottom: 1px solid var(--fg);
 }
 /* a panel's rows fade up in place, in order */
@@ -648,6 +651,7 @@
 }
 .over[data-sheet] .window {
   grid-area: 1 / 1;
+  place-items: center;
   padding: 26px 34px;
 }
 .plate[data-free] {
@@ -682,7 +686,7 @@
   bottom: 100%;
   left: 0;
   gap: 0;
-  margin: 0;
+  height: auto;
 }
 .slip .mode button {
   height: 40px;
