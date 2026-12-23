@@ -54,7 +54,7 @@ export function slotPhotos(slot) {
 // store-wide 10-a-minute limit customers share, so a mockup is only ever made on a click. One
 // made in this browser in the last 12 hours comes straight back from useMockup's cache.
 // `reel` is false for a feed post, which places each photo on its own and has no use for framing.
-export default function ProductSlot({ index, slot, design, catalog, signedIn, onChange, onRemove, reel = true }) {
+export default function ProductSlot({ index, slot, design, catalog, signedIn, onChange, onRemove, reel = true, framing = true }) {
   const { status, error, images, elapsedSeconds, retryWaitSeconds, generate, sync } = useMockup();
   const [detail, setDetail] = useState(null); // { product, variants } + printfileSpecs
   const [loadError, setLoadError] = useState(null);
@@ -220,7 +220,7 @@ export default function ProductSlot({ index, slot, design, catalog, signedIn, on
         </div>
       )}
 
-      {reel && (
+      {reel && framing && (
         <div className="mt-3 flex items-center justify-between gap-3 text-xs">
           <span className="text-neutral-500">Framing in the Reel</span>
           <div className="flex gap-1" role="group" aria-label="Framing">

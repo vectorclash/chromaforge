@@ -35,6 +35,8 @@ import {
 import { DEFAULT_POST, fullCaption } from './postText';
 import { createAdComposer } from './adComposer';
 import { createExplainComposer, explainTimeline, MOTION_BLUR } from './explainComposer';
+import { createProofExplainer, proofExplainTimeline } from './proof/explainer';
+import { createProofReel } from './proof/reel';
 import { CAPTION_STYLES } from './captions';
 import { adTimeline, AD_FPS, DEFAULT_TEMPO, AD_SIZES, adSize } from './adTimeline';
 import { planFromLink, renderMusic, encodeWav, loadWav } from './orrery';
@@ -153,6 +155,11 @@ export default function AdBuilder() {
   // The size the Reel, Flight and Explainer export at (AD_SIZES). Feed posts keep their own 4:5. An
   // ad saved before sizes has none, and is 9:16.
   const [size, setSize] = useState(AD_SIZES[0].id);
+  // How the Reel and the Explainer look: 'proof' (proof/, an edit of flat inks, halftone and line work
+  // cut on the beat, since 2026-12-22) or 'glass' (adComposer / explainComposer). An ad saved before
+  // there was a choice has none, and opens as 'glass', the way it was made.
+  const [look, setLook] = useState('proof');
+  const isProof = look === 'proof';
   const sz = adSize(size);
   const previewW = sz.width / 2;
   const previewH = sz.height / 2;
@@ -212,7 +219,12 @@ export default function AdBuilder() {
       slots.flatMap(s =>
         slotPhotos(s)
           .filter(p => p.url)
-          .map(p => ({ url: p.url, fit: s.fit || 'cutout', productId: s.productId }))
+          .map(p => ({
+            url: p.url,
+            fit: s.fit || 'cutout',
+            productId: s.productId,
+            source: p.source
+          }))
       ),
     [slots]
   );
@@ -257,7 +269,10 @@ export default function AdBuilder() {
   const flightPlay = flightBars ? { ...flight, seconds: flightBars * barSec } : flight;
   const flightSeconds = flightOptions(flightPlay).seconds;
   const flightTextOn = flight.text ? { title: design?.title ?? null } : null;
-  const explainTL = useMemo(() => explainTimeline(tempo), [tempo]);
+  const explainTL = useMemo(
+    () => (isProof ? proofExplainTimeline(tempo) : explainTimeline(tempo)),
+    [tempo, isProof]
+  );
   // The timeline the preview, export and music follow: the Reel's or the explainer's.
   const activeTimeline = format === 'explain' ? explainTL : timeline;
   // How long the music must be: the timeline, or the flight's loop.
@@ -353,7 +368,7 @@ export default function AdBuilder() {
     if (readout) showTime(t);
   };
 
-  const flightKey = reelDesign ? JSON.stringify([reelDesign, design?.title, size]) : '';
+  const flightKey = reelDesign ? JSON.stringify([reelDesign, design?.title, size, look]) : '';
   useEffect(() => {
     if (!reelDesign) return;
     let cancelled = false;
@@ -361,16 +376,26 @@ export default function AdBuilder() {
     setPreviewState('building');
     setPreviewError(null);
     // Layered: the flight shows on its own canvas under the frame canvas -- see createAdComposer.
-    createAdComposer({
-      design: reelDesign,
-      title: design?.title,
-      width: previewW,
-      height: previewH,
-      exact: false,
-      layered: true,
-      exportWidth: sz.width,
-      exportHeight: sz.height
-    })
+    (isProof
+      ? // Drawn at its full size into the one canvas: it is nearly all flat color and cheap copies
+        createProofReel({
+          design: reelDesign,
+          title: design?.title,
+          width: sz.width,
+          height: sz.height,
+          exact: false
+        })
+      : createAdComposer({
+          design: reelDesign,
+          title: design?.title,
+          width: previewW,
+          height: previewH,
+          exact: false,
+          layered: true,
+          exportWidth: sz.width,
+          exportHeight: sz.height
+        })
+    )
       .then(async c => {
         built = c;
         if (cancelled) return c.dispose();
@@ -382,11 +407,11 @@ export default function AdBuilder() {
           await c.setPhotos(placed.photos, placed.photoLayout);
           if (cancelled) return;
         } while (placed.key !== photosRef.current.key);
-        flightHostRef.current?.appendChild(c.flightCanvas);
+        if (c.flightCanvas) flightHostRef.current?.appendChild(c.flightCanvas);
         // The Blocks name ticker sits just over the flight (a cut's layer goes over it).
         if (c.tickerCanvas) flightHostRef.current?.appendChild(c.tickerCanvas);
-        lockupHostRef.current?.appendChild(c.lockupCanvas);
-        lockupHostRef.current?.appendChild(c.blocksCanvas);
+        if (c.lockupCanvas) lockupHostRef.current?.appendChild(c.lockupCanvas);
+        if (c.blocksCanvas) lockupHostRef.current?.appendChild(c.blocksCanvas);
         composerRef.current = c;
         setPreviewState('ready');
         drawAt(play.current.t);
@@ -417,7 +442,7 @@ export default function AdBuilder() {
   // copied in), so it needs none of the Reel's layering.
   const explainKey =
     format === 'explain' && flightDesign
-      ? JSON.stringify([flightDesign, design?.title, explain.salt, explain.garment, size])
+      ? JSON.stringify([flightDesign, design?.title, explain.salt, explain.garment, size, look])
       : '';
   useEffect(() => {
     if (!explainKey) return;
@@ -425,11 +450,12 @@ export default function AdBuilder() {
     let built = null;
     setPreviewState('building');
     setPreviewError(null);
-    createExplainComposer({
+    const build = isProof ? createProofExplainer : createExplainComposer;
+    build({
       design: flightDesign,
       title: design?.title,
-      width: previewW,
-      height: previewH,
+      width: isProof ? sz.width : previewW,
+      height: isProof ? sz.height : previewH,
       salt: explain.salt,
       garment: explain.garment,
       // Fewer moments per frame live than in the file, so the preview keeps its frame rate; and the
@@ -466,7 +492,7 @@ export default function AdBuilder() {
   }, [adLength, format]);
 
   // Timing, text or tempo changed while paused: redraw where the playhead is.
-  const drawKey = JSON.stringify([activeTimeline.total, timing, overlay, format, explain]);
+  const drawKey = JSON.stringify([activeTimeline.total, timing, overlay, format, explain, look]);
   useEffect(() => {
     if (play.current.t > activeTimeline.total) play.current.t = 0;
     if (!play.current.playing) drawAt(play.current.t);
@@ -809,6 +835,7 @@ export default function AdBuilder() {
     name: adName,
     format,
     size,
+    look,
     design,
     slots,
     music,
@@ -857,6 +884,7 @@ export default function AdBuilder() {
       setPost(ad.post ?? DEFAULT_POST);
       setFormat(ad.format ?? 'reel');
       setSize(adSize(ad.size).id);
+      setLook(ad.look ?? 'glass');
       setFeed(ad.feed ?? { slides: [] });
       setFlight(ad.flight ?? {});
       setExplain({ ...DEFAULT_EXPLAIN, ...ad.explain });
@@ -880,7 +908,7 @@ export default function AdBuilder() {
   // A full-size composer for the file: the Reel's (with its photos placed) or the explainer's.
   const fullComposer = async () => {
     if (format === 'explain')
-      return createExplainComposer({
+      return (isProof ? createProofExplainer : createExplainComposer)({
         design: flightDesign,
         title: design?.title,
         width: sz.width,
@@ -889,7 +917,7 @@ export default function AdBuilder() {
         garment: explain.garment,
         quality: sceneQuality(flightQuality)
       });
-    const comp = await createAdComposer({
+    const comp = await (isProof ? createProofReel : createAdComposer)({
       design: flightDesign,
       title: design?.title,
       width: sz.width,
@@ -1229,6 +1257,23 @@ export default function AdBuilder() {
               />
             </div>
           )}
+          {(format === 'reel' || isExplain) && (
+            <div className="mt-2 flex items-center justify-end gap-2">
+              <span className="text-xs text-neutral-500">Look</span>
+              <Segmented
+                label="Look"
+                value={look}
+                options={[
+                  ['proof', 'Proof'],
+                  ['glass', 'Glass']
+                ]}
+                onChange={v => {
+                  pause();
+                  setLook(v);
+                }}
+              />
+            </div>
+          )}
           <div className="mt-3 flex gap-2">
             <input
               value={name}
@@ -1374,6 +1419,8 @@ export default function AdBuilder() {
                 onChange={v => setExplain(x => ({ ...x, garment: v }))}
               />
             </div>
+            {!isProof && (
+              <>
             <div className="mt-2 flex items-center justify-between gap-3 text-sm">
               <span className="text-neutral-400">Captions</span>
               <Segmented
@@ -1392,6 +1439,8 @@ export default function AdBuilder() {
                 onChange={v => setExplain(x => ({ ...x, motionBlur: v }))}
               />
             </div>
+              </>
+            )}
             <div className="mt-3 flex items-center gap-3">
               <Button
                 size="sm"
@@ -1445,6 +1494,7 @@ export default function AdBuilder() {
                   }
                   onRemove={() => setSlots(s => s.filter(x => x.uid !== slot.uid))}
                   reel={!isFeed}
+                  framing={!isProof} // the Proof look frames each photo by what is in it
                 />
               ))}
             </div>
@@ -1673,6 +1723,7 @@ export default function AdBuilder() {
                   onChange={e => setOverlay(o => ({ ...o, text: e.target.value }))}
                   className="min-w-0 flex-1 rounded-md border border-white/15 bg-neutral-900 px-2 py-1.5 text-sm"
                 />
+                {!isProof && (
                 <Segmented
                   label="Text position"
                   value={overlay.position}
@@ -1682,7 +1733,15 @@ export default function AdBuilder() {
                   ]}
                   onChange={v => setOverlay(o => ({ ...o, position: v }))}
                 />
+                )}
               </div>
+              {isProof ? (
+                <p className="mt-2 text-xs text-neutral-500">
+                  The wordmark and this line go up a beat after the first product and stay. The
+                  opening shows the design&rsquo;s name.
+                </p>
+              ) : (
+                <>
               <div className="mt-3">
                 <Segmented
                   label="Text style"
@@ -1707,6 +1766,8 @@ export default function AdBuilder() {
                   product. CHROMA&rsquo;s color wave marks new products, at most once every 2 bars.
                   Products are placed clear of it.
                 </p>
+              )}
+                </>
               )}
             </Section>
           </>
@@ -1928,8 +1989,8 @@ export default function AdBuilder() {
             <div ref={flightHostRef} className="absolute inset-0" />
             <canvas
               ref={canvasRef}
-              width={previewW}
-              height={previewH}
+              width={isProof && !isFlight ? sz.width : previewW}
+              height={isProof && !isFlight ? sz.height : previewH}
               className="absolute inset-0 h-full w-full"
             />
             <div ref={lockupHostRef} className="pointer-events-none absolute inset-0" />

@@ -5,6 +5,41 @@ Working list for Aaron + Claude, written after the full pre-launch review on 202
 hardening"). Check items off / delete sections as they land — like CLAUDE.md, this file
 tracks what's true now, not history.
 
+## Proof — the new style: where it stands (2026-12-23)
+
+One style for the site, the ads and the film: a printer's proof sheet, plus Marathon's sense of pace.
+Everything not on `master` is on the branch **`proof-redesign`**, dev-server pages only.
+
+**Done**
+- **Ad builder**: the Proof look for the Reel and the Explainer (CLAUDE.md, ad builder (16)).
+- **Site mockup** (`site-proof.html`): Home, Studio, Shop, Product, Gallery, phone menu.
+- **Film experiments** (`explainer-film.html`): the assembly shot (shapes, stars and nebula lining up
+  into the artwork) and three settings-menu looks. From before the current style.
+- **Aurora** palette, live.
+
+**Next: the YouTube film** (16:9, about 2 minutes, text only, in the Proof look; Aaron, 2026-12-23: "the
+way to go"). Parts: a seed types on; the build (shapes, stars, nebula lock into place, each in its own
+ink); the settings played like an instrument; the wall, one is kept; the shirt in its four panels with
+geometry switched per panel, wrapping onto a turning tee; the product range, cut like the Reel; back to
+the seed, then the logo. Two minutes needs quiet parts, where the ads cut nonstop.
+- [ ] Aaron: an Orrery track, on Song, about 2 minutes, with clear plucks or keys. Vaporwave was the idea.
+- [ ] Claude: parts 1 and 2 first (about 30s) to a stand-in beat, reusing the assembly shot's idea and
+  `src/adBuilder/proof`. Retime to the track later.
+- [ ] Run the flash check on it.
+
+**The site: Aaron is thinking it over. Do not build on it unprompted.** To settle before any real build:
+- [ ] Commit to Proof for the site at all? The bar: as fun to play with as today's, "fun but not silly".
+- [ ] The phone studio (full-screen artwork, one panel that tucks away): "feels better", no final word.
+- [ ] Phone navigation: links across the top felt crowded; the menu that replaced them is undecided.
+- Missing from the mockup: Account, likes, sign-in, real Save and Buy, custom sizes, 8K, SVG and MP4
+  downloads. Every page needs its real behavior carried over.
+- Ideas not built: a hard flick of the shirt printing a new piece; "everything else disappears while you
+  drag a slider" on the desktop studio.
+
+**Ad builder leftovers**
+- [ ] Post one Proof ad to Instagram and look at it on a phone (none posted yet).
+- [ ] Flight mode and feed posts in Proof, if wanted.
+
 ## Planned — move the website from Hostinger to Cloudflare (decided 2026-11-21, not started)
 
 Why: Hostinger is shared hosting built for WordPress, and it keeps costing workarounds -- FTP outages
