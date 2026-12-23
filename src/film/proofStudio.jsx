@@ -60,98 +60,23 @@ const FINISH_NAMES = {
   recolour: 'Recolor'
 };
 
-/* ---------- one control at a time (phones) ---------- */
-
-// On a phone the panels' controls are not stacked under the artwork: a row of names, and the one
-// picked, in a dock of one fixed height (Aaron: "you have to scroll away from the artwork to use
-// them, and then the artwork is so small"). `pocket`: { extra } or null on larger screens.
-const Pocket = createContext(null);
-
-// A row that scrolls sideways, fading where there is more, with the picked item kept in view
-function Row({ className = '', at, children, ...rest }) {
-  const ref = useRef(null);
-  const [more, setMore] = useState('');
-  const seen = useRef(false);
-  const look = () => {
-    const el = ref.current;
-    const l = el.scrollLeft > 4;
-    const m = el.scrollLeft < el.scrollWidth - el.clientWidth - 4;
-    setMore(l && m ? 'both' : l ? 'left' : m ? 'right' : '');
-  };
-  useEffect(() => {
-    const el = ref.current;
-    const on = el.querySelector('[aria-pressed="true"], [aria-current="true"]');
-    if (on)
-      el.scrollTo({
-        left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2,
-        behavior: seen.current ? 'smooth' : 'auto'
-      });
-    seen.current = true;
-    look();
-  }, [at]);
-  return (
-    <div className={`row ${className}`} ref={ref} data-more={more} onScroll={look} {...rest}>
-      {children}
-    </div>
-  );
-}
-
-const flat = list =>
-  Children.toArray(list).flatMap(c =>
-    c.type === Fragment || c.type === More ? flat(c.props.children) : [c]
-  );
-const titleOf = c => c.props.short ?? c.props.label;
-
-function Controls({ children }) {
-  const pocket = useContext(Pocket);
-  const [picked, setPicked] = useState(null);
-  if (!pocket) return children;
-  const items = flat(children);
-  const on = items.find(c => titleOf(c) === picked) ?? items[0];
-  return (
-    <>
-      <div className="names">
-        <Row at={titleOf(on)} role="group" aria-label="Controls">
-          {items.map(c => (
-            <button
-              key={titleOf(c)}
-              aria-current={c === on ? 'true' : undefined}
-              onClick={() => setPicked(titleOf(c))}
-            >
-              {titleOf(c)}
-            </button>
-          ))}
-        </Row>
-        {pocket.extra}
-      </div>
-      <div className="one" key={titleOf(on)}>
-        {on}
-      </div>
-    </>
-  );
-}
-/** @param {{ label: string, children: any }} props */
-const Group = ({ children }) => children;
-
 /* ---------- controls ---------- */
 
 function Choice({ label, value, options, onPick }) {
-  const Box = useContext(Pocket) ? Row : 'div';
   return (
     <div className="ctl choice" role="group" aria-label={label}>
       <span className="ctl-name">{label}</span>
-      <Box {...(Box === Row ? { at: value } : null)}>
+      <div>
         {options.map(([v, name]) => (
           <button key={v} aria-pressed={v === value} onClick={() => v !== value && onPick(v)}>
             {name}
           </button>
         ))}
-      </Box>
+      </div>
     </div>
   );
 }
 
-/** @param {{ label: string, short?: string, on: boolean, onToggle: (on: boolean) => void }} props `short` is its name in a phone's row */
 function Check({ label, on, onToggle }) {
   return (
     <button className="ctl check" role="switch" aria-checked={on} onClick={() => onToggle(!on)}>
@@ -375,8 +300,8 @@ function ColorPanel({ s }) {
     setWas(null);
   };
   return (
-    <Controls>
-      <Group label="Colors">
+    <>
+      <>
         <div className="inks" role="group" aria-label="Colors. Press one to change it">
           {inks.map((c, i) => (
             <button
@@ -416,14 +341,13 @@ function ColorPanel({ s }) {
             }}
           />
         )}
-      </Group>
+      </>
       <Check
         label="Keep these colors for the next piece"
-        short="Keep"
         on={s.panel.colors.length > 0}
         onToggle={on => s.keepColors(on ? palette : [])}
       />
-      <Group label="Palettes">
+      <>
         <div className="ctl palettes" role="group" aria-label="Palettes">
           <span className="ctl-name">Palettes</span>
           <div>
@@ -443,14 +367,14 @@ function ColorPanel({ s }) {
             ))}
           </div>
         </div>
-      </Group>
+      </>
       <Choice
         label="Finish"
         value={s.panel.geo.finish}
         options={[['none', 'None'], ...named(FINISHES, FINISH_NAMES), RANDOM]}
         onPick={finish => s.edit({ finish })}
       />
-    </Controls>
+    </>
   );
 }
 
@@ -469,7 +393,7 @@ function ShapePanel({ s }) {
       </div>
     );
   return (
-    <Controls>
+    <>
       <Choice
         label="Style"
         value={geo.style}
@@ -493,7 +417,6 @@ function ShapePanel({ s }) {
         <Slide
           s={s}
           label="Pieces with shapes"
-          short="How often"
           keys="chance"
           min={0}
           max={1}
@@ -501,18 +424,18 @@ function ShapePanel({ s }) {
           format={pct}
         />
       </More>
-    </Controls>
+    </>
   );
 }
 
 function StarPanel({ s }) {
   const geo = s.panel.geo;
   const is = (...list) => list.includes(geo.starStyle) || geo.starStyle === 'random';
-  const flip = (label, key, short) => (
-    <Check label={label} short={short} on={geo[key]} onToggle={v => s.edit({ [key]: v })} />
+  const flip = (label, key) => (
+    <Check label={label} on={geo[key]} onToggle={v => s.edit({ [key]: v })} />
   );
   return (
-    <Controls>
+    <>
       <Choice
         label="Telescope"
         value={geo.starType}
@@ -564,7 +487,7 @@ function StarPanel({ s }) {
         <Slide s={s} label="Fade out" keys="starFade" min={0} max={1} steps={100} format={pct} />
         {is('photo') && geo.starType !== 'hubble' && flip('Round halo', 'starRound')}
       </More>
-    </Controls>
+    </>
   );
 }
 
@@ -572,7 +495,7 @@ function NebulaPanel({ s }) {
   const geo = s.panel.geo;
   const edges = v => (v ? `${v < 0 ? 'Soft' : 'Sharp'} ${pct(Math.abs(v))}` : 'Normal');
   return (
-    <Controls>
+    <>
       <Choice
         label="Amount"
         value={geo.nebulaAmount}
@@ -595,7 +518,6 @@ function NebulaPanel({ s }) {
           />
           <Check
             label="In front of the shapes"
-            short="In front"
             on={geo.nebulaFront}
             onToggle={nebulaFront => s.edit({ nebulaFront })}
           />
@@ -620,22 +542,21 @@ function NebulaPanel({ s }) {
             />
             <Check
               label="Match the star colors"
-              short="Match stars"
               on={geo.nebulaLinked}
               onToggle={nebulaLinked => s.edit({ nebulaLinked })}
             />
           </More>
         </>
       )}
-    </Controls>
+    </>
   );
 }
 
 function FlightPanel({ flight, setFlight }) {
   const step = d => setFlight(f => ({ ...f, seconds: Math.min(60, Math.max(5, f.seconds + d)) }));
   return (
-    <Controls>
-      <Group label="Loop length">
+    <>
+      <>
         <div className="ctl stepper">
           <span className="ctl-name">Loop length</span>
           <span>
@@ -648,20 +569,18 @@ function FlightPanel({ flight, setFlight }) {
             </button>
           </span>
         </div>
-      </Group>
+      </>
       <Check
         label="Ease in and out of each loop"
-        short="Ease"
         on={flight.ramp}
         onToggle={ramp => setFlight(f => ({ ...f, ramp }))}
       />
       <Check
         label="Fly the logo through"
-        short="Logo"
         on={flight.logo}
         onToggle={logo => setFlight(f => ({ ...f, logo }))}
       />
-    </Controls>
+    </>
   );
 }
 
@@ -778,8 +697,8 @@ const RecentPic = () => (
 
 function DownloadPanel({ sheet, setSheet, dims }) {
   return (
-    <Controls>
-      <Group label="Ratio">
+    <>
+      <>
         <div className="ctl ratios" role="group" aria-label="Ratio">
           <span className="ctl-name">Ratio</span>
           <div>
@@ -797,7 +716,7 @@ function DownloadPanel({ sheet, setSheet, dims }) {
             ))}
           </div>
         </div>
-      </Group>
+      </>
       <Choice
         label="Size"
         value={sheet.size}
@@ -816,15 +735,15 @@ function DownloadPanel({ sheet, setSheet, dims }) {
         ]}
         onPick={format => setSheet(v => ({ ...v, format }))}
       />
-      <Group label="File">
+      <>
         <p className="ctl">
           <span className="ctl-name">File</span>
           <span className="data">
             {dims.width} × {dims.height}
           </span>
         </p>
-      </Group>
-    </Controls>
+      </>
+    </>
   );
 }
 
@@ -891,6 +810,10 @@ export default function Studio({ site }) {
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(null);
   const [sure, setSure] = useState(false);
+  // On a phone: the settings are out, or the whole ticket is put away
+  const [open, setOpen] = useState(false);
+  const [tucked, setTucked] = useState(false);
+  const card = useRef(null);
   // What the controls show. `loaded` is a piece that was not made from your settings (a Shuffle, a
   // recent one); it only becomes yours once `edited`.
   const [panel, setPanel] = useState(() => {
@@ -1028,7 +951,7 @@ export default function Studio({ site }) {
     return tune({ ...panel, geo, ...(tab === 'color' ? { colors: [] } : null) });
   };
 
-  const ratio = sheet?.ratio ?? (site.phone ? '4:3' : '16:9');
+  const ratio = sheet?.ratio ?? '16:9';
   const [a, b] = RATIOS[ratio] ?? [4, 3];
   const dims = dimsFor(sheet?.ratio ?? '16:9', sheet?.size === '1080p' ? 1080 : 2160);
   const download = async () => {
@@ -1130,7 +1053,18 @@ export default function Studio({ site }) {
   };
 
   const plate = (
-    <div className="window">
+    <div
+      className="window"
+      // On a phone a tap on the artwork puts the controls away, or brings them back
+      onClickCapture={
+        site.phone && !sheet
+          ? e => {
+              e.stopPropagation();
+              setTucked(v => !v);
+            }
+          : undefined
+      }
+    >
       <div
         className="fit plate"
         data-free={(site.phone && !sheet) || undefined}
@@ -1236,40 +1170,121 @@ export default function Studio({ site }) {
   );
   const panelNow = Panel ? <Panel s={s} /> : <FlightPanel flight={flight} setFlight={setFlight} />;
 
+  // While a slider is being dragged the ticket clears away around it, so what it does can be seen
+  const clear = e => {
+    const input = e.target;
+    if (input.type !== 'range' || !card.current.dataset.touched) return;
+    const row = input.closest('.hsl, .ctl');
+    if (row) row.dataset.held = '';
+    card.current.dataset.clear = '';
+  };
+  const settle = () => {
+    const c = card.current;
+    if (!c) return;
+    delete c.dataset.touched;
+    delete c.dataset.clear;
+    c.querySelectorAll('[data-held]').forEach(el => delete el.dataset.held);
+  };
   if (site.phone)
     return (
-      <section className="studio pocket hero-proof" data-phase={phase}>
-        <div className="strip">
-          {title}
-          {sheet ? (
-            <button className="textlink" onClick={() => setSheet(null)}>
-              Back
-            </button>
-          ) : (
-            modes
-          )}
-        </div>
+      <section
+        className="studio over hero-proof"
+        data-phase={phase}
+        data-open={open || undefined}
+        data-tucked={(tucked && !sheet) || undefined}
+        data-sheet={!!sheet || undefined}
+      >
         {plate}
-        <div className="dock">
+        <div className="away" inert={!tucked || !!sheet}>
+          <span>
+            <Emblem seed={f.seed} palette={f.palette} size={22} />
+            {f.name}
+          </span>
+          <Press className="primary" onClick={generate} aria-busy={site.waiting}>
+            Generate
+          </Press>
+        </div>
+        <div
+          className="slip"
+          ref={card}
+          inert={tucked && !sheet}
+          onPointerDown={() => (card.current.dataset.touched = 'yes')}
+          onInput={clear}
+          onPointerUp={settle}
+          onPointerCancel={settle}
+        >
           {sheet ? (
-            <Pocket.Provider value={{ extra: null }}>
+            <div className="getit">
+              <header>
+                <h2>Download</h2>
+                <span className="data">
+                  {dims.width} × {dims.height}
+                </span>
+                <button className="textlink" onClick={() => setSheet(null)}>
+                  Back
+                </button>
+              </header>
               <DownloadPanel sheet={sheet} setSheet={setSheet} dims={dims} />
-            </Pocket.Provider>
+            </div>
           ) : (
-            <Pocket.Provider value={{ extra: again }}>
-              {tabs}
-              <div
-                className="panel"
-                id="ticket"
-                role="tabpanel"
-                aria-labelledby={`sep-${on[0]}`}
-                key={on[0]}
-              >
-                {on[0] === 'recent' ? <Contact s={s} /> : panelNow}
+            <>
+              {modes}
+              <div className="fold" data-out={!open || undefined} inert={open}>
+                <div>
+                  <div className="about">
+                    {title}
+                    <button className="textlink" aria-pressed={site.saved} onClick={site.save}>
+                      <Set text={site.saved ? 'Saved' : 'Save'} />
+                    </button>
+                    <button
+                      className="textlink"
+                      onClick={() => setSheet({ ratio: '16:9', size: '4k', format: 'jpg' })}
+                    >
+                      Download
+                    </button>
+                  </div>
+                </div>
               </div>
-            </Pocket.Provider>
+              <div className="fold" data-out={open || undefined} inert={!open}>
+                <div>
+                  {tabs}
+                  <div className="now">
+                    <span className="data">{on[2] || 'Your last nine'}</span>
+                    {again}
+                    {back}
+                  </div>
+                  <div
+                    className="settings"
+                    id="ticket"
+                    role="tabpanel"
+                    aria-labelledby={`sep-${on[0]}`}
+                    key={on[0]}
+                  >
+                    {on[0] === 'recent' ? <Contact s={s} /> : panelNow}
+                  </div>
+                </div>
+              </div>
+            </>
           )}
-          {actions}
+          <div className="actions">
+            {sheet ? (
+              <Press className="primary" onClick={download} aria-busy={busy} disabled={busy}>
+                <Set text={busy ? 'Preparing' : `Download ${sheet.format.toUpperCase()}`} />
+              </Press>
+            ) : (
+              <>
+                <Press className="primary" onClick={generate} aria-busy={site.waiting}>
+                  <Set text={(site.waiting && DOING[phase]) || 'Generate'} />
+                </Press>
+                <Press className="second" onClick={shuffle}>
+                  Shuffle
+                </Press>
+                <Press className="second" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+                  <Set text={open ? 'Done' : 'Settings'} />
+                </Press>
+              </>
+            )}
+          </div>
         </div>
       </section>
     );
