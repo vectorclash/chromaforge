@@ -221,7 +221,12 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
             ))}
             <Taken taken={taken} id="color" i={3} phase={phase} />
           </div>
-          <button type="button" className="layer" onClick={() => reroll('color')}>
+          <button
+            type="button"
+            className="layer"
+            onClick={() => reroll('color')}
+            aria-label="Reroll color"
+          >
             <span className="layer-name">
               Color <u>Reroll</u>
             </span>
