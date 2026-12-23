@@ -1,0 +1,923 @@
+/* The studio: the artwork on the left at a stated ratio, one rail of controls on the right. On phones the
+   artwork is the whole screen, with one panel on it. */
+.studio {
+  --swatch-edge: color-mix(in srgb, var(--black) 16%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 376px;
+  gap: 40px;
+  height: calc(100dvh - 60px);
+  min-height: 600px;
+  padding: 22px var(--s6) var(--s5);
+}
+.opening {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+.bench {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 26px;
+  min-width: 0;
+}
+
+/* ---------- the plate ---------- */
+
+/* as large as its ratio allows, with room beside it for the color bar */
+.window {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  padding-right: 56px;
+}
+.plate {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--a) / var(--b));
+  aspect-ratio: var(--a) / var(--b);
+}
+.colorbar {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 0;
+  bottom: 0;
+  width: 44px;
+}
+.colorbar .shares {
+  height: 100%;
+  flex-direction: column;
+}
+[data-phase='plot'] .colorbar i {
+  background: none !important;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.artwin {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.artwin canvas,
+.guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* a flight plays under the plate, which opens onto it */
+.plate:has(.flight) .artwin {
+  background: none;
+}
+.artwin[data-air] {
+  pointer-events: none;
+}
+.flight {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+/* its own fades would run unseen under the plate, and only add half a second */
+.flight .animation-preview-3d {
+  opacity: 1 !important;
+}
+.flight-note {
+  position: absolute;
+  z-index: 2;
+  left: var(--s3);
+  bottom: var(--s3);
+  padding: 3px var(--s2);
+  background: var(--black);
+  color: var(--white);
+  pointer-events: none;
+}
+.guide {
+  z-index: 3;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  visibility: hidden;
+  pointer-events: none;
+}
+.guide[data-on] {
+  visibility: visible;
+}
+
+/* the inspector */
+.probe {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: appear var(--d-appear) linear;
+}
+.probe :is(.px, .py) {
+  position: absolute;
+  background: var(--white);
+  mix-blend-mode: difference;
+  opacity: 0.6;
+}
+.probe .px {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.probe .py {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.probe span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: var(--s3);
+  padding: 5px 9px 5px 5px;
+  background: var(--black);
+  color: var(--white);
+  font: var(--t-data);
+  white-space: nowrap;
+}
+.probe .flip {
+  translate: calc(-100% - 24px);
+}
+.probe .up {
+  margin-top: -44px;
+}
+.probe b {
+  width: 20px;
+  height: 20px;
+}
+.probe em {
+  font-style: normal;
+  opacity: 0.7;
+}
+.probe.auto > * {
+  transition:
+    left var(--d-drift) var(--glide),
+    top var(--d-drift) var(--glide);
+}
+
+/* passes over the plate while a piece is still being made. Only transform moves, so it keeps going when the
+   page is busy. */
+.printbar {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+.printbar[data-on] {
+  visibility: visible;
+}
+.printbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-right: 2px solid var(--white);
+  box-shadow: inset -3px 0 0 var(--black);
+  background: linear-gradient(
+    90deg,
+    transparent 62%,
+    color-mix(in srgb, var(--accent) 45%, transparent)
+  );
+  transform: translateX(-101%);
+}
+.printbar[data-on]::before {
+  animation: printbar var(--d-wait) linear infinite;
+}
+@keyframes printbar {
+  to {
+    transform: translateX(40%);
+  }
+}
+
+/* Shuffle overriding */
+.takeover {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.takeover-words {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  pointer-events: none;
+}
+.takeover-words > span {
+  padding: 3px 9px;
+  background: var(--black);
+  color: var(--white);
+  white-space: nowrap;
+}
+.taken {
+  display: grid;
+  place-items: center start;
+  container-type: inline-size;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.taken[data-yours] {
+  background: var(--black);
+  color: var(--white);
+}
+/* the tabs have room for one word, as large as it goes: about 0.47em a letter this narrow */
+.taken b {
+  display: none;
+}
+.taken strong {
+  font: 750 min(34px, 100cqw / (var(--n) * 0.47)) / 1 var(--sans);
+  font-stretch: 62%;
+  white-space: nowrap;
+}
+.taken.in {
+  animation: take var(--d-press) var(--glide) backwards;
+  animation-delay: calc(var(--i) * var(--d-block));
+}
+.taken.out {
+  clip-path: inset(100% 0 0);
+  animation: untake var(--d-press) var(--glide);
+}
+@keyframes take {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes untake {
+  from {
+    clip-path: inset(0);
+  }
+}
+
+/* ---------- the piece, and the last nine ---------- */
+
+.understrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s6);
+}
+.piece {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.v2 .piece h1 {
+  font: var(--t-head);
+  font-stretch: var(--w-head);
+}
+.piece[data-lined] .emblem polygon {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 0.02;
+}
+/* recent pieces, as frames on a contact sheet */
+.contact {
+  display: flex;
+  gap: 5px;
+  flex: none;
+  padding: 5px;
+  background: var(--fg);
+}
+.contact button {
+  width: clamp(40px, 3.9vw, 72px);
+  aspect-ratio: 16 / 9;
+  background: var(--dim);
+  opacity: 0.62;
+}
+.contact :is(button:hover, [aria-pressed='true']) {
+  opacity: 1;
+}
+.contact [aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+}
+.contact img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- the rail ---------- */
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.mode {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 14px;
+}
+.mode button {
+  height: 32px;
+  color: var(--dim);
+  background: linear-gradient(var(--fg), var(--fg)) 0 100% / 0 2px no-repeat;
+  transition: background-size var(--d-glide) var(--glide);
+}
+.mode [aria-pressed='true'] {
+  color: var(--fg);
+  background-size: 100% 2px;
+}
+.seps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--s2);
+}
+.seps button {
+  color: var(--dim);
+}
+.seps [aria-selected='true'] {
+  color: var(--fg);
+}
+.sep {
+  display: block;
+  position: relative;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 6px;
+  overflow: hidden;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.sep > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sep canvas {
+  object-fit: cover;
+}
+.sep::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+}
+.seps button:hover .sep::after {
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+.seps [aria-selected='true'] .sep::after {
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+.now {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: var(--hit);
+  margin-top: var(--s2);
+  border-bottom: 1px solid var(--fg);
+}
+.now .data {
+  margin-right: auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.now .link {
+  flex: none;
+}
+.ticket {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  margin: 0 -12px 0 -8px;
+  padding: 0 12px var(--s4) var(--s2);
+}
+.rail header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--fg);
+}
+/* a panel's rows fade up in place, in order */
+:is(.ticket, .settings) > :not(header) {
+  animation: appear var(--d-appear) linear backwards;
+  animation-delay: calc(var(--n, 0) * var(--d-step));
+}
+:is(.ticket, .settings) > :nth-child(2) {
+  --n: 1;
+}
+:is(.ticket, .settings) > :nth-child(3) {
+  --n: 2;
+}
+:is(.ticket, .settings) > :nth-child(n + 4) {
+  --n: 3;
+}
+.studio .actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s2);
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.actions .btn-main {
+  grid-column: 1 / -1;
+}
+.actions .btn-plain {
+  padding: 0 var(--s3);
+}
+
+/* ---------- the panels ---------- */
+
+.inks {
+  display: flex;
+  gap: 6px;
+  padding: var(--s3) 0;
+}
+.inks button {
+  flex: 1;
+  height: 52px;
+  min-width: 0;
+}
+:is(.inks, .offers) i {
+  display: block;
+  height: 100%;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.inks [aria-pressed='true'] {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.v2 .inks .add {
+  text-align: center;
+  font-size: 22px;
+  background: var(--raise);
+}
+.tray {
+  padding: 2px 0 var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+.tray-top {
+  display: flex;
+  gap: 6px;
+  margin-bottom: var(--s2);
+}
+:is(.tray-top, .sides) input {
+  flex: 1;
+  min-width: 0;
+  height: var(--hit);
+  padding: 0 10px;
+  background: none;
+  border: 1px solid var(--fg);
+}
+.tray-top button {
+  height: var(--hit);
+  min-width: 36px;
+  padding: 0 10px;
+  text-align: center;
+  background: var(--raise);
+}
+.tray-top .done {
+  display: none;
+}
+.hsl {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  align-items: center;
+  height: 36px;
+}
+.hsl input {
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.hsl input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 26px;
+  border: 2px solid var(--fg);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--bg);
+}
+.hsl input::-moz-range-thumb {
+  width: 8px;
+  height: 22px;
+  border: 2px solid var(--fg);
+  border-radius: 0;
+  background: var(--bg);
+}
+.offers {
+  display: flex;
+  gap: 6px;
+  margin-top: var(--s2);
+}
+.offers button {
+  flex: 1;
+  height: 36px;
+}
+.offers .was {
+  flex: 0 0 82px;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.offers .was i {
+  width: 32px;
+}
+.studio .palettes,
+.studio .ratios {
+  grid-template-columns: minmax(0, 1fr);
+}
+.palettes > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+  padding: 6px 0;
+}
+.palettes button > span {
+  display: flex;
+  height: 22px;
+  margin-bottom: var(--s1);
+  box-shadow: 0 0 0 1px var(--swatch-edge);
+}
+.palettes :is(button:hover, [aria-pressed='true']) > span {
+  box-shadow: 0 0 0 2px var(--fg);
+}
+.palettes i {
+  flex: 1;
+}
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: var(--s4) 0;
+}
+
+/* download */
+.ratios > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 6px;
+}
+.ratios button {
+  padding-bottom: 6px;
+  text-align: center;
+}
+.ratios button > span:first-child {
+  display: grid;
+  place-items: center;
+  height: 52px;
+}
+.ratios i {
+  display: block;
+  border: 1px solid var(--fg);
+}
+.ratios .any {
+  width: 28px;
+  height: 28px;
+  border-style: dashed;
+}
+.ratios [aria-pressed='true'] i {
+  background: var(--fg);
+}
+.ratios [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+.studio .sides {
+  grid-template-columns: 1fr 1fr;
+}
+.sides label {
+  display: grid;
+  gap: var(--s1);
+}
+.sides input {
+  width: 100%;
+}
+.sides p {
+  grid-column: 1 / -1;
+}
+.signin {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4) 0;
+}
+
+@media (min-width: 760px) and (max-width: 1100px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 26px;
+  }
+  .understrip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .contact {
+    align-self: flex-start;
+  }
+}
+
+/* ---------- phones ---------- */
+
+.studio.over {
+  position: relative;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 0;
+  height: calc(100svh - 60px);
+  min-height: 420px;
+  padding: 0;
+  overflow: hidden;
+}
+.over .window {
+  grid-area: 1 / 1 / -1 / -1;
+  padding: 0;
+}
+.over[data-sheet] .window {
+  grid-area: 1 / 1;
+  padding: 26px 34px;
+}
+.plate[data-free] {
+  width: 100cqw;
+  height: 100cqh;
+  aspect-ratio: auto;
+}
+.over .colorbar,
+.plate[data-free] .marks {
+  display: none;
+}
+/* the inspector reads the artwork once nothing is lying on it */
+.over:not([data-tucked]) .probe {
+  display: none;
+}
+.slip {
+  grid-area: 2 / 1;
+  position: relative;
+  z-index: 6;
+  min-width: 0;
+  margin: 0 10px max(10px, env(safe-area-inset-bottom));
+  padding: 0 14px var(--s3);
+  background: var(--bg);
+  transition: translate var(--d-open) var(--glide);
+}
+.over[data-tucked] .slip {
+  translate: 0 calc(100% + 60px);
+}
+/* still or animation: tabs on the panel's edge */
+.slip .mode {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  gap: 0;
+  margin: 0;
+}
+.slip .mode button {
+  height: 40px;
+  padding: 0 14px;
+  background: var(--black);
+  color: var(--white);
+}
+.slip .mode [aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--fg);
+}
+.drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--d-open) var(--glide);
+}
+.drawer[data-out] {
+  grid-template-rows: 1fr;
+}
+.drawer > div {
+  min-width: 0;
+  min-height: 0;
+  margin: 0 -14px;
+  padding: 0 14px;
+  overflow: hidden;
+}
+.about {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  height: 58px;
+}
+.about .piece {
+  flex: 1;
+  gap: 10px;
+}
+.about .emblem {
+  width: 30px;
+  height: 30px;
+}
+.about .piece > div {
+  min-width: 0;
+}
+.v2 .about h1 {
+  font: var(--t-part);
+  font-stretch: var(--w-part);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.about .link {
+  flex: none;
+}
+.over .seps {
+  gap: 6px;
+  padding-top: var(--s3);
+}
+.v2 .over .seps button {
+  font-size: 12px;
+  text-align: center;
+}
+.over .sep {
+  aspect-ratio: auto;
+  height: 36px;
+  margin-bottom: 3px;
+}
+.over .now {
+  margin-top: 0;
+}
+.settings {
+  height: clamp(120px, 30svh, 280px);
+  margin: 0 -14px;
+  padding: 0 14px 10px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* there is more below */
+  mask-image: linear-gradient(var(--black) calc(100% - 26px), transparent);
+}
+.settings > :last-child {
+  margin-bottom: var(--s4);
+}
+.over .ctl {
+  min-height: 56px;
+  padding: var(--s3) 0;
+}
+.over .choice > div {
+  margin-top: var(--s1);
+}
+.v2 .over .choice button {
+  min-height: 40px;
+  font-size: 15px;
+}
+.over .check i {
+  width: 26px;
+  height: 26px;
+}
+.over .check[aria-checked='true'] i {
+  background-size: 16px 16px;
+}
+.over .rule,
+.over .rule input {
+  height: 38px;
+}
+.over .rule input {
+  /* no wider than the panel's own margin, or it scrolls sideways into nothing */
+  left: -14px;
+  width: calc(100% + 28px);
+}
+.over .rule input::-webkit-slider-thumb {
+  width: 28px;
+  height: 38px;
+}
+.over .hsl {
+  height: var(--hit);
+}
+.over :is(.tray-top, .sides) input {
+  /* smaller, and an iPhone zooms the page into it */
+  font-size: 16px;
+}
+.over .offers button {
+  height: var(--hit);
+}
+.over .palettes button > span {
+  height: 30px;
+}
+.settings .contact {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: var(--s3);
+}
+.settings .contact button {
+  width: auto;
+}
+/* dragging: only the slider in hand is left */
+.slip[data-clear] {
+  background: none;
+}
+.slip[data-clear] > *,
+.slip[data-clear] .settings * {
+  visibility: hidden;
+}
+.slip[data-clear] .settings {
+  mask-image: none;
+}
+.slip[data-clear] .settings :is([data-held], [data-held] *) {
+  visibility: visible;
+}
+.slip[data-clear] [data-held] {
+  background: var(--bg);
+  border-color: transparent;
+  box-shadow: 0 0 0 14px var(--bg);
+  clip-path: inset(0 -14px);
+}
+.over .actions {
+  grid-template-columns: 1.7fr 1fr 1fr;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+}
+.over[data-open] .actions {
+  padding-top: 10px;
+}
+.v2 .over .btn-main {
+  grid-column: 1;
+  min-height: 54px;
+  padding: 0 14px;
+  font-size: 17px;
+}
+.v2 .over .btn-main:only-child {
+  grid-column: 1 / -1;
+}
+.over .btn-plain {
+  justify-content: center;
+  padding: 0 var(--s1);
+}
+/* put away: whose piece it is, and the one button */
+.away {
+  position: absolute;
+  z-index: 5;
+  right: 10px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 10px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  transition: translate var(--d-open) var(--glide);
+}
+.over:not([data-tucked]) .away {
+  translate: 0 calc(100% + 30px);
+}
+.away > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: var(--hit);
+  padding: 0 14px 0 11px;
+  background: var(--black);
+  color: var(--white);
+  font: var(--t-label);
+}
+.v2 .away .btn-main {
+  min-height: var(--hit);
+  font-size: 15px;
+  pointer-events: auto;
+}
+.getit {
+  padding-bottom: var(--s3);
+}
+.getit header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+}
+.getit .ctl {
+  min-height: 0;
+  padding: var(--s1) 0;
+  border: 0;
+}
+.getit .choice {
+  grid-template-columns: 70px 1fr;
+}
+/* over the panel's edge, not its buttons */
+.v2[data-page='studio']:has(.over) .note {
+  top: 72px;
+  bottom: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .printbar[data-on]::before {
+    animation: none;
+    transform: none;
+    border: 0;
+    box-shadow: none;
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+}

@@ -259,7 +259,7 @@
   gap: var(--s7);
   align-items: start;
 }
-.g-parts > div:not(.undo) {
+.g-parts > div:not(.note) {
   display: grid;
   gap: var(--s7);
 }

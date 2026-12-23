@@ -13,6 +13,7 @@ export const setSlow = on => {
   K = on ? 5 : 1;
   document.documentElement.style.setProperty('--k', String(K));
 };
+export const tempo = () => K;
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const clamp01 = v => Math.min(1, Math.max(0, v));
 

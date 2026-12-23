@@ -465,8 +465,8 @@ body:has(.v2) {
   background: var(--ink);
 }
 
-/* done, with a way back */
-.undo {
+/* what was just done, and a way back */
+.note {
   position: fixed;
   z-index: 40;
   left: 50%;
@@ -481,7 +481,7 @@ body:has(.v2) {
   color: var(--bg);
   animation: snap var(--d-open) var(--glide);
 }
-.undo::after {
+.note::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
@@ -520,7 +520,94 @@ body:has(.v2) {
     animation-delay: 0s !important; /* style-ok */
     transition-duration: 0.01ms !important; /* style-ok */
   }
-  .undo::after {
+  .note::after {
     display: none;
+  }
+}
+
+/* the header */
+.top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--s5);
+  height: 60px;
+  padding: 0 var(--s6);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 60px;
+  justify-self: start;
+  font: var(--t-part);
+  font-stretch: var(--w-title);
+  font-size: 17px;
+  font-weight: 800;
+}
+.brand img {
+  height: 26px;
+}
+.top nav {
+  display: flex;
+  gap: var(--s5);
+}
+.top nav a,
+.top-end a {
+  font: var(--t-label);
+  font-size: 15px;
+  line-height: 60px;
+  color: var(--dim);
+  background: linear-gradient(var(--fg), var(--fg)) 0 100% / 0 2px no-repeat;
+  transition: background-size var(--d-glide) var(--glide);
+}
+.top a:hover {
+  color: var(--fg);
+}
+.top [aria-current] {
+  color: var(--fg);
+  background-size: 100% 2px;
+}
+.top-end {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: var(--s5);
+  min-width: 0;
+}
+.top-piece {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font: var(--t-label);
+  white-space: nowrap;
+}
+.v2 .menu-key {
+  height: 60px;
+  margin-right: calc(-1 * var(--s4));
+  padding: 0 var(--s4) 0 var(--s5);
+  font-size: 15px;
+}
+.menu-box {
+  position: fixed;
+  z-index: 30;
+  inset: 60px 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.menu-box > * {
+  pointer-events: auto;
+}
+@media (max-width: 1080px) {
+  .top-piece {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  .top {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 var(--s4);
   }
 }

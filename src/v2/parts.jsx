@@ -384,9 +384,10 @@ export function Menu({ open, places, current, palette, onGo, onClose }) {
   );
 }
 
-// Something was done, and can be taken back. In place of asking first.
-/** @param {{ children: any, onUndo: () => void, onDone: () => void }} props */
-export function Undo({ children, onUndo, onDone }) {
+// A line that says what was just done, with one thing to do about it: take it back (in place of asking first),
+// or carry on from it. Give each its own `key`.
+/** @param {{ children: any, action?: string, onAction?: (() => void) | null, onDone: () => void }} props */
+export function Note({ children, action = 'Undo', onAction = null, onDone }) {
   const end = useRef(onDone);
   end.current = onDone;
   useEffect(() => {
@@ -394,11 +395,13 @@ export function Undo({ children, onUndo, onDone }) {
     return () => clearTimeout(t);
   }, []);
   return (
-    <div className="undo" role="status">
+    <div className="note" role="status">
       <span>{children}</span>
-      <Button kind="link" onClick={onUndo}>
-        Undo
-      </Button>
+      {onAction && (
+        <Button kind="link" onClick={onAction}>
+          {action}
+        </Button>
+      )}
     </div>
   );
 }

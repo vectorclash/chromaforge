@@ -50,6 +50,7 @@ export const hit = '44px'; // nothing pressable is smaller, in at least one dire
 
 // Seconds. What moves GLIDES; what appears cuts, or fades within `appear`; what comes in blocks has each
 // block fade by itself (`block`), in no order, all of them within `blocks`.
+/** @type {Record<string, [number, string]>} */
 export const time = {
   appear: [0.1, 'Something shows up. A cut, or a fade this short.'],
   block: [0.08, 'One block, from nothing to there.'],
@@ -59,6 +60,8 @@ export const time = {
   glide: [0.2, 'Something moves: a mark, a switch, a slider’s run.'],
   open: [0.26, 'Something larger opens: a section, the menu, a panel.'],
   step: [0.04, 'Between one thing and the next, when several come together.'],
+  drift: [0.5, 'The inspector, going from star to star.'],
+  wait: [0.95, 'One pass of the print bar, while something is still being made.'],
   stay: [6, 'How long an Undo is offered.']
 };
 // Most of the way at once, then settling. The only curve anything moves on.

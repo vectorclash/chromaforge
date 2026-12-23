@@ -23,7 +23,7 @@ import {
   Stepper,
   Tabs,
   TitleBar,
-  Undo,
+  Note,
   V2Root
 } from './parts';
 import { color, curve, data, space, time, type } from './tokens';
@@ -507,16 +507,16 @@ function Parts({ palette }) {
         </Part>
       </div>
       {undo && (
-        <Undo
+        <Note
           key={undo.n}
           onDone={() => setUndo(null)}
-          onUndo={() => {
+          onAction={() => {
             setV(undo.was);
             setUndo(null);
           }}
         >
           Settings are back to their defaults.
-        </Undo>
+        </Note>
       )}
     </div>
   );

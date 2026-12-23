@@ -1,0 +1,688 @@
+// What is in each of the studio's panels. `s` is the studio: `s.edit(patch)` changes settings and prints, `s.plot`
+// follows a drag with line work only.
+import React, { useEffect, useMemo, useState } from 'react';
+import tinycolor from 'tinycolor2';
+import SettingsRange from '../../components/ui/SettingsRange';
+import { useStudio } from '../../context/StudioContext';
+import { RATIOS, SIZE_LABELS, imageSizesFor } from '../../lib/downloadOptions';
+import { recentDesignKey } from '../../lib/recentDesigns';
+import {
+  FINISHES,
+  GEOMETRY_STYLES,
+  NEBULA_AMOUNTS,
+  isSameDesign
+} from '../../render/designSettings';
+import { NEBULA_SHAPES } from '../../render/nebulaShapes';
+import { NEBULA_STYLES } from '../../render/nebulaStyles';
+import { PALETTE_PRESETS, isPresetPalette } from '../../render/palettePresets';
+import { STAR_STYLES, TELESCOPES } from '../../render/starLayers';
+import { Button, Check, Choice, Fold, Shares, Slide, Stepper } from '../parts';
+import { color } from '../tokens';
+import { giveName, nameOf } from './pictures';
+import { build, toHex } from './usePiece';
+
+const cap = v => v.charAt(0).toUpperCase() + v.slice(1);
+const named = (list, names = {}) => list.map(v => [v, names[v] ?? cap(v)]);
+const RANDOM = ['random', 'Random'];
+const pct = v => `${Math.round(v * 100)}%`;
+const times = v => `${v.toFixed(1)}×`;
+const FINISH_NAMES = {
+  partial: 'Partial recolor',
+  tint: 'Tint',
+  saturate: 'Saturation boost',
+  recolour: 'Recolor'
+};
+
+// A slider on one setting, or on the two ends of a range (`keys`)
+/** @param {any} props */
+function Setting({ s, keys, off = false, ...rest }) {
+  const list = [].concat(keys);
+  const patch = v => (list.length > 1 ? { [list[0]]: v[0], [list[1]]: v[1] } : { [list[0]]: v });
+  return (
+    <Slide
+      {...rest}
+      off={off ? 'Lattice only' : ''}
+      value={list.length > 1 ? list.map(k => s.panel.geo[k]) : s.panel.geo[list[0]]}
+      onDrag={v => s.plot(patch(v))}
+      onCommit={v => s.edit(patch(v))}
+      onRelease={s.dropPlot}
+    />
+  );
+}
+
+/* ---------- color ---------- */
+
+const HEX = /^#?([0-9a-f]{6})$/i;
+
+// Colors that suit the others: hues in the widest gaps between them, light where the set is dark
+function suggest(inks, at) {
+  const rest = inks.filter((_, i) => i !== at).map(c => tinycolor(c).toHsl());
+  const hues = rest
+    .filter(c => c.s > 0.15)
+    .map(c => c.h)
+    .sort((a, b) => a - b);
+  const gaps = hues.length
+    ? hues.map((h, i) => [h, (hues[(i + 1) % hues.length] - h + 360) % 360 || 360])
+    : [[0, 360]];
+  gaps.sort((a, b) => b[1] - a[1]);
+  const mean = rest.reduce((n, c) => n + c.l, 0) / (rest.length || 1);
+  const l = mean > 0.55 ? 0.42 : 0.6;
+  const [h, g] = gaps[0];
+  const [h2, g2] = gaps[1] ?? [h + 40, g];
+  return [
+    { h: h + g / 2, s: 0.92, l },
+    { h: h + g / 3, s: 0.9, l: l + 0.04 },
+    { h: h2 + g2 / 2, s: 0.92, l },
+    { h: h + g / 2, s: 0.75, l: 0.18 },
+    { h: h2 + g2 / 2, s: 0.8, l: 0.94 }
+  ].map(c => toHex({ ...c, h: c.h % 360 }));
+}
+
+function Tray({ inks, at, was, setDraft, commit, onRemove, onMove, onDone }) {
+  const c = inks[at];
+  const [hsl, setHsl] = useState(() => tinycolor(c).toHsl());
+  const [text, setText] = useState(c);
+  // Kept apart from the ink, since a gray has no hue of its own to read back
+  useEffect(() => {
+    setText(c);
+    setHsl(v => (toHex(v) === c ? v : tinycolor(c).toHsl()));
+  }, [c]);
+  const others = useMemo(
+    () => suggest(inks, at),
+    [at, inks.filter((_, i) => i !== at).join()] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const slide = (key, label, max, track) => (
+    <label className="hsl">
+      <span className="ctl-name">{label}</span>
+      <SettingsRange
+        min="0"
+        max={max}
+        value={Math.round(hsl[key] * (key === 'h' ? 1 : 100))}
+        style={{ background: track }}
+        aria-label={label}
+        onDrag={v => {
+          const next = { ...hsl, [key]: key === 'h' ? v : v / 100 };
+          setHsl(next);
+          setDraft(toHex(next));
+        }}
+        onCommit={v => commit(toHex({ ...hsl, [key]: key === 'h' ? v : v / 100 }))}
+      />
+    </label>
+  );
+  const type = () => {
+    const m = text.trim().match(HEX);
+    if (m) commit(`#${m[1].toUpperCase()}`);
+    else setText(c);
+  };
+  const css = v => tinycolor(v).toHexString();
+  return (
+    <div className="tray">
+      <div className="tray-top">
+        <input
+          className="data"
+          value={text}
+          spellCheck="false"
+          aria-label="Color code"
+          onChange={e => setText(e.target.value)}
+          onBlur={type}
+          onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+        <button onClick={() => onMove(-1)} disabled={at === 0} aria-label="Move color earlier">
+          ←
+        </button>
+        <button
+          onClick={() => onMove(1)}
+          disabled={at === inks.length - 1}
+          aria-label="Move color later"
+        >
+          →
+        </button>
+        <button onClick={onRemove} disabled={inks.length < 3}>
+          Remove
+        </button>
+        <button className="done" onClick={onDone}>
+          Done
+        </button>
+      </div>
+      {slide(
+        'h',
+        'Hue',
+        360,
+        `linear-gradient(90deg, ${[0, 60, 120, 180, 240, 300, 360].map(h => css({ h: h % 360, s: 1, l: 0.5 })).join()})`
+      )}
+      {slide(
+        's',
+        'Strength',
+        100,
+        `linear-gradient(90deg, ${css({ ...hsl, s: 0 })}, ${css({ ...hsl, s: 1 })})`
+      )}
+      {slide(
+        'l',
+        'Light',
+        100,
+        `linear-gradient(90deg, ${color.black[0]}, ${css({ ...hsl, l: 0.5 })}, ${color.white[0]})`
+      )}
+      <div className="offers">
+        {was && was !== c && (
+          <button className="was" onClick={() => commit(was)} aria-label={`Go back to ${was}`}>
+            <i style={{ background: was }} />
+            Undo
+          </button>
+        )}
+        {others.map((o, i) => (
+          <button key={i} onClick={() => commit(o)} aria-label={`Use ${o}`} title={o}>
+            <i style={{ background: o }} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ColorPanel({ s }) {
+  const [at, setAt] = useState(-1);
+  const [draft, setDraft] = useState(null);
+  const [was, setWas] = useState(null);
+  const palette = s.palette;
+  const inks = palette.map((c, i) => (i === at && draft ? draft : c));
+  // A new piece has its own colors: close the tray rather than point it at a stranger's
+  useEffect(() => {
+    setAt(-1);
+    setDraft(null);
+    setWas(null);
+  }, [s.design.seed]);
+  const pick = i => {
+    setAt(i === at ? -1 : i);
+    setDraft(null);
+    setWas(null);
+  };
+  const commit = c => {
+    setDraft(null);
+    if (c === palette[at]) return;
+    setWas(palette[at]);
+    s.recolorAll(palette.map((v, i) => (i === at ? c : v)));
+  };
+  const add = () => {
+    s.recolorAll([...palette, suggest(palette, -1)[0]]);
+    setAt(palette.length);
+    setWas(null);
+  };
+  return (
+    <>
+      <>
+        <div className="inks" role="group" aria-label="Colors. Press one to change it">
+          {inks.map((c, i) => (
+            <button
+              key={i}
+              aria-pressed={i === at}
+              aria-label={`Edit ${c}`}
+              onClick={() => pick(i)}
+            >
+              <i style={{ background: c }} />
+            </button>
+          ))}
+          {inks.length < 6 && (
+            <button className="add" onClick={add} aria-label="Add a color">
+              +
+            </button>
+          )}
+        </div>
+        {at >= 0 && at < inks.length && (
+          <Tray
+            key={at}
+            inks={inks}
+            at={at}
+            was={was}
+            setDraft={setDraft}
+            commit={commit}
+            onDone={() => pick(at)}
+            onRemove={() => {
+              s.recolorAll(palette.filter((_, i) => i !== at));
+              setAt(-1);
+            }}
+            onMove={d => {
+              const next = palette.slice();
+              [next[at], next[at + d]] = [next[at + d], next[at]];
+              s.recolorAll(next);
+              setAt(at + d);
+              setWas(null);
+            }}
+          />
+        )}
+      </>
+      <Check
+        label="Keep these colors for the next piece"
+        on={s.panel.colors.length > 0}
+        onToggle={on => s.keepColors(on ? palette : [])}
+      />
+      <>
+        <div className="ctl palettes" role="group" aria-label="Palettes">
+          <span className="ctl-name">Palettes</span>
+          <div>
+            {PALETTE_PRESETS.map(p => (
+              <button
+                key={p.name}
+                aria-pressed={isPresetPalette(p, palette)}
+                onClick={() => s.recolorAll(p.colors.map(toHex))}
+              >
+                <span aria-hidden="true">
+                  {p.colors.map(c => (
+                    <i key={c} style={{ background: c }} />
+                  ))}
+                </span>
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </>
+      <Choice
+        label="Finish"
+        value={s.panel.geo.finish}
+        options={[['none', 'None'], ...named(FINISHES, FINISH_NAMES), RANDOM]}
+        onPick={finish => s.edit({ finish })}
+      />
+    </>
+  );
+}
+
+/* ---------- the other layers ---------- */
+
+export function ShapePanel({ s }) {
+  const geo = s.panel.geo;
+  const flat = geo.style !== 'lattice' && geo.style !== 'random';
+  if (!s.facts.shapes)
+    return (
+      <div className="empty">
+        <p>This piece came up without shapes. A few always do, to let the nebula and stars show.</p>
+        <Button onClick={() => s.addShapes()}>Add shapes</Button>
+      </div>
+    );
+  return (
+    <>
+      <Choice
+        label="Style"
+        value={geo.style}
+        options={[...named(GEOMETRY_STYLES), RANDOM]}
+        onPick={style => s.edit({ style })}
+      />
+      <Setting s={s} label="Symmetry" keys="coherence" min={0} max={1} steps={100} format={pct} />
+      <Setting s={s} label="Amount" keys="density" min={0.1} max={1} steps={100} format={pct} />
+      <Setting
+        s={s}
+        label="Scale"
+        keys={['scaleMin', 'scaleMax']}
+        min={0}
+        max={1}
+        steps={100}
+        format={pct}
+      />
+      <Fold title="Fine tune">
+        <Setting
+          s={s}
+          label="Sides"
+          keys={['pointsMin', 'pointsMax']}
+          min={3}
+          max={12}
+          off={flat}
+        />
+        <Setting s={s} label="Rings" keys={['ringsMin', 'ringsMax']} min={1} max={6} off={flat} />
+        <Setting
+          s={s}
+          label="Pieces with shapes"
+          keys="chance"
+          min={0}
+          max={1}
+          steps={100}
+          format={pct}
+        />
+      </Fold>
+    </>
+  );
+}
+
+export function StarPanel({ s }) {
+  const geo = s.panel.geo;
+  const is = (...list) => list.includes(geo.starStyle) || geo.starStyle === 'random';
+  const flip = (label, key) => (
+    <Check label={label} on={geo[key]} onToggle={v => s.edit({ [key]: v })} />
+  );
+  return (
+    <>
+      <Choice
+        label="Telescope"
+        value={geo.starType}
+        options={[...named(TELESCOPES), RANDOM]}
+        onPick={starType => s.edit({ starType })}
+      />
+      <Choice
+        label="Style"
+        value={geo.starStyle}
+        options={[...named(STAR_STYLES), RANDOM]}
+        onPick={starStyle => s.edit({ starStyle })}
+      />
+      <Setting s={s} label="Spikes" keys="starLength" min={1.3} max={5} steps={10} format={times} />
+      {flip('In front of the shapes', 'starsOnTop')}
+      {flip('Constellations', 'starLinks')}
+      <Fold title="Fine tune">
+        {geo.starLinks && (
+          <Setting
+            s={s}
+            label="Line strength"
+            keys="starLines"
+            min={0.05}
+            max={0.6}
+            steps={100}
+            format={pct}
+          />
+        )}
+        <Setting
+          s={s}
+          label="Detail"
+          keys="starDetail"
+          min={0.5}
+          max={2.5}
+          steps={10}
+          format={times}
+        />
+        {is('photo', 'pixel') && (
+          <Setting
+            s={s}
+            label="Ripple"
+            keys="starRipple"
+            min={0}
+            max={1}
+            steps={100}
+            format={pct}
+          />
+        )}
+        <Setting
+          s={s}
+          label="Effects"
+          keys="starEffects"
+          min={0.1}
+          max={1}
+          steps={100}
+          format={pct}
+        />
+        <Setting s={s} label="Fade out" keys="starFade" min={0} max={1} steps={100} format={pct} />
+        {is('photo') && geo.starType !== 'hubble' && flip('Round halo', 'starRound')}
+      </Fold>
+    </>
+  );
+}
+
+export function NebulaPanel({ s }) {
+  const geo = s.panel.geo;
+  const edges = v => (v ? `${v < 0 ? 'Soft' : 'Sharp'} ${pct(Math.abs(v))}` : 'Normal');
+  return (
+    <>
+      <Choice
+        label="Amount"
+        value={geo.nebulaAmount}
+        options={[...named(NEBULA_AMOUNTS), ['auto', 'Random']]}
+        onPick={nebulaAmount => s.edit({ nebulaAmount })}
+      />
+      {geo.nebulaAmount !== 'none' && (
+        <>
+          <Choice
+            label="Shape"
+            value={geo.nebulaShape}
+            options={[...named(NEBULA_SHAPES), RANDOM]}
+            onPick={nebulaShape => s.edit({ nebulaShape })}
+          />
+          <Choice
+            label="Style"
+            value={geo.nebulaStyle}
+            options={[...named(NEBULA_STYLES, { paper: 'Cut paper' }), RANDOM]}
+            onPick={nebulaStyle => s.edit({ nebulaStyle })}
+          />
+          <Check
+            label="In front of the shapes"
+            on={geo.nebulaFront}
+            onToggle={nebulaFront => s.edit({ nebulaFront })}
+          />
+          <Fold title="Fine tune">
+            <Setting
+              s={s}
+              label="Size"
+              keys="nebulaSize"
+              min={0.5}
+              max={2}
+              steps={10}
+              format={times}
+            />
+            <Setting
+              s={s}
+              label="Edges"
+              keys="nebulaEdges"
+              min={-1}
+              max={1}
+              steps={10}
+              format={edges}
+            />
+            <Check
+              label="Match the star colors"
+              on={geo.nebulaLinked}
+              onToggle={nebulaLinked => s.edit({ nebulaLinked })}
+            />
+          </Fold>
+        </>
+      )}
+    </>
+  );
+}
+
+/* ---------- recent pieces, as a contact sheet ---------- */
+
+const thumbs = new Map();
+export function Contact({ s }) {
+  const { recentDesigns } = useStudio();
+  recentDesigns.forEach(e => e.savedTitle && giveName(e.design.seed, e.savedTitle));
+  const [, bump] = useState(0);
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      const keys = recentDesigns.map(e => recentDesignKey(e.design));
+      for (const [k, url] of thumbs)
+        if (!keys.includes(k)) {
+          URL.revokeObjectURL(url);
+          thumbs.delete(k);
+        }
+      for (const [i, k] of keys.entries()) {
+        if (thumbs.has(k)) continue;
+        const { seed, colors, settings } = recentDesigns[i].design;
+        const blob = await s.renderDesignBlob(build(seed, colors, settings), 256, 144, {
+          priority: 0
+        });
+        if (!blob || thumbs.has(k)) continue;
+        thumbs.set(k, URL.createObjectURL(blob));
+        if (!on) return;
+        bump(n => n + 1);
+      }
+    })().catch(e => console.warn('Recent thumbnails failed:', e));
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recentDesigns]);
+  return (
+    <div className="contact" role="group" aria-label="Recent pieces">
+      {recentDesigns.map(e => {
+        const url = thumbs.get(recentDesignKey(e.design));
+        return (
+          <button
+            key={e.id}
+            aria-pressed={isSameDesign(e.design, s.design)}
+            aria-label={`Back to ${nameOf(e.design.seed)}${e.savedId ? ', saved' : ''}`}
+            onClick={() => s.recall(e)}
+          >
+            {url && <img src={url} alt="" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Its tab on a phone: a strip of frames
+export const RecentPic = () => (
+  <svg className="plot" viewBox="0 0 60 30" aria-hidden="true">
+    <path
+      d="M10 8h11v14H10zM24.5 8h11v14h-11zM39 8h11v14H39z"
+      fill="none"
+      stroke="currentColor"
+      vectorEffect="non-scaling-stroke"
+    />
+  </svg>
+);
+
+export function FlightPanel({ flight, setFlight, max }) {
+  return (
+    <>
+      <Stepper
+        label="Loop length"
+        min={5}
+        max={max}
+        value={flight.seconds}
+        format={v => `${v}s`}
+        onChange={seconds => setFlight({ ...flight, seconds })}
+      />
+      <Check
+        label="Ease in and out of each loop"
+        on={flight.ramp}
+        onToggle={ramp => setFlight({ ...flight, ramp })}
+      />
+      <Check
+        label="Fly the logo through"
+        on={flight.logo}
+        onToggle={logo => setFlight({ ...flight, logo })}
+      />
+    </>
+  );
+}
+
+/* ---------- download ---------- */
+
+function Side({ label, value, onCommit }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const done = () => {
+    const n = parseInt(text, 10);
+    if (n > 0) onCommit(n);
+    else setText(String(value));
+  };
+  return (
+    <label>
+      <span className="ctl-name">{label}</span>
+      <input
+        className="data"
+        inputMode="numeric"
+        value={text}
+        onChange={e => setText(e.target.value)}
+        onBlur={done}
+        onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+    </label>
+  );
+}
+
+// `get`: the remembered choices (lib/studioPrefs image and video)
+export function DownloadPanel({ get, set, flying, mobile, dims, note, fpsList, hasShapes }) {
+  const vector = !flying && get.imageFormat === 'svg';
+  const ratio = flying ? get.exportAspect : get.imageRatio;
+  const pick = r => set(flying ? { exportAspect: r } : { imageRatio: r });
+  const formats = [
+    ['jpg', 'JPG'],
+    ['png', 'PNG'],
+    ['svg', 'SVG, shapes only']
+  ];
+  return (
+    <>
+      {!flying && (
+        <Choice
+          label="Format"
+          value={get.imageFormat}
+          options={formats}
+          onPick={imageFormat => set({ imageFormat })}
+        />
+      )}
+      {vector ? (
+        <p className="ctl dim">
+          {hasShapes
+            ? 'The shapes as clean vectors, on a clear background. They scale to any size.'
+            : 'This piece came up without shapes, so there is nothing to put in an SVG.'}
+        </p>
+      ) : (
+        <>
+          <div className="ctl ratios" role="group" aria-label="Ratio">
+            <span className="ctl-name">Ratio</span>
+            <div>
+              {Object.entries(RATIOS).map(([k, [a, b]]) => (
+                <button type="button" key={k} aria-pressed={ratio === k} onClick={() => pick(k)}>
+                  <span>
+                    <i style={{ aspectRatio: `${a} / ${b}`, [a >= b ? 'width' : 'height']: 34 }} />
+                  </span>
+                  <span className="data">{k}</span>
+                </button>
+              ))}
+              {!flying && (
+                <button
+                  type="button"
+                  aria-pressed={ratio === 'custom'}
+                  onClick={() => pick('custom')}
+                >
+                  <span>
+                    <i className="any" />
+                  </span>
+                  <span className="data">Any</span>
+                </button>
+              )}
+            </div>
+          </div>
+          {ratio === 'custom' && !flying ? (
+            <div className="ctl sides">
+              <Side
+                label="Width"
+                value={get.customWidth}
+                onCommit={customWidth => set({ customWidth })}
+              />
+              <Side
+                label="Height"
+                value={get.customHeight}
+                onCommit={customHeight => set({ customHeight })}
+              />
+              {note && <p className="dim">{note}</p>}
+            </div>
+          ) : (
+            !(flying && mobile) && (
+              <Choice
+                label="Size"
+                value={flying ? get.exportSize : get.imageSize}
+                options={(flying ? ['1080p', '4k'] : imageSizesFor(mobile)).map(v => [
+                  v,
+                  SIZE_LABELS[v]
+                ])}
+                onPick={v => set(flying ? { exportSize: v } : { imageSize: v })}
+              />
+            )
+          )}
+          {flying && (
+            <Choice
+              label="Frames a second"
+              value={get.exportFps}
+              options={fpsList.map(v => [v, String(v)])}
+              onPick={exportFps => set({ exportFps })}
+            />
+          )}
+          <p className="ctl">
+            <span className="ctl-name">File</span>
+            <span className="data">
+              {dims.width} × {dims.height}
+            </span>
+          </p>
+        </>
+      )}
+    </>
+  );
+}

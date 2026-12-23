@@ -35,6 +35,7 @@ const CheckoutSuccessPage = lazyWithReload(
 const TermsPage = lazyWithReload(() => import('./pages/TermsPage'), 'TermsPage');
 const PrivacyPage = lazyWithReload(() => import('./pages/PrivacyPage'), 'PrivacyPage');
 // v2 (the Proof redesign, on its own branch until it replaces the site)
+const V2Studio = lazyWithReload(() => import('./v2/StudioPage'), 'V2Studio');
 const StyleGuide = lazyWithReload(() => import('./v2/StyleGuide'), 'StyleGuide');
 const NotFoundPage = lazyWithReload(() => import('./pages/NotFoundPage'), 'NotFoundPage');
 
@@ -147,7 +148,16 @@ export default function App() {
             <ScrollToTop />
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/studio" element={<StudioPage compact={false} />} />
+              <Route
+                path="/studio"
+                element={
+                  <Suspense fallback={null}>
+                    <V2Studio />
+                  </Suspense>
+                }
+              />
+              {/* The studio v2 replaces, kept to compare the two until v2 goes live */}
+              <Route path="/v1/studio" element={<StudioPage compact={false} />} />
               <Route
                 path="/style"
                 element={
