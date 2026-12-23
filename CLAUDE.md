@@ -7824,3 +7824,6 @@ shockwave and about twice this much of everything was too much. It turns to the 
 within about one and a half shirt-widths ("it's always just facing one direction" when followed from anywhere). One layer of
 cloth, white inside: the model's lining is hidden, since it stuck out past the cuffs in splinters. The words over a shuffled
 picture stay 0.8s ("lingers a little too long" at 1.5) and shut like a title bar.
+**Home's About is built round the seed** (Aaron, 2026-12-23: v1's "I wanted to make art with code. Then I kept going." headline
+was in the old voice and broke badly). "8 characters / made your artwork." (the count is the real seed's), its columns, then three
+short parts. The headline is two set lines at every width; don't let a loud line wrap on its own and strand a word or two.

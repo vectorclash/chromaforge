@@ -164,27 +164,38 @@
 
 .about-us {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--s6) var(--s7);
+  gap: var(--s6);
 }
+/* two lines at every width, as large as the longer one allows */
 .v2 .about-us h2 {
   font: var(--t-loud);
   font-stretch: var(--w-loud);
-  font-size: clamp(40px, 5.6vw, 84px);
-  grid-column: 1 / -1;
-  max-width: 14em;
+  font-size: min(96px, 7.1vw);
   letter-spacing: -0.03em;
+}
+.about-us h2 span {
+  display: block;
+  white-space: nowrap;
 }
 .about-us > div:last-child {
   display: grid;
-  gap: var(--s4);
-  align-content: end;
-  max-width: 34em;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s5) var(--s7);
+}
+.about-us h3 {
+  margin-bottom: var(--s2);
+}
+.about-us p {
+  max-width: 36em;
+}
+.about-us a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .seedplot {
   display: flex;
   align-items: end;
-  height: 340px;
+  height: 300px;
 }
 .seedplot > span {
   flex: 1;
@@ -278,7 +289,7 @@
   .wearing-it {
     --art: 150px;
   }
-  .about-us {
+  .about-us > div:last-child {
     grid-template-columns: minmax(0, 1fr);
   }
   .seedplot {

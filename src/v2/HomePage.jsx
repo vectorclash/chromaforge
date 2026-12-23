@@ -287,25 +287,32 @@ function About({ seed, palette }) {
   return (
     <section className="about-us" id="about">
       <h2>
-        I wanted to make art with code. <span className="whole">Then I kept going.</span>
+        <span>{seed.length} characters</span> <span>made your artwork.</span>
       </h2>
       <SeedPlot seed={seed} palette={palette} />
       <div>
-        <p>
-          It began as a few small scripts for making my own art in code. Then I added stars. Then
-          nebulas. Then geometry that builds itself, and before I knew it I had a whole art machine.
-        </p>
-        <p>
-          Every piece grows from a seed, a short code the generator follows step by step. This is
-          yours. The same seed and settings always make the same piece, crisp at any size.
-        </p>
-        <p>
-          Hit Generate until something stops you in your tracks, save it, and put it on a tee, a hat
-          or a phone case. Or open the studio and tweak as much or as little as you like.{' '}
-          <Link className="link" to="/studio">
-            Open the studio
-          </Link>
-        </p>
+        <div>
+          <h3>It’s called a seed</h3>
+          <p>
+            The generator reads it to work out everything else: where the shapes land, how the stars
+            scatter, what the nebula does. Same seed, same settings, same piece, sharp on a phone
+            and sharp on a hoodie.
+          </p>
+        </div>
+        <div>
+          <h3>How it started</h3>
+          <p>
+            I wanted to make art with code, so I wrote a few small scripts. Then I added stars. Then
+            nebulas. Then shapes that build themselves. I never really stopped.
+          </p>
+        </div>
+        <div>
+          <h3>Your turn</h3>
+          <p>
+            Press Generate until one stops you. Save it, wear it, or take it apart in{' '}
+            <Link to="/studio">the studio</Link>, where every setting is yours.
+          </p>
+        </div>
       </div>
     </section>
   );
