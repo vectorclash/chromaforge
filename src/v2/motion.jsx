@@ -1,0 +1,123 @@
+// How v2 moves. Timings and the curve are in tokens.js; the rules:
+//   1. Everything answers at once, and nothing drops a frame. What MOVES glides. What APPEARS cuts, or
+//      fades within a tenth of a second. What comes in BLOCKS has each block fade by itself, in no order.
+//   2. Lines first, then color.
+//   3. Type is set in place: letters appear where they belong, in no order.
+//   4. At rest, one quiet thing moves at a time.
+// With reduced motion everything is simply there.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { time } from './tokens';
+
+let K = 1;
+export const setSlow = on => {
+  K = on ? 5 : 1;
+  document.documentElement.style.setProperty('--k', String(K));
+};
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const clamp01 = v => Math.min(1, Math.max(0, v));
+
+// Run fn(seconds) every frame until it returns true. Returns a stop function.
+export function play(fn) {
+  const t0 = performance.now();
+  let raf = requestAnimationFrame(function step(now) {
+    if (!fn(Math.max(0, now - t0) / 1000 / K)) raf = requestAnimationFrame(step);
+  });
+  return () => cancelAnimationFrame(raf);
+}
+// An element's own animation, at the page's tempo
+export const animate = (el, frames, secs, easing) =>
+  el.animate(frames, { duration: calm() ? 0 : secs * 1000 * K, easing, fill: 'both' });
+
+// Text set in place. A change drops the old letters out and sets the new ones, both in no order.
+export function Set({ text, delay = 0 }) {
+  const [shown, setShown] = useState({ text: '', off: null });
+  const now = useRef('');
+  useEffect(() => {
+    const old = now.current;
+    now.current = text;
+    if (calm() || old === text) {
+      setShown({ text, off: null });
+      return undefined;
+    }
+    const outAt = [...old].map(() => Math.random());
+    const inAt = [...text].map(() => Math.random());
+    const OUT = old ? time.appear[0] : 0;
+    let last = '';
+    return play(t => {
+      const s = t - delay;
+      if (s < 0) return false;
+      const leaving = s < OUT;
+      const p = leaving ? s / OUT : (s - OUT) / time.set[0];
+      const off = leaving ? outAt.map(a => a < p) : inAt.map(a => a > p);
+      const key = leaving + off.join();
+      if (key !== last) {
+        last = key;
+        setShown({ text: leaving ? old : text, off: p >= 1 && !leaving ? null : off });
+      }
+      return !leaving && p >= 1;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+  let i = 0;
+  return (
+    <span className="set">
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {(shown.text || text).split(' ').map((word, w) => (
+          <React.Fragment key={w}>
+            {w > 0 && ' '}
+            <span className="set-word">
+              {[...word].map((c, n) => {
+                const at = i++;
+                if (n === word.length - 1) i++;
+                return (
+                  <span key={n} data-off={!shown.text || shown.off?.[at] || undefined}>
+                    {c}
+                  </span>
+                );
+              })}
+            </span>
+          </React.Fragment>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+// A number that counts up to its value
+export function Count({ value, secs = 0.35 }) {
+  const [n, setN] = useState(calm() ? value : 0);
+  useEffect(() => {
+    if (calm()) {
+      setN(value);
+      return undefined;
+    }
+    return play(t => {
+      const p = clamp01(t / secs);
+      setN(Math.round(value * p));
+      return p >= 1;
+    });
+  }, [value, secs]);
+  return n.toLocaleString('en-US');
+}
+
+// Blocks that cover something and leave it, each by itself. Change `run` to play it.
+export function Blocks({ run, cols = 16, rows = 6, ink = 'var(--fg)' }) {
+  const cells = useMemo(
+    () => Array.from({ length: cols * rows }, () => Math.random().toFixed(2)),
+    [run, cols, rows] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  if (!run) return null;
+  return (
+    <span
+      key={run}
+      className="blocks"
+      aria-hidden="true"
+      style={{ gridTemplate: `repeat(${rows}, 1fr) / repeat(${cols}, 1fr)`, color: ink }}
+    >
+      {cells.map((r, i) => (
+        <i key={i} style={/** @type {any} */ ({ '--at': r })} />
+      ))}
+    </span>
+  );
+}

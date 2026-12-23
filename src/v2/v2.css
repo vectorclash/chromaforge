@@ -1,0 +1,526 @@
+/* Chromaforge v2: the shared parts. Colors, sizes and timings only ever come from tokens.js, through
+   variables; scripts/check-v2-style.mjs holds that. Everything is inside .v2 (V2Root). */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@500;700&display=swap');
+
+.v2 {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+  font: var(--t-body);
+  overflow-x: clip;
+}
+html:has(.v2),
+body:has(.v2) {
+  background: #f4f4f1; /* style-ok: the page behind the root, before its variables exist */
+}
+.v2 :is(h1, h2, h3, p, dl, dd, ul, ol, figure) {
+  margin: 0;
+}
+.v2 h1 {
+  font: var(--t-title);
+  font-stretch: var(--w-title);
+  letter-spacing: -0.02em;
+}
+.v2 h2 {
+  font: var(--t-head);
+  font-stretch: var(--w-head);
+  letter-spacing: -0.015em;
+}
+.v2 h3 {
+  font: var(--t-part);
+  font-stretch: var(--w-part);
+}
+.v2 .data {
+  font: var(--t-data);
+  font-variant-numeric: tabular-nums;
+}
+.v2 .dim {
+  color: var(--dim);
+}
+.v2 button {
+  font: var(--t-label);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.v2 button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.v2 :is(button, a, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+
+/* motion */
+.set-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.set-word > span {
+  transition: opacity var(--d-block) linear;
+}
+.set-word > [data-off] {
+  opacity: 0;
+}
+.blocks {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  pointer-events: none;
+}
+.blocks i {
+  background: currentColor;
+  opacity: 0;
+  animation: block var(--d-blocks) linear;
+  animation-delay: calc(var(--at) * var(--d-blocks));
+}
+@keyframes block {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+}
+
+/* buttons: --accent fills ONE thing on a screen, the thing to press */
+.btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: var(--hit);
+  padding: 0 var(--s4);
+}
+.btn > :not(.blocks) {
+  position: relative;
+}
+.btn .blocks {
+  opacity: 0.85;
+}
+.btn .blocks i {
+  animation-duration: var(--d-press);
+  animation-delay: calc(var(--at) * var(--d-appear));
+}
+.v2 .btn-main {
+  min-height: 60px;
+  padding: 0 var(--s5);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: var(--t-head);
+  font-stretch: var(--w-head);
+}
+.btn-main:hover {
+  filter: brightness(1.08);
+}
+.btn-plain {
+  background: var(--raise);
+}
+.btn-plain:hover:not(:disabled),
+.btn-plain[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+}
+.v2 .link {
+  min-height: var(--hit);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* one control, on its hairline */
+.ctl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--s3);
+  width: 100%;
+  min-height: var(--hit);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.ctl-name {
+  color: var(--dim);
+}
+.choice {
+  grid-template-columns: minmax(0, 1fr);
+}
+.choice > div {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(-1 * var(--s2));
+}
+.choice button {
+  min-height: 36px;
+  padding: 0 var(--s2);
+  background: linear-gradient(var(--fg), var(--fg)) 0 0 / 0 100% no-repeat;
+  transition: background-size var(--d-glide) var(--glide);
+}
+.choice button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.choice [aria-pressed='true'] {
+  background-size: 100% 100%;
+  color: var(--bg);
+  text-decoration: none;
+}
+.check i {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--fg);
+  background: linear-gradient(var(--fg), var(--fg)) center / 0 0 no-repeat;
+  transition: background-size var(--d-glide) var(--glide);
+}
+.check[aria-checked='true'] i {
+  background-size: 12px 12px;
+}
+.stepper > div {
+  display: flex;
+  align-items: center;
+}
+.stepper .data {
+  width: 48px;
+  text-align: center;
+}
+.v2 .stepper button {
+  width: var(--hit);
+  height: var(--hit);
+  text-align: center;
+  background: var(--raise);
+}
+
+/* a slider is a ruler: ticks, the run so far, and a cursor line */
+.rule {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 28px;
+  background: repeating-linear-gradient(
+      90deg,
+      var(--line) 0 1px,
+      transparent 1px calc((100% - 1px) / 20)
+    )
+    0 100% / 100% 7px no-repeat;
+}
+.rule::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: var(--lo);
+  width: calc(var(--hi) - var(--lo));
+  height: 3px;
+  background: var(--fg);
+}
+.rule input {
+  appearance: none;
+  position: absolute;
+  left: -11px;
+  width: calc(100% + 22px);
+  height: 28px;
+  margin: 0;
+  background: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.v2 .rule input:focus-visible {
+  outline: none;
+}
+.rule input::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 28px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: linear-gradient(var(--fg), var(--fg)) center / 3px 100% no-repeat;
+}
+.rule input::-moz-range-thumb {
+  width: 22px;
+  height: 28px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(var(--fg), var(--fg)) center / 3px 100% no-repeat;
+}
+.rule input:is(:hover, :focus-visible)::-webkit-slider-thumb {
+  background-size: 7px 100%;
+}
+.rule input:is(:hover, :focus-visible)::-moz-range-thumb {
+  background-size: 7px 100%;
+}
+.two .rule input {
+  pointer-events: none;
+}
+.two .rule input::-webkit-slider-thumb {
+  pointer-events: auto;
+}
+.two .rule input::-moz-range-thumb {
+  pointer-events: auto;
+}
+.slide[data-off] .rule {
+  opacity: 0.35;
+}
+
+/* tabs */
+.tabs {
+  display: flex;
+  gap: var(--s5);
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+}
+.v2 .tabs button {
+  flex: none;
+  min-height: var(--hit);
+  color: var(--dim);
+  background: linear-gradient(var(--fg), var(--fg)) 0 100% / 0 2px no-repeat;
+  transition: background-size var(--d-glide) var(--glide);
+}
+.v2 .tabs [aria-selected='true'] {
+  color: var(--fg);
+  background-size: 100% 2px;
+}
+
+/* a section that opens, with what is set inside it on one line while it is shut */
+.fold {
+  border-bottom: 1px solid var(--line);
+}
+.v2 .fold-key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--s3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s2) 0;
+}
+.fold-key small {
+  display: block;
+  overflow: hidden;
+  font: var(--t-label);
+  font-weight: 450;
+  color: var(--dim);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fold-key i {
+  width: 12px;
+  height: 12px;
+  margin-right: 5px;
+  background:
+    linear-gradient(var(--fg), var(--fg)) center / 100% 2px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) center / 2px 100% no-repeat;
+  transition: background-size var(--d-glide) var(--glide);
+}
+.fold-key[aria-expanded='true'] i {
+  background-size:
+    100% 2px,
+    2px 0;
+}
+.fold-in {
+  overflow: hidden;
+}
+.fold-in > div {
+  padding-bottom: var(--s4);
+}
+.fold-in > div > * {
+  animation: appear var(--d-appear) linear backwards;
+  animation-delay: calc(var(--n, 0) * var(--d-step));
+}
+.fold-in > div > :nth-child(2) {
+  --n: 1;
+}
+.fold-in > div > :nth-child(3) {
+  --n: 2;
+}
+.fold-in > div > :nth-child(n + 4) {
+  --n: 3;
+}
+.fold-in > div > :last-child {
+  border-bottom: 0;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* registration marks: they stand off while something is made, and close when it lands */
+.marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.marks i {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background:
+    linear-gradient(var(--fg), var(--fg)) 0 100% / calc(100% - 5px) 1px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) 100% 0 / 1px calc(100% - 5px) no-repeat;
+  transition: translate var(--d-glide) var(--glide);
+}
+.marks i:nth-child(1) {
+  left: -14px;
+  top: -14px;
+  --x: -1;
+  --y: -1;
+}
+.marks i:nth-child(2) {
+  right: -14px;
+  top: -14px;
+  scale: -1 1;
+  --x: 1;
+  --y: -1;
+}
+.marks i:nth-child(3) {
+  right: -14px;
+  bottom: -14px;
+  scale: -1 -1;
+  --x: 1;
+  --y: 1;
+}
+.marks i:nth-child(4) {
+  left: -14px;
+  bottom: -14px;
+  scale: 1 -1;
+  --x: -1;
+  --y: 1;
+}
+.marks[data-open] i {
+  translate: calc(var(--x) * 8px) calc(var(--y) * 8px);
+}
+
+/* a title bar: opens from its middle, then its words are set in it */
+.bar {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: var(--s3) var(--s5);
+  font: var(--t-title);
+  font-stretch: var(--w-title);
+  letter-spacing: -0.02em;
+  animation: snap var(--d-open) var(--glide) backwards;
+}
+@keyframes snap {
+  from {
+    clip-path: inset(50% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* the menu: a title bar for every page, and the one you pick becomes the page */
+.menu {
+  container-type: inline-size;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.v2 .menu > button {
+  flex: 1;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: 0 var(--s5);
+  background: var(--ink);
+  color: var(--on);
+  font: var(--t-title);
+  font-stretch: var(--w-title);
+  font-size: clamp(28px, 10.5cqw, 48px);
+  letter-spacing: -0.02em;
+  animation: snap var(--d-open) var(--glide) backwards;
+  animation-delay: calc(var(--n) * var(--d-step));
+}
+.menu > button:focus-visible {
+  outline-color: var(--on);
+  outline-offset: -8px;
+}
+.menu .data {
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.menu[data-leaving] > button {
+  clip-path: inset(50% 0);
+  transition: clip-path var(--d-glide) var(--glide);
+  animation: none;
+}
+.menu-flood {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--ink);
+}
+
+/* done, with a way back */
+.undo {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: max(var(--s5), env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  max-width: calc(100vw - 32px);
+  padding: 0 var(--s4) 0 var(--s5);
+  background: var(--fg);
+  color: var(--bg);
+  animation: snap var(--d-open) var(--glide);
+}
+.undo::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: 0 0;
+  animation: run-out var(--d-stay) linear forwards;
+}
+@keyframes run-out {
+  to {
+    scale: 0 1;
+  }
+}
+
+/* the artwork's own data */
+.emblem {
+  flex: none;
+  display: block;
+}
+.shares {
+  display: flex;
+  height: 8px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.shares i {
+  flex-basis: 0;
+  min-width: 0;
+  transition: flex-grow var(--d-open) var(--glide);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2 *,
+  .v2 *::before,
+  .v2 *::after {
+    animation-duration: 0.01ms !important; /* style-ok */
+    animation-delay: 0s !important; /* style-ok */
+    transition-duration: 0.01ms !important; /* style-ok */
+  }
+  .undo::after {
+    display: none;
+  }
+}

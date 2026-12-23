@@ -7760,3 +7760,16 @@ things land).
   previous painted value to transition from, the same reason FadeImage defers its own reveal
   twice. Shop and Gallery can express the same crossfade as a plain class swap because their
   placeholder is already mounted and visible.
+
+### v2, the Proof redesign (branch `v2`, folder `chromaforge-v2`, started 2026-12-23)
+Aaron committed to it on 2026-12-23. The site before it is tagged `v1`. New pages are built in `src/v2/` on the
+existing contexts, lib and render code, one page at a time, and replace the old ones when better; dead code is
+cleared at the end. The design reference is the mockup on branch `proof-redesign` (`src/film/`): copy the look,
+not the code. Rules worth keeping:
+- **`src/v2/tokens.js` is the only place a color, size, timing or curve is stated.** CSS gets them as variables
+  through `V2Root`; script imports them. `scripts/check-v2-style.mjs` (in `npm run check`) fails on anything else.
+- **`/style` is the style guide, made of the real parts** (`parts.jsx`, `motion.jsx`). A page that needs something
+  a part can't do changes the part.
+- `Fold` scrolls its own scroller up as it opens, or a section at the foot of a panel opens out of sight. `Menu`:
+  the bar you pick grows into the page. `Undo` replaces "Are you sure?".
+- `inkOn` picks black or white by contrast. The videos' `inksOf` is copied in `ink.js`; they join later.

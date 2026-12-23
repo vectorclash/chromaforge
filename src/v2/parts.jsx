@@ -1,0 +1,481 @@
+// v2's shared parts. A page is made of these; if it needs something they can't do, the part changes, not
+// the page. Shown, with what each is for, on /style.
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import SettingsRange from '../components/ui/SettingsRange';
+import { inkOn, inksOf } from './ink';
+import { Blocks, Set, animate, calm, clamp01, play } from './motion';
+import { cssVars, curve, glide, time } from './tokens';
+import './v2.css';
+
+/** @param {any} v */
+const vars = v => /** @type {any} */ (v);
+
+// The root of every v2 page: the look, and the current artwork's accent
+export function V2Root({ palette, children, ...rest }) {
+  const accent = inksOf(palette)[0];
+  return (
+    <div
+      className="v2"
+      style={vars({ ...cssVars, '--accent': accent, '--on-accent': inkOn(accent) })}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}
+
+/* ---------- pressing ---------- */
+
+// `kind`: 'main' (one on a screen), 'plain', or 'link'
+/** @param {any} props */
+export function Button({ kind = 'plain', onClick, children, ...rest }) {
+  const [run, setRun] = useState(0);
+  return (
+    <button
+      type="button"
+      className={kind === 'link' ? 'link' : `btn btn-${kind}`}
+      onClick={e => {
+        setRun(n => n + 1);
+        onClick?.(e);
+      }}
+      {...rest}
+    >
+      {kind !== 'link' && <Blocks run={run} cols={12} rows={2} />}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+/* ---------- controls ---------- */
+
+// options: [value, name][]
+export function Choice({ label, value, options, onPick }) {
+  return (
+    <div className="ctl choice" role="group" aria-label={label}>
+      <span className="ctl-name">{label}</span>
+      <div>
+        {options.map(([v, name]) => (
+          <button
+            type="button"
+            key={v}
+            aria-pressed={v === value}
+            onClick={() => v !== value && onPick(v)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Check({ label, on, onToggle }) {
+  return (
+    <button
+      type="button"
+      className="ctl check"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onToggle(!on)}
+    >
+      <span>{label}</span>
+      <i aria-hidden="true" />
+    </button>
+  );
+}
+
+export function Stepper({ label, value, min, max, format = String, onChange }) {
+  return (
+    <div className="ctl stepper" role="group" aria-label={label}>
+      <span className="ctl-name">{label}</span>
+      <div>
+        <button
+          type="button"
+          aria-label={`Less ${label}`}
+          disabled={value <= min}
+          onClick={() => onChange(value - 1)}
+        >
+          −
+        </button>
+        <span className="data" aria-live="polite">
+          {format(value)}
+        </span>
+        <button
+          type="button"
+          aria-label={`More ${label}`}
+          disabled={value >= max}
+          onClick={() => onChange(value + 1)}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// `value` is a number, or [low, high]. `onDrag` runs while it is held, `onCommit` when it is let go: what is
+// expensive waits for the second. `steps`: slider steps to 1. `off`: a word to show instead, when it does nothing.
+/** @param {any} props */
+export function Slide({
+  label,
+  value,
+  min,
+  max,
+  steps = 1,
+  format = String,
+  off = '',
+  onDrag,
+  onCommit,
+  onRelease
+}) {
+  const list = [].concat(value);
+  const two = list.length > 1;
+  const at = v => clamp01((v - min) / (max - min)) * 100;
+  const put = (i, raw) => {
+    const v = raw / steps;
+    if (!two) return v;
+    return i ? [list[0], Math.max(v, list[0])] : [Math.min(v, list[1]), list[1]];
+  };
+  const lo = two ? at(list[0]) : at(0);
+  const hi = at(list[list.length - 1]);
+  const said =
+    two && list[0] !== list[1] ? `${format(list[0])} to ${format(list[1])}` : format(list[0]);
+  return (
+    <div className={`ctl slide ${two ? 'two' : ''}`} data-off={off || undefined}>
+      <span className="ctl-name">{label}</span>
+      <span className="data">{off || said}</span>
+      <div
+        className="rule"
+        style={vars({ '--lo': `${Math.min(lo, hi)}%`, '--hi': `${Math.max(lo, hi)}%` })}
+      >
+        {list.map((v, i) => (
+          <SettingsRange
+            key={i}
+            min={Math.round(min * steps)}
+            max={Math.round(max * steps)}
+            value={Math.round(v * steps)}
+            disabled={!!off}
+            aria-label={two ? `${i ? 'Largest' : 'Smallest'} ${label}` : label}
+            // Pushed against the far end together, the lower thumb has to stay reachable
+            style={two && i === 0 && at(v) > 50 ? { zIndex: 2 } : undefined}
+            onDrag={raw => onDrag?.(put(i, raw))}
+            onCommit={raw => onCommit?.(put(i, raw))}
+            onPointerUp={onRelease}
+            onPointerCancel={onRelease}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// tabs: [id, name][]
+export function Tabs({ label, tabs, value, onPick }) {
+  const move = e => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    const i = tabs.findIndex(([id]) => id === value);
+    const next = (i + by + tabs.length) % tabs.length;
+    onPick(tabs[next][0]);
+    e.currentTarget.children[next].focus();
+  };
+  return (
+    <div className="tabs" role="tablist" aria-label={label} onKeyDown={move}>
+      {tabs.map(([id, name]) => (
+        <button
+          type="button"
+          key={id}
+          role="tab"
+          aria-selected={id === value}
+          tabIndex={id === value ? 0 : -1}
+          onClick={() => onPick(id)}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- opening ---------- */
+
+const scrollerOf = el => {
+  for (let p = el.parentElement; p; p = p.parentElement)
+    if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  return document.scrollingElement;
+};
+
+// A section that opens. `summary` is what is set inside, said while it is shut, so nothing chosen is hidden.
+// As it opens, whatever scrolls it glides up until its first controls are in view: at the foot of a panel it
+// would otherwise open out of sight and look as if nothing had happened.
+export function Fold({ title, summary = '', children, open: first = false }) {
+  const [open, setOpen] = useState(first);
+  const [there, setThere] = useState(first);
+  const box = useRef(null);
+  const root = useRef(null);
+  const settled = useRef(first);
+  const stop = useRef(() => {});
+  useLayoutEffect(() => {
+    if (settled.current === open) return undefined;
+    settled.current = open;
+    const el = box.current;
+    if (!el) return undefined;
+    const from = open ? 0 : el.offsetHeight;
+    const to = open ? el.scrollHeight : 0;
+    const done = () => {
+      el.style.height = '';
+      if (!open) setThere(false);
+    };
+    if (calm()) {
+      done();
+      return undefined;
+    }
+    const scroller = scrollerOf(el);
+    const page = scroller === document.scrollingElement;
+    const view = page ? { top: 0, height: innerHeight } : scroller.getBoundingClientRect();
+    const key = root.current.getBoundingClientRect();
+    const head = root.current.firstChild.offsetHeight;
+    // Enough to show the section, but never pushing its own heading off the top
+    const below = key.top - view.top + head + to - view.height;
+    const up = open ? Math.max(0, Math.min(below + 16, key.top - view.top - 64)) : 0;
+    const start = scroller.scrollTop;
+    el.style.height = `${from}px`;
+    stop.current = play(t => {
+      const p = glide(t / time.open[0]);
+      el.style.height = `${from + (to - from) * p}px`;
+      if (up) scroller.scrollTop = start + up * p;
+      if (p < 1) return false;
+      done();
+      return true;
+    });
+    return () => stop.current();
+  }, [open]);
+  return (
+    <div className="fold" ref={root}>
+      <button
+        type="button"
+        className="fold-key"
+        aria-expanded={open}
+        onClick={() => {
+          setThere(true);
+          setOpen(v => !v);
+        }}
+      >
+        <span>
+          {title}
+          {summary && !open && <small>{summary}</small>}
+        </span>
+        <i aria-hidden="true" />
+      </button>
+      {there && (
+        <div className="fold-in" ref={box}>
+          <div>{children}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// A title bar, as in the videos. One on a screen.
+export function TitleBar({ children, ink = 'var(--fg)', on = 'var(--bg)' }) {
+  return (
+    <span className="bar" style={{ background: ink, color: on }}>
+      <Set text={children} delay={time.appear[0]} />
+    </span>
+  );
+}
+
+// The phone's menu, over whatever box it is in. A title bar for each page in the piece's inks; the one you
+// pick grows until it is the whole screen, the page changes behind it (`onGo`), and it lifts away.
+// places: { id, name, note }[]
+/** @param {{ open: boolean, places: any[], current: string, palette: string[], onGo: (id: string) => void, onClose: () => void }} props */
+export function Menu({ open, places, current, palette, onGo, onClose }) {
+  const [shown, setShown] = useState(open);
+  const [flood, setFlood] = useState(null);
+  const list = useRef(null);
+  const sheet = useRef(null);
+  const inks = useMemo(() => inksOf(palette), [palette]);
+  useEffect(() => {
+    if (open) {
+      setShown(true);
+      return undefined;
+    }
+    const t = setTimeout(
+      () => setShown(false),
+      calm()
+        ? 0
+        : time.glide[0] *
+            1000 *
+            (Number(document.documentElement.style.getPropertyValue('--k')) || 1)
+    );
+    return () => clearTimeout(t);
+  }, [open]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const key = e => e.key === 'Escape' && onClose();
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [open, onClose]);
+  useLayoutEffect(() => {
+    if (!flood) return undefined;
+    let on = true;
+    const el = sheet.current;
+    const ease = `cubic-bezier(${curve})`;
+    (async () => {
+      await animate(
+        el,
+        [{ clipPath: `inset(${flood.top}px 0 ${flood.bottom}px)` }, { clipPath: 'inset(0)' }],
+        time.open[0],
+        ease
+      ).finished;
+      if (!on) return;
+      onGo(flood.id);
+      setShown(false);
+      // The page behind gets a frame to be there
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      if (!on) return;
+      await animate(
+        el,
+        [{ clipPath: 'inset(0)' }, { clipPath: 'inset(0 0 100%)' }],
+        time.open[0],
+        ease
+      ).finished;
+      if (on) setFlood(null);
+    })().catch(() => {});
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flood]);
+  const pick = (e, id, ink) => {
+    if (id === current) return onClose();
+    const [r, o] = [e.currentTarget.getBoundingClientRect(), list.current.getBoundingClientRect()];
+    return setFlood({ id, ink, top: r.top - o.top, bottom: o.bottom - r.bottom });
+  };
+  return (
+    <>
+      {shown && (
+        <nav
+          className="menu"
+          aria-label="Menu"
+          ref={list}
+          data-leaving={(!open && !flood) || undefined}
+        >
+          {places.map((p, i) => {
+            const ink = inks[i % inks.length];
+            return (
+              <button
+                type="button"
+                key={p.id}
+                aria-current={p.id === current ? 'page' : undefined}
+                style={vars({ '--ink': ink, '--on': inkOn(ink), '--n': i })}
+                onClick={e => pick(e, p.id, ink)}
+              >
+                <Set text={p.name} delay={i * time.step[0] + time.appear[0]} />
+                <span className="data">{p.id === current ? 'You’re here' : p.note}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+      {flood && <div className="menu-flood" ref={sheet} style={vars({ '--ink': flood.ink })} />}
+    </>
+  );
+}
+
+// Something was done, and can be taken back. In place of asking first.
+/** @param {{ children: any, onUndo: () => void, onDone: () => void }} props */
+export function Undo({ children, onUndo, onDone }) {
+  const end = useRef(onDone);
+  end.current = onDone;
+  useEffect(() => {
+    const t = setTimeout(() => end.current(), time.stay[0] * 1000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="undo" role="status">
+      <span>{children}</span>
+      <Button kind="link" onClick={onUndo}>
+        Undo
+      </Button>
+    </div>
+  );
+}
+
+/* ---------- the artwork's own data ---------- */
+
+export const Marks = ({ open = false }) => (
+  <span className="marks" data-open={open || undefined} aria-hidden="true">
+    <i />
+    <i />
+    <i />
+    <i />
+  </span>
+);
+
+// Each color as wide as its share of the picture (or equal, until that is measured)
+export const Shares = ({ palette, shares = null }) => (
+  <div className="shares" aria-hidden="true">
+    {palette.map((c, i) => (
+      <i key={i} style={{ background: c, flexGrow: Math.max(0.02, shares?.[i] ?? 1) }} />
+    ))}
+  </div>
+);
+
+// A piece's own emblem: its seed's bits fill one sixth of a hexagon, turned round it. The logo is a faceted
+// hexagon, so every piece's mark is of the same family.
+export const Emblem = React.memo(function Emblem({ seed, palette, size = 32 }) {
+  const cells = useMemo(() => {
+    let h = 2166136261;
+    const next = () => {
+      h ^= h << 13;
+      h ^= h >>> 17;
+      h ^= h << 5;
+      return (h >>> 0) / 4294967296;
+    };
+    for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const ROWS = 3;
+    const at = (r, i) => [(r - i + i * 0.5) / ROWS, (i * Math.sqrt(3)) / 2 / ROWS];
+    const wedge = [];
+    for (let r = 0; r < ROWS; r++) {
+      const picks = [];
+      for (let k = 0; k <= r; k++)
+        picks.push(next() < 0.72 ? Math.floor(next() * palette.length) : -1);
+      for (let k = 0; k < 2 * r + 1; k++) {
+        const i = k >> 1;
+        const tri =
+          k % 2
+            ? [at(r, i), at(r + 1, i + 1), at(r, i + 1)]
+            : [at(r, i), at(r + 1, i), at(r + 1, i + 1)];
+        wedge.push({ tri, c: picks[Math.min(k, 2 * r - k)] });
+      }
+    }
+    return Array.from({ length: 6 }, (_, t) => (t * Math.PI) / 3 + Math.PI / 6).flatMap(a =>
+      wedge
+        .filter(w => w.c >= 0)
+        .map(({ tri, c }) => ({
+          c,
+          d: tri
+            .map(
+              ([x, y]) =>
+                `${(x * Math.cos(a) - y * Math.sin(a)).toFixed(3)},${(x * Math.sin(a) + y * Math.cos(a)).toFixed(3)}`
+            )
+            .join(' ')
+        }))
+    );
+  }, [seed, palette.length]);
+  return (
+    <svg className="emblem" width={size} height={size} viewBox="-1 -1 2 2" aria-hidden="true">
+      {cells.map((c, i) => (
+        <polygon
+          key={i}
+          points={c.d}
+          fill={palette[c.c]}
+          stroke={palette[c.c]}
+          strokeWidth="0.012"
+        />
+      ))}
+    </svg>
+  );
+});

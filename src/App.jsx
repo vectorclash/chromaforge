@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { gsap } from 'gsap';
 
@@ -34,6 +34,8 @@ const CheckoutSuccessPage = lazyWithReload(
 );
 const TermsPage = lazyWithReload(() => import('./pages/TermsPage'), 'TermsPage');
 const PrivacyPage = lazyWithReload(() => import('./pages/PrivacyPage'), 'PrivacyPage');
+// v2 (the Proof redesign, on its own branch until it replaces the site)
+const StyleGuide = lazyWithReload(() => import('./v2/StyleGuide'), 'StyleGuide');
 const NotFoundPage = lazyWithReload(() => import('./pages/NotFoundPage'), 'NotFoundPage');
 
 // "/" is the multi-module homepage (hero: a simplified Generate/Save view of the studio,
@@ -146,6 +148,14 @@ export default function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/studio" element={<StudioPage compact={false} />} />
+              <Route
+                path="/style"
+                element={
+                  <Suspense fallback={null}>
+                    <StyleGuide />
+                  </Suspense>
+                }
+              />
               <Route element={<SiteLayout />}>
                 <Route path="/shop" element={<ShopPage />} />
                 <Route path="/shop/:productId" element={<ProductPage />} />
