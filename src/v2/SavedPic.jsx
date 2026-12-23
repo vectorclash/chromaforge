@@ -7,7 +7,7 @@ import { getThumbnailUrl } from '../lib/designs';
 import { is3DAnimation } from '../lib/savedAnimation';
 import { PRIORITY_LOW } from '../render/renderOffThread';
 
-const STORED = 640;
+const STORED = 720; // it is 640: a little larger is not worth drawing again
 const drawn = new Map(); // `id size` -> its address, for the visit
 
 /** @param {{ row: any }} props */

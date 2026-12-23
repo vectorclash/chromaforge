@@ -7830,3 +7830,22 @@ short parts. The headline is two set lines at every width; don't let a loud line
 **A saved piece shown larger than its 640px thumbnail is drawn again from its seed** (`SavedPic.jsx`): the thumbnail first, the
 sharp one over it as it nears the screen, at the lowest render priority. Phones need no more than the thumbnail. Use it in the
 gallery.
+**Every page is v2 now (2026-12-23): Gallery, Account, order page, Terms/Privacy, not found, the error screen.**
+v1 is only at `/v1`, `/v1/studio`, `/v1/shop(/:id)`, `/v1/gallery`, `/v1/account`. Worth not re-deriving:
+(1) One `<Suspense>` surrounds all routes (App.jsx), so the page on screen stays until the next has loaded; one per
+route flashed the dark body. The other pages are fetched 4s after the first settles.
+(2) **Gallery** (`gallery/`): all public pieces are read at once (rows are small); filters, whose, and the opened
+piece are in the address (`kind`, `show`, `piece`), so Back closes a piece. Delete is immediate with Undo: the row is
+only deleted when the note ends or the page is left. One 3D view serves every flight stepped through (keyed per
+piece, it made a WebGL context each).
+(3) **Account**: everything about a person is in parts keyed by `user.id`. Sent there to sign in, they go back
+(`state.from`); through Google via `utils/comeBack.js`, with the piece kept (`keepDesignOnce`). A product's size and
+options are held in sessionStorage meanwhile (`holdOrder`), and Buy continues where it was.
+(4) **The address's hash is read in lib/supabase.js before the client exists** (`takeLandedHash`): Safari's engine let
+supabase-js clear it before React's first effect, which lost "Signed in", the way back, and would lose password
+recovery. The live v1 site still has that race.
+(5) Auth messages: AuthContext's `notice`, shown by Header as a Note; the old Toast is hidden wherever `.v2` is.
+(6) Terms/Privacy render the v1 pages' text restyled by legal.css: one copy of the legal words. Privacy gained a line
+about the page kept for signing in; its date must be checked when v2 goes live.
+(7) Not found: the address, hashed to eight characters, is a seed; the raw text is never shown.
+(8) The visit events' names are a fixed list in the database: a new one needs a migration first.

@@ -26,7 +26,7 @@ export default function PrivacyPage() {
   });
   return (
     <PageContainer title="Privacy Policy">
-      <p className="text-xs text-text-muted">Last updated: December 5, 2026</p>
+      <p className="text-xs text-text-muted">Last updated: December 23, 2026</p>
 
       {/* intro-skip AND intro-stagger: the cascade nests. This block opts out of being a
           single item in the page's own cascade (a dozen sections arriving as one slab was
@@ -102,8 +102,9 @@ export default function PrivacyPage() {
             preferences), to keep your 9 most recent designs so you can bring one back from the
             studio's Recent panel, and to cache product details and recent product previews so
             pages load faster. It also uses session storage, which your browser clears when you
-            close the tab, to hold the random visit ID described above and the design you're
-            working with, so it comes back if the page reloads. Your recent designs stay on your
+            close the tab, to hold the random visit ID described above, the design you're
+            working with, so it comes back if the page reloads, and the page you were on, so signing
+            in with Google brings you back to it. Your recent designs stay on your
             device and aren't sent to us. You
             can clear any of this in your browser settings, or with the studio's Reset button for
             its settings. Stripe's checkout page and Cloudflare Turnstile run on

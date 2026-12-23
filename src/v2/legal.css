@@ -1,0 +1,88 @@
+/* Pages of words, and the page that isn't there. The small print comes with the old site's classes on it. */
+.legal {
+  padding: var(--s6) var(--s6) var(--s7);
+}
+.legal * {
+  animation: none !important;
+}
+.legal > div {
+  max-width: 680px;
+}
+.legal header {
+  margin-bottom: var(--s2);
+}
+.v2 .legal h1 {
+  font: var(--t-title);
+  font-stretch: var(--w-title);
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.v2 .legal section {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.v2 .legal h2 {
+  font: var(--t-part);
+  font-stretch: var(--w-part);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg);
+}
+.v2 .legal :is(p, li, section > div) {
+  font: var(--t-body);
+  color: var(--fg);
+}
+.v2 .legal section > div > * + * {
+  margin-top: var(--s3);
+}
+.legal span {
+  color: inherit;
+}
+.v2 .legal li > span:first-child {
+  font-weight: 700;
+}
+.v2 .legal li {
+  margin-bottom: var(--s2);
+}
+.v2 .legal a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.lost-page {
+  display: grid;
+  justify-items: start;
+  gap: var(--s5);
+  padding: var(--s6) var(--s6) 0;
+}
+.lost-page .page-head p {
+  max-width: 34em;
+}
+.lost-piece {
+  position: relative;
+  width: calc(100% - 28px);
+  margin: 0 14px;
+}
+.lost-piece .piece-pic {
+  display: block;
+  position: relative;
+  height: min(56vw, 100dvh - 380px);
+  min-height: 240px;
+  overflow: hidden;
+  background: var(--raise);
+}
+.lost-page .order-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+@media (max-width: 759px) {
+  .legal {
+    padding: var(--s5) var(--s4) var(--s6);
+  }
+  .lost-page {
+    padding: var(--s5) var(--s4) 0;
+  }
+}

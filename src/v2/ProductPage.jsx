@@ -25,6 +25,7 @@ import {
 } from '../lib/printful';
 import { isVisibleLogo } from '../lib/printfulPlacements';
 import { track } from '../lib/track';
+import { toCompactDesign } from '../render/compactDesign';
 import { isSameDesign } from '../render/designSettings';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import Footer from './Footer';
@@ -38,12 +39,12 @@ import Shot from './product/Shot';
 import Wearing from './product/Wearing';
 import { plainTitle } from './product/Card';
 import { Dims } from './product/dims';
-import { firstChoices, printOptions, startOrder } from './product/order';
+import { firstChoices, heldOrder, holdOrder, printOptions, startOrder } from './product/order';
 import { usePhotos } from './product/photos';
 import { ArtworkSheet, SizeSheet } from './product/sheets';
 import { sizeFacts, useSizeGuide } from './product/sizes';
 import { giveTitle, nameOf } from './studio/pictures';
-import { toHex } from './studio/usePiece';
+import { build, toHex } from './studio/usePiece';
 import './product.css';
 
 const LEGS = {
@@ -84,15 +85,21 @@ function Product({ id }) {
   const cfg = getMockupConfigForProduct(id);
   const { product, variants, specs, storeEnabled = true, error } = useProduct(id);
 
-  const [choices, setChoices] = useState(() => firstChoices(cfg));
-  const [variantId, setVariantId] = useState(null);
-  const [quantity, setQuantity] = useState(1);
-  const [inside, setInside] = useState(null); // the piece picked for the other face, if any
+  // Back from signing in: as it was left
+  const [kept] = useState(() => heldOrder(id));
+  const [choices, setChoices] = useState(() => ({ ...firstChoices(cfg), ...kept?.choices }));
+  const [variantId, setVariantId] = useState(kept?.variantId ?? null);
+  const [quantity, setQuantity] = useState(kept?.quantity ?? 1);
+  const [inside, setInside] = useState(() => {
+    const i = kept?.inside;
+    return i ? build(i.seed, i.colors ?? [], i.settings ?? null) : null;
+  }); // the piece picked for the other face, if any
   const [view, setView] = useState(null);
   const [sheet, setSheet] = useState(null); // null, 'art', 'inside' or 'sizes'
   const [picked, setPicked] = useState(0); // a size was just picked
   // A size is only ever one you chose: nobody should be sent the first in the list
-  const [sized, setSized] = useState(false);
+  const [sized, setSized] = useState(!!kept);
+  useEffect(() => holdOrder(null), []);
   const [asked, setAsked] = useState(0); // Buy was pressed without one
   const [near, setNear] = useState(false); // the pointer is on the sizes
   const [note, setNote] = useState(null);
@@ -306,6 +313,13 @@ function Product({ id }) {
     }
     if (!user) {
       track('buy_click', { product: id, needs_signin: true });
+      holdOrder({
+        id,
+        choices,
+        variantId: variant.id,
+        quantity,
+        inside: second && toCompactDesign(second)
+      });
       return navigate('/account', { state: { from: `/shop/${id}` } });
     }
     track('buy_click', { product: id, mockup: !!config });

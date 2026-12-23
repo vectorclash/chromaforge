@@ -47,9 +47,9 @@ export default function FadeImage({
   src,
   alt = '',
   className = '',
-  onLoad,
-  onError,
-  onAttempt,
+  onLoad = undefined,
+  onError = undefined,
+  onAttempt = undefined,
   retries = 0,
   ...props
 }) {

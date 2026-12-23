@@ -12,6 +12,7 @@ import HomePage from './pages/HomePage';
 import StudioPage from './pages/StudioPage';
 import lazyWithReload from './utils/lazyWithReload';
 import { track, loadVisibility, hasBeenSeen, visibleMs } from './lib/track';
+import { color } from './v2/tokens';
 import { activeDesignRestoreOutcome } from './lib/activeDesignSession';
 
 // Lazy: none of these are needed for the initial "/" or "/studio" load, and each pulls in
@@ -28,19 +29,17 @@ const ShopPage = lazyWithReload(() => import('./pages/ShopPage'), 'ShopPage');
 const ProductPage = lazyWithReload(() => import('./pages/ProductPage'), 'ProductPage');
 const GalleryPage = lazyWithReload(() => import('./pages/GalleryPage'), 'GalleryPage');
 const AccountPage = lazyWithReload(() => import('./pages/AccountPage'), 'AccountPage');
-const CheckoutSuccessPage = lazyWithReload(
-  () => import('./pages/CheckoutSuccessPage'),
-  'CheckoutSuccessPage'
-);
-const TermsPage = lazyWithReload(() => import('./pages/TermsPage'), 'TermsPage');
-const PrivacyPage = lazyWithReload(() => import('./pages/PrivacyPage'), 'PrivacyPage');
 // v2 (the Proof redesign, on its own branch until it replaces the site)
 const V2Home = lazyWithReload(() => import('./v2/HomePage'), 'V2Home');
 const V2Shop = lazyWithReload(() => import('./v2/ShopPage'), 'V2Shop');
 const V2Product = lazyWithReload(() => import('./v2/ProductPage'), 'V2Product');
 const V2Studio = lazyWithReload(() => import('./v2/StudioPage'), 'V2Studio');
+const V2Gallery = lazyWithReload(() => import('./v2/GalleryPage'), 'V2Gallery');
+const V2Account = lazyWithReload(() => import('./v2/AccountPage'), 'V2Account');
+const V2Order = lazyWithReload(() => import('./v2/OrderPage'), 'V2Order');
+const V2Legal = lazyWithReload(() => import('./v2/LegalPage'), 'V2Legal');
+const V2NotFound = lazyWithReload(() => import('./v2/NotFoundPage'), 'V2NotFound');
 const StyleGuide = lazyWithReload(() => import('./v2/StyleGuide'), 'StyleGuide');
-const NotFoundPage = lazyWithReload(() => import('./pages/NotFoundPage'), 'NotFoundPage');
 
 // "/" is the multi-module homepage (hero: a simplified Generate/Save view of the studio,
 // with a "Go to studio" link; about; gallery/shop previews; footer). "/studio" is the full
@@ -142,6 +141,23 @@ export default function App() {
     return () => mm.revert();
   }, []);
 
+  // The other pages, fetched once this one has settled, so a press changes page at once
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const pages = [
+        () => import('./v2/HomePage'),
+        () => import('./v2/ShopPage'),
+        () => import('./v2/StudioPage'),
+        () => import('./v2/ProductPage'),
+        () => import('./v2/GalleryPage'),
+        () => import('./v2/AccountPage')
+      ];
+      // One at a time, and never in the way: a page that fails to come is asked for again when it is opened
+      pages.reduce((before, get) => before.then(get).catch(() => {}), Promise.resolve());
+    }, 4000);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <ErrorBoundary>
       <BrowserRouter>
@@ -149,65 +165,31 @@ export default function App() {
           <StudioProvider>
             <TrackPageViews />
             <ScrollToTop />
-            <Routes>
-              <Route
-                path="/"
-                element={
-                  <Suspense fallback={null}>
-                    <V2Home />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="/studio"
-                element={
-                  <Suspense fallback={null}>
-                    <V2Studio />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="/shop"
-                element={
-                  <Suspense fallback={null}>
-                    <V2Shop />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="/shop/:productId"
-                element={
-                  <Suspense fallback={null}>
-                    <V2Product />
-                  </Suspense>
-                }
-              />
-              {/* The pages v2 replaces, kept to compare the two until v2 goes live */}
-              <Route path="/v1" element={<HomePage />} />
-              <Route path="/v1/studio" element={<StudioPage compact={false} />} />
-              <Route
-                path="/style"
-                element={
-                  <Suspense fallback={null}>
-                    <StyleGuide />
-                  </Suspense>
-                }
-              />
-              <Route element={<SiteLayout />}>
-                <Route path="/v1/shop" element={<ShopPage />} />
-                <Route path="/v1/shop/:productId" element={<ProductPage />} />
-                <Route path="/gallery" element={<GalleryPage />} />
-                <Route path="/account" element={<AccountPage />} />
-                <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
-                <Route path="/terms" element={<TermsPage />} />
-                <Route path="/privacy" element={<PrivacyPage />} />
-                {/* Path-less parent (no prefix), so this wildcard catches any URL not matched
-                    above -- including "/" and "/studio", except those are sibling routes at
-                    the top level with more specific paths, which React Router always ranks
-                    higher than a wildcard regardless of declaration order. */}
-                <Route path="*" element={<NotFoundPage />} />
-              </Route>
-            </Routes>
+            {/* One boundary for every page: the one on screen stays until the next has loaded */}
+            <Suspense fallback={<div style={{ minHeight: '100dvh', background: color.bg[0] }} />}>
+              <Routes>
+                <Route path="/" element={<V2Home />} />
+                <Route path="/studio" element={<V2Studio />} />
+                <Route path="/shop" element={<V2Shop />} />
+                <Route path="/shop/:productId" element={<V2Product />} />
+                <Route path="/gallery" element={<V2Gallery />} />
+                <Route path="/account" element={<V2Account />} />
+                <Route path="/checkout/success" element={<V2Order />} />
+                <Route path="/terms" element={<V2Legal which="terms" />} />
+                <Route path="/privacy" element={<V2Legal which="privacy" />} />
+                <Route path="/style" element={<StyleGuide />} />
+                {/* The pages v2 replaces, kept to compare the two until v2 goes live */}
+                <Route path="/v1" element={<HomePage />} />
+                <Route path="/v1/studio" element={<StudioPage compact={false} />} />
+                <Route element={<SiteLayout />}>
+                  <Route path="/v1/shop" element={<ShopPage />} />
+                  <Route path="/v1/shop/:productId" element={<ProductPage />} />
+                  <Route path="/v1/gallery" element={<GalleryPage />} />
+                  <Route path="/v1/account" element={<AccountPage />} />
+                </Route>
+                <Route path="*" element={<V2NotFound />} />
+              </Routes>
+            </Suspense>
             <RenderLog />
           </StudioProvider>
         </AuthProvider>

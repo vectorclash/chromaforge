@@ -61,7 +61,16 @@ export function staleChunkRecovered(name) {
   }
 }
 
-/** True once, on the load that follows reloadForNewBuild. */
+/** Bring this tab's design back on the next load, whichever page that is. Once. */
+export function keepDesignOnce() {
+  try {
+    storage()?.setItem(KEEP_DESIGN_KEY, '1');
+  } catch {
+    // Blocked: that load opens on new art, as it would have
+  }
+}
+
+/** True once, on the load that follows reloadForNewBuild or keepDesignOnce. */
 export function takeKeepDesignOnce() {
   const store = storage();
   if (!store) return false;

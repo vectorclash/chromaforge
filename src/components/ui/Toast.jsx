@@ -11,6 +11,7 @@ export default function Toast({ notice }) {
   return (
     <div
       role="status"
+      data-toast=""
       className={
         'fixed left-1/2 top-5 z-50 animate-toast-in rounded-xl border px-5 py-3 text-center font-quicksand text-sm shadow-lg backdrop-blur-md ' +
         (notice.type === 'error'

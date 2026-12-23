@@ -29,6 +29,26 @@ export const firstChoices = cfg => ({
   stitch: cfg.productOptions?.[0]?.value ?? null
 });
 
+// An order being put together when its maker is sent to sign in, for this tab
+const HELD = 'cf-order-held';
+export function holdOrder(order) {
+  try {
+    if (order) sessionStorage.setItem(HELD, JSON.stringify(order));
+    else sessionStorage.removeItem(HELD);
+  } catch {
+    // Blocked: they choose again
+  }
+}
+/** @param {string | number} id the product it has to be for */
+export function heldOrder(id) {
+  try {
+    const order = JSON.parse(sessionStorage.getItem(HELD) ?? 'null');
+    return order && String(order.id) === String(id) ? order : null;
+  } catch {
+    return null;
+  }
+}
+
 /** `second`: a different design for the other face of a reversible product, or null */
 export function printOptions(cfg, choices, second = null) {
   const twoLegs = hasTwoLegCanvas(cfg);

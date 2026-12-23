@@ -5,7 +5,7 @@ import logoUrl from '../assets/images/logo.svg';
 import { useAuth } from '../context/AuthContext';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { Set } from './motion';
-import { Emblem, Menu } from './parts';
+import { Emblem, Menu, Note } from './parts';
 
 const PLACES = [
   { id: '/', name: 'Create', note: 'Make a piece' },
@@ -16,7 +16,7 @@ const PLACES = [
 
 /** @param {{ phone: boolean, palette: string[], piece: { seed: string, name: string, palette: string[] } }} props */
 export default function Header({ phone, palette, piece }) {
-  const { user, authResolved } = useAuth();
+  const { user, authResolved, notice, showNotice } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -76,10 +76,16 @@ export default function Header({ phone, palette, piece }) {
             onClose={shut}
             onGo={to => {
               setOpen(false);
-              navigate(to, { state: { from: pathname } });
+              navigate(to);
             }}
           />
         </div>
+      )}
+      {/* From signing in, wherever that landed them */}
+      {notice && (
+        <Note key={notice.message} onDone={() => showNotice(null)}>
+          <Set text={notice.message} />
+        </Note>
       )}
     </>
   );

@@ -36,7 +36,7 @@ function loadTurnstile() {
 // with null when the token expires or errors out. resetSignal: bump this counter after
 // every auth submission, successful or not -- tokens are single-use, so the widget must
 // issue a new one before the user can retry.
-export default function Turnstile({ onToken, resetSignal = 0 }) {
+export default function Turnstile({ onToken, resetSignal = 0, theme = 'dark' }) {
   const containerRef = useRef(null);
   const widgetIdRef = useRef(null);
   const onTokenRef = useRef(onToken);
@@ -50,7 +50,7 @@ export default function Turnstile({ onToken, resetSignal = 0 }) {
         if (cancelled || !containerRef.current) return;
         widgetIdRef.current = turnstile.render(containerRef.current, {
           sitekey: SITE_KEY,
-          theme: 'dark',
+          theme,
           // 'flexible' stretches the widget to the form's width instead of the fixed
           // 300px box; 'interaction-only' keeps it invisible unless Cloudflare actually
           // needs the visitor to interact (most humans just get a silent token), so the
@@ -73,6 +73,7 @@ export default function Turnstile({ onToken, resetSignal = 0 }) {
         widgetIdRef.current = null;
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the look is fixed for the widget's life
   }, []);
 
   useEffect(() => {

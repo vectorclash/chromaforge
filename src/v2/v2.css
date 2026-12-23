@@ -785,3 +785,20 @@ body:has(.v2) {
     padding: var(--s3) var(--s4);
   }
 }
+
+/* a page's name, and a line about it */
+.page-head {
+  display: grid;
+  gap: var(--s2);
+}
+.v2 .page-head h1 {
+  min-height: 1.05em;
+}
+/* the old site's own way of saying things: these pages have theirs (Note) */
+body:has(.v2) [data-toast] {
+  display: none;
+}
+/* a picture on its way, in the old parts still used here */
+.v2 .animate-pulse {
+  background: var(--raise);
+}

@@ -45,12 +45,14 @@ const ROUTES = [
   { path: '/account', name: 'account (signed out)' },
   { path: '/terms', name: 'terms' },
   { path: '/privacy', name: 'privacy' },
+  { path: '/studio', name: 'studio' },
+  { path: '/checkout/success', name: 'order (none in this tab)' },
   { path: '/no-such-page', name: '404' }
 ];
 
 // React's own message for the failure this check was written after, plus the boundary text a
 // visitor actually sees.
-const FATAL_PAGE_TEXT = ['Something went wrong', 'Rendered more hooks', 'Rendered fewer hooks'];
+const FATAL_PAGE_TEXT = ['That broke', 'Something went wrong', 'Rendered more hooks', 'Rendered fewer hooks'];
 
 /*
  * Console output from code we do not ship is not a symptom of ours. It is ignored by WHERE it was

@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { onAuthChange } from '../lib/auth';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured, takeLandedHash } from '../lib/supabase';
 import { getMyProfile, uploadMyAvatar } from '../lib/profiles';
 import { generateAvatar } from '../render/generateAvatar';
 import renderAvatar from '../render/renderAvatar';
@@ -9,6 +9,7 @@ import { randomSeed } from '../render/prng';
 import { useToastNotice } from '../hooks/useToastNotice';
 import Toast from '../components/ui/Toast';
 import { humanError } from '../lib/errorMessage';
+import { takeComeBack } from '../utils/comeBack';
 
 // App-wide auth state, reachable from any route (header, account, gallery, studio save).
 // Also owns the Supabase auth-redirect handling (moved here from DisplayCanvas) so it works
@@ -20,6 +21,9 @@ const AVATAR_SIZE = 256;
 
 export function AuthProvider({ children }) {
   const navigate = useNavigate();
+  // useNavigate's function is a new one on every route change; the auth subscription below is not
+  const go = useRef(navigate);
+  go.current = navigate;
   // A NEW OBJECT every time supabase-js announces the session, and it re-announces it (as
   // SIGNED_IN, with a freshly parsed copy of the same user) every time the tab becomes visible.
   // So an effect that should run once per account must key on `user?.id`, never on `user`: three
@@ -179,7 +183,7 @@ export function AuthProvider({ children }) {
   // OAuth/confirm sign-in, and navigate('/account') routes it to the one page that knows
   // how to show the set-new-password form.
   useEffect(() => {
-    const hash = window.location.hash;
+    const hash = takeLandedHash();
     if (!hash || (!hash.includes('access_token') && !hash.includes('error'))) return;
     const params = new URLSearchParams(hash.replace(/^#/, ''));
     const errorDescription = params.get('error_description');
@@ -217,10 +221,12 @@ export function AuthProvider({ children }) {
       } else if (awaitingRedirect.current && u) {
         awaitingRedirect.current = false;
         setNotice({ type: 'success', message: 'Signed in.' });
+        const back = takeComeBack();
+        if (back) go.current(back, { replace: true });
       }
     });
     return unsubscribe;
-  }, []);
+  }, [setNotice]);
 
   return (
     <AuthContext.Provider
@@ -236,6 +242,7 @@ export function AuthProvider({ children }) {
         regenerateAvatar,
         recoveryMode,
         clearRecoveryMode: () => setRecoveryMode(false),
+        notice,
         showNotice: setNotice
       }}
     >

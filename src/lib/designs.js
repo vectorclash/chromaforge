@@ -247,6 +247,16 @@ export async function listMyLikedIds(designIds) {
   return data.map(row => row.design_id);
 }
 
+// Every design the signed-in user has liked (ids). [] when signed out.
+export async function listMyLikes() {
+  const sb = client();
+  const user = await currentUser();
+  if (!user) return [];
+  const { data, error } = await sb.from('likes').select('design_id').eq('user_id', user.id);
+  if (error) throw error;
+  return data.map(row => row.design_id);
+}
+
 // Toggle the signed-in user's like on a design. Returns the new liked state.
 // designs.likes_count is kept in sync by a database trigger.
 export async function toggleLike(designId) {
