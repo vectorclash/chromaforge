@@ -708,7 +708,7 @@
   height: clamp(120px, 28svh, 260px);
   margin: 0 -14px;
   padding: 0 14px 10px;
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
   /* there is more below */
@@ -745,12 +745,13 @@
 .over .rule input {
   height: 38px;
 }
+/* no wider than the panel's own margin, or the panel scrolls sideways into nothing */
 .over .rule input {
-  left: -16px;
-  width: calc(100% + 32px);
+  left: -14px;
+  width: calc(100% + 28px);
 }
 .over .rule input::-webkit-slider-thumb {
-  width: 32px;
+  width: 28px;
   height: 38px;
   background-size: 3px 100%;
 }
