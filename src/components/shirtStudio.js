@@ -3,58 +3,38 @@ import { makeRng } from '../render/prng';
 // The t-shirt's lighting and fabric, shared by the homepage hero (TshirtPreview) and the ad
 // builder's explainer (adBuilder/explainShirt), so the two are always the same garment.
 //
-// Built for the explainer first (2026-10-26, Aaron: the hero's lighting read "very flat with
-// texture and lighting" at video size), then adopted by the hero (2026-10-27, Aaron: "the shirt
-// just looks so good in the video it would be nice to match that lighting and texture"). That
-// REPLACES the hero's old calibration, which solved for every texel showing the colour it has on
-// the wall behind it -- nearly all ambient, a weak key, no tone mapping. The trade is deliberate:
-// folds now model and the lit side carries more contrast, so the garment no longer matches the
-// flat background colour for colour. Tone mapping stays off, so nothing desaturates in a curve's
-// shoulder (the reason the old calibration existed in the first place).
+// Built for the explainer first (2026-10-26), then adopted by the hero (2026-10-27, Aaron: "the shirt
+// just looks so good in the video it would be nice to match that lighting and texture").
+//
+// Both drew through a post pass that wrote linear light straight to the screen, and the first numbers
+// here were set by eye on top of that: a mid grey print showed as 59 of 255 where its artwork is 128,
+// coral as red, teal as dark green, while white survived (2026-12-23, Aaron: "it looked blown out or
+// something"). The pass now converts to sRGB (AberrationShader), and these numbers are set for that.
+// ANY renderer that lights a garment with this must output sRGB: three's own canvas output does, a
+// custom post pass has to do it itself.
 
-// A studio setup: a key from the upper left, a dim fill from the right, two rims from behind to
-// pull the silhouette off the background, and little ambient, so the folds model. A surface
-// facing the key lands near the print's own colour (ambient + env + key ~ 0.9 of pi); one turned
-// away from it drops to about a third.
-const AMBIENT = 0.6;
-const ENV_IRRADIANCE = 0.15;
+// A studio setup: a key from the upper left, a dim fill from the right, two rims from behind to pull
+// the silhouette off the background, and very little ambient, so the folds model. Measured on flat
+// sheets, facing the camera: white 228, mid grey 117, and no part of a blank garment clips. More light
+// or sheen than this washes the print out.
+const AMBIENT = 0.1;
+const ENV_IRRADIANCE = 0.06;
 const LIGHTS = [
-  [2.4, -2.4, 3.6, 4],
-  [0.35, 3, 0.5, 3],
-  [1.5, 3.5, 1.8, -4],
-  [1.2, -3.5, 1.2, -4]
+  [3, -2.4, 3.4, 4],
+  [0.25, 3, 0.5, 3],
+  [1.1, 3.5, 1.8, -4],
+  [0.9, -3.5, 1.2, -4]
 ];
-
-const STUDIO = { ambient: AMBIENT, env: ENV_IRRADIANCE, lights: LIGHTS, sheen: 0.8 };
-
-/**
- * The same studio for a renderer whose colours are converted for the screen (linear light to sRGB).
- * The numbers above were set by eye on the homepage hero, whose post pass writes linear light
- * straight out: a mid grey print shows as 59 of 255 where its artwork is 128, so it needed far more
- * light and sheen than cloth has. Converted, those same numbers wash the print out (2026-12-23,
- * Aaron: "it looked blown out or something"). These keep a print's own colours, measured on flat
- * sheets, and leave the folds to the key light.
- */
-export const TRUE_STUDIO = {
-  ambient: 0.1,
-  env: 0.06,
-  lights: [
-    [3, -2.4, 3.4, 4],
-    [0.25, 3, 0.5, 3],
-    [1.1, 3.5, 1.8, -4],
-    [0.9, -3.5, 1.2, -4]
-  ],
-  sheen: 0.06
-};
+const SHEEN = 0.06;
 
 /**
  * Adds the lights and a sky/floor gradient environment to `scene`.
  * @returns {() => void} disposes the environment map (a PMREM target no material owns)
  */
-export function addStudioLighting(THREE, scene, renderer, studio = STUDIO) {
+export function addStudioLighting(THREE, scene, renderer) {
   renderer.toneMapping = THREE.NoToneMapping;
-  scene.add(new THREE.AmbientLight(0xffffff, studio.ambient));
-  for (const [intensity, x, y, z] of studio.lights) {
+  scene.add(new THREE.AmbientLight(0xffffff, AMBIENT));
+  for (const [intensity, x, y, z] of LIGHTS) {
     const light = new THREE.DirectionalLight(0xffffff, intensity);
     light.position.set(x, y, z);
     scene.add(light);
@@ -73,7 +53,7 @@ export function addStudioLighting(THREE, scene, renderer, studio = STUDIO) {
     weighted += rows[y] * solid;
     weight += solid;
   }
-  const norm = studio.env / (weighted / weight);
+  const norm = ENV_IRRADIANCE / (weighted / weight);
   const data = new Float32Array(H * 2 * H * 4);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < H * 2; x++) {
@@ -175,7 +155,7 @@ const isLining = mesh => mesh.material.name === 'material_1';
  * The hoodie is one mesh holding both layers, so none of this applies to it: its inside shells
  * are unprinted in the model file itself (scripts/hoodie-model/unprint-inside.mjs).
  */
-export function applyFabricToShells(THREE, root, fabric, studio = STUDIO) {
+export function applyFabricToShells(THREE, root, fabric) {
   const meshes = [];
   root.traverse(obj => obj.isMesh && meshes.push(obj));
   const lined = meshes.some(isLining);
@@ -183,7 +163,7 @@ export function applyFabricToShells(THREE, root, fabric, studio = STUDIO) {
   const printed = [];
   for (const mesh of meshes) {
     const lining = isLining(mesh);
-    const mat = applyFabric(THREE, mesh, fabric, studio);
+    const mat = applyFabric(THREE, mesh, fabric);
     if (lined) mat.side = THREE.FrontSide;
     materials.push(mat);
     if (!lining) printed.push(mat);
@@ -197,7 +177,7 @@ export function applyFabricToShells(THREE, root, fabric, studio = STUDIO) {
  * MeshStandardMaterial's OWN copy: MeshPhysicalMaterial.copy reads physical-only fields off its
  * source and would throw on a Standard one. Returns the live material.
  */
-export function applyFabric(THREE, mesh, fabric, studio = STUDIO) {
+export function applyFabric(THREE, mesh, fabric) {
   let mat = mesh.material;
   if (!mat.isMeshPhysicalMaterial) {
     const physical = new THREE.MeshPhysicalMaterial();
@@ -206,7 +186,7 @@ export function applyFabric(THREE, mesh, fabric, studio = STUDIO) {
     mesh.material = physical;
     mat = physical;
   }
-  mat.sheen = studio.sheen;
+  mat.sheen = SHEEN;
   mat.sheenRoughness = 0.6;
   mat.sheenColor = new THREE.Color(0xffffff);
   mat.roughness = 0.9;

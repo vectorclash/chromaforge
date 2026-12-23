@@ -2,12 +2,7 @@ import { generateArtwork } from '../render/generateArtwork';
 import renderArtwork from '../render/renderArtwork';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { createTshirtSwirl } from '../components/tshirtSwirl';
-import {
-  TRUE_STUDIO,
-  addStudioLighting,
-  makeFabricTexture,
-  applyFabricToShells
-} from '../components/shirtStudio';
+import { addStudioLighting, makeFabricTexture, applyFabricToShells } from '../components/shirtStudio';
 import {
   composeShirtSheet,
   AberrationShader,
@@ -109,7 +104,7 @@ export async function createExplainShirt({ design, size, garment = 'tee' }) {
     const fov = (2 * Math.atan((canvasSize / size) * Math.tan(halfFov)) * 180) / Math.PI;
     const camera = new THREE.PerspectiveCamera(fov, 1, 0.05, 50);
     // The lighting and fabric are the homepage shirt's (components/shirtStudio.js).
-    disposers.push(addStudioLighting(THREE, scene, renderer, TRUE_STUDIO));
+    disposers.push(addStudioLighting(THREE, scene, renderer));
 
     const gltf = await new GLTFLoader().loadAsync(g.url);
     const pivot = new THREE.Group();
@@ -133,7 +128,7 @@ export async function createExplainShirt({ design, size, garment = 'tee' }) {
     const fabric = makeFabricTexture(THREE, renderer);
     disposers.push(() => fabric.dispose());
     // Only the outside wears the design; the tee's lining keeps its blank sheet.
-    const { materials, printed } = applyFabricToShells(THREE, gltf.scene, fabric, TRUE_STUDIO);
+    const { materials, printed } = applyFabricToShells(THREE, gltf.scene, fabric);
 
     // The blank garment (the tee's own white sheet; the hoodie ships with none), and the design's
     // sheet; the texture is a blend of the two, redrawn only when the blend changes.
@@ -194,7 +189,6 @@ export async function createExplainShirt({ design, size, garment = 'tee' }) {
     const aberration = new ShaderPass(AberrationShader);
     aberration.needsSwap = false;
     aberration.uniforms.uScale.value = canvasSize / size;
-    aberration.uniforms.uEncode.value = 1;
     aberration.uniforms.tSparks.value = swirl.texture;
     // One shockwave shape for the whole ad, so every frame of it agrees.
     aberration.uniforms.uStrikeShape.value = [0.42, 0.61, 0.55, 0.8];

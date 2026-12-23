@@ -12,7 +12,6 @@ import { PRIORITY_SHIRT } from '../render/renderOffThread';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { composeShirtSheet, TEXTURE_SIZE } from '../components/TshirtPreview';
 import {
-  TRUE_STUDIO,
   addStudioLighting,
   makeFabricTexture,
   applyFabricToShells
@@ -131,7 +130,7 @@ export async function createScene(mount, size) {
       pointerEvents: 'none'
     });
     const scene = new THREE.Scene();
-    undo.push(addStudioLighting(THREE, scene, renderer, TRUE_STUDIO));
+    undo.push(addStudioLighting(THREE, scene, renderer));
     const box = new THREE.Box3().setFromObject(gltf.scene);
     const middle = box.getCenter(new THREE.Vector3());
     const dist = box.getBoundingSphere(new THREE.Sphere()).radius * 3.1;
@@ -148,7 +147,7 @@ export async function createScene(mount, size) {
 
     const fabric = makeFabricTexture(THREE, renderer);
     undo.push(() => fabric.dispose());
-    const { materials, printed } = applyFabricToShells(THREE, gltf.scene, fabric, TRUE_STUDIO);
+    const { materials, printed } = applyFabricToShells(THREE, gltf.scene, fabric);
     const blank = document.createElement('canvas');
     blank.width = blank.height = TEXTURE_SIZE;
     const bg = blank.getContext('2d');

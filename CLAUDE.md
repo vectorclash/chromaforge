@@ -2931,7 +2931,7 @@ Things worth not re-deriving:
 - **The sharp artwork is only ever in one place at a time.** A version that grew the card back to
   full frame while the garment faded in wearing it read as four copies at once.
 - **The garments are NOT lit like the hero.** The hero is calibrated so texels match the wall
-  behind them, which reads flat at video size. Here: key, fill, two rims, low ambient, sheen 0.8,
+  behind them, which reads flat at video size. Here (and on the hero since 10/27): key, fill, two rims, low ambient,
   a jersey-knit normal map (random noise read as wall plaster), a 2048 sheet, and the tee at FULL
   detail (`src/assets/models/tshirt-hd/`, the archival source minus `simplify`, so the UVs are
   unchanged; imported `?url`, so it never ships with the site). The hoodie is the 9/28 trial model
@@ -3276,7 +3276,14 @@ depicting how the design actually prints.
 **The lighting and fabric are now the explainer Reel's (2026-10-27, `components/shirtStudio.js`,
 shared by TshirtPreview and `adBuilder/explainShirt.js`; Aaron: "the shirt just looks so good in
 the video it would be nice to match that lighting and texture").** A key, a fill, two rims, low
-ambient, a gradient environment, sheen 0.8 and a jersey-knit normal map; still no tone mapping.
+ambient, a gradient environment, a trace of sheen and a jersey-knit normal map; no tone mapping.
+**The post pass must convert to sRGB, and until 2026-12-23 it didn't** (Aaron: "it looked blown out or
+something"). AberrationShader wrote the scene's linear light straight to the screen, so a mid grey
+print showed as 59 of 255 against its artwork's 128, coral as red and teal as dark green, and the
+2026-10 lighting (ambient 0.6, key 2.4, sheen 0.8) was set by eye on top of that. Anything drawing the
+garment through three's own output with those numbers came out foggy. Now the pass converts and the
+numbers are measured for it (white 228, mid grey 117, nothing on a blank garment clips). To check a
+change, print flat colours and read them back: a busy design hides it.
 **The inside is unprinted (2026-10-27, Aaron: "in real shirts the artwork does not print on the
 inside").** The tee's "two meshes" are NOT body + trim: they are an outer shell (`material`) and
 a LINING (`material_1`) ~1/500 of the garment's size behind it, on one UV atlas. Only the outer
@@ -3290,8 +3297,8 @@ nine body pieces to UV + (1, 1), which the sheet's edge clamp turns into its whi
 hood keeps its print on both faces, since Printful prints the hood lining. A thin white line now
 shows where the body meets the hem band and cuffs, a gap in the model; accepted.
 It deliberately gives up the texel-matches-the-wall calibration described next, so folds model and
-the garment no longer reads as a flat cut-out. On dark designs the sheen shows as a soft pale wash
-at the edges; that is the cloth cue, not a bug. The hero keeps its 1024 sheet and simplified model.
+the garment no longer reads as a flat cut-out. The print's own
+colours do match since the 2026-12-23 conversion fix. The hero keeps its 1024 sheet and simplified model.
 The rest of this paragraph is the superseded calibration, kept as history.
 **Lighting was separately recalibrated the same day**, a real 8% fix that is NOT the above:
 the previous ambient 2.26 / key 1.04 solved for a camera-facing surface, which is the
