@@ -244,11 +244,12 @@ const astroAdj = [
   'Zodiacal'
 ];
 
-export default function FileName() {
+// `roll`: a seeded source, for a name that comes out the same every time
+export default function FileName(roll = Math.random) {
   let name =
-    astroAdj[Math.floor(Math.random() * astroAdj.length)] +
-    astroNouns[Math.floor(Math.random() * astroNouns.length)];
-  const hex = Math.floor(Math.random() * 0xffff).toString(16).padStart(4, '0');
+    astroAdj[Math.floor(roll() * astroAdj.length)] +
+    astroNouns[Math.floor(roll() * astroNouns.length)];
+  const hex = Math.floor(roll() * 0xffff).toString(16).padStart(4, '0');
 
   name += '-' + hex;
 
