@@ -3,27 +3,29 @@ import { makeRng } from '../render/prng';
 // The t-shirt's lighting and fabric, shared by the homepage hero (TshirtPreview) and the ad
 // builder's explainer (adBuilder/explainShirt), so the two are always the same garment.
 //
-// Built for the explainer first (2026-10-26, Aaron: the hero's lighting read "very flat with
-// texture and lighting" at video size), then adopted by the hero (2026-10-27, Aaron: "the shirt
-// just looks so good in the video it would be nice to match that lighting and texture"). That
-// REPLACES the hero's old calibration, which solved for every texel showing the colour it has on
-// the wall behind it -- nearly all ambient, a weak key, no tone mapping. The trade is deliberate:
-// folds now model and the lit side carries more contrast, so the garment no longer matches the
-// flat background colour for colour. Tone mapping stays off, so nothing desaturates in a curve's
-// shoulder (the reason the old calibration existed in the first place).
+// Built for the explainer first (2026-10-26), then adopted by the hero (2026-10-27, Aaron: "the shirt
+// just looks so good in the video it would be nice to match that lighting and texture").
+//
+// Both drew through a post pass that wrote linear light straight to the screen, and the first numbers
+// here were set by eye on top of that: a mid grey print showed as 59 of 255 where its artwork is 128,
+// coral as red, teal as dark green, while white survived (2026-12-23, Aaron: "it looked blown out or
+// something"). The pass now converts to sRGB (AberrationShader), and these numbers are set for that.
+// ANY renderer that lights a garment with this must output sRGB: three's own canvas output does, a
+// custom post pass has to do it itself.
 
-// A studio setup: a key from the upper left, a dim fill from the right, two rims from behind to
-// pull the silhouette off the background, and little ambient, so the folds model. A surface
-// facing the key lands near the print's own colour (ambient + env + key ~ 0.9 of pi); one turned
-// away from it drops to about a third.
-const AMBIENT = 0.6;
-const ENV_IRRADIANCE = 0.15;
+// A studio setup: a key from the upper left, a dim fill from the right, two rims from behind to pull
+// the silhouette off the background, and very little ambient, so the folds model. Measured on flat
+// sheets, facing the camera: white 228, mid grey 117, and no part of a blank garment clips. More light
+// or sheen than this washes the print out.
+const AMBIENT = 0.1;
+const ENV_IRRADIANCE = 0.06;
 const LIGHTS = [
-  [2.4, -2.4, 3.6, 4],
-  [0.35, 3, 0.5, 3],
-  [1.5, 3.5, 1.8, -4],
-  [1.2, -3.5, 1.2, -4]
+  [3, -2.4, 3.4, 4],
+  [0.25, 3, 0.5, 3],
+  [1.1, 3.5, 1.8, -4],
+  [0.9, -3.5, 1.2, -4]
 ];
+const SHEEN = 0.06;
 
 /**
  * Adds the lights and a sky/floor gradient environment to `scene`.
@@ -184,7 +186,7 @@ export function applyFabric(THREE, mesh, fabric) {
     mesh.material = physical;
     mat = physical;
   }
-  mat.sheen = 0.8;
+  mat.sheen = SHEEN;
   mat.sheenRoughness = 0.6;
   mat.sheenColor = new THREE.Color(0xffffff);
   mat.roughness = 0.9;

@@ -412,6 +412,10 @@ export const AberrationShader = {
       vec4 cc = texture2D(tDiffuse, uv);
       vec4 cb = texture2D(tDiffuse, uv + off);
       gl_FragColor = vec4(cr.r, cc.g, cb.b, max(max(cr.a, cc.a), cb.a));
+      // The scene is in linear light; the screen wants sRGB. (The sparks are sRGB already.)
+      vec3 lin = clamp(gl_FragColor.rgb / max(gl_FragColor.a, 1e-4), 0.0, 1.0);
+      vec3 srgb = mix(lin * 12.92, 1.055 * pow(lin, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, lin));
+      gl_FragColor.rgb = srgb * gl_FragColor.a;
       // The swirl sparks (tshirtSwirl.js): carried through the same warp and tearing, but not
       // the channel split, which would reduce every palette colour to red, green and blue.
       vec4 sparks = texture2D(tSparks, uv);
