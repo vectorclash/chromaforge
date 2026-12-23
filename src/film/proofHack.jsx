@@ -8,16 +8,23 @@
 // talking: each layer's block turns solid in turn and says whether Shuffle overrode it, then cuts to
 // its new picture, the way a panel does in Marathon's menus when a contact comes through. In the
 // artwork a few squares show it was hit, then a wave of them turns the old piece into the new one.
+//
+// The words ("it needs text elements somehow though") all state something true: two short pairs either
+// side of the picture, as when a contact comes through; what each layer was set to, on its block; and
+// the seed line, which reads "override" until the new seed is in.
 import React, { useEffect, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
+import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
 import { valueNoise } from '../render/valueNoise';
-import { calm, play, tempo } from './proofMotion';
+import { Set, calm, play, tempo } from './proofMotion';
 
 const inkOn = fill => (tinycolor(fill).getLuminance() > 0.3 ? '#0c0c0e' : '#ffffff');
 
 const HIT = 0.16; // how much of the artwork is hit while the new piece is made
 const WAVE = 0.46;
 const WIDTH = 0.24; // how much of it is squares as the wave passes
+
+const cap = v => v.charAt(0).toUpperCase() + v.slice(1);
 
 /** Which layers a shuffle (`p`, from shuffleDesign) took out of `mine`. */
 export function overrides(p, mine) {
@@ -27,6 +34,21 @@ export function overrides(p, mine) {
     shapes: other('style', 'coherence', 'scaleMin', 'scaleMax'),
     stars: other('starStyle', 'starType', 'starLength'),
     nebula: other('nebulaShape', 'nebulaStyle', 'nebulaAmount')
+  };
+}
+
+/** What each layer of the new piece is set to, in a word or two. */
+export function settingsOf(taken, mine, design) {
+  const g = design.settings.geometry;
+  const colors = taken.color ? design.colors : mine.colors;
+  const preset = PALETTE_PRESETS.find(x => isPresetPalette(x, colors));
+  // The nebula's look if that is what changed, otherwise its form
+  const styled = g.nebulaStyle !== mine.geometry.nebulaStyle && g.nebulaStyle !== 'photo';
+  return {
+    color: preset ? preset.name : colors.length ? `${colors.length} colors` : 'Auto',
+    shapes: g.present === false ? 'None' : cap(g.style),
+    stars: cap(g.starStyle),
+    nebula: cap(styled ? g.nebulaStyle : g.nebulaShape)
   };
 }
 
@@ -58,8 +80,34 @@ export function Taken({ taken, id, i, phase }) {
       }
       aria-hidden="true"
     >
+      <strong style={/** @type {any} */ ({ '--n': taken.now[id].length })}>{taken.now[id]}</strong>
       <b>{taken[id] ? 'Override' : 'As set'}</b>
     </span>
+  );
+}
+
+// Either side of the picture: what is happening, then that it has happened
+function Words({ phase, taken }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!taken || phase === 'plot' || calm()) return setOn(false);
+    if (phase === 'hack') return setOn(true);
+    if (phase !== 'done') return undefined;
+    const t = setTimeout(() => setOn(false), 1500 * tempo());
+    return () => clearTimeout(t);
+  }, [taken, phase]);
+  if (!on) return null;
+  const landed = phase === 'done';
+  const all = Object.values(taken).filter(v => v === true).length;
+  return (
+    <div className="takeover-words data" aria-hidden="true">
+      <span>
+        <Set text={landed ? 'Shuffle' : 'Ignoring'} />
+      </span>
+      <span>
+        <Set text={landed ? `${all} of 4 overridden` : 'your settings'} />
+      </span>
+    </div>
   );
 }
 
@@ -158,6 +206,7 @@ export function Takeover({ phase, taken }) {
   return (
     <>
       <canvas ref={ref} className="takeover" aria-hidden="true" />
+      <Words phase={phase} taken={taken} />
       <span className="sr-only" role="status">
         {names.length && phase === 'done' ? `Shuffle overrode your ${names.join(', ')}` : ''}
       </span>

@@ -875,7 +875,7 @@ export default function Studio({ site }) {
       loaded: true,
       edited: false
     });
-    site.make('hack', () => ({ design: next, taken: overrides(p, mine) }));
+    site.make('hack', () => ({ design: next, taken: overrides(p, mine), mine }));
   };
   const reset = () => {
     if (!sure) return setSure(true);
@@ -995,7 +995,7 @@ export default function Studio({ site }) {
                 <Set text={f.name} />
               </h1>
               <span className="data">
-                <Set text={f.seed} />
+                <Set text={phase === 'hack' ? 'override' : f.seed} />
               </span>
             </div>
           </div>

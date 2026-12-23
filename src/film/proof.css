@@ -538,7 +538,9 @@
 }
 .proof .taken {
   display: flex;
-  align-items: end;
+  flex-direction: column;
+  justify-content: space-between;
+  container-type: inline-size;
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -555,11 +557,39 @@
 .taken b {
   font-weight: 650;
 }
+/* as large as its block takes on one line: about 0.47em a letter this narrow */
+.taken strong {
+  font:
+    750 min(40px, 100cqw / (var(--n) * 0.47)) / 1 Archivo,
+    sans-serif;
+  font-stretch: 62%;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.takeover-words {
+  position: absolute;
+  inset: 0;
+  /* the picture's column of the plate, not the color bar's */
+  grid-area: 1 / 1 / 2 / 2;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  pointer-events: none;
+}
+.takeover-words > span {
+  padding: 3px 9px;
+  background: #0c0c0e;
+  color: #fff;
+  white-space: nowrap;
+}
 .taken.in {
   animation: ink-y calc(0.1s * var(--k)) steps(4, jump-end) backwards;
   animation-delay: calc(var(--i) * 0.07s * var(--k));
 }
-.taken.in b {
+.taken.in b,
+.taken.in strong {
   animation: ink-x calc(0.1s * var(--k)) steps(4, jump-end) backwards;
   animation-delay: calc((0.1s + var(--i) * 0.07s) * var(--k));
 }
@@ -572,7 +602,14 @@
     clip-path: inset(0);
   }
 }
-/* the studio's are too small for a word */
+.studio .takeover-words {
+  grid-area: auto;
+}
+/* the studio's have room for one word */
+.proof .sep .taken {
+  padding: 5px;
+  justify-content: center;
+}
 .sep .taken b {
   display: none;
 }

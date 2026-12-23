@@ -16,7 +16,7 @@ import ProductPhoto from '../components/ui/ProductPhoto';
 import { SHOP_CATEGORIES } from '../components/ui/ShopFilter';
 import ProofShirt from './proofShirt';
 import Studio from './proofStudio';
-import { Taken, Takeover, overrides } from './proofHack';
+import { Taken, Takeover, overrides, settingsOf } from './proofHack';
 import { REROLL, rollColors } from './proofLayers';
 import { PRODUCT_SHORT_NAMES, blockPalette } from '../adBuilder/blockType';
 import { randomSeed } from '../render/prng';
@@ -165,7 +165,7 @@ function Hero({ s }) {
                 <Set text={f.name} />
               </h1>
               <span className="data">
-                <Set text={f.seed} />
+                <Set text={s.phase === 'hack' ? 'override' : f.seed} />
               </span>
             </div>
           </div>
@@ -521,7 +521,9 @@ function Site() {
     const made = build();
     // With the new piece's own colour, which the page only takes on once it lands
     const ink = what === 'hack' && blockPalette(resolveDesignPalette(made.design)).keys[0];
-    setTaken(ink ? { ...made.taken, ink } : null);
+    setTaken(
+      ink ? { ...made.taken, ink, now: settingsOf(made.taken, made.mine, made.design) } : null
+    );
     setCurrentDesign(what === 'hack' ? made.design : made);
   };
   useEffect(() => {
@@ -573,7 +575,11 @@ function Site() {
         const design = pinned(randomSeed(), SIX ?? p.colors ?? chosenSettings.colors, {
           geometry: p.geometry
         });
-        return { design, taken: overrides(SIX ? { ...p, colors: null } : p, chosenSettings) };
+        return {
+          design,
+          taken: overrides(SIX ? { ...p, colors: null } : p, chosenSettings),
+          mine: chosenSettings
+        };
       }),
     rolls,
     guide,
