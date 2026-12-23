@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!-- The YouTube film (src/film/opening.js), as far as it goes. Dev server only, like ad-builder.html. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@500;700&display=swap" />
+    <title>Chromaforge film</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #131313; color: #f4f4f1; font: 500 15px 'JetBrains Mono', monospace; }
+      main { width: min(100vw, calc((100dvh - 92px) * 16 / 9)); margin: auto; }
+      canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0c0c0e; cursor: pointer; }
+      .bar { display: flex; align-items: center; gap: 16px; padding: 14px 16px; flex-wrap: wrap; }
+      button { font: inherit; font-weight: 700; padding: 10px 16px; border: 0; background: #f4f4f1; color: #131313; cursor: pointer; min-width: 84px; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      button:focus-visible, input:focus-visible { outline: 3px solid #ffb000; outline-offset: 2px; }
+      #seek { flex: 1; min-width: 160px; accent-color: #ffb000; }
+      label { display: flex; gap: 8px; align-items: center; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas id="stage" width="1920" height="1080"></canvas>
+      <div class="bar">
+        <button id="play" disabled>Play</button>
+        <input id="seek" type="range" min="0" max="1" step="0.0005" value="0" aria-label="Position" />
+        <span id="time"></span>
+        <label><input id="sound" type="checkbox" checked /> Stand-in music</label>
+        <button id="save" disabled>Save video</button>
+        <span id="note" role="status">Building...</span>
+      </div>
+    </main>
+    <script src="/createjs.min.js"></script>
+    <script type="module" src="/src/film/film.js"></script>
+  </body>
+</html>
