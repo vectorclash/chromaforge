@@ -167,17 +167,47 @@ export function marks(g, x, y, w, h, { gap = 16, arm = 30, color = INK, line = 3
   g.restore();
 }
 
-// The piece's own color bar: each color as long as its share of the picture
+// The piece's own color bar: each color as wide as its share of the picture
 export function colorBar(g, piece, x, y, w, h, p = 1) {
   const n = piece.palette.length;
   let at = 0;
   piece.palette.forEach((c, i) => {
-    const long = piece.shares[i] * h;
-    if (hit(p * n - i, 3) > 0) {
-      g.fillStyle = c;
-      g.fillRect(x, y + at, w * hit(p * n - i, 3), long);
-    }
+    const long = piece.shares[i] * w;
+    const q = hit(p * n - i, 3);
+    g.fillStyle = c;
+    if (q > 0) g.fillRect(x + at, y, long * q, h);
     at += long;
+  });
+}
+
+// The one sheet of paper: it stays put, and only what is printed on it changes. It sits just inside
+// what the Instagram feed keeps.
+export const TICKET = { x: 60, y: 1236, w: 960, h: 300, pad: 26, row: 116 };
+export const ROW = {
+  x: TICKET.x + TICKET.pad,
+  y: TICKET.y + TICKET.h - TICKET.pad - TICKET.row,
+  w: TICKET.w - 2 * TICKET.pad,
+  h: TICKET.row
+};
+export function ticket(g, y = TICKET.y) {
+  g.fillStyle = PAPER;
+  g.fillRect(TICKET.x, y, TICKET.w, TICKET.y + TICKET.h - y);
+}
+// The strip on the ticket's top edge
+export function strip(g, text, { t, at, off = Infinity, icon = null, size = 34, y = TICKET.y }) {
+  if (t < at || t >= off) return;
+  g.save();
+  g.font = wide(size);
+  const w = g.measureText(text).width + (icon ? 122 : 52);
+  g.restore();
+  g.fillStyle = '#0c0c0e';
+  g.fillRect(TICKET.x, y - 72, w * hit((t - at) / 0.12, 4), 72);
+  if (icon && t > at + 0.1) g.drawImage(icon, TICKET.x + 22, y - 63, 54, 54);
+  setType(g, text, TICKET.x + (icon ? 94 : 26), y - 24, {
+    font: wide(size),
+    fill: '#fff',
+    t,
+    at: at + 0.1
   });
 }
 
@@ -260,7 +290,7 @@ export async function makePiece(design, w, h, { lines = true } = {}) {
     name: nameOf(design.seed),
     seed: design.seed,
     emblem: emblemOf(design.seed, palette, 160),
-    cells: blocks(w, h, design.seed)
+    cells: blocks(w, h, design.seed, Math.max(9, Math.round(h / 125)))
   };
 }
 
@@ -300,7 +330,7 @@ export function print(g, piece, x, y, t, old = null) {
 }
 
 // A cutout and its outline, placed in the frame at `s` with its feet running off the bottom
-export function figure(img, { top, cx }) {
+export function figure(img, { top, cx, zoom = 1 }) {
   const probe = document.createElement('canvas');
   probe.width = probe.height = 200;
   const pg = probe.getContext('2d', { willReadFrequently: true });
@@ -313,10 +343,10 @@ export function figure(img, { top, cx }) {
       x1 = Math.max(x1, i % 200);
       y0 = Math.min(y0, Math.floor(i / 200));
     }
-  const s = (H - top) / ((1 - y0 / 200) * img.naturalHeight);
+  const s = (zoom * (H - top)) / ((1 - y0 / 200) * img.naturalHeight);
   const [w, h] = [img.naturalWidth * s, img.naturalHeight * s];
   const x = cx - ((x0 + x1) / 400) * w;
-  const y = H - h;
+  const y = top - (y0 / 200) * h;
   const layer = paint => {
     const c = document.createElement('canvas');
     [c.width, c.height] = [W, H];
@@ -356,7 +386,7 @@ export async function loadImage(url) {
 export function lockup(
   g,
   logo,
-  { t, at, x = 90, y = 1416, w = 900, h = 120, accent, url = 'chromaforge.app' }
+  { t, at, x = ROW.x, y = ROW.y, w = ROW.w, h = ROW.h, accent, url = 'chromaforge.app' }
 ) {
   if (t < at) return;
   const left = Math.round(w * 0.56);

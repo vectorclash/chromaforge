@@ -13,16 +13,16 @@ import { PRODUCT_SHORT_NAMES } from '../adBuilder/blockType';
 import { composeShirtSheet } from '../components/TshirtPreview';
 import { encodeMp4 } from '../lib/videoEncode';
 import { STUDIO_DEFAULT_GEOMETRY_SETTINGS } from '../render/designSettings';
-import { colorsForNewWork } from '../render/autoPalette';
+import { PALETTE_PRESETS } from '../render/palettePresets';
 import { RAMP_FLOOR_3D, rampRush, rampTime } from '../utils/speedRamp';
 import { createScene } from './proofShirt';
 import { pinned } from './siteHero';
 import {
   H,
   INK,
-  LINE,
   PAPER,
-  RAISE,
+  ROW,
+  TICKET,
   W,
   blocks,
   clamp01,
@@ -36,11 +36,12 @@ import {
   loadImage,
   lockup,
   makePiece,
-  marks,
   mono,
   print,
   setType,
+  strip,
   tag,
+  ticket,
   through,
   wide
 } from './adProofKit';
@@ -111,23 +112,16 @@ async function createReel() {
     ...ad.timing,
     productCount: photos.length
   });
-  const people = images.map(img => figure(img, { top: 640, cx: 548 }));
+  const people = images.map(img => figure(img, { top: 440, cx: 540, zoom: 1.12 }));
   const sides = photos.map(p =>
     (/-(front|back|left|right)-/.exec(p.source)?.[1] ?? 'front').replace(/^./, c => c.toUpperCase())
   );
-  const cells = photos.map((p, i) => blocks(W, H - 560, `cut${i}`, 13));
-  const PLATE = { x: 90, y: 676, w: 836, h: 900 };
+  const cells = photos.map((p, i) => blocks(W, H - 420, `cut${i}`, 14));
   const small = document.createElement('canvas');
   [small.width, small.height] = [54, 96];
   const sg = small.getContext('2d', { willReadFrequently: true });
   let read = { k: -1, c: '#000000' };
 
-  // The flight, cropped to fill a rect
-  const fill = (g, r) => {
-    const s = Math.max(r.w / W, r.h / H);
-    const [w, h] = [r.w / s, r.h / s];
-    g.drawImage(flight.canvas, (W - w) / 2, (H - h) / 2, w, h, r.x, r.y, r.w, r.h);
-  };
   // The inspector goes to a new spot every beat and reads the color under it
   const inspect = (g, t) => {
     const k = Math.floor(t / tl.beat);
@@ -171,82 +165,46 @@ async function createReel() {
 
   function draw(g, t) {
     flight.draw(t, tl.flight);
-    // The last beat before the first product: the frame snaps back to a plate
-    const back = hit((t - (tl.flight - tl.beat)) / (tl.beat * 0.55), 4);
-    const r = {
-      x: lerp(0, PLATE.x, back),
-      y: lerp(0, PLATE.y, back),
-      w: lerp(W, PLATE.w, back),
-      h: lerp(H, PLATE.h, back)
-    };
-    paper(g);
+    g.drawImage(flight.canvas, 0, 0, W, H);
     const i = lastOf(tl.products, p => t >= p.start);
-    const group = i < 0 ? 0 : photos.findIndex(p => p.productId === photos[i].productId);
-    const last = i < 0 ? photos.length : lastOf(photos, p => p.productId === photos[i].productId);
-    const accent = piece.keys[(group ? 1 : 0) % piece.keys.length];
-
-    // The product's name, as large as the sheet allows, behind the person wearing it
-    if (back === 1) {
-      const from =
-        i < 0 ? tl.flight - tl.beat * 0.4 : tl.products[group].start - (group ? 0 : tl.beat * 0.4);
-      const until =
-        last + 1 < photos.length ? (tl.products[last + 1]?.start ?? Infinity) : Infinity;
-      const word = PRODUCT_SHORT_NAMES[photos[i < 0 ? 0 : i].productId];
-      const size = fitWide(g, word, 900, 385);
-      setType(g, word, 82, 640, { font: wide(size, 900), t, at: from, off: until - 0.13 });
-    }
-    fill(g, r);
-    if (back > 0) marks(g, r.x, r.y, r.w, r.h);
-    if (back === 0) {
-      inspect(g, t);
-      marks(g, 60, H * FEED_CROP.top - 40, W - 120, H * (FEED_CROP.bottom - FEED_CROP.top) + 60, {
-        gap: -30,
-        color: '#fff',
-        line: 4
-      });
-      const [first, ...rest] = piece.name.split(' ');
-      [first, rest.join(' ')].forEach((line, k) => {
-        g.save();
-        g.font = wide(64);
-        const w = g.measureText(line).width + 44;
-        const p = hit((t - 0.12 - k * 0.08) / 0.12, 4);
-        g.fillStyle = '#0c0c0e';
-        g.fillRect(90, 1290 + k * 88, w * p, 88);
-        g.restore();
-        if (p === 1)
-          setType(g, line, 112, 1356 + k * 88, {
-            font: wide(64),
-            fill: '#fff',
-            t,
-            at: 0.2 + k * 0.08
-          });
-      });
-      tag(g, piece.seed, 90, 1478, { t, at: 0.4, fill: piece.keys[0], size: 34 });
-    }
-
-    // The color bar keeps score beside the plate
-    if (back === 1)
-      colorBar(g, piece, 954, PLATE.y, 44, PLATE.h, (t - (tl.flight - tl.beat * 0.4)) / 0.35);
-
-    if (i >= 0) {
+    const first = tl.products[0].start;
+    if (i < 0) inspect(g, t);
+    else {
       const u = t - tl.products[i].start;
-      const old = i > 0 ? people[i - 1] : null;
-      const at = [0, 560];
       const sheet = (img, p, rest) =>
-        through(g, cells[i], p, ...at, () => g.drawImage(img, 0, 0), rest);
+        through(g, cells[i], p, 0, 420, () => g.drawImage(img, 0, 0), rest);
       // out in blocks, the next one drawn in blocks, then inked
-      if (old) sheet(old.photo, u / 0.16, true);
+      if (i > 0) sheet(people[i - 1].photo, u / 0.16, true);
       if (u < 0.56) sheet(people[i].outline, (u - 0.04) / 0.2);
       sheet(people[i].photo, (u - 0.26) / 0.3);
-      tag(
-        g,
-        `${String(i + 1).padStart(2, '0')}/${String(photos.length).padStart(2, '0')} ${sides[i]}`,
-        PLATE.x,
-        PLATE.y - 0,
-        { t, at: tl.products[i].start + 0.1, fill: accent, size: 32 }
-      );
     }
-    lockup(g, logo, { t, at: tl.products[0].start + tl.beat, accent });
+
+    // The ticket, kept low and thin so the garment shows: whose picture it is, then where to get it,
+    // with what it is printed on along its top edge
+    const brand = first + tl.beat;
+    const top = ROW.y - 52;
+    ticket(g, top);
+    colorBar(g, piece, ROW.x, top + 18, ROW.w, 16, t / 0.35);
+    if (t < brand + 0.3) {
+      const off = brand - 0.13;
+      const size = fitWide(g, piece.name, ROW.w - 240, 62, 800);
+      setType(g, piece.name, ROW.x, ROW.y + 78, { font: wide(size), t, at: -1, off });
+      setType(g, piece.seed, ROW.x + ROW.w, ROW.y + 74, {
+        font: mono(34),
+        t,
+        at: -1,
+        off,
+        align: 'right'
+      });
+    }
+    lockup(g, logo, { t, at: brand, accent: piece.keys[0] });
+    if (i >= 0)
+      strip(g, `${PRODUCT_SHORT_NAMES[photos[i].productId]}, ${sides[i].toLowerCase()}`, {
+        t,
+        at: tl.products[i].start,
+        size: 40,
+        y: top
+      });
   }
   return { draw, total: tl.total, audioUrl: ad.music.audioUrl, name: REEL };
 }
@@ -257,49 +215,55 @@ async function createExplainer() {
   const ad = await loadAd(EXPLAINER);
   const design = ad.design.data;
   const tl = explainTimeline(ad.music.plan.state.tempo);
-  const { beat, bar, taps, keep, wear, impact, total } = tl;
-  // The picture runs off three sides of the sheet; the words and the one button sit under it, inside
-  // what the Instagram feed keeps
-  const PLATE = { x: 0, y: 0, w: W, h: 1130 };
+  const { beat, taps, keep, wear, impact, total } = tl;
+  const PLATE = { x: 0, y: 0, w: W, h: H };
+  // Picked by eye from forty, one palette after another
   const fresh = i => {
-    const seed = `proof-ad-${i}`;
-    return pinned(seed, colorsForNewWork(seed, []).colors, {
-      geometry: STUDIO_DEFAULT_GEOMETRY_SETTINGS
-    });
+    const preset = PALETTE_PRESETS[i % 8];
+    return pinned(`tap-${i}`, preset.colors, { geometry: STUDIO_DEFAULT_GEOMETRY_SETTINGS });
   };
+  const TAPPED = [38, 25, 34, 15];
+  const WALL = [
+    8, 5, 9, 22, 7, 2, 31, 27, 12, 39, 0, 23, 6, 37, 33, 10, 3, 35, 17, 19, 36, 13, 26, 20
+  ];
   const logo = await loadImage(logoUrl);
   const made = [];
   // The piece before the first tap, one for each tap, the last of them the one that is kept
   for (let i = 0; i <= taps.length; i++)
-    made.push(await makePiece(i === taps.length ? design : fresh(i + 1), PLATE.w, PLATE.h));
+    made.push(
+      await makePiece(
+        i === taps.length ? design : fresh(TAPPED[i % TAPPED.length]),
+        PLATE.w,
+        PLATE.h
+      )
+    );
   const kept = made.at(-1);
+  const flight = await createFlight(design);
   const wall = [];
-  for (let i = 0; i < 18; i++)
-    wall.push(await makePiece(fresh(20 + i), 352, 274, { lines: false }));
+  for (const i of WALL) wall.push(await makePiece(fresh(i), 352, 264, { lines: false }));
   // The shirt, and its three prints
   const sheet = async (w, h) => (await makePiece(design, w, h, { lines: false })).art;
   const [body, sleeve] = [await sheet(1062, 1366), await sheet(728, 437)];
   const mount = document.createElement('div');
-  const shirt = await createScene(mount, 760);
+  const shirt = await createScene(mount, Math.round(1500 / Math.min(2, devicePixelRatio || 1)));
   shirt.load(composeShirtSheet(body, body, sleeve));
   const shirtCanvas = mount.querySelector('canvas');
 
-  const caption = (g, t, lines, at, off) =>
-    lines.forEach((line, k) => {
-      const size = fitWide(g, line, 900, 116, 850);
-      setType(g, line, 84, 1250 + k * 108, {
-        font: wide(size, 850),
-        t,
-        at: at + k * 0.1,
-        off,
-        secs: 0.24
-      });
+  const caption = (g, t, line, at, off) => {
+    ticket(g);
+    setType(g, line, ROW.x - 4, TICKET.y + 106, {
+      font: wide(fitWide(g, line, ROW.w, 104, 850), 850),
+      t,
+      at,
+      off,
+      secs: 0.24
     });
+  };
 
   const tapScene = (g, t) => {
-    caption(g, t, ['Tap to', 'make art.'], -1, keep - 0.13);
     const i = lastOf(taps, a => t >= a);
     const from = taps[i];
+    const since = t - from;
     const room = (taps[i + 1] ?? keep) - from;
     // As many as fit: the whole print at first, quicker each time
     const secs = Math.min(1.25, room * 0.82);
@@ -307,21 +271,13 @@ async function createExplainer() {
     print(g, made[i + 1], PLATE.x, PLATE.y, u, made[i]);
     const now = u > 0.5 ? made[i + 1] : made[i];
     const next = made[i + 1];
-    // Whose picture it is, on the corner of the picture
-    g.save();
-    g.font = wide(36);
-    const long = g.measureText(next.name).width + 122;
-    g.restore();
-    g.fillStyle = '#0c0c0e';
-    g.fillRect(0, PLATE.h - 84, 90 + long * hit((t - from - 0.06) / 0.12, 4), 84);
-    if (t > from + 0.18 || i === 0) g.drawImage(now.emblem, 90, PLATE.h - 74, 64, 64);
-    setType(g, next.name, 172, PLATE.h - 29, { font: wide(36), fill: '#fff', t, at: from + 0.16 });
+    caption(g, t, 'Tap to make art.', -1, keep - 0.13);
+    strip(g, next.name, { t, at: i === 0 && since < 0.06 ? -1 : from + 0.06, icon: now.emblem });
     // Generate, the one loud thing, in the piece's own color
     const accent = now.keys[0];
-    const [bx, by, bw, bh] = [90, 1412, 900, 116];
+    const { x: bx, y: by, w: bw, h: bh } = ROW;
     g.fillStyle = accent;
     g.fillRect(bx, by, bw, bh);
-    const since = t - from;
     if (since < 0.3) {
       const roll = dice(`press${i}`);
       g.fillStyle = '#0c0c0e';
@@ -360,19 +316,18 @@ async function createExplainer() {
   };
 
   // The contact sheet: frames on black, the kept one in the middle
-  const [cw, ch, gap] = [352, 274, 12];
+  const [cw, ch, gap] = [352, 264, 12];
   const slot = i => ({ x: (i % 3) * (cw + gap), y: Math.floor(i / 3) * (ch + gap) });
-  const MIDDLE = 7;
+  const MIDDLE = 10;
   const keepScene = (g, t) => {
     const u = t - keep;
-    caption(g, t, ['Keep the', 'ones you love.'], keep + 0.05, wear - 0.13);
     const p = hit(u / 0.3, 5);
     const to = slot(MIDDLE);
     if (u > 0.1) {
       g.fillStyle = INK;
       g.fillRect(PLATE.x, PLATE.y, PLATE.w, PLATE.h);
     }
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 21; i++) {
       if (i === MIDDLE) continue;
       const s = slot(i);
       const beats = Math.floor(u / beat);
@@ -404,8 +359,22 @@ async function createExplainer() {
       g.lineWidth = 10;
       const o = 5 + 10 * (1 - hit((t - love) / 0.12, 3));
       g.strokeRect(to.x - o, to.y - o, cw + 2 * o, ch + 2 * o);
-      tag(g, 'Saved', to.x, to.y + ch - 56, { t, at: love + 0.05, fill: kept.keys[0], size: 32 });
     }
+    // The same row Generate was on, now a Save that is pressed on the beat
+    caption(g, t, 'Keep the ones you love.', keep + 0.05, wear - 0.13);
+    const q = hit((t - love) / 0.14, 4);
+    g.fillStyle = '#0c0c0e';
+    g.fillRect(ROW.x, ROW.y, ROW.w, ROW.h);
+    g.fillStyle = kept.keys[0];
+    g.fillRect(ROW.x, ROW.y, ROW.w * q, ROW.h);
+    setType(g, t < love ? 'Save' : 'Saved', ROW.x + 36, ROW.y + 78, {
+      font: wide(56),
+      fill: t < love ? '#fff' : inkOn(kept.keys[0]),
+      t,
+      at: t < love ? keep : love + 0.08,
+      secs: 0.14
+    });
+    g.drawImage(kept.emblem, ROW.x + ROW.w - 100, ROW.y + 18, 80, 80);
   };
 
   // The shirt, blank, then printed from the hem up; then shown from every side, one hit a beat
@@ -416,15 +385,19 @@ async function createExplainer() {
     [0.75, 'Right sleeve'],
     [0, 'Front']
   ];
-  const CENTER = 716;
+  const CENTER = 850;
   const wearScene = (g, t) => {
-    caption(g, t, ['Then', 'wear it.'], wear + 0.05);
     const accent = kept.keys[0];
-    // The kept piece comes back up to fill the sheet, and leaves it for the shirt
+    // The kept piece comes back up to fill the sheet, and leaves it for the shirt: under it, the same
+    // piece in flight
     const p = hit((t - wear) / 0.24, 5);
     const from = slot(MIDDLE);
-    g.fillStyle = p < 1 ? INK : accent;
+    g.fillStyle = INK;
     g.fillRect(PLATE.x, PLATE.y, PLATE.w, PLATE.h);
+    if (t >= impact) {
+      flight.draw(t - impact, total - impact);
+      g.drawImage(flight.canvas, 0, 0, W, H);
+    }
     through(
       g,
       kept.cells,
@@ -444,7 +417,7 @@ async function createExplainer() {
     const show = impact + 1.25 + beat * 0.5;
     const v = t < show ? 0 : Math.min(VIEWS.length - 1, 1 + Math.floor((t - show) / beat));
     shirt.climb(t < impact ? 0 : Math.min(1.3, ((t - impact) / 1.1) * 1.02));
-    const size = 1290 * (shirtCanvas.width / shirtCanvas.height);
+    const size = 1600 * (shirtCanvas.width / shirtCanvas.height);
     const [x, y] = [W / 2 - size / 2, CENTER - size / 2];
     const cut = t < show ? wear + 0.25 : show + (v - 1) * beat;
     const landed = (t - cut) / 0.16;
@@ -463,18 +436,26 @@ async function createExplainer() {
     // One side leaves in the same blocks the next arrives in, so there is always a shirt
     if (v > 0 && landed < 1) side(v - 1, true);
     side(v, false);
-    if (t >= impact) {
-      tag(
-        g,
-        t < impact + 1.1
-          ? `Printing ${String(Math.min(100, Math.round(((t - impact) / 1.1) * 100))).padStart(3, ' ')}%`
+    caption(g, t, 'Then wear it.', wear + 0.05);
+    const done = t - impact;
+    strip(
+      g,
+      done < 0
+        ? 'Blank'
+        : done < 1.1
+          ? `Printing ${Math.min(100, Math.round((done / 1.1) * 100))}%`
           : VIEWS[v][1],
-        90,
-        PLATE.h - 56,
-        { t, at: impact, size: 32 }
-      );
-    } else tag(g, 'Blank', 90, PLATE.h - 56, { t, at: wear + 0.3, size: 32 });
-    lockup(g, logo, { t, at: impact + bar * 0.5, y: 1412, h: 116, accent });
+      { t, at: done < 0 ? wear + 0.3 : -1 }
+    );
+    const brand = impact + 1.1;
+    if (t < brand) {
+      // The press's own progress, on the row the address lands on
+      g.fillStyle = '#0c0c0e';
+      g.fillRect(ROW.x, ROW.y, ROW.w, ROW.h);
+      g.fillStyle = accent;
+      g.fillRect(ROW.x, ROW.y, ROW.w * hit(done / 1.1, 12), ROW.h);
+    }
+    lockup(g, logo, { t, at: brand, accent });
   };
 
   function draw(g, t) {
