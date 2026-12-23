@@ -1,6 +1,8 @@
 // How Proof moves. Four rules, taken from stepping through Marathon's own menus and brand films
 // (2026-12-22) and turned into a print shop's process, which is what this look is about:
-//   1. Hold, then hit. Interface changes are hard steps, over in 0.2s. Nothing slides or blurs.
+//   1. Hold, then hit. Interface changes are quick and settle softly. (They moved in hard steps of 3 to
+//      6 positions at first, as Marathon's do; on a phone that read as dropped frames -- Aaron: "just
+//      not smooth".)
 //   2. Plot, then ink. Line work comes first, colour lands on it, and the crop marks close round it.
 //   3. Type is set in place: letters appear where they belong, in no order.
 //   4. One quiet thing moves at a time. At rest that is the inspector, going from star to star.
@@ -10,6 +12,7 @@ import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../render/generateArtwork';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { logMark } from './proofLog';
+import { blockPalette } from '../adBuilder/blockType';
 import { PRIORITY_PLATE } from './proofSeed';
 import { shapeOutline } from '../render/shapePath';
 import { resolveDesignPalette } from '../render/resolvedPalette';
@@ -108,7 +111,7 @@ export function Count({ value, time = 0.35, delay = 0 }) {
       return undefined;
     }
     return play(t => {
-      const p = clamp01((Math.floor(Math.max(0, t - delay) / 0.04) * 0.04) / time);
+      const p = clamp01((t - delay) / time);
       setN(Math.round(value * p));
       return p >= 1;
     });
@@ -209,9 +212,20 @@ const hexAt = (px, x, y) => {
 /**
  * The artwork, printed: old piece cleared, line work plotted, color laid under it, lines cleared.
  * `onPhase(phase, design, shares)`: 'plot' | 'ink' | 'stars' | 'done'.
- * @param {{ design: any, renderDesignBlob: any, isTune: () => boolean, isHack?: () => boolean, onPhase: (phase: string, design: any, shares?: number[]) => void }} props
+ * `air`: the studio's flight, which plays UNDER this canvas (proofStudio Flight). While it is on, a new
+ * piece is never printed flat: the plate covers the old flight, plots the new lines, and opens onto the
+ * new flight (Aaron: "it feels like it's building a 2D artwork and then it just disappears").
+ * @param {{ design: any, renderDesignBlob: any, isTune: () => boolean, isHack?: () => boolean, onPhase: (phase: string, design: any, shares?: number[]) => void, air?: { on: boolean, ready: (design: any) => Promise<void>, landed: () => void } | null }} props
  */
-export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, onPhase }) {
+export function Plate({
+  design,
+  renderDesignBlob,
+  isTune,
+  isHack = () => false,
+  onPhase,
+  air = null
+}) {
+  const flying = !!air?.on;
   const box = useRef(null);
   const canvas = useRef(null);
   const live = useRef({ px: null, stars: [], drawn: false, user: false });
@@ -245,6 +259,8 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
     const w = Math.round(w0 * dpr);
     const h = Math.round(h0 * dpr);
     const resized = s.drawn === design;
+    // The plate is open, and the flight is what shows through it
+    const open = !!s.open;
     const quick = calm() || resized || (isTune() && s.drawn);
     let on = true;
     let stop = () => {};
@@ -272,18 +288,34 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
           return end;
         });
       });
-    // Lay an image (or the paper) down block by block
-    const lay = (img, secs) => {
+    // Lay an image down block by block, or a flat color, or (`false`) open the plate onto what is
+    // under it. Each block opens from its top edge rather than appearing whole.
+    const OPEN = 0.15;
+    const lay = async (img, secs) => {
+      if (calm()) {
+        if (img) g.drawImage(img, 0, 0);
+        else if (img === false) g.clearRect(0, 0, w, h);
+        else g.fillRect(0, 0, w, h);
+        return;
+      }
       const cells = blocks(w, h).sort((a, b) => a.t - b.t);
-      let n = 0;
-      return run(t => {
-        const p = t / secs;
-        while (n < cells.length && cells[n].t <= p) {
-          const b = cells[n++];
-          if (img) g.drawImage(img, b.x, b.y, b.w, b.h, b.x, b.y, b.w, b.h);
-          else g.fillRect(b.x, b.y, b.w, b.h);
+      let first = 0;
+      await run(t => {
+        for (let i = first; i < cells.length; i++) {
+          const b = cells[i];
+          const p = clamp01((t - b.t * secs) / OPEN);
+          if (p <= 0) break;
+          const y = b.y + (b.done ?? 0);
+          const tall = Math.ceil(b.h * (1 - (1 - p) ** 3)) - (b.done ?? 0);
+          if (tall > 0) {
+            if (img) g.drawImage(img, b.x, y, b.w, tall, b.x, y, b.w, tall);
+            else if (img === false) g.clearRect(b.x, y, b.w, tall);
+            else g.fillRect(b.x, y, b.w, tall);
+            b.done = (b.done ?? 0) + tall;
+          }
+          if (i === first && p === 1) first++;
         }
-        return n === cells.length;
+        return first === cells.length;
       });
     };
     // The one picture everything below is played from. It is asked for before anything moves, and
@@ -310,6 +342,7 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
       s.drawn = design;
       onPhase('done', design, m.shares);
       logMark('done');
+      air?.landed();
       // Which stars the inspector reads, worked out once the page is quiet
       window.setTimeout(() => {
         if (!on) return;
@@ -324,8 +357,99 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
       }, 900);
     };
 
+    // How much of the picture each color takes, from a small one: in the air no large one is made
+    const weigh = async () => {
+      const small = await createImageBitmap(
+        await renderDesignBlob(design, 320, Math.round((320 * h) / w), {
+          priority: PRIORITY_PLATE,
+          signal: gone.signal,
+          nebulaPixels: NEBULA_PIXELS_LITE
+        })
+      );
+      const { shares } = measure(small, resolveDesignPalette(design));
+      small.close();
+      return shares;
+    };
+    const plotLines = async until => {
+      const cfg = generateArtwork(design.seed, w, h, design.colors, design.settings);
+      const shapes = (cfg.geometryConfig?.shapes ?? []).slice(0, 1200);
+      const trace = (to, sh) => {
+        to.beginPath();
+        (sh.path ? shapeOutline(sh) : sh.points.slice(0, 3)).forEach(([x, y], i) =>
+          to[i ? 'lineTo' : 'moveTo'](w / 2 - y, h / 2 + x)
+        );
+        to.closePath();
+        to.stroke();
+      };
+      g.strokeStyle = INK;
+      g.lineWidth = dpr;
+      logMark('lines');
+      let n = 0;
+      await run(t => {
+        const upTo = Math.ceil(clamp01(t / 0.36) * shapes.length);
+        for (; n < upTo; n++) trace(g, shapes[n]);
+        return t > 0.42 && until();
+      });
+      return { shapes, trace };
+    };
+    const fly = async () => {
+      const fresh = !resized;
+      const hacked = isHack();
+      const cover = fresh && (hacked || !isTune() || !open);
+      s.px = null;
+      if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
+      // The same piece reshaped: the flight blends from one to the other by itself
+      if (!cover && open) {
+        s.drawn = design;
+        if (!fresh) return;
+        const shares = await weigh();
+        if (!on) return;
+        onPhase('ink', design, shares);
+        onPhase('done', design, shares);
+        return;
+      }
+      const shares = fresh ? weigh() : null;
+      shares?.catch(() => {}); // pressed again before it was needed
+      let up = false;
+      air.ready(design).then(() => (up = true));
+      if (cover) {
+        if (!hacked) onPhase('plot', design);
+        g.fillStyle = hacked ? blockPalette(resolveDesignPalette(design)).keys[0] : PAPER;
+        s.open = false;
+        if (s.drawn) await lay(null, 0.16);
+        else g.fillRect(0, 0, w, h);
+      }
+      expect(0.6);
+      if (cover && !hacked) await plotLines(() => up);
+      else await run(() => up);
+      if (on) landed();
+      if (cover) onPhase('ink', design, await shares);
+      logMark('open');
+      await lay(false, 0.3);
+      if (!on) return;
+      s.drawn = design;
+      s.open = true;
+      if (cover) onPhase('done', design, await shares);
+      logMark('done');
+    };
+
     (async () => {
+      if (flying) {
+        await fly();
+        return;
+      }
       const job = make();
+      if (open) {
+        // Back to the still: the print goes down over the flight, which can then stop
+        const { img, m } = await job;
+        full = img;
+        if (!on) return;
+        if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
+        s.open = false; // from the first block, in case this is cut short
+        await lay(full, 0.25);
+        settle(m);
+        return;
+      }
       if (quick) {
         const hacked = isHack() && !calm() && !resized && s.drawn;
         const began = performance.now();
@@ -365,26 +489,8 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
       }
 
       // The line work, at once: it needs only the piece's points
-      const cfg = generateArtwork(design.seed, w, h, design.colors, design.settings);
-      const shapes = (cfg.geometryConfig?.shapes ?? []).slice(0, 1200);
-      const trace = (to, sh) => {
-        to.beginPath();
-        (sh.path ? shapeOutline(sh) : sh.points.slice(0, 3)).forEach(([x, y], i) =>
-          to[i ? 'lineTo' : 'moveTo'](w / 2 - y, h / 2 + x)
-        );
-        to.closePath();
-        to.stroke();
-      };
-      g.strokeStyle = INK;
-      g.lineWidth = dpr;
-      logMark('lines');
-      let n = 0;
       if (!ready) expect(0.5);
-      await run(t => {
-        const upTo = Math.ceil(clamp01(t / 0.36) * shapes.length);
-        for (; n < upTo; n++) trace(g, shapes[n]);
-        return (t > 0.42 && ready) || failed;
-      });
+      const { shapes, trace } = await plotLines(() => ready || failed);
       if (on) landed();
       if (failed) throw failed;
       const { img, m } = ready;
@@ -423,7 +529,7 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
       gone.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [design, w0, h0]);
+  }, [design, w0, h0, flying]);
 
   // At rest, the inspector goes from star to star and reads each one
   useEffect(() => {
@@ -459,6 +565,7 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
   return (
     <div
       className="artwin"
+      data-air={flying || undefined}
       ref={box}
       onPointerMove={point}
       onPointerDown={point}

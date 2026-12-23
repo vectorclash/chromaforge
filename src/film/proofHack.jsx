@@ -113,7 +113,8 @@ function Words({ phase, taken }) {
 }
 
 /** The squares in the artwork. Goes in the plate, after the picture. */
-export function Takeover({ phase, taken }) {
+// `air`: a flight is on, whose own cover does the squares' work (proofMotion Plate); words only.
+export function Takeover({ phase, taken, air = false }) {
   const ref = useRef(null);
   const live = useRef(null);
   const color = taken?.ink;
@@ -121,7 +122,7 @@ export function Takeover({ phase, taken }) {
     const c = ref.current;
     const art = c.parentElement.querySelector('.artwin');
     const plate = art.querySelector('canvas');
-    if (phase === 'hack' && !live.current && plate.width && !calm()) {
+    if (phase === 'hack' && !air && !live.current && plate.width && !calm()) {
       const [w, h] = [plate.width, plate.height];
       [c.width, c.height] = [w, h];
       Object.assign(c.style, {
@@ -159,7 +160,6 @@ export function Takeover({ phase, taken }) {
       cells.sort((a, b) => a.at - b.at).forEach((q, i) => (q.at = i / cells.length));
       const run = { color, done: false, stop: () => {} };
       live.current = run;
-      let tick = -1;
       let out = 0; // when the wave set off
       const end = () => {
         c.style.display = 'none';
@@ -187,10 +187,7 @@ export function Takeover({ phase, taken }) {
           end();
           return true;
         }
-        // It moves in hard steps, like everything here
-        const k = Math.floor(t / 0.04);
-        if (k !== tick) draw(t);
-        tick = k;
+        draw(t);
         return false;
       });
       run.stop = () => {
@@ -201,7 +198,7 @@ export function Takeover({ phase, taken }) {
     // Pressed again before it had passed: the piece on its way sets the colour
     if (live.current)
       Object.assign(live.current, { color: color ?? live.current.color, done: phase === 'done' });
-  }, [phase, color]);
+  }, [phase, color, air]);
   useEffect(() => () => live.current?.stop(), []);
   const names = taken ? Object.keys(taken).filter(k => taken[k] === true) : [];
   return (

@@ -1,7 +1,7 @@
 // The shirt in Proof (2026-12-22). The homepage shirt's glitch, sparks and charge belong to the
 // old look (Aaron: "i'm not sure any of the effects on the 3d shirt feels connected"), so this one
 // is treated as what it is, a printed and sewn thing:
-//   Generate  the shirt is the last thing printed: it changes in one cut, once the plate is done.
+//   Generate  the shirt is the last thing printed: it turns once while the new print climbs it.
 // Spin, flick and click work as they do on the homepage. Holding does nothing: it unfolded the tee
 // into its four panels for a day, and Aaron found that neither useful nor fun. The scene can still
 // do it (`open` in draw), for the film, where the panels wrap onto the tee. The flat pieces are the
@@ -15,7 +15,7 @@ import {
   makeFabricTexture,
   applyFabricToShells
 } from '../components/shirtStudio';
-import { calm, tempo } from './proofMotion';
+import { calm, play, tempo } from './proofMotion';
 
 const ATLAS = 2048;
 const BODY = [1062, 1366]; // the homepage shirt's own render sizes
@@ -56,6 +56,25 @@ function pieceAt(px, py) {
   return best;
 }
 
+// The new print climbs the shirt in blocks. Just ahead of it the cloth is bare, the way a print head
+// leaves nothing until it has passed.
+const CLIMB = /* glsl */ `
+uniform sampler2D uFresh;
+uniform float uClimb;
+uniform vec2 uSpan;
+varying vec3 vWorn;
+float grain(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+vec4 climb(vec4 worn, vec2 uv) {
+  if (uClimb <= 0.0) return worn;
+  float y = (vWorn.y - uSpan.x) / (uSpan.y - uSpan.x);
+  float around = atan(vWorn.x, vWorn.z) / 6.2831853 + 0.5;
+  vec2 cell = floor(vec2(around * 26.0, y * 20.0));
+  float at = (cell.y + 0.5) / 20.0 * 0.74 + grain(cell) * 0.16;
+  float gone = uClimb - at;
+  if (gone < 0.0) return worn;
+  return gone < 0.1 ? vec4(vec3(0.93), 1.0) : texture2D(uFresh, uv);
+}
+`;
 const UNFOLD = /* glsl */ `
 attribute vec3 aFlat;
 attribute float aPanel;
@@ -135,19 +154,23 @@ async function createScene(mount, size) {
     bg.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
     const bare = printed.find(m => m.map?.image)?.map.image;
     if (bare) bg.drawImage(bare, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = TEXTURE_SIZE;
-    const g = canvas.getContext('2d');
-    g.drawImage(blank, 0, 0);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.flipY = false;
-    texture.colorSpace = THREE.SRGBColorSpace;
+    // Two sheets: the print being worn, and the one on its way
+    const sheets = [0, 1].map(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = TEXTURE_SIZE;
+      const g = canvas.getContext('2d');
+      g.drawImage(blank, 0, 0);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.flipY = false;
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return { g, texture };
+    });
     for (const m of printed) {
       m.map?.dispose();
-      m.map = texture;
+      m.map = sheets[0].texture;
     }
     undo.push(() => {
-      texture.dispose();
+      sheets.forEach(s => s.texture.dispose());
       materials.forEach(m => {
         m.map?.dispose();
         m.dispose();
@@ -191,6 +214,12 @@ async function createScene(mount, size) {
       return { pos, nor, uv, piece, outside, material: o.material, index: o.geometry.index };
     });
     from.forEach((c, i) => c.divideScalar(count[i] || 1));
+    let [low, high] = [Infinity, -Infinity];
+    for (const b of baked)
+      for (let i = 1; i < b.pos.length; i += 3) {
+        low = Math.min(low, b.pos[i]);
+        high = Math.max(high, b.pos[i]);
+      }
     // A sleeve's flat piece sits on the side it is worn, and turns to face us from there
     const side = i => (i === 0 ? -1 : i === 1 ? 1 : Math.sign(from[i].x) || 1);
     const spots = [0, 1, 2, 3].map(i => ({ x: side(i) * COL, y: i < 2 ? ROW.body : ROW.sleeve }));
@@ -198,11 +227,27 @@ async function createScene(mount, size) {
       uFrom: { value: from },
       uTo: { value: spots.map(s => new THREE.Vector3(s.x * unit, s.y * unit, 0)) },
       uTurn: { value: [0, Math.PI, (-side(2) * Math.PI) / 2, (-side(3) * Math.PI) / 2] },
-      uOpen: { value: [0, 0, 0, 0] }
+      uOpen: { value: [0, 0, 0, 0] },
+      // The print climbing the shirt: 0 is the old one, 1 the new one, from hem to collar
+      uFresh: { value: sheets[1].texture },
+      uClimb: { value: 0 },
+      uSpan: { value: new THREE.Vector2(-1, 1) }
     };
     const inject = (m, lit) => {
+      const cloth = printed.includes(m);
       m.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, uniforms);
+        if (cloth) {
+          sh.vertexShader = sh.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vWorn;')
+            .replace('#include <uv_vertex>', '#include <uv_vertex>\nvWorn = position;');
+          sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', `#include <common>\n${CLIMB}`)
+            .replace(
+              '#include <map_fragment>',
+              'diffuseColor *= climb(texture2D(map, vMapUv), vMapUv);'
+            );
+        }
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', `#include <common>\n${UNFOLD}`)
           .replace('#include <begin_vertex>', 'vec3 transformed = unfold(position);');
@@ -219,7 +264,7 @@ async function createScene(mount, size) {
             '#include <project_vertex>\ngl_Position.z -= 0.0004 * gl_Position.w;'
           );
       };
-      m.customProgramCacheKey = () => `unfold-${lit}`;
+      m.customProgramCacheKey = () => `unfold-${lit}-${cloth}`;
     };
 
     const cut = new THREE.LineBasicMaterial({ color: 0x131313, transparent: true, opacity: 0 });
@@ -280,19 +325,29 @@ async function createScene(mount, size) {
       pivot.add(seams);
       undo.push(() => lines.dispose());
     }
+    uniforms.uSpan.value.set(low, high);
     mount.appendChild(renderer.domElement);
 
     return {
       blank,
       dispose,
-      put(img, cells) {
-        const k = TEXTURE_SIZE;
-        if (!cells) g.drawImage(img, 0, 0, k, k);
-        else
-          for (const c of cells) {
-            g.drawImage(img, c.x, c.y, c.w, c.h, c.x, c.y, c.w, c.h);
-          }
-        texture.needsUpdate = true;
+      // Loads the next print. One upload; `climb` then brings it on without touching it again.
+      load(img) {
+        const next = sheets[1];
+        next.g.drawImage(img, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
+        next.texture.needsUpdate = true;
+        uniforms.uFresh.value = next.texture;
+        uniforms.uClimb.value = 0;
+      },
+      climb(p) {
+        uniforms.uClimb.value = p;
+      },
+      // The new print is on: it becomes the one being worn
+      wear() {
+        sheets.reverse();
+        for (const m of printed) m.map = sheets[0].texture;
+        uniforms.uFresh.value = sheets[1].texture;
+        uniforms.uClimb.value = 0;
       },
       draw({ yaw, pitch, open, seams }) {
         // The sleeves come away first, then the back swings out from behind
@@ -374,13 +429,53 @@ export default function ProofShirt({ size, design, renderDesignBlob, onClick }) 
     };
   }, [design, renderDesignBlob]);
 
-  // The new print goes on in one cut: the fabric is a 1024px texture, and laying it block by block
-  // sent all of it to the graphics chip again every frame
+  // The new print: the shirt turns round once while it climbs from hem to collar. It waits until the
+  // shirt is on screen, so on a phone it is there to be seen.
   const ready = sheet?.design === design ? sheet.img : null;
+  const printing = useRef(null);
+  const worn = useRef(false);
   useEffect(() => {
-    if (!scene || !ready) return;
-    scene.put(ready);
-    wake.current();
+    if (!scene || !ready) return undefined;
+    let stop = () => {};
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        scene.load(ready);
+        if (calm() || !worn.current) {
+          worn.current = true;
+          scene.wear();
+          wake.current();
+          return;
+        }
+        printing.current = { turn: 0 };
+        const halt = play(t => {
+          const p = Math.min(1, t / 1.25);
+          const soft = p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
+          if (p === 1) {
+            printing.current = null;
+            scene.wear();
+          } else {
+            printing.current.turn = soft * TAU;
+            scene.climb(Math.min(1, t / 1.05));
+          }
+          wake.current();
+          return p === 1;
+        });
+        stop = () => {
+          halt();
+          if (printing.current) scene.wear();
+          printing.current = null;
+          wake.current();
+        };
+      },
+      { threshold: 0.35 }
+    );
+    io.observe(button.current);
+    return () => {
+      io.disconnect();
+      stop();
+    };
   }, [scene, ready]);
 
   // The hand: spin, flick, hold
@@ -416,7 +511,12 @@ export default function ProofShirt({ size, design, renderDesignBlob, onClick }) 
         q.look += (q.lookTo - q.look) * (1 - Math.exp(-7 * dt));
         busy = true;
       }
-      scene.draw({ yaw: q.yaw + q.look, pitch: q.pitch, open: 0, seams: 0 });
+      scene.draw({
+        yaw: q.yaw + q.look + (printing.current?.turn ?? 0),
+        pitch: q.pitch,
+        open: 0,
+        seams: 0
+      });
       raf = busy ? requestAnimationFrame(step) : 0;
     };
     wake.current = () => {
