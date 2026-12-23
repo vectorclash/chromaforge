@@ -4,6 +4,7 @@
 // It has no other tricks on purpose. Unfolding into its panels ("doesn't really have much purpose") and turning
 // round as it was printed ("a little silly") were both tried and taken out.
 import React, { useEffect, useRef, useState } from 'react';
+import tinycolor from 'tinycolor2';
 import {
   addStudioLighting,
   applyFabricToShells,
@@ -39,42 +40,90 @@ vec4 climb(vec4 worn, vec2 uv) {
   return mix(bare, texture2D(uFresh, uv), smoothstep(0.1, 0.18, gone));
 }
 `;
-// The picture breaking up: rows knocked aside in whole squares, the colors coming apart, and one ring passing
-// through. From the shirt on v1's homepage, kept for the moment something hits this one: Shuffle, or a hard spin.
+// The picture breaking up, the way a signal does: several faults at once, each on its own uneven clock, most of
+// them slight and a few hard. In one pass, three reads a pixel.
+//   rings   one from each hit, bending the cloth and pulling its colors apart as it passes
+//   bands   cut to uneven heights; most slip a hair, now and then one goes far, and a thin one smears
+//   blocks  of three sizes, wide like a video codec's: from elsewhere in the picture, gone coarse, or down to one ink
+//   color   never apart by the same amount twice
 const GLITCH = /* glsl */ `
 uniform sampler2D uPicture;
 uniform float uAmount;
 uniform float uTime;
-uniform float uStrike;
+uniform vec2 uStrike;
 uniform float uFront;
 uniform float uScale;
+uniform vec3 uInk;
 varying vec2 vUv;
-float hash(float n) { return fract(sin(n * 78.233) * 43758.5453); }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// Counts up unevenly: some of its beats are held, some hardly seen
+float beat(float rate, float from) {
+  float t = uTime * rate + from;
+  return floor(t + 0.5 * sin(t * 1.7) + 0.2 * sin(t * 0.61));
+}
+vec2 ring(vec2 uv, float since) {
+  float age = (uTime - since) * 1.25;
+  if (age <= 0.0 || age >= 1.0) return vec2(0.0);
+  vec2 away = uv - vec2(0.5, 0.46);
+  float far = length(away);
+  float round = 0.03 * sin(atan(away.y, away.x) * 3.0 + since * 9.0) * age;
+  float x = (far - age * 0.85 - round) / (0.07 + 0.07 * age);
+  return away / max(far, 1e-4) * -x * exp(-x * x) * 0.13 * (1.0 - age);
+}
 void main() {
   vec2 uv = (vUv - 0.5) * uScale + 0.5;
-  float beat = floor(uTime * 16.0);
-  float rows = mix(9.0, 28.0, step(0.5, hash(beat * 0.7 + floor(uv.y * 4.0))));
-  float row = floor(uv.y * rows);
   // Worst where the new print is going on
-  float near = uFront < 0.0 ? 0.5 : 1.0 - smoothstep(0.04, 0.3, abs(uv.y - uFront));
-  float torn = step(1.0 - (0.1 + 0.5 * near) * uAmount, hash(row * 3.7 + beat * 1.73));
-  vec2 shift = vec2(floor((hash(row * 1.31 + beat * 7.13) - 0.5) * 9.0) / 26.0 * torn, 0.0);
-  float age = (uTime - uStrike) * 1.5;
-  if (age > 0.0 && age < 1.0) {
-    vec2 away = uv - 0.5;
-    float far = length(away);
-    float x = (far - age * 0.9) / 0.09;
-    shift += away / max(far, 1e-4) * -x * exp(-x * x) * 0.07 * (1.0 - age) * uAmount;
+  float near = uFront < 0.0 ? 0.45 : 1.0 - smoothstep(0.03, 0.34, abs(uv.y - uFront));
+  // Mostly slight, with moments that are not
+  float surge = hash(vec2(beat(7.0, 3.0), 1.7));
+  float power = uAmount * (surge < 0.3 ? 0.15 : 0.35 + 0.65 * surge);
+
+  float now = beat(13.0, 0.0);
+  float lo = 0.0;
+  float hi = 1.0;
+  float id = hash(vec2(now, 4.1));
+  for (int i = 0; i < 6; i++) {
+    float n = float(i);
+    if (i > 1 && hash(vec2(id, 5.3 + n)) < 0.26) break;
+    float cut = mix(lo, hi, 0.16 + 0.68 * hash(vec2(id, n)));
+    if (uv.y < cut) hi = cut; else lo = cut;
+    id = hash(vec2(id, uv.y < cut ? 11.0 : 23.0));
   }
-  vec2 at = vUv + shift / uScale;
-  vec2 apart = vec2(0.04 * uAmount * (0.35 + 0.65 * near) / uScale, 0.0);
-  vec4 r = texture2D(uPicture, at - apart);
-  vec4 g = texture2D(uPicture, at);
-  vec4 b = texture2D(uPicture, at + apart);
+  float tall = hi - lo;
+  float how = hash(vec2(id, 2.0));
+  float slip = step(0.4, hash(vec2(id, 1.0))) * (0.006 + 0.03 * how * how + 0.17 * pow(how, 14.0));
+  slip *= sign(hash(vec2(id, 3.0)) - 0.5) * power * (0.5 + near);
+  // A trembling of single lines
+  float line = floor(uv.y * 150.0);
+  slip += (hash(vec2(line, floor(uTime * 24.0))) - 0.5) * 0.014 * near * power;
+  vec2 at = uv + vec2(slip, 0.0);
+  if (tall < 0.05 && hash(vec2(id, 6.0)) < 0.35 * power) at.x = (floor(at.x * 7.0) + 0.5) / 7.0;
+
+  float inked = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float n = float(i);
+    float many = 5.0 * exp2(n);
+    vec2 cell = floor(uv * vec2(many, many * 1.7));
+    vec2 key = cell + vec2(beat(9.0 + 4.0 * n, n * 5.0) * 7.3, n * 31.0);
+    if (hash(key) > (0.03 + 0.012 * n) * (0.35 + 2.2 * near) * power * 1.8) continue;
+    float what = hash(key + 0.37);
+    if (what < 0.45) at += (vec2(hash(key + 0.11), hash(key + 0.71)) - 0.5) * vec2(0.22, 0.1);
+    else if (what < 0.75) at = (floor(at * 34.0) + 0.5) / 34.0;
+    else inked = 1.0;
+  }
+
+  vec2 push = (ring(uv, uStrike.x) + ring(uv, uStrike.y)) * min(1.0, uAmount * 1.6);
+  float apart = 0.008 * uAmount + 0.045 * power * hash(vec2(id, 7.0)) * (0.3 + near);
+  vec2 split = vec2(apart, apart * 0.25 * (hash(vec2(now, 8.0)) - 0.5));
+  vec4 r = texture2D(uPicture, (at + push * 1.35 - split - 0.5) / uScale + 0.5);
+  vec4 g = texture2D(uPicture, (at + push - 0.5) / uScale + 0.5);
+  vec4 b = texture2D(uPicture, (at + push * 0.65 + split - 0.5) / uScale + 0.5);
   float a = max(max(r.a, g.a), b.a);
   // The scene is in linear light and the screen wants sRGB
   vec3 lin = clamp(vec3(r.r, g.g, b.b) / max(a, 1e-4), 0.0, 1.0);
   vec3 srgb = mix(lin * 12.92, 1.055 * pow(lin, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, lin));
+  float light = dot(srgb, vec3(0.3, 0.59, 0.11));
+  srgb = mix(srgb, mix(uInk * 0.25, uInk, step(0.38, light)), inked);
   gl_FragColor = vec4(srgb * a, a);
 }
 `;
@@ -201,7 +250,8 @@ async function createScene(mount, size) {
         uPicture: { value: picture.texture },
         uAmount: { value: 0 },
         uTime: { value: 0 },
-        uStrike: { value: -9 },
+        uStrike: { value: new THREE.Vector2(-9, -9) },
+        uInk: { value: new THREE.Vector3() },
         uFront: { value: -1 },
         uScale: { value: px / size }
       },
@@ -234,8 +284,12 @@ async function createScene(mount, size) {
     mount.appendChild(renderer.domElement);
 
     return {
-      strike() {
-        fx.uStrike.value = fx.uTime.value;
+      // `ink`: the one a block of it goes down to, from the piece arriving
+      strike(ink = null) {
+        fx.uStrike.value.set(fx.uStrike.value.y, fx.uTime.value);
+        if (!ink) return;
+        const { r, g, b } = tinycolor(ink).toRgb();
+        fx.uInk.value.set(r / 255, g / 255, b / 255);
       },
       dispose,
       // One upload; `climb` then brings it on without touching it again
@@ -348,7 +402,7 @@ export default function Shirt({ size, design, hit = null, renderDesignBlob, onCl
       return undefined;
     }
     fx.to = 0.6;
-    scene.strike();
+    scene.strike(hit.ink);
     wake.current();
     // Whatever becomes of the print, it doesn't go on for ever
     const t = setTimeout(() => !printing.current && (fx.to = 0), 1500 * tempo());
@@ -370,7 +424,10 @@ export default function Shirt({ size, design, hit = null, renderDesignBlob, onCl
           return;
         }
         printing.current = true;
-        if (fx.hit) fx.to = 1;
+        if (fx.hit) {
+          fx.to = 1;
+          scene.strike();
+        }
         const halt = play(t => {
           const p = Math.min(1, t / 0.9);
           if (p > 0.85) fx.to = 0;
