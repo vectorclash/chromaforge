@@ -440,3 +440,81 @@ export function lockup(
       align: 'center'
     });
 }
+
+/* ---------- small blocks ---------- */
+
+// The size of the squares Shuffle uses on the site: 40px, 27 by 48 of them to a frame
+export const COLS = 27;
+export const ROWS = 48;
+const SOFT_CELL = 0.12; // of the whole, for one block to fade
+const canvasOf = (w, h) => {
+  const c = document.createElement('canvas');
+  [c.width, c.height] = [w, h];
+  return c;
+};
+// When each block turns (0..1): outward from a point, a little out of step with its neighbours
+export function spread(key, x, y, rough = 0.22) {
+  const roll = dice(key);
+  const far = Math.max(...[0, W].flatMap(a => [0, H].map(b => Math.hypot(a - x, b - y))));
+  const at = new Float32Array(COLS * ROWS);
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      at[r * COLS + c] =
+        ((Math.hypot((c + 0.5) * 40 - x, (r + 0.5) * 40 - y) / far) * (1 - rough) +
+          rough * roll()) *
+        (1 - SOFT_CELL);
+  return at;
+}
+let mask = null;
+let layer = null;
+// Lay `pic` (a W x H picture, or a color) over the frame block by block, by `p`; `rest`: take it away
+export function wave(g, at, p, pic, rest = false) {
+  if (rest ? p >= 1 : p <= 0) return;
+  const put = q => {
+    if (typeof pic === 'string') {
+      q.fillStyle = pic;
+      q.fillRect(0, 0, W, H);
+    } else q.drawImage(pic, 0, 0, W, H);
+  };
+  if (rest ? p <= 0 : p >= 1) {
+    put(g);
+    return;
+  }
+  mask ??= canvasOf(COLS, ROWS);
+  layer ??= canvasOf(W, H);
+  const m = mask.getContext('2d');
+  const px = m.createImageData(COLS, ROWS);
+  for (let i = 0; i < at.length; i++) {
+    const a = clamp01((p - at[i]) / SOFT_CELL);
+    px.data[i * 4 + 3] = 255 * (rest ? 1 - a : a);
+  }
+  m.putImageData(px, 0, 0);
+  const q = layer.getContext('2d');
+  q.globalCompositeOperation = 'copy';
+  q.imageSmoothingEnabled = false;
+  q.drawImage(mask, 0, 0, W, H);
+  q.globalCompositeOperation = 'source-in';
+  put(q);
+  g.drawImage(layer, 0, 0);
+}
+
+// Text that rolls: up into its line, and up out of it
+export function rollType(g, text, x, y, { font, size, fill = INK, t, at = 0, off = Infinity }) {
+  if (t < at || t >= off + 0.2) return;
+  const into = 1 - hit((t - at) / 0.32);
+  const away = clamp01((t - off) / 0.2) ** 2;
+  g.save();
+  g.beginPath();
+  g.rect(0, y - size * 0.86, W, size * 1.14);
+  g.clip();
+  g.font = font;
+  g.fillStyle = fill;
+  g.fillText(text, x, y + (into - away) * size * 1.15);
+  g.restore();
+}
+
+export const lastOf = (list, ok) => list.reduce((k, v, i) => (ok(v) ? i : k), -1);
+export const paper = g => {
+  g.fillStyle = PAPER;
+  g.fillRect(0, 0, W, H);
+};

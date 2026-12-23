@@ -7,7 +7,9 @@ body {
   justify-content: center;
   gap: 20px 72px;
   padding: 20px 24px;
-  font: 500 15px/1.4 Archivo, sans-serif;
+  font:
+    500 15px/1.4 Archivo,
+    sans-serif;
   color: #131313;
 }
 #ads header {
@@ -52,7 +54,11 @@ body {
 #ads .crop:not([hidden]) {
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgb(255 0 140 / 0.35) 0 17%, transparent 0 83%, rgb(255 0 140 / 0.35) 0);
+  background: linear-gradient(
+    rgb(255 0 140 / 0.35) 0 17%,
+    transparent 0 83%,
+    rgb(255 0 140 / 0.35) 0
+  );
 }
 #ads section > input {
   width: 100%;
