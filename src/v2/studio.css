@@ -285,25 +285,33 @@
   stroke: var(--fg);
   stroke-width: 0.02;
 }
-/* recent pieces, as frames on a contact sheet */
+/* recent pieces: set out and marked the way the layers' pictures are */
 .contact {
   display: flex;
-  gap: 5px;
+  gap: var(--s2);
+  align-self: end; /* its foot level with the buttons' */
   flex: none;
-  padding: 5px;
-  background: var(--fg);
 }
 .contact button {
-  width: clamp(40px, 3.9vw, 72px);
+  position: relative;
+  width: clamp(40px, 4.2vw, 76px);
   aspect-ratio: 16 / 9;
-  background: var(--dim);
-  opacity: 0.62;
+  background: var(--raise);
 }
-.contact :is(button:hover, [aria-pressed='true']) {
-  opacity: 1;
+.contact button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
 }
-.contact [aria-pressed='true'] {
-  outline: 2px solid var(--accent);
+.contact button:hover::after {
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+/* a line of paper inside the ink, so it shows on a dark piece too */
+.contact [aria-pressed='true']::after {
+  box-shadow:
+    inset 0 0 0 2px var(--fg),
+    inset 0 0 0 3px var(--bg);
 }
 .contact img {
   display: block;
