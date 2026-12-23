@@ -25,14 +25,36 @@ const LIGHTS = [
   [1.2, -3.5, 1.2, -4]
 ];
 
+const STUDIO = { ambient: AMBIENT, env: ENV_IRRADIANCE, lights: LIGHTS, sheen: 0.8 };
+
+/**
+ * The same studio for a renderer whose colours are converted for the screen (linear light to sRGB).
+ * The numbers above were set by eye on the homepage hero, whose post pass writes linear light
+ * straight out: a mid grey print shows as 59 of 255 where its artwork is 128, so it needed far more
+ * light and sheen than cloth has. Converted, those same numbers wash the print out (2026-12-23,
+ * Aaron: "it looked blown out or something"). These keep a print's own colours, measured on flat
+ * sheets, and leave the folds to the key light.
+ */
+export const TRUE_STUDIO = {
+  ambient: 0.1,
+  env: 0.06,
+  lights: [
+    [3, -2.4, 3.4, 4],
+    [0.25, 3, 0.5, 3],
+    [1.1, 3.5, 1.8, -4],
+    [0.9, -3.5, 1.2, -4]
+  ],
+  sheen: 0.06
+};
+
 /**
  * Adds the lights and a sky/floor gradient environment to `scene`.
  * @returns {() => void} disposes the environment map (a PMREM target no material owns)
  */
-export function addStudioLighting(THREE, scene, renderer) {
+export function addStudioLighting(THREE, scene, renderer, studio = STUDIO) {
   renderer.toneMapping = THREE.NoToneMapping;
-  scene.add(new THREE.AmbientLight(0xffffff, AMBIENT));
-  for (const [intensity, x, y, z] of LIGHTS) {
+  scene.add(new THREE.AmbientLight(0xffffff, studio.ambient));
+  for (const [intensity, x, y, z] of studio.lights) {
     const light = new THREE.DirectionalLight(0xffffff, intensity);
     light.position.set(x, y, z);
     scene.add(light);
@@ -51,7 +73,7 @@ export function addStudioLighting(THREE, scene, renderer) {
     weighted += rows[y] * solid;
     weight += solid;
   }
-  const norm = ENV_IRRADIANCE / (weighted / weight);
+  const norm = studio.env / (weighted / weight);
   const data = new Float32Array(H * 2 * H * 4);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < H * 2; x++) {
@@ -153,7 +175,7 @@ const isLining = mesh => mesh.material.name === 'material_1';
  * The hoodie is one mesh holding both layers, so none of this applies to it: its inside shells
  * are unprinted in the model file itself (scripts/hoodie-model/unprint-inside.mjs).
  */
-export function applyFabricToShells(THREE, root, fabric) {
+export function applyFabricToShells(THREE, root, fabric, studio = STUDIO) {
   const meshes = [];
   root.traverse(obj => obj.isMesh && meshes.push(obj));
   const lined = meshes.some(isLining);
@@ -161,7 +183,7 @@ export function applyFabricToShells(THREE, root, fabric) {
   const printed = [];
   for (const mesh of meshes) {
     const lining = isLining(mesh);
-    const mat = applyFabric(THREE, mesh, fabric);
+    const mat = applyFabric(THREE, mesh, fabric, studio);
     if (lined) mat.side = THREE.FrontSide;
     materials.push(mat);
     if (!lining) printed.push(mat);
@@ -175,7 +197,7 @@ export function applyFabricToShells(THREE, root, fabric) {
  * MeshStandardMaterial's OWN copy: MeshPhysicalMaterial.copy reads physical-only fields off its
  * source and would throw on a Standard one. Returns the live material.
  */
-export function applyFabric(THREE, mesh, fabric) {
+export function applyFabric(THREE, mesh, fabric, studio = STUDIO) {
   let mat = mesh.material;
   if (!mat.isMeshPhysicalMaterial) {
     const physical = new THREE.MeshPhysicalMaterial();
@@ -184,7 +206,7 @@ export function applyFabric(THREE, mesh, fabric) {
     mesh.material = physical;
     mat = physical;
   }
-  mat.sheen = 0.8;
+  mat.sheen = studio.sheen;
   mat.sheenRoughness = 0.6;
   mat.sheenColor = new THREE.Color(0xffffff);
   mat.roughness = 0.9;

@@ -305,6 +305,7 @@ export const AberrationShader = {
     uStrikeOrigin: { value: [-1, -1] },
     // Canvas size over the shirt's own box (SWIRL_ROOM); see main().
     uScale: { value: 1 },
+    uEncode: { value: 0 },
     // The swirl's spark layer, composited unsplit; see main().
     tSparks: { value: null }
   },
@@ -323,6 +324,7 @@ export const AberrationShader = {
     uniform vec4 uStrikeShape;
     uniform vec2 uStrikeOrigin;
     uniform float uScale;
+    uniform float uEncode; // 1: convert the scene from linear light to sRGB, as a screen expects
     uniform sampler2D tSparks;
     varying vec2 vUv;
 
@@ -414,6 +416,11 @@ export const AberrationShader = {
       gl_FragColor = vec4(cr.r, cc.g, cb.b, max(max(cr.a, cc.a), cb.a));
       // The swirl sparks (tshirtSwirl.js): carried through the same warp and tearing, but not
       // the channel split, which would reduce every palette colour to red, green and blue.
+      if (uEncode > 0.5) {
+        vec3 lin = clamp(gl_FragColor.rgb / max(gl_FragColor.a, 1e-4), 0.0, 1.0);
+        vec3 srgb = mix(lin * 12.92, 1.055 * pow(lin, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, lin));
+        gl_FragColor.rgb = srgb * gl_FragColor.a;
+      }
       vec4 sparks = texture2D(tSparks, uv);
       gl_FragColor = vec4(gl_FragColor.rgb + sparks.rgb, min(1.0, gl_FragColor.a + sparks.a));
     }
