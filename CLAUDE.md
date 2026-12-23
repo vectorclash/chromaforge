@@ -7773,3 +7773,11 @@ not the code. Rules worth keeping:
 - `Fold` scrolls its own scroller up as it opens, or a section at the foot of a panel opens out of sight. `Menu`:
   the bar you pick grows into the page. `Undo` replaces "Are you sure?".
 - `inkOn` picks black or white by contrast. The videos' `inksOf` is copied in `ink.js`; they join later.
+
+**The studio (`/studio`, `src/v2/StudioPage.jsx` + `src/v2/studio/`); v1's is at `/v1/studio` until v2 goes live.**
+`usePiece.js` makes the artwork (one picture per press), `plate.jsx` prints it, `panels.jsx` holds the controls,
+`files.js` makes every download. Rules: the panel shows the piece on screen and only an edit makes its settings
+yours; a loaded or saved piece never goes through `pinned` (it would redraw differently), new work always does;
+a design from before the lattice model gets `model: 'lattice'` with its first lattice edit; "Reset shapes" (etc.)
+and "Reset everything" act at once with an Undo, and keep the seed. Phones: the artwork is the whole screen, one
+panel lies on it, and dragging a slider clears everything else away.
