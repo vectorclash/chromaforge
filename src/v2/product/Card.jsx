@@ -1,9 +1,10 @@
 // A product in the current piece, on its way to its page. Pointed at, it turns round.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useInstantBlank, useInstantMockup } from '../../hooks/useInstantMockup';
 import { instantCardViewId, instantViews } from '../../lib/instantMockupStore';
 import { stableDefaultMockupOptions } from '../../lib/mockupDefaults';
+import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { Marks } from '../parts';
 import Shot from './Shot';
 
@@ -40,6 +41,7 @@ export default function Card({ id, title, design }) {
     return () => clearTimeout(t);
   }, [over, id]);
 
+  const palette = useMemo(() => (worn ? resolveDesignPalette(worn) : []), [worn]);
   const options = stableDefaultMockupOptions(id);
   const front = useInstantMockup(worn ? id : null, worn, options, { background: true });
   const turned = useInstantMockup(worn && other ? id : null, worn, options, {
@@ -59,6 +61,8 @@ export default function Card({ id, title, design }) {
         <Shot
           url={round ? turned.url : front.url}
           bare={bare?.blank}
+          mask={bare?.mask}
+          palette={palette}
           waiting={near && !round && !front.settled}
           view={round ? other : 'card'}
           label=""

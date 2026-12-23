@@ -61,7 +61,6 @@ export const time = {
   open: [0.26, 'Something larger opens: a section, the menu, a panel.'],
   step: [0.04, 'Between one thing and the next, when several come together.'],
   drift: [0.5, 'The inspector, going from star to star.'],
-  wait: [0.95, 'One pass of the print bar, while something is still being made.'],
   stay: [6, 'How long an Undo is offered.']
 };
 // Most of the way at once, then settling. The only curve anything moves on.

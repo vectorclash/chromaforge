@@ -2,7 +2,7 @@
 // line work plots, color goes down under it, and the lines come away. One picture is made per press and the
 // whole reveal is played from it. Also here: the inspector that reads the picture, and the line work that
 // follows a slider before anything is printed.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../../render/generateArtwork';
 import { NEBULA_PIXELS_LITE } from '../../render/nebula';
@@ -10,7 +10,7 @@ import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { shapeOutline } from '../../render/shapePath';
 import { inksOf } from '../ink';
 import { calm, clamp01, play, tempo } from '../motion';
-import { PrintBar } from '../parts';
+import { Making } from '../parts';
 import { color, time } from '../tokens';
 import { measure, nameOf } from './pictures';
 import { PRIORITY_PLATE } from './seeds';
@@ -80,6 +80,7 @@ export function Plate({
   const [probe, setProbe] = useState(null);
   const [rest, setRest] = useState(0);
   const [held, setHeld] = useState(false);
+  const palette = useMemo(() => resolveDesignPalette(design), [design]);
 
   useEffect(() => {
     let t = 0;
@@ -112,8 +113,8 @@ export function Plate({
     let on = true;
     let stop = () => {};
     const gone = new AbortController();
-    // Still not made when its moment comes: the print bar passes over until it is (Aaron, on his
-    // phone: "we just don't have a loader animation for when it takes longer")
+    // Still not made when its moment comes: squares of its colors come and go until it is (Aaron, on
+    // his phone: "we just don't have a loader animation for when it takes longer")
     let late = 0;
     const expect = secs => {
       late = window.setTimeout(() => on && setHeld(true), secs * 1000 * tempo());
@@ -412,7 +413,7 @@ export function Plate({
       onPointerCancel={leave}
     >
       <canvas ref={canvas} role="img" aria-label={`${nameOf(design.seed)}, the current artwork`} />
-      <PrintBar on={held} />
+      <Making on={held} palette={palette} />
       {probe && (
         <div className={`probe ${probe.auto ? 'auto' : ''}`} aria-hidden="true">
           <i className="px" style={{ left: `${probe.x * 100}%` }} />

@@ -418,23 +418,59 @@ export function Note({ children, action = 'Undo', onAction = null, onDone }) {
   );
 }
 
-// Passes over a picture that is taking longer than it should. It comes only after `after` seconds, and always
-// finishes its pass: the picture arrives under it, rather than cutting it off a moment after it set out.
-export function PrintBar({ on, after = 0 }) {
+// A picture being made: squares in the new piece's colors come and go on it, each by itself, for as long as it
+// takes, and the picture then lands in squares of its own. There is no run to finish, so a short wait and a long
+// one look alike. `mask` keeps them to part of the picture (a product's fabric).
+/** @param {{ on: boolean, palette: string[], mask?: string | null }} props */
+export function Making({ on, palette, mask = null }) {
+  const canvas = useRef(null);
+  const live = useRef({ on, palette });
+  live.current = { on, palette };
   const [up, setUp] = useState(false);
   useEffect(() => {
-    if (!on) {
-      if (calm()) setUp(false);
-      return undefined;
-    }
-    const t = setTimeout(() => setUp(true), after * 1000);
-    return () => clearTimeout(t);
-  }, [on, after]);
+    if (on) setUp(true);
+  }, [on]);
+  useEffect(() => {
+    if (!up) return undefined;
+    const c = canvas.current;
+    // One pixel a square, enlarged by the browser
+    const box = c.getBoundingClientRect();
+    const rows = 18;
+    const cols = Math.max(4, Math.round((rows * box.width) / (box.height || 1)));
+    [c.width, c.height] = [cols, rows];
+    const g = c.getContext('2d');
+    const cells = Array.from({ length: rows * cols }, () => ({ at: Math.random() * 1.2, ink: '' }));
+    const [fade, stay] = [time.block[0], time.blocks[0]];
+    return play(t => {
+      const { on: going, palette: inks } = live.current;
+      g.clearRect(0, 0, cols, rows);
+      let lit = 0;
+      cells.forEach((cell, i) => {
+        const s = t - cell.at;
+        if (s < 0) return;
+        if (s > stay || !cell.ink) {
+          // Dark between times, and for good once the picture is there
+          cell.at = t + (cell.ink ? 0.4 + Math.random() * 1.4 : 0);
+          cell.ink = going && !cell.ink ? inks[(Math.random() * inks.length) | 0] : '';
+          return;
+        }
+        lit++;
+        g.globalAlpha = clamp01(Math.min(s, stay - s) / fade);
+        g.fillStyle = cell.ink;
+        g.fillRect(i % cols, (i / cols) | 0, 1, 1);
+      });
+      if (going || lit) return false;
+      setUp(false);
+      return true;
+    });
+  }, [up]);
+  if (!up || calm()) return null;
   return (
-    <i
-      className="printbar"
-      data-on={up || undefined}
-      onAnimationIteration={() => !on && setUp(false)}
+    <canvas
+      ref={canvas}
+      className="making"
+      style={mask ? vars({ '--mask': `url(${mask})` }) : undefined}
+      data-masked={mask ? '' : undefined}
       aria-hidden="true"
     />
   );

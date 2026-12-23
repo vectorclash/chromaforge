@@ -3,7 +3,7 @@
 // is seen to move. Another view of the same piece simply comes down over this one.
 import React, { useEffect, useRef } from 'react';
 import { calm, clamp01, play } from '../motion';
-import { PrintBar } from '../parts';
+import { Making } from '../parts';
 import { blocks, FADE } from '../studio/plate';
 import { color, time } from '../tokens';
 
@@ -19,11 +19,12 @@ const ORDER = {
 };
 
 /**
- * `url` is the finished photo, `bare` the product with no print on it, `waiting` whether `url` is still the last
+ * `url` is the finished photo, `bare` the product with no print on it, `mask` where
+ * its print goes, `palette` the new piece's colors, `waiting` whether `url` is still the last
  * piece's, `view` which photo it is.
- * @param {{ url?: string, bare?: string, waiting?: boolean, view: string, label: string }} props
+ * @param {{ url?: string, bare?: string, mask?: string, palette: string[], waiting?: boolean, view: string, label: string }} props
  */
-export default function Shot({ url, bare, waiting = false, view, label }) {
+export default function Shot({ url, bare, mask = null, palette, waiting = false, view, label }) {
   const canvas = useRef(null);
   const now = useRef({ img: null, src: null, view: null, printed: false });
   const src = (!waiting && url) || bare;
@@ -93,7 +94,7 @@ export default function Shot({ url, bare, waiting = false, view, label }) {
   return (
     <>
       <canvas ref={canvas} role="img" aria-label={label} style={{ background: color.white[0] }} />
-      <PrintBar on={waiting} after={0.9} />
+      <Making on={waiting} palette={palette} mask={mask} />
     </>
   );
 }

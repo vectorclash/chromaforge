@@ -435,6 +435,12 @@ function Product({ id }) {
                 <Shot
                   url={photo?.url}
                   bare={bare?.blank}
+                  mask={bare?.mask}
+                  palette={
+                    second && views[at]?.name.includes(both.label)
+                      ? resolveDesignPalette(second)
+                      : palette
+                  }
                   waiting={!photo?.fresh}
                   view={shown}
                   label={`${title || 'The product'} in ${nameOf(design.seed)}, ${views[at]?.name ?? ''}`}
@@ -744,7 +750,19 @@ function Product({ id }) {
       <Footer palette={palette} />
       {glance > 0 && config && (
         <div className="glance" aria-hidden="true">
-          <Shot url={photo?.url} bare={bare?.blank} waiting={!photo?.fresh} view={shown} label="" />
+          <Shot
+            url={photo?.url}
+            bare={bare?.blank}
+            mask={bare?.mask}
+            palette={
+              second && views[at]?.name.includes(both.label)
+                ? resolveDesignPalette(second)
+                : palette
+            }
+            waiting={!photo?.fresh}
+            view={shown}
+            label=""
+          />
         </div>
       )}
       {note && (

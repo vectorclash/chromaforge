@@ -7796,3 +7796,7 @@ A piece's name comes from its seed (`nameOf`), or from its gallery title.
 foot that makes a new one from anywhere on the page. `product/Card.jsx` follows the piece only while near the screen, and
 turns round when pointed at. The filter is `?type=`, as in v1. `piece.js` (`useWorn`) is the current piece with Generate
 and Shuffle for any page that is not the studio; `Footer.jsx` is every page's but the studio's.
+
+**Waiting looks one way in v2: `Making` (parts.jsx).** Squares in the new piece's colors come and go on the picture (on a
+product, only on its fabric) until it lands in squares of its own. The bar that swept across was rejected (Aaron,
+2026-12-23: too slow, inconsistent, "doesn't look like it fits with everything else"): nothing in v2 sweeps.
