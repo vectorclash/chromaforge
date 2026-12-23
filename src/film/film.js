@@ -2,8 +2,8 @@
 import { STUDIO_DEFAULT_GEOMETRY_SETTINGS } from '../render/designSettings';
 import { PALETTE_PRESETS } from '../render/palettePresets';
 import { encodeMp4, exportBitrate } from '../lib/videoEncode';
-import { createOpening, openingNotes } from './opening';
-import { standIn } from './standIn';
+import { planFromLink, renderMusic } from '../adBuilder/orrery';
+import { BPM, createOpening } from './opening';
 
 // The film's star: a Mosaic in Aurora, picked from 24 (2026-12-23)
 export const STAR = {
@@ -24,6 +24,34 @@ export const STAR = {
     }
   }
 };
+
+// The film's song (Aaron's, 2026-12-23), played at two minutes: at that length it has one verse, and its
+// first chorus on beat 50. Kept rendered in .ads/film (not in git); rendered again if it isn't there.
+const SONG = 'https://orrery.vectorclash.com/#c=CgFHMiVVAAAACAA8CCACAQgAAAADAAgQAampJfu0AAUt';
+const SONG_SECONDS = 120;
+async function song(seconds) {
+  let whole;
+  const kept = await fetch('/.ads/film/song.wav').catch(() => null);
+  if (kept?.ok && kept.headers.get('content-type')?.includes('audio'))
+    whole = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await kept.arrayBuffer());
+  else {
+    const plan = await planFromLink(SONG);
+    plan.song.length = SONG_SECONDS;
+    const progress = f => ($('note').textContent = `Rendering the song ${Math.round(f * 100)}%`);
+    whole = await renderMusic(plan, SONG_SECONDS, progress, (50 * 60) / BPM);
+  }
+  // As far as the film goes, faded out
+  const { sampleRate } = whole;
+  const length = Math.round(seconds * sampleRate);
+  const out = new AudioBuffer({ length, numberOfChannels: 2, sampleRate });
+  for (let c = 0; c < 2; c++) {
+    const d = whole.getChannelData(c).slice(0, length);
+    const tail = 1.2 * sampleRate;
+    for (let i = Math.floor(length - tail); i < length; i++) d[i] *= (length - i) / tail;
+    out.copyToChannel(d, c);
+  }
+  return out;
+}
 
 const $ = id => /** @type {any} */ (document.getElementById(id));
 const g = $('stage').getContext('2d');
@@ -118,7 +146,7 @@ addEventListener('keydown', e => {
 
 try {
   film = await createOpening({ design: STAR });
-  music = await standIn(openingNotes());
+  music = await song(film.seconds);
   $('play').disabled = $('save').disabled = false;
   $('note').textContent = '';
   let last = -1;

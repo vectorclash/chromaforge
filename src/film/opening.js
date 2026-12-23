@@ -44,33 +44,22 @@ import {
 import { HOME, createDrift } from './drift';
 import { createFilmGl } from './filmGl';
 
-export const BPM = 80;
+// Cut to the film's song (film.js), in its beats: intro to 16, one verse with its chords changing every
+// 8, a snare roll from 48, the chorus on 50. Everything lands on notes it really plays.
+export const BPM = 71;
 const TYPED = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5];
-const SHAPES = 14;
-const ALIGNED = 25; // the figure is whole, seen from its own viewpoint
-const STARS = 27;
-const NEBULA = 33;
-const PLATES = 38;
-const DROP = 42;
-const TOTAL = 49;
-const LOCKS = [17, 18, 19, 20, 20.5, 21, 21.5, 22, 22.5, 23, 23.5, 24, 24.5];
-const STOPS = [27.5, 28, 28.5, 29, 29.5, 30, 30.5, 31, 31.5, 32];
-
-/** Everything the stand-in track needs to land on, in seconds. */
-export function openingNotes(bpm = BPM) {
-  const beat = 60 / bpm;
-  const at = list => list.map(b => b * beat);
-  return {
-    beat,
-    seconds: TOTAL * beat,
-    types: at(TYPED),
-    locks: at(LOCKS),
-    stars: at(STOPS),
-    beatFrom: SHAPES * beat,
-    hush: [(DROP - 2) * beat, DROP * beat],
-    drop: DROP * beat
-  };
-}
+const COLUMNS = 8;
+const NUMBERS = 12;
+const SHAPES = 16;
+const ALIGNED = 30; // the figure is whole, seen from its own viewpoint
+const STARS = 32;
+const NEBULA = 40;
+const PLATES = 45;
+const ROLL = [48, 48.5, 49, 49.25, 49.5, 49.75];
+const DROP = 50;
+const TOTAL = 58;
+const LOCKS = [19, 20, 21, 22, 23, 24, 25, 26, 26.5, 27, 27.5, 27.75, 28.25, 28.5, 29.25, 29.5];
+const STOPS = [32.75, 33, 33.5, 34, 34.5, 35, 35.5, 36, 36.5, 37, 37.5, 38, 38.5, 39];
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const num = n => n.toLocaleString('en-US');
@@ -365,14 +354,14 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
   // sliding past were tried first, and flickered over most of the frame.)
   const columns = (g, b, t, at) => {
     flood(g, BLACK);
-    const z = lerp(1.32, 1, 0.75 * hit(b / 2.4) + (0.25 * b) / 3);
+    const z = lerp(1.32, 1, 0.75 * hit(b / 3) + (0.25 * b) / 4);
     const w = W / seed.length;
     g.save();
     g.translate(W / 2, H / 2);
     g.scale(z, z);
-    g.translate(-lerp(W * 0.38, W / 2, 0.75 * hit(b / 2.4) + (0.25 * b) / 3), -H / 2);
+    g.translate(-lerp(W * 0.38, W / 2, 0.75 * hit(b / 3) + (0.25 * b) / 4), -H / 2);
     [...seed].forEach((ch, i) => {
-      const since = b - i * 0.16;
+      const since = b - i * 0.25; // one a hi-hat
       const open = hit(since / 0.55);
       if (open <= 0) return;
       const up = i % 2 ? 1 : -1;
@@ -515,10 +504,10 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
   const side = (g, b, t, at) => {
     flood(g, cShapes);
     const cam = {
-      yaw: lerp(1.28, 1.02, ease(b / 3)),
+      yaw: lerp(1.28, 1.02, ease(b / 4)),
       pitch: 0.2 - 0.03 * b,
       roll: 0,
-      back: 2500 - 220 * b
+      back: 2500 - 170 * b
     };
     const look = drift.camera(cam);
     const [ex, ey] = look(...drift.eye);
@@ -561,7 +550,7 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
   // One of them, close, in its own colors as dots
   const cast =
     [...drift.shapes]
-      .filter(s => s.lock > 21.4 * beat && s.lock < 22.4 * beat)
+      .filter(s => s.lock > 24.5 * beat && s.lock < 25.5 * beat)
       .sort((a, b) => b.size - a.size)[0] ?? drift.shapes[0];
   const near = canvas(W, H);
   const close = (g, b, t, at) => {
@@ -779,11 +768,9 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
   // plain slanted picture and the four of them close up exactly.
   const stack = (g, b, t, at) => {
     flood(g, BLACK);
-    const left = DROP - PLATES - b;
-    const rest =
-      left <= 0
-        ? 0
-        : 1 - (0.12 * clamp01(b / 4) + 0.88 * clamp01((b - 2.2) / (DROP - PLATES - 2.2)) ** 3);
+    // Held apart, then knocked together by the snare roll, a hit at a time
+    const knocks = ROLL.reduce((sum, h) => sum + hit((b + PLATES - h) / 0.22), 0) / ROLL.length;
+    const rest = (1 - 0.1 * clamp01(b / 3)) * (1 - knocks);
     const yaw = (0.86 - 0.05 * b) * rest;
     const pitch = 0.44 * rest;
     const z = lerp(1, 0.52, rest);
@@ -797,7 +784,7 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
       g.save();
       g.transform(m[0], m[1], m[2], m[3], ox, oy);
       g.translate(-W / 2, -H / 2);
-      const on = hit((b - i * 0.12) / 0.5);
+      const on = hit((b - i * 0.25) / 0.3);
       g.globalAlpha = on * (i ? 1 : 0.92);
       g.drawImage(plate.art, 0, 0);
       g.globalAlpha = on * clamp01(rest * 6);
@@ -811,8 +798,8 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
       const [lx, ly] = [ox - (W / 2) * m[0], oy - (W / 2) * m[1] + (H / 2) * m[3]];
       data(g, [plate.name], lx + 10, ly + 48, {
         t,
-        at: at + (0.35 + i * 0.12) * beat,
-        off: at + 2.7 * beat,
+        at: at + (0.2 + i * 0.25) * beat,
+        off: at + 2.9 * beat,
         size: 30,
         fill: plate.ink,
         back: BLACK
@@ -820,9 +807,9 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
     });
     title(g, {
       t,
-      at: at + 0.5 * beat,
-      off: at + 3 * beat,
-      words: [['FOUR LAYERS', at + 0.6 * beat]],
+      at: at + beat,
+      off: at + 2.9 * beat,
+      words: [['FOUR LAYERS', at + 1.05 * beat]],
       x: W - 96 - 640,
       w: 640,
       y: H - 230,
@@ -843,7 +830,7 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
       at: at + 2 * beat,
       words: [
         ['ONE SEED', at + 2.1 * beat],
-        ['ONE ARTWORK', at + 3.5 * beat]
+        ['ONE ARTWORK', at + 4 * beat]
       ],
       x: 96,
       w: 900,
@@ -882,17 +869,17 @@ export async function createOpening({ design, width = 1920, height = 1080, bpm =
   /** @type {[number, Function, string[]?][]} */
   const CUTS = [
     [0, seedLine],
-    [8, columns, [cColor]],
-    [11, numbers, [BLACK, cColor]],
+    [COLUMNS, columns, [cColor]],
+    [NUMBERS, numbers, [BLACK, cColor]],
     [SHAPES, adrift, [cShapes, BLACK]],
-    [17, side, [cShapes]],
-    [20, close, [PAPER]],
-    [22, locking, [cShapes, BLACK]],
+    [20, side, [cShapes]],
+    [24, close, [PAPER]],
+    [26, locking, [cShapes, BLACK]],
     [STARS, warp, [cStars, BLACK]],
-    [30, star, [cStars]],
-    [31.5, settled, [BLACK]],
+    [36, star, [cStars]],
+    [38, settled, [BLACK]],
     [NEBULA, contour, [cNebula, BLACK]],
-    [36, dotted, [cNebula]],
+    [43, dotted, [cNebula]],
     [PLATES, stack, [BLACK, cColor]],
     [DROP, whole]
   ];
