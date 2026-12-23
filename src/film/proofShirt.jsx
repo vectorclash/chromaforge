@@ -1,7 +1,8 @@
 // The shirt in Proof (2026-12-22). The homepage shirt's glitch, sparks and charge belong to the
 // old look (Aaron: "i'm not sure any of the effects on the 3d shirt feels connected"), so this one
 // is treated as what it is, a printed and sewn thing:
-//   Generate  the shirt is the last thing printed: it turns once while the new print climbs it.
+//   Generate  the shirt is the last thing printed: the new print climbs it, hem to collar. (It turned round
+//             once as it did, for a day: "feels a little silly".)
 // Spin, flick and click work as they do on the homepage. Holding does nothing: it unfolded the tee
 // into its four panels for a day, and Aaron found that neither useful nor fun. The scene can still
 // do it (`open` in draw), for the film, where the panels wrap onto the tee. The flat pieces are the
@@ -98,7 +99,7 @@ vec3 unfoldNormal(vec3 n) {
 }
 `;
 
-async function createScene(mount, size) {
+export async function createScene(mount, size) {
   const [THREE, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
     import('three'),
     import('three/examples/jsm/loaders/GLTFLoader.js'),
@@ -429,7 +430,7 @@ export default function ProofShirt({ size, design, renderDesignBlob, onClick }) 
     };
   }, [design, renderDesignBlob]);
 
-  // The new print: the shirt turns round once while it climbs from hem to collar. It waits until the
+  // The new print climbs from hem to collar. It waits until the
   // shirt is on screen, so on a phone it is there to be seen.
   const ready = sheet?.design === design ? sheet.img : null;
   const printing = useRef(null);
@@ -448,16 +449,14 @@ export default function ProofShirt({ size, design, renderDesignBlob, onClick }) 
           wake.current();
           return;
         }
-        printing.current = { turn: 0 };
+        printing.current = true;
         const halt = play(t => {
-          const p = Math.min(1, t / 1.25);
-          const soft = p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
+          const p = Math.min(1, t / 0.9);
           if (p === 1) {
             printing.current = null;
             scene.wear();
           } else {
-            printing.current.turn = soft * TAU;
-            scene.climb(Math.min(1, t / 1.05));
+            scene.climb(p);
           }
           wake.current();
           return p === 1;
@@ -512,7 +511,7 @@ export default function ProofShirt({ size, design, renderDesignBlob, onClick }) 
         busy = true;
       }
       scene.draw({
-        yaw: q.yaw + q.look + (printing.current?.turn ?? 0),
+        yaw: q.yaw + q.look,
         pitch: q.pitch,
         open: 0,
         seams: 0

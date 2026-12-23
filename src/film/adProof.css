@@ -1,0 +1,65 @@
+body {
+  background: #f4f4f1;
+}
+#ads {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px 72px;
+  padding: 20px 24px;
+  font: 500 15px/1.4 Archivo, sans-serif;
+  color: #131313;
+}
+#ads header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin-bottom: 14px;
+}
+#ads h2 {
+  margin-right: auto;
+  font-size: 20px;
+  font-weight: 800;
+  font-stretch: 120%;
+}
+#ads button {
+  height: 40px;
+  padding: 0 16px;
+  font-weight: 650;
+  background: #e4e4df;
+}
+#ads button.play {
+  min-width: 88px;
+  background: #131313;
+  color: #fff;
+}
+#ads button:disabled {
+  opacity: 0.5;
+}
+#ads .stage {
+  position: relative;
+  height: calc(100dvh - 200px);
+  min-height: 420px;
+  aspect-ratio: 9 / 16;
+  box-shadow: 0 0 0 1px #c9c9c3;
+}
+#ads canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#ads .crop:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(255 0 140 / 0.35) 0 17%, transparent 0 83%, rgb(255 0 140 / 0.35) 0);
+}
+#ads section > input {
+  width: 100%;
+  margin-top: 12px;
+  accent-color: #131313;
+}
+#ads .guides {
+  flex-basis: 100%;
+  text-align: center;
+}

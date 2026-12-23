@@ -279,6 +279,7 @@ export function Plate({
     s.stars = [];
     setProbe(null);
 
+    /** @returns {Promise<void>} */
     const run = fn =>
       new Promise(done => {
         stop = play(t => {
