@@ -854,3 +854,230 @@
     font-size: 15px;
   }
 }
+
+/* the gallery */
+.gallery .shop-head {
+  height: auto;
+  grid-template-columns: 1fr;
+  padding-bottom: 20px;
+}
+.retry {
+  margin: 0 var(--m) 24px;
+}
+.spec-hold {
+  height: 112px;
+  margin: 26px var(--m) 14px;
+}
+.spectrum {
+  position: relative;
+  height: 100%;
+}
+.spectrum canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: ink-x calc(0.4s * var(--k)) steps(16, jump-end);
+}
+.proof .spectrum input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.spectrum:focus-within {
+  outline: 2px solid var(--fg);
+  outline-offset: 4px;
+}
+.spectrum:focus-within:not(:has(:focus-visible)) {
+  outline: none;
+}
+.spec-mark {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #0c0c0e;
+  box-shadow: 0 0 0 1px var(--bg);
+  pointer-events: none;
+}
+.spec-mark span {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  background: #0c0c0e;
+  color: #fff;
+  white-space: nowrap;
+}
+.spec-mark i,
+.nearest i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+.nearest i {
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.proof .tabs .nearest {
+  margin-left: auto;
+  color: var(--fg);
+}
+.wall {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 26px 20px;
+}
+.wall .photo {
+  background: var(--raise);
+}
+.wall .card-foot {
+  padding: 8px 0 0;
+  font-size: 15px;
+}
+.wall .by {
+  color: var(--dim);
+  font-size: 12px;
+}
+.flies {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 1;
+  padding: 2px 8px;
+  background: #0c0c0e;
+  color: #fff;
+  font-size: 12px;
+}
+
+/* one piece, opened */
+.opened {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.opened::backdrop {
+  background: var(--bg);
+}
+.opened-in {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(320px, 420px);
+  justify-content: center;
+  align-items: center;
+  gap: 56px;
+  min-height: 100%;
+  padding: 32px var(--m);
+}
+.opened-art {
+  position: relative;
+  width: min(100dvh - 90px, 100vw - 420px - 56px - 2 * var(--m));
+}
+.opened-pic {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--raise);
+}
+.opened-pic > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.opened-pic .sharp {
+  animation: ink-y calc(0.22s * var(--k)) steps(9, jump-end);
+}
+.opened-art .sharebar {
+  height: 26px;
+  margin-top: 10px;
+}
+.opened-side {
+  display: grid;
+  gap: 26px;
+}
+.opened .layer-art {
+  height: auto;
+  aspect-ratio: 1;
+}
+.opened .opened-side .piece .data {
+  color: var(--dim);
+}
+.stepper-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.stepper-row .data {
+  color: var(--dim);
+}
+.opened-close {
+  position: absolute;
+  top: 20px;
+  right: var(--m);
+}
+@media (max-width: 1100px) {
+  .wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .opened-in {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 20px;
+    padding: 60px 16px 24px;
+  }
+  .opened-art {
+    width: 100%;
+  }
+  .opened-close {
+    top: 10px;
+    right: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .proof .wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+  .spec-hold {
+    height: 84px;
+  }
+  .proof .tabs .nearest {
+    margin-left: 0;
+  }
+}
+
+.opened:focus {
+  outline: none;
+}
+.wall .photo > :not(img, .flies) {
+  background: var(--raise);
+}
+.spec-hold:empty {
+  background: var(--raise);
+}
+@media (max-width: 760px) {
+  .proof .tabs .nearest {
+    order: -1;
+  }
+}

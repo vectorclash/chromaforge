@@ -12,9 +12,17 @@ import { resolveDesignPalette } from '../render/resolvedPalette';
 
 const names = new Map();
 export const nameOf = seed => {
-  if (!names.has(seed)) names.set(seed, FileName().replace(/-.*/, '').replace(/([a-z])([A-Z])/g, '$1 $2'));
+  if (!names.has(seed))
+    names.set(
+      seed,
+      FileName()
+        .replace(/-.*/, '')
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+    );
   return names.get(seed);
 };
+// A saved piece keeps the name it was saved under, everywhere it goes
+export const giveName = (seed, name) => names.set(seed, name);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const hex = c => tinycolor(c).toHexString().toUpperCase();
 const STYLE = { lattice: 'Lattice', mosaic: 'Mosaic', flower: 'Flower', golden: 'Golden' };
@@ -87,10 +95,14 @@ export const Emblem = React.memo(function Emblem({ seed, palette, size = 32 }) {
     for (let r = 0; r < ROWS; r++) {
       const row = 2 * r + 1;
       const picks = [];
-      for (let k = 0; k <= r; k++) picks.push(next() < 0.72 ? Math.floor(next() * palette.length) : -1);
+      for (let k = 0; k <= r; k++)
+        picks.push(next() < 0.72 ? Math.floor(next() * palette.length) : -1);
       for (let k = 0; k < row; k++) {
         const i = k >> 1;
-        const tri = k % 2 ? [at(r, i), at(r + 1, i + 1), at(r, i + 1)] : [at(r, i), at(r + 1, i), at(r + 1, i + 1)];
+        const tri =
+          k % 2
+            ? [at(r, i), at(r + 1, i + 1), at(r, i + 1)]
+            : [at(r, i), at(r + 1, i), at(r + 1, i + 1)];
         wedge.push({ tri, c: picks[Math.min(k, row - 1 - k)] });
       }
     }
@@ -99,14 +111,28 @@ export const Emblem = React.memo(function Emblem({ seed, palette, size = 32 }) {
       const a = (t * Math.PI) / 3 + Math.PI / 6;
       for (const { tri, c } of wedge)
         if (c >= 0)
-          out.push({ c, d: tri.map(([x, y]) => `${(x * Math.cos(a) - y * Math.sin(a)).toFixed(3)},${(x * Math.sin(a) + y * Math.cos(a)).toFixed(3)}`).join(' ') });
+          out.push({
+            c,
+            d: tri
+              .map(
+                ([x, y]) =>
+                  `${(x * Math.cos(a) - y * Math.sin(a)).toFixed(3)},${(x * Math.sin(a) + y * Math.cos(a)).toFixed(3)}`
+              )
+              .join(' ')
+          });
     }
     return out;
   }, [seed, palette.length]);
   return (
     <svg className="emblem" width={size} height={size} viewBox="-1 -1 2 2" aria-hidden="true">
       {cells.map((c, i) => (
-        <polygon key={i} points={c.d} fill={palette[c.c]} stroke={palette[c.c]} strokeWidth="0.012" />
+        <polygon
+          key={i}
+          points={c.d}
+          fill={palette[c.c]}
+          stroke={palette[c.c]}
+          strokeWidth="0.012"
+        />
       ))}
     </svg>
   );
@@ -131,12 +157,32 @@ export const Blueprint = React.memo(function Blueprint({ cfg }) {
     const { shapes, width, height } = cfg.geometryConfig ?? { shapes: [] };
     return shapes
       .slice(0, 1200)
-      .map(s => (s.path ? shapeOutline(s) : s.points.slice(0, 3)).map(([x, y], i) => `${i ? 'L' : 'M'}${(width / 2 - y).toFixed(0)} ${(height / 2 + x).toFixed(0)}`).join('') + 'Z')
+      .map(
+        s =>
+          (s.path ? shapeOutline(s) : s.points.slice(0, 3))
+            .map(
+              ([x, y], i) =>
+                `${i ? 'L' : 'M'}${(width / 2 - y).toFixed(0)} ${(height / 2 + x).toFixed(0)}`
+            )
+            .join('') + 'Z'
+      )
       .join('');
   }, [cfg]);
   return (
-    <svg className="plot" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <path d={d} pathLength="1" fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" strokeWidth="1" />
+    <svg
+      className="plot"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <path
+        d={d}
+        pathLength="1"
+        fill="none"
+        stroke="currentColor"
+        vectorEffect="non-scaling-stroke"
+        strokeWidth="1"
+      />
     </svg>
   );
 });
@@ -144,17 +190,34 @@ export const Blueprint = React.memo(function Blueprint({ cfg }) {
 export const StarMap = React.memo(function StarMap({ cfg }) {
   const big = useMemo(() => [...cfg.starFieldConfig.stars].sort((a, b) => b.size - a.size), [cfg]);
   return (
-    <svg className="plot" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg
+      className="plot"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
       <g fill="currentColor">
         {big.slice(12).map((s, i) => (
-          <circle key={i} cx={s.x + s.size / 2} cy={s.y + s.size / 2} r={Math.max(2.5, s.size / 8)} opacity="0.6" />
+          <circle
+            key={i}
+            cx={s.x + s.size / 2}
+            cy={s.y + s.size / 2}
+            r={Math.max(2.5, s.size / 8)}
+            opacity="0.6"
+          />
         ))}
       </g>
       <g stroke="currentColor" fill="none">
         {big.slice(0, 12).map((s, i) => {
           const [x, y] = [s.x + s.size / 2, s.y + s.size / 2];
           const r = Math.max(18, s.size / 2);
-          return <path key={i} vectorEffect="non-scaling-stroke" d={`M${x - r * 1.6} ${y}h${r * 3.2}M${x} ${y - r * 1.6}v${r * 3.2}M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`} />;
+          return (
+            <path
+              key={i}
+              vectorEffect="non-scaling-stroke"
+              d={`M${x - r * 1.6} ${y}h${r * 3.2}M${x} ${y - r * 1.6}v${r * 3.2}M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`}
+            />
+          );
         })}
       </g>
     </svg>
@@ -174,7 +237,10 @@ export const StarClose = React.memo(function StarClose({ cfg }) {
     const reach = Math.max(1.6, cfg.settings.geometry.starLength ?? 3);
     const size = c.width / (reach * 0.72); // the tips run off the edge, so the middle reads
     g.clearRect(0, 0, c.width, c.height);
-    drawLayeredStar(g, c.width / 2, c.height / 2, size, stars[at].size / look.scale, { ...look, seed: at });
+    drawLayeredStar(g, c.width / 2, c.height / 2, size, stars[at].size / look.scale, {
+      ...look,
+      seed: at
+    });
     g.globalCompositeOperation = 'source-in';
     g.fillStyle = '#131313';
     g.fillRect(0, 0, c.width, c.height);
@@ -192,7 +258,11 @@ export function GasPlot({ design }) {
       const cfg = generateArtwork(design.seed, 640, 360, design.colors, design.settings);
       await prepareNebula(cfg);
       if (!on || !ref.current) return;
-      const bare = { ...cfg, geometryConfig: null, starFieldConfig: { ...cfg.starFieldConfig, stars: [], smallStars: [] } };
+      const bare = {
+        ...cfg,
+        geometryConfig: null,
+        starFieldConfig: { ...cfg.starFieldConfig, stars: [], smallStars: [] }
+      };
       ref.current.getContext('2d').drawImage(renderArtwork(bare), 0, 0);
     })();
     return () => {
@@ -282,17 +352,29 @@ export function ArtWindow({ design, renderDesignBlob, minWait, onLanded, childre
     if (!px) return;
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
-    const i = (Math.min(px.height - 1, Math.floor(y * px.height)) * px.width + Math.min(px.width - 1, Math.floor(x * px.width))) * 4;
+    const i =
+      (Math.min(px.height - 1, Math.floor(y * px.height)) * px.width +
+        Math.min(px.width - 1, Math.floor(x * px.width))) *
+      4;
     setProbe({ x, y, c: hex({ r: px.data[i], g: px.data[i + 1], b: px.data[i + 2] }) });
   };
   return (
-    <div className="artwin" ref={box} onPointerMove={point} onPointerDown={point} onPointerLeave={() => setProbe(null)}>
+    <div
+      className="artwin"
+      ref={box}
+      onPointerMove={point}
+      onPointerDown={point}
+      onPointerLeave={() => setProbe(null)}
+    >
       <canvas ref={canvas} role="img" aria-label={`${nameOf(design.seed)}, the current artwork`} />
       {probe && (
         <div className="probe" aria-hidden="true">
           <i className="px" style={{ left: `${probe.x * 100}%` }} />
           <i className="py" style={{ top: `${probe.y * 100}%` }} />
-          <span className={`${probe.x > 0.8 ? 'flip' : ''} ${probe.y > 0.85 ? 'up' : ''}`} style={{ left: `${probe.x * 100}%`, top: `${probe.y * 100}%` }}>
+          <span
+            className={`${probe.x > 0.8 ? 'flip' : ''} ${probe.y > 0.85 ? 'up' : ''}`}
+            style={{ left: `${probe.x * 100}%`, top: `${probe.y * 100}%` }}
+          >
             <b style={{ background: probe.c }} />
             {probe.c}
             <em>

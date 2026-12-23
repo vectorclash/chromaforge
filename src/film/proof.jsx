@@ -15,6 +15,7 @@ import { StudioProvider, useStudio } from '../context/StudioContext';
 import ProductPhoto from '../components/ui/ProductPhoto';
 import { SHOP_CATEGORIES } from '../components/ui/ShopFilter';
 import ProofShirt from './proofShirt';
+import Gallery from './proofGallery';
 import Product from './proofProduct';
 import Studio from './proofStudio';
 import { Taken, Takeover, overrides, settingsOf } from './proofHack';
@@ -312,6 +313,7 @@ function Site() {
   const [guide, setGuide] = useState(null);
   useEffect(() => setGuide(null), [inked]);
   const kind = useRef('new');
+  const flightRef = useRef(null); // an opened animation's loop, for the studio to pick up
   const again = useRef(null);
   // The two pages that print the piece as it is made
   const home = page === 'home' || page === 'studio';
@@ -397,6 +399,12 @@ function Site() {
       if (to !== 'plot') setInked(d);
       if (sh) setShares(sh);
     },
+    // A gallery piece becomes the current one, on its way to another page
+    adopt: (d, to, flight = null) => {
+      flightRef.current = flight;
+      setCurrentDesign(d);
+      go(to);
+    },
     save: () => setSaved(v => !v),
     generate: () =>
       make('new', () =>
@@ -414,6 +422,11 @@ function Site() {
           mine: chosenSettings
         };
       }),
+    takeFlight: () => {
+      const f = flightRef.current;
+      flightRef.current = null;
+      return f;
+    },
     rolls,
     guide,
     reroll: layer => {
@@ -469,7 +482,7 @@ function Site() {
           {link('home', 'Create')}
           {link('studio', 'Studio')}
           {link('shop', 'Shop')}
-          <button>Gallery</button>
+          {link('gallery', 'Gallery')}
         </nav>
         <button
           className={`chip ${home && phase === 'plot' ? 'lined' : ''}`}
@@ -492,6 +505,8 @@ function Site() {
           <Studio site={s} />
         ) : page === 'shop' ? (
           <Shop s={s} />
+        ) : page === 'gallery' ? (
+          <Gallery s={s} />
         ) : page === 'product' ? (
           <>
             <Product s={s} />

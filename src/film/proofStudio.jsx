@@ -574,7 +574,7 @@ function RampPlot({ ramp }) {
 
 /* ---------- the plate ---------- */
 
-function Flight({ s, flight, hidden }) {
+export function Flight({ s, flight, hidden }) {
   const [paused, setPaused] = useState(false);
   const [broken, setBroken] = useState(false);
   const logo = useMemo(
@@ -749,6 +749,16 @@ export default function Studio({ site }) {
   const [tab, setTab] = useState('shapes');
   const [flying, setFlying] = useState(false);
   const [flight, setFlight] = useState({ seconds: 5, ramp: true, logo: false });
+  // Opened from an animation in the gallery: the same loop, still flying
+  const { takeFlight } = site;
+  useEffect(() => {
+    const f = takeFlight();
+    if (!f) return;
+    setFlight(f);
+    setFlying(true);
+    setTab('flight');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [sheet, setSheet] = useState(null);
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(null);

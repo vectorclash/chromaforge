@@ -70,7 +70,8 @@ export function Taken({ taken, id, i, phase }) {
       clearTimeout(b);
     };
   }, [taken, phase, i]);
-  if (!on) return null;
+  // The studio has a tab for the flight, which Shuffle never touches
+  if (!on || !taken?.now[id]) return null;
   return (
     <span
       className={`taken data ${on}`}
@@ -96,7 +97,7 @@ function Words({ phase, taken }) {
     const t = setTimeout(() => setOn(false), 1500 * tempo());
     return () => clearTimeout(t);
   }, [taken, phase]);
-  if (!on) return null;
+  if (!on || !taken) return null;
   const landed = phase === 'done';
   const all = Object.values(taken).filter(v => v === true).length;
   return (
