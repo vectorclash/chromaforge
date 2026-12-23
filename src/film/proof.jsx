@@ -21,12 +21,11 @@ import Studio from './proofStudio';
 import { Taken, Takeover, overrides, settingsOf } from './proofHack';
 import { REROLL, rollColors } from './proofLayers';
 import { PRODUCT_SHORT_NAMES, blockPalette } from '../adBuilder/blockType';
-import { randomSeed } from '../render/prng';
 import { shuffleDesign } from '../render/shuffleDesign';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { pinned } from './siteHero';
 import { Blueprint, Emblem, GasPlot, ShareBar, StarClose, StarMap, useFacts } from './artData';
-import { take, useReady } from './proofReady';
+import { readySeed } from './proofSeed';
 import { Guide, Marks, Plate, Press, Set, setSlow, useSeen } from './proofMotion';
 
 const PRODUCTS = SHOP_CATEGORIES.flatMap(c => c.ids).map(id => ({
@@ -376,10 +375,12 @@ function Site() {
     scrollTo(0, 0);
   };
   const makeNew = () =>
-    pinned(randomSeed(), SIX ?? chosenSettings.colors, { geometry: chosenSettings.geometry });
+    pinned(readySeed(chosenSettings.geometry), SIX ?? chosenSettings.colors, {
+      geometry: chosenSettings.geometry
+    });
   const makeHack = () => {
     const p = shuffleDesign(chosenSettings);
-    const design = pinned(randomSeed(), SIX ?? p.colors ?? chosenSettings.colors, {
+    const design = pinned(readySeed(p.geometry), SIX ?? p.colors ?? chosenSettings.colors, {
       geometry: p.geometry
     });
     return {
@@ -388,15 +389,6 @@ function Site() {
       mine: chosenSettings
     };
   };
-  const key = `home ${JSON.stringify(chosenSettings)}`;
-  useReady({
-    idle: page === 'home' && phase === 'done' && inked === currentDesign,
-    key,
-    makeNew,
-    makeHack,
-    designOf: m => m.design ?? m,
-    render: renderDesignBlob
-  });
   const s = {
     page,
     phone,
@@ -429,8 +421,8 @@ function Site() {
       go(to);
     },
     save: () => setSaved(v => !v),
-    generate: () => make('new', () => take('new', key, makeNew)),
-    shuffle: () => make('hack', () => take('hack', key, makeHack)),
+    generate: () => make('new', makeNew),
+    shuffle: () => make('hack', makeHack),
     takeFlight: () => {
       const f = flightRef.current;
       flightRef.current = null;

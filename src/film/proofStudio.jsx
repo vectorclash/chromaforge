@@ -13,8 +13,7 @@ import Animation3DPreview from '../components/Animation3DPreview';
 import { generateLogoMark } from '../render/generateLogoMark';
 import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
 import { colorsForNewWork } from '../render/autoPalette';
-import { randomSeed } from '../render/prng';
-import { take, useReady } from './proofReady';
+import { readySeed } from './proofSeed';
 import { shuffleDesign } from '../render/shuffleDesign';
 import { REROLL, rollColors } from './proofLayers';
 import { Taken, Takeover, overrides } from './proofHack';
@@ -868,32 +867,23 @@ export default function Studio({ site }) {
     panel.loaded && !panel.edited
       ? { geo: { ...chosenSettings.geometry }, colors: chosenSettings.colors }
       : { geo: panel.geo, colors: panel.colors };
-  const key = `studio ${JSON.stringify([own, chosenSettings])}`;
   const makeNew = () => {
-    const seed = randomSeed();
+    const seed = readySeed(own.geo);
     return pinned(seed, colorsForNewWork(seed, own.colors).colors, { geometry: own.geo });
   };
   const makeHack = () => {
     const mine = { colors: chosenSettings.colors, geometry: chosenSettings.geometry };
     const p = shuffleDesign(mine);
-    const seed = randomSeed();
+    const seed = readySeed(p.geometry);
     const colors = p.colors ?? colorsForNewWork(seed, mine.colors).colors;
     return { p, mine, next: pinned(seed, colors, { geometry: p.geometry }) };
   };
-  useReady({
-    idle: phase === 'done' && !site.waiting && !flying && !sheet,
-    key,
-    makeNew,
-    makeHack,
-    designOf: m => m.next ?? m,
-    render: site.renderDesignBlob
-  });
   const generate = () => {
     keep({ ...own, loaded: false, edited: false });
-    site.make('new', () => take('new', key, makeNew));
+    site.make('new', makeNew);
   };
   const shuffle = () => {
-    const { p, mine, next } = take('hack', key, makeHack);
+    const { p, mine, next } = makeHack();
     setPanel({
       geo: { ...getGeometrySettings(next.settings), chance: mine.geometry.chance },
       colors: mine.colors,

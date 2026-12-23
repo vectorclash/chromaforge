@@ -10,7 +10,7 @@ import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../render/generateArtwork';
 import renderArtwork from '../render/renderArtwork';
 import { prepareNebula } from '../render/nebula';
-import { platePrint } from './proofReady';
+import { PRIORITY_PLATE } from './proofSeed';
 import { shapeOutline } from '../render/shapePath';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { measure, nameOf } from './artData';
@@ -218,6 +218,7 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
   const [size, setSize] = useState(null);
   const [probe, setProbe] = useState(null);
   const [rest, setRest] = useState(0);
+  const [held, setHeld] = useState(false);
 
   useEffect(() => {
     let t = 0;
@@ -248,6 +249,16 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
     let on = true;
     let stop = () => {};
     const gone = new AbortController();
+    // Still not made when its moment comes: the print bar passes over until it is (Aaron, on his
+    // phone: "we just don't have a loader animation for when it takes longer")
+    let late = 0;
+    const expect = secs => {
+      late = window.setTimeout(() => on && setHeld(true), secs * 1000 * K);
+    };
+    const landed = () => {
+      clearTimeout(late);
+      setHeld(false);
+    };
     let full = null;
     s.stars = [];
     setProbe(null);
@@ -288,13 +299,16 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
     };
 
     (async () => {
-      const fullJob = platePrint(design, w, h, renderDesignBlob, gone.signal).then(
-        createImageBitmap
-      );
+      const fullJob = renderDesignBlob(design, w, h, {
+        priority: PRIORITY_PLATE,
+        signal: gone.signal
+      }).then(createImageBitmap);
       if (quick) {
         const hacked = isHack() && !calm() && !resized && s.drawn;
         const began = performance.now();
+        if (!resized && !calm()) expect(hacked ? 0.5 : 0.25);
         full = await fullJob;
+        if (on) landed();
         // It goes down unseen, once the takeover (proofHack) has covered the plate
         if (hacked) await run(() => performance.now() - began > 420 * K);
         if (!on) return;
@@ -368,11 +382,13 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
       g.strokeStyle = INK;
       g.lineWidth = dpr;
       let n = 0;
+      if (!ready) expect(0.5);
       await run(t => {
         const upTo = Math.ceil(clamp01(t / 0.36) * shapes.length);
         for (; n < upTo; n++) g.stroke(shapes[n]);
         return (t > 0.42 && ready) || failed;
       });
+      if (on) landed();
       if (failed) throw failed;
       const [img, [ground, filled]] = ready;
       full = img;
@@ -397,12 +413,14 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
       .catch(e => {
         if (!on) return;
         console.warn('Artwork render failed:', e);
+        landed();
         onPhase('done', design);
       })
       .finally(() => full?.close());
     return () => {
       on = false;
       stop();
+      landed();
       gone.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -449,6 +467,7 @@ export function Plate({ design, renderDesignBlob, isTune, isHack = () => false, 
       onPointerCancel={leave}
     >
       <canvas ref={canvas} role="img" aria-label={`${nameOf(design.seed)}, the current artwork`} />
+      <i className="printbar" data-on={held || undefined} aria-hidden="true" />
       {probe && (
         <div className={`probe ${probe.auto ? 'auto' : ''}`} aria-hidden="true">
           <i className="px" style={{ left: `${probe.x * 100}%` }} />

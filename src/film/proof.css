@@ -1081,3 +1081,44 @@
     order: -1;
   }
 }
+
+/* The print bar: passes over the plate while a piece is still being made. Only transform moves, so it
+   keeps going when the page is busy. */
+.printbar {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+.printbar[data-on] {
+  visibility: visible;
+}
+.printbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* black and white, to show on paper and on any artwork */
+  border-right: 2px solid #fff;
+  box-shadow: inset -3px 0 0 #0c0c0e;
+  background: linear-gradient(90deg, transparent 62%, color-mix(in srgb, var(--accent) 45%, transparent));
+  transform: translateX(-101%);
+}
+.printbar[data-on]::before {
+  animation: printbar 0.95s linear infinite;
+}
+@keyframes printbar {
+  to {
+    transform: translateX(40%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .printbar[data-on]::before {
+    animation: none;
+    transform: none;
+    border: 0;
+    box-shadow: none;
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+}
