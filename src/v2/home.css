@@ -23,12 +23,19 @@
   grid-template-columns: minmax(270px, 1fr) 1.45fr 0.85fr 200px;
   gap: var(--s6);
   margin-top: 34px;
+  /* Three lines run through the whole row: every column starts on the first, the pictures end level with
+     Generate, and the captions share the row of the buttons under it */
+  --art: 182px;
+  --cap: 44px;
+}
+.under > * {
+  height: calc(var(--art) + var(--s2) + var(--cap));
 }
 .lead {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--s4);
+  gap: var(--s3);
   min-width: 0;
 }
 .hero .actions {
@@ -48,14 +55,15 @@
   gap: var(--s3);
 }
 .layer {
-  --art: 148px;
+  display: block;
+  font: var(--t-label);
   min-width: 0;
 }
 .layer-art {
   display: block;
   position: relative;
   height: var(--art);
-  margin-bottom: 7px;
+  margin-bottom: var(--s2);
   overflow: hidden;
 }
 .layer-art > .plot {
@@ -103,7 +111,8 @@
 .ink-row {
   position: relative;
   display: flex;
-  height: 148px;
+  height: var(--art);
+  margin-bottom: var(--s2);
 }
 .ink-row button {
   container-type: size;
@@ -129,23 +138,23 @@
     flex-grow: 2.4;
   }
 }
+[data-phase='plot'] .ink-row .data {
+  visibility: hidden;
+}
 [data-phase='plot'] .ink-row button {
-  background: none !important;
-  color: transparent !important;
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.coloring .layer-name {
+.coloring > .layer {
   width: 100%;
-  min-height: 32px;
-  padding-top: 7px;
 }
 .wearing-it {
   display: grid;
-  justify-items: center;
-  align-content: start;
+  grid-template-rows: var(--art) auto;
+  gap: var(--s2);
 }
 .tee {
   position: relative;
+  justify-self: center;
   touch-action: pan-y;
   user-select: none;
   -webkit-touch-callout: none;
@@ -224,6 +233,9 @@
   .coloring {
     grid-area: 2 / 1 / 3 / -1;
   }
+  .under > .coloring {
+    height: auto;
+  }
   .ink-row {
     height: 64px;
   }
@@ -249,12 +261,13 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
     margin-top: var(--s5);
+    --art: 84px;
+  }
+  .under > * {
+    height: auto;
   }
   .layers {
     gap: var(--s2);
-  }
-  .layer {
-    --art: 84px;
   }
   .layer-name u {
     font-size: 13px;
@@ -262,8 +275,8 @@
   .ink-row {
     height: 60px;
   }
-  .coloring .layer-name {
-    min-height: var(--hit);
+  .wearing-it {
+    --art: 150px;
   }
   .about-us {
     grid-template-columns: minmax(0, 1fr);

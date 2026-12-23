@@ -73,7 +73,15 @@ import {
   ShapePanel,
   StarPanel
 } from './studio/panels';
-import { Blueprint, GasPlot, StarClose, giveTitle, nameOf, useFacts } from './studio/pictures';
+import {
+  Blueprint,
+  GasPlot,
+  StarClose,
+  giveTitle,
+  nameOf,
+  useFacts,
+  useKept
+} from './studio/pictures';
 import { Guide, Plate } from './studio/plate';
 import { REROLL, rollColors } from './studio/reroll';
 import { readySeed } from './studio/seeds';
@@ -168,6 +176,7 @@ function Studio({ first }) {
   const site = usePiece(first.design);
   const { design, phase, inks } = site;
   const f = useFacts(site.shown);
+  const kept = useKept(site, f);
   const [tab, setTab] = useState(first.flight ? 'flight' : 'shapes');
   const [flying, setFlying] = useState(!!first.flight);
   const [prefs] = useState(() => readVideoPrefs(LIMIT, Object.keys(RATIOS)));
@@ -545,7 +554,7 @@ function Studio({ first }) {
           <Flight design={design} flight={flight} frozen={busy?.what === 'file'} onUp={onUp} />
         )}
         <div className="colorbar">
-          <Shares palette={inks} shares={inked ? site.shares : null} />
+          <Shares palette={inks} shares={inked ? site.shares : null} empty={!inked} />
         </div>
       </div>
     </div>
@@ -553,7 +562,6 @@ function Studio({ first }) {
 
   /* ---------- the controls ---------- */
 
-  const resting = site.rest === site.shown;
   const plates = [
     [
       'color',
@@ -573,17 +581,12 @@ function Studio({ first }) {
       ),
       <Blueprint key={f.seed} cfg={f.cfg} />
     ],
-    [
-      'stars',
-      'Stars',
-      `${f.starStyle} by ${f.scope}`,
-      resting && <StarClose key={f.seed} cfg={f.cfg} />
-    ],
+    ['stars', 'Stars', `${f.starStyle} by ${f.scope}`, <StarClose key="p" kept={kept} />],
     [
       'nebula',
       'Nebula',
       f.nebula === 'None' ? 'None' : `${f.nebula} ${f.nebulaShape.toLowerCase()}`,
-      resting && <GasPlot key={f.seed} design={site.shown} />
+      <GasPlot key="p" kept={kept} />
     ],
     ...(flying
       ? [['flight', 'Flight', `${flight.seconds}s loop`, <RampPlot key="p" ramp={flight.ramp} />]]

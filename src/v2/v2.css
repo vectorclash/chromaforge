@@ -116,6 +116,10 @@ body:has(.v2) {
   font: var(--t-head);
   font-stretch: var(--w-head);
 }
+/* a new piece's accent comes in, it doesn't switch */
+.v2 .btn-main {
+  transition: background-color var(--d-open) linear;
+}
 .btn-main:hover {
   filter: brightness(1.08);
 }
@@ -506,6 +510,32 @@ body:has(.v2) {
   }
 }
 
+/* a color filling its place: what is there rises, and drains when there is nothing to show */
+.ink,
+.ink > i {
+  position: absolute;
+  inset: 0;
+}
+.ink {
+  transition: clip-path var(--d-open) var(--glide);
+}
+.ink,
+.ink-new {
+  clip-path: inset(0);
+}
+.ink[data-empty] {
+  clip-path: inset(100% 0 0);
+}
+.ink-new {
+  animation: ink-rise var(--d-open) var(--glide) backwards;
+  animation-delay: calc(var(--n) * var(--d-step));
+}
+@keyframes ink-rise {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+}
+
 /* the artwork's own data */
 .emblem {
   flex: none;
@@ -516,7 +546,8 @@ body:has(.v2) {
   height: 8px;
   box-shadow: 0 0 0 1px var(--line);
 }
-.shares i {
+.shares > i {
+  position: relative;
   flex-basis: 0;
   min-width: 0;
   transition: flex-grow var(--d-open) var(--glide);

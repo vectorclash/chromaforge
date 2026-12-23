@@ -487,14 +487,48 @@ export const Marks = ({ open = false }) => (
   </span>
 );
 
+// One color where a piece's colors are shown. A new one rises over the old, like ink filling a well; `empty`
+// (its line work is still being plotted) lets it drain. `n`: its place among those changing together.
+export function Ink({ color: c, empty = false, n = 0 }) {
+  const live = useRef({ now: null, was: null, dry: true }).current;
+  if (empty) live.dry = true;
+  if (live.now !== c) {
+    live.was = live.dry ? null : live.now;
+    live.now = c;
+  }
+  if (!empty) live.dry = false;
+  return (
+    <span className="ink" data-empty={empty || undefined} aria-hidden="true">
+      {live.was && <i style={{ background: live.was }} />}
+      <i key={c} className="ink-new" style={vars({ background: c, '--n': n })} />
+    </span>
+  );
+}
+// Which of a set of colors just changed, in order: several go one after another, and one alone goes at once
+export function useTurns(list) {
+  const live = useRef({ key: '', list: [], turns: [] }).current;
+  const key = list.join();
+  if (live.key !== key) {
+    let n = 0;
+    live.turns = list.map((c, i) => (c === live.list[i] ? 0 : n++));
+    Object.assign(live, { key, list });
+  }
+  return live.turns;
+}
+
 // Each color as wide as its share of the picture (or equal, until that is measured)
-export const Shares = ({ palette, shares = null }) => (
-  <div className="shares" aria-hidden="true">
-    {palette.map((c, i) => (
-      <i key={i} style={{ background: c, flexGrow: Math.max(0.02, shares?.[i] ?? 1) }} />
-    ))}
-  </div>
-);
+export const Shares = ({ palette, shares = null, empty = false }) => {
+  const turns = useTurns(palette);
+  return (
+    <div className="shares" aria-hidden="true">
+      {palette.map((c, i) => (
+        <i key={i} style={{ flexGrow: Math.max(0.02, shares?.[i] ?? 1) }}>
+          <Ink color={c} empty={empty} n={turns[i]} />
+        </i>
+      ))}
+    </div>
+  );
+};
 
 // A piece's own emblem: its seed's bits fill one sixth of a hexagon, turned round it. The logo is a faceted
 // hexagon, so every piece's mark is of the same family.

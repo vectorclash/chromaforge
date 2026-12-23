@@ -47,8 +47,7 @@
   height: 100%;
   flex-direction: column;
 }
-[data-phase='plot'] .colorbar i {
-  background: none !important;
+[data-phase='plot'] .colorbar .shares > i {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .artwin {

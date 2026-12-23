@@ -24,10 +24,19 @@ import Header from './Header';
 import Shirt from './Shirt';
 import { inkOn, inksOf } from './ink';
 import { Set as Words } from './motion';
-import { Button, Emblem, Marks, Note, Shares, V2Root } from './parts';
+import { Button, Emblem, Ink, Marks, Note, Shares, V2Root, useTurns } from './parts';
+import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
 import { usePhone } from './phone';
 import Card, { plainTitle } from './product/Card';
-import { Blueprint, GasPlot, StarClose, giveTitle, nameOf, useFacts } from './studio/pictures';
+import {
+  Blueprint,
+  GasPlot,
+  StarClose,
+  giveTitle,
+  useKept,
+  nameOf,
+  useFacts
+} from './studio/pictures';
 import { Guide, Plate } from './studio/plate';
 import { REROLL, recolor, rollColors } from './studio/reroll';
 import { readySeed } from './studio/seeds';
@@ -86,11 +95,11 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
     track('generate', { surface: 'hero_shuffle' });
     site.make('hack', () => shuffled(mine));
   };
-  // How many times each layer has been made again, so its picture is drawn afresh when it is and only then
-  const [rolls, setRolls] = useState({ color: 0, shapes: 0, stars: 0, nebula: 0 });
+  // How often the shapes were made again: their line work is drawn afresh when they are, and only then
+  const [rolls, setRolls] = useState(0);
   const tune = (layer, colors, patch) => {
     const geometry = { ...design.settings.geometry, ...patch };
-    if (layer !== 'color') setRolls(r => ({ ...r, [layer]: r[layer] + 1 }));
+    if (layer === 'shapes') setRolls(n => n + 1);
     if (layer === 'shapes' || layer === 'stars')
       setGuide({ layer, seed: design.seed, colors, settings: { geometry } });
     const made = build(design.seed, colors, { geometry });
@@ -112,26 +121,22 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
   const change = i => tune('color', recolor(inks, i), null);
 
   const inked = phase !== 'plot';
-  const still = site.rest === site.shown;
-  const key = id => `${f.seed}-${rolls[id]}`;
+  const kept = useKept(site, f);
+  const turns = useTurns(inks);
+  const preset = PALETTE_PRESETS.find(p => isPresetPalette(p, inks));
   const layers = [
     [
       'shapes',
       'Shapes',
       f.shapes ? `${f.shapes} in ${f.style}` : 'None',
-      <Blueprint key={key('shapes')} cfg={f.cfg} />
+      <Blueprint key={`${f.seed}-${rolls}`} cfg={f.cfg} />
     ],
-    [
-      'stars',
-      'Stars',
-      inked && `${f.starStyle} by ${f.scope}`,
-      still && <StarClose key={key('stars')} cfg={f.cfg} />
-    ],
+    ['stars', 'Stars', inked && `${f.starStyle} by ${f.scope}`, <StarClose key="p" kept={kept} />],
     [
       'nebula',
       'Nebula',
       inked && (f.nebula === 'None' ? 'None' : `${f.nebula} ${f.nebulaShape.toLowerCase()}`),
-      still && <GasPlot key={key('nebula')} design={site.shown} />
+      <GasPlot key="p" kept={kept} />
     ]
   ];
   const shop = () => {
@@ -152,7 +157,7 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
         <Guide guide={guide} />
         <Takeover phase={phase} taken={taken} />
         <div className="colorbar">
-          <Shares palette={inks} shares={inked ? site.shares : null} />
+          <Shares palette={inks} shares={inked ? site.shares : null} empty={!inked} />
         </div>
       </div>
       <div className="under">
@@ -204,32 +209,43 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
               <button
                 type="button"
                 key={i}
-                style={vars({ background: c, color: inkOn(c) })}
+                style={vars({ color: inkOn(c) })}
                 onClick={() => change(i)}
                 aria-label={`Change ${c}`}
               >
-                <span className="data">{c}</span>
+                <Ink color={c} empty={!inked} n={turns[i]} />
+                <span className="data">
+                  <Words text={c} />
+                </span>
               </button>
             ))}
             <Taken taken={taken} id="color" i={3} phase={phase} />
           </div>
-          <button type="button" className="layer layer-name" onClick={() => reroll('color')}>
-            Color <u>Reroll</u>
+          <button type="button" className="layer" onClick={() => reroll('color')}>
+            <span className="layer-name">
+              Color <u>Reroll</u>
+            </span>
+            <span className="data dim">
+              {inked ? <Words text={preset?.name ?? `${inks.length} colors`} /> : '\u00a0'}
+            </span>
           </button>
         </div>
         <div className="wearing-it">
           <Shirt
-            size={phone ? 150 : 190}
+            size={phone ? 150 : 182}
             design={site.rest}
             renderDesignBlob={renderDesignBlob}
             onClick={shop}
           />
           <Link
-            className="link"
+            className="layer"
             to="/shop"
             onClick={() => track('shop_click', { from: 'hero_print' })}
           >
-            Print it
+            <span className="layer-name">
+              Tee <u>Print it</u>
+            </span>
+            <span className="data dim">or {STARTER_PRODUCT_IDS.length - 1} other products</span>
           </Link>
         </div>
       </div>

@@ -9,7 +9,8 @@ import { NEBULA_PIXELS_LITE, prepareNebula } from '../../render/nebula';
 import { shapeOutline } from '../../render/shapePath';
 import { drawLayeredStar } from '../../render/starLayers';
 import { resolveDesignPalette } from '../../render/resolvedPalette';
-import { color } from '../tokens';
+import { animate } from '../motion';
+import { color, curve, time } from '../tokens';
 
 const names = new Map();
 export const nameOf = seed => {
@@ -112,52 +113,107 @@ export const Blueprint = React.memo(function Blueprint({ cfg }) {
   );
 });
 
+// What the pictures below are drawn from: the last piece at rest. While one is changed they stay as they were;
+// from the press of a new one until it is printed there is nothing (null), and they drain.
+export function useKept(site, facts) {
+  const kept = useRef(null);
+  if (site.rest && site.rest === site.shown) {
+    if (kept.current?.design !== site.shown) kept.current = { design: site.shown, cfg: facts.cfg };
+  } else if (site.phase === 'plot') kept.current = null;
+  return kept.current;
+}
+
+// A picture that changes the way the piece's colors do: the new one rises over the old. `draw` returns what to show,
+// or a promise of it, for the picture `key` names; no key drains it.
+function useRising(key, draw) {
+  const top = useRef(null);
+  const under = useRef(null);
+  const dry = useRef(true);
+  useEffect(() => {
+    let on = true;
+    const [a, b] = [top.current, under.current];
+    const wipe = c => c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    const [full, none] = [{ clipPath: 'inset(0)' }, { clipPath: 'inset(100% 0 0)' }];
+    const move = (c, from, to) =>
+      animate(c, [from, to], time.open[0], `cubic-bezier(${curve.join()})`);
+    if (!key) {
+      if (dry.current) return undefined;
+      dry.current = true;
+      move(a, full, none);
+      move(b, full, none);
+      return undefined;
+    }
+    Promise.resolve(draw(a)).then(
+      img => {
+        if (!on || !top.current) return;
+        for (const c of [a, b]) c.getAnimations().forEach(m => m.cancel());
+        wipe(b);
+        if (!dry.current) b.getContext('2d').drawImage(a, 0, 0);
+        wipe(a);
+        a.getContext('2d').drawImage(img, 0, 0);
+        dry.current = false;
+        move(a, none, full);
+      },
+      () => {}
+    );
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return [under, top];
+}
+const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
 // The piece's largest star, close up and in ink: the one thing a new star look changes (where the
 // stars sit belongs to the seed, so a map of them stays the same)
-export const StarClose = React.memo(function StarClose({ cfg }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const c = ref.current;
-    const g = c.getContext('2d');
-    const { look, stars } = cfg.starFieldConfig;
-    const at = stars.reduce((best, s, i) => (s.size > stars[best].size ? i : best), 0);
-    // Its spikes reach about this many half-widths out
-    const reach = Math.max(1.6, cfg.settings.geometry.starLength ?? 3);
-    const size = c.width / (reach * 0.72); // the tips run off the edge, so the middle reads
-    g.clearRect(0, 0, c.width, c.height);
-    drawLayeredStar(g, c.width / 2, c.height / 2, size, stars[at].size / look.scale, {
-      ...look,
-      seed: at
-    });
-    g.globalCompositeOperation = 'source-in';
-    g.fillStyle = color.fg[0];
-    g.fillRect(0, 0, c.width, c.height);
-    g.globalCompositeOperation = 'source-over';
-  }, [cfg]);
-  return <canvas ref={ref} width={420} height={420} className="plot" aria-hidden="true" />;
+/** @param {{ kept: any }} props */
+export const StarClose = React.memo(function StarClose({ kept }) {
+  const look = kept?.cfg.starFieldConfig.look;
+  const refs = useRising(
+    kept && `${kept.design.seed}${JSON.stringify(look)}${kept.cfg.settings.geometry.starLength}`,
+    () => {
+      const c = sheet(420, 420);
+      const g = c.getContext('2d');
+      const { stars } = kept.cfg.starFieldConfig;
+      const at = stars.reduce((best, s, i) => (s.size > stars[best].size ? i : best), 0);
+      // Its spikes reach about this many half-widths out
+      const reach = Math.max(1.6, kept.cfg.settings.geometry.starLength ?? 3);
+      const size = c.width / (reach * 0.72); // the tips run off the edge, so the middle reads
+      drawLayeredStar(g, c.width / 2, c.height / 2, size, stars[at].size / look.scale, {
+        ...look,
+        seed: at
+      });
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = color.fg[0];
+      g.fillRect(0, 0, c.width, c.height);
+      return c;
+    }
+  );
+  return refs.map((r, i) => (
+    <canvas key={i} ref={r} width={420} height={420} className="plot" aria-hidden="true" />
+  ));
 });
 
 // The piece with its shapes and stars taken out: background and nebula alone
-export function GasPlot({ design }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    let on = true;
-    (async () => {
+/** @param {{ kept: any }} props */
+export function GasPlot({ kept }) {
+  const design = kept?.design;
+  const refs = useRising(
+    design && `${design.seed}${design.colors.join()}${JSON.stringify(design.settings)}`,
+    async () => {
       const cfg = generateArtwork(design.seed, 640, 360, design.colors, design.settings, {
         nebulaPixels: NEBULA_PIXELS_LITE
       });
       await prepareNebula(cfg);
-      if (!on || !ref.current) return;
-      const bare = {
+      return renderArtwork({
         ...cfg,
         geometryConfig: null,
         starFieldConfig: { ...cfg.starFieldConfig, stars: [], smallStars: [] }
-      };
-      ref.current.getContext('2d').drawImage(renderArtwork(bare), 0, 0);
-    })();
-    return () => {
-      on = false;
-    };
-  }, [design]);
-  return <canvas ref={ref} width={640} height={360} className="plot" aria-hidden="true" />;
+      });
+    }
+  );
+  return refs.map((r, i) => (
+    <canvas key={i} ref={r} width={640} height={360} className="plot" aria-hidden="true" />
+  ));
 }

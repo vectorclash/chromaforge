@@ -7810,3 +7810,7 @@ at the cleanup.
 **Only making something is a show** (Aaron, 2026-12-23, on whether the shop's filter should animate). Making gets the full
 show, changing gets a quick answer, finding (filters, tabs, pages) is instant: the thing pressed answers and the result is
 there. The shop's cards used to glide to new places on a filter; they no longer do.
+**The row under Home's artwork stands on three lines:** every column starts on the first, the pictures end level with Generate,
+and every caption shares the row of the buttons below (`--art`, `--cap` in home.css). **A color never just switches** (Aaron,
+2026-12-23): `Ink` (parts.jsx) makes the new one rise over the old, one after another when several change; `Shares`, and the star
+and nebula pictures (`useRising`, studio/pictures.jsx), change the same way, and all of them drain while a new piece is plotted.
