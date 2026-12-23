@@ -568,25 +568,6 @@ function Site() {
               <span className="data">Sign in</span>
             </button>
           </nav>
-          <div className="menu-now">
-            <Emblem seed={facts.seed} palette={facts.palette} size={44} />
-            <div>
-              <h2>{facts.name}</h2>
-              <span className="data">{facts.seed}</span>
-            </div>
-            <Press
-              className="primary"
-              onClick={() =>
-                leave(() => {
-                  // The gallery shows other people's pieces, so a new one is watched on Create
-                  if (page === 'gallery') go('home');
-                  s.generate();
-                })
-              }
-            >
-              Generate
-            </Press>
-          </div>
         </div>
       )}
       <main key={page} inert={menu}>

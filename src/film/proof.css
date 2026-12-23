@@ -1,7 +1,9 @@
-/* Proof's motion. The interface moves in hard steps, 0.2s or less; see proofMotion.jsx for the rules.
+/* Proof's motion: quick glides, quick fades, and blocks that each fade in; see proofMotion.jsx.
    Every duration is multiplied by --k, which the slow-motion switch raises. */
 :root {
   --k: 1;
+  /* the one curve things move on: most of the way at once, then settling */
+  --glide: cubic-bezier(0.16, 1, 0.3, 1);
 }
 .proof {
   --bar: 0px;
@@ -10,6 +12,9 @@
 .set-word {
   display: inline-block;
   white-space: nowrap;
+}
+.set-word > span {
+  transition: opacity calc(0.06s * var(--k)) linear;
 }
 
 /* registration marks: open while something is being made, snapped shut when it lands */
@@ -31,7 +36,7 @@
   mask:
     linear-gradient(#000, #000) 0 100% / calc(100% - 5px) 1px no-repeat,
     linear-gradient(#000, #000) 100% 0 / 1px calc(100% - 5px) no-repeat;
-  transition: translate calc(0.14s * var(--k)) steps(3, jump-end);
+  transition: translate calc(0.18s * var(--k)) var(--glide);
 }
 .marks i:nth-child(1) {
   left: -14px;
@@ -75,11 +80,11 @@
   stroke-width: 0.02;
 }
 .proof .sharebar i {
-  transition: flex-grow calc(0.2s * var(--k)) steps(5, jump-end);
+  transition: flex-grow calc(0.25s * var(--k)) var(--glide);
 }
 .colorbar .sharebar i,
 .proof .swatches i {
-  animation: ink-x calc(0.16s * var(--k)) steps(4, jump-end) backwards;
+  animation: ink-x calc(0.2s * var(--k)) var(--glide) backwards;
   animation-delay: calc(var(--i, 0) * 0.05s * var(--k));
 }
 [data-phase='plot'] .colorbar .sharebar i,
@@ -91,7 +96,7 @@
   visibility: hidden;
 }
 .proof .swatches i {
-  transition: translate calc(0.09s * var(--k)) steps(2, jump-end);
+  transition: translate calc(0.11s * var(--k)) var(--glide);
 }
 .proof .swatches button:hover i {
   transform: none;
@@ -115,7 +120,7 @@
 .press-cells i {
   background: var(--fg);
   opacity: 0;
-  animation: flick calc(0.2s * var(--k)) steps(1, jump-end) calc(var(--d) * 0.1s * var(--k));
+  animation: flick calc(0.2s * var(--k)) linear calc(var(--d) * 0.1s * var(--k));
 }
 @keyframes flick {
   0% {
@@ -137,7 +142,7 @@
 }
 .proof .second {
   background: linear-gradient(var(--fg), var(--fg)) 0 0 / 0 100% no-repeat var(--raise);
-  transition: background-size calc(0.12s * var(--k)) steps(4, jump-end);
+  transition: background-size calc(0.15s * var(--k)) var(--glide);
 }
 .proof .second:hover,
 .proof .second[aria-pressed='true'] {
@@ -145,7 +150,7 @@
 }
 .proof .sizes button {
   background: linear-gradient(var(--fg), var(--fg)) 0 0 / 0 100% no-repeat var(--raise);
-  transition: background-size calc(0.12s * var(--k)) steps(4, jump-end);
+  transition: background-size calc(0.15s * var(--k)) var(--glide);
 }
 .proof .sizes [aria-pressed='true'] {
   background-size: 100% 100%;
@@ -160,7 +165,7 @@
     top calc(0.5s * var(--k)) cubic-bezier(0.7, 0, 0.15, 1);
 }
 .probe {
-  animation: probe-in calc(0.12s * var(--k)) steps(2, jump-end);
+  animation: probe-in calc(0.1s * var(--k)) linear;
 }
 @keyframes probe-in {
   from {
@@ -184,7 +189,7 @@
 [data-seen] .plotbox > *,
 [data-seen] .photo > * {
   clip-path: none;
-  animation: ink-y calc(0.22s * var(--k)) steps(6, jump-end) backwards;
+  animation: ink-y calc(0.28s * var(--k)) var(--glide) backwards;
   animation-delay: calc((0.14s + var(--i, 0) * 0.07s) * var(--k));
 }
 [data-seen] .plot path {
@@ -239,8 +244,8 @@
 }
 .proof .card .sharebar {
   transition:
-    height calc(0.12s * var(--k)) steps(3, jump-end),
-    margin calc(0.12s * var(--k)) steps(3, jump-end);
+    height calc(0.15s * var(--k)) var(--glide),
+    margin calc(0.15s * var(--k)) var(--glide);
 }
 
 .slowmo {
@@ -388,7 +393,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  animation: ink-y calc(0.2s * var(--k)) steps(6, jump-end);
+  animation: ink-y calc(0.25s * var(--k)) var(--glide);
 }
 .layer-art .plot path {
   stroke-dasharray: 1;
@@ -586,17 +591,17 @@
   white-space: nowrap;
 }
 .taken.in {
-  animation: ink-y calc(0.1s * var(--k)) steps(4, jump-end) backwards;
+  animation: ink-y calc(0.12s * var(--k)) var(--glide) backwards;
   animation-delay: calc(var(--i) * 0.07s * var(--k));
 }
 .taken.in b,
 .taken.in strong {
-  animation: ink-x calc(0.1s * var(--k)) steps(4, jump-end) backwards;
+  animation: ink-x calc(0.12s * var(--k)) var(--glide) backwards;
   animation-delay: calc((0.1s + var(--i) * 0.07s) * var(--k));
 }
 .taken.out {
   clip-path: inset(100% 0 0 0);
-  animation: untake calc(0.1s * var(--k)) steps(4, jump-end);
+  animation: untake calc(0.12s * var(--k)) var(--glide);
 }
 @keyframes untake {
   from {
@@ -684,7 +689,7 @@
     padding: 0 var(--m) max(16px, env(safe-area-inset-bottom));
     overflow-y: auto;
     background: var(--bg);
-    animation: menu-out calc(0.14s * var(--k)) steps(4, jump-end);
+    animation: menu-out calc(0.18s * var(--k)) var(--glide);
   }
 }
 @keyframes menu-out {
@@ -703,7 +708,7 @@
   width: 100%;
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
-  animation: menu-row calc(0.05s * var(--k)) steps(1, jump-end) backwards;
+  animation: menu-row calc(0.1s * var(--k)) linear backwards;
 }
 .menu nav button:first-child {
   border-top: 1px solid var(--fg);
@@ -739,27 +744,6 @@
   white-space: nowrap;
   color: var(--dim);
 }
-.menu-now {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 14px;
-  padding-top: 20px;
-}
-.menu-now h2 {
-  font-size: 17px;
-}
-.menu-now .data {
-  color: var(--dim);
-}
-.menu-now .primary {
-  grid-column: 1 / -1;
-  height: 60px;
-  padding: 0 20px;
-  font-size: 19px;
-  text-align: left;
-}
-
 /* product */
 .proof .buybox {
   gap: 24px;
@@ -879,7 +863,7 @@
 .dim.wide::before {
   inset: 8px 0 auto;
   height: 1px;
-  animation: ink-x calc(0.16s * var(--k)) steps(6, jump-end) backwards;
+  animation: ink-x calc(0.2s * var(--k)) var(--glide) backwards;
 }
 .dim.wide::after {
   inset: 0;
@@ -896,7 +880,7 @@
 .dim.tall::before {
   inset: 0 auto 0 8px;
   width: 1px;
-  animation: ink-y calc(0.16s * var(--k)) steps(6, jump-end) calc(0.08s * var(--k)) backwards;
+  animation: ink-y calc(0.2s * var(--k)) var(--glide) calc(0.08s * var(--k)) backwards;
 }
 .dim.tall::after {
   inset: 0;
@@ -978,7 +962,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  animation: ink-x calc(0.4s * var(--k)) steps(16, jump-end);
+  animation: ink-x calc(0.5s * var(--k)) var(--glide);
 }
 .proof .spectrum input {
   appearance: none;
@@ -1106,7 +1090,7 @@
   height: 100%;
 }
 .opened-pic .sharp {
-  animation: ink-y calc(0.22s * var(--k)) steps(9, jump-end);
+  animation: ink-y calc(0.28s * var(--k)) var(--glide);
 }
 .opened-art .sharebar {
   height: 26px;

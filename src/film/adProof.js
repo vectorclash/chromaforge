@@ -129,7 +129,7 @@ async function createReel() {
       const roll = dice(`spot${n}`);
       return [lerp(200, 700, roll()), lerp(620, 1180, roll())];
     };
-    const p = hit((t - k * tl.beat) / 0.12, 3);
+    const p = hit((t - k * tl.beat) / 0.12);
     const [a, b] = [spot(k - 1), spot(k)];
     const [x, y] = [lerp(a[0], b[0], p), lerp(a[1], b[1], p)];
     const now = Math.floor(t * 12);
@@ -321,12 +321,10 @@ async function createExplainer() {
   const MIDDLE = 10;
   const keepScene = (g, t) => {
     const u = t - keep;
-    const p = hit(u / 0.3, 5);
+    const p = hit(u / 0.3);
     const to = slot(MIDDLE);
-    if (u > 0.1) {
-      g.fillStyle = INK;
-      g.fillRect(PLATE.x, PLATE.y, PLATE.w, PLATE.h);
-    }
+    g.fillStyle = INK;
+    g.fillRect(PLATE.x, PLATE.y, PLATE.w, PLATE.h);
     for (let i = 0; i < 21; i++) {
       if (i === MIDDLE) continue;
       const s = slot(i);
@@ -357,12 +355,12 @@ async function createExplainer() {
     if (t > love) {
       g.strokeStyle = kept.keys[0];
       g.lineWidth = 10;
-      const o = 5 + 10 * (1 - hit((t - love) / 0.12, 3));
+      const o = 5 + 10 * (1 - hit((t - love) / 0.12));
       g.strokeRect(to.x - o, to.y - o, cw + 2 * o, ch + 2 * o);
     }
     // The same row Generate was on, now a Save that is pressed on the beat
     caption(g, t, 'Keep the ones you love.', keep + 0.05, wear - 0.13);
-    const q = hit((t - love) / 0.14, 4);
+    const q = hit((t - love) / 0.14);
     g.fillStyle = '#0c0c0e';
     g.fillRect(ROW.x, ROW.y, ROW.w, ROW.h);
     g.fillStyle = kept.keys[0];
@@ -390,7 +388,7 @@ async function createExplainer() {
     const accent = kept.keys[0];
     // The kept piece comes back up to fill the sheet, and leaves it for the shirt: under it, the same
     // piece in flight
-    const p = hit((t - wear) / 0.24, 5);
+    const p = hit((t - wear) / 0.24);
     const from = slot(MIDDLE);
     g.fillStyle = INK;
     g.fillRect(PLATE.x, PLATE.y, PLATE.w, PLATE.h);
@@ -453,7 +451,7 @@ async function createExplainer() {
       g.fillStyle = '#0c0c0e';
       g.fillRect(ROW.x, ROW.y, ROW.w, ROW.h);
       g.fillStyle = accent;
-      g.fillRect(ROW.x, ROW.y, ROW.w * hit(done / 1.1, 12), ROW.h);
+      g.fillRect(ROW.x, ROW.y, ROW.w * clamp01(done / 1.1), ROW.h);
     }
     lockup(g, logo, { t, at: brand, accent });
   };

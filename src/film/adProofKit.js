@@ -22,8 +22,8 @@ export const inkOn = fill => (tinycolor(fill).getLuminance() > 0.3 ? '#0c0c0e' :
 
 export const clamp01 = v => Math.min(1, Math.max(0, v));
 export const lerp = (a, b, p) => a + (b - a) * p;
-// Progress in `n` hard steps: still, then there
-export const hit = (p, n = 4) => Math.floor(clamp01(p) * n) / n;
+// A quick glide: most of the way at once, then settling
+export const hit = p => 1 - (1 - clamp01(p)) ** 4;
 // The same random numbers for the same place, every frame
 export function dice(key) {
   let h = 2166136261;
@@ -76,7 +76,7 @@ export function fitWide(g, text, width, max, weight = 900) {
   return size;
 }
 
-// A small label: a block that opens in hard steps, then its words
+// A small label: a block that glides open, then its words
 export function tag(
   g,
   text,
@@ -90,7 +90,7 @@ export function tag(
   const w = g.measureText(text).width + size * 1.1;
   const h = size * 1.75;
   const x0 = align === 'right' ? x - w : x;
-  const p = hit((t - at) / 0.12, 3) * (1 - hit((t - off) / 0.1, 3));
+  const p = hit((t - at) / 0.12) * (1 - hit((t - off) / 0.1));
   g.fillStyle = fill;
   g.fillRect(x0, y, w * p, h);
   g.restore();
@@ -131,17 +131,32 @@ export function blocks(w, h, key, rows = 9) {
     }
   return out;
 }
-// Runs `draw` clipped to the blocks that have (or, `rest`, have not) landed by `p`
+// Runs `draw` through the blocks that have (or, `rest`, have not) landed by `p`, each one fading
+const SOFT = 0.3; // of the whole, for one block
 export function through(g, cells, p, x, y, draw, rest = false) {
   if (rest ? p >= 1 : p <= 0) return;
-  g.save();
-  if (rest ? p > 0 : p < 1) {
-    g.beginPath();
-    for (const c of cells) if (c.t < p !== rest) g.rect(x + c.x, y + c.y, c.w, c.h);
-    g.clip();
+  if (rest ? p <= 0 : p >= 1) {
+    draw();
+    return;
   }
-  draw();
-  g.restore();
+  const at = p * (1 + SOFT);
+  const part = (list, alpha) => {
+    if (!list.length) return;
+    g.save();
+    g.beginPath();
+    for (const c of list) g.rect(x + c.x, y + c.y, c.w, c.h);
+    g.clip();
+    g.globalAlpha = alpha;
+    draw();
+    g.restore();
+  };
+  // Blocks at about the same moment share one pass
+  const passes = Array.from({ length: 7 }, () => []);
+  for (const c of cells) {
+    const a = clamp01((at - c.t) / SOFT);
+    passes[Math.round((rest ? 1 - a : a) * 6)].push(c);
+  }
+  for (let k = 1; k < 7; k++) part(passes[k], k / 6);
 }
 
 // The four corners of a sheet
@@ -173,7 +188,7 @@ export function colorBar(g, piece, x, y, w, h, p = 1) {
   let at = 0;
   piece.palette.forEach((c, i) => {
     const long = piece.shares[i] * w;
-    const q = hit(p * n - i, 3);
+    const q = hit(p * n - i);
     g.fillStyle = c;
     if (q > 0) g.fillRect(x + at, y, long * q, h);
     at += long;
@@ -201,7 +216,7 @@ export function strip(g, text, { t, at, off = Infinity, icon = null, size = 34, 
   const w = g.measureText(text).width + (icon ? 122 : 52);
   g.restore();
   g.fillStyle = '#0c0c0e';
-  g.fillRect(TICKET.x, y - 72, w * hit((t - at) / 0.12, 4), 72);
+  g.fillRect(TICKET.x, y - 72, w * hit((t - at) / 0.12), 72);
   if (icon && t > at + 0.1) g.drawImage(icon, TICKET.x + 22, y - 63, 54, 54);
   setType(g, text, TICKET.x + (icon ? 94 : 26), y - 24, {
     font: wide(size),
@@ -289,6 +304,7 @@ export async function makePiece(design, w, h, { lines = true } = {}) {
     shares: measure(art, palette).shares,
     name: nameOf(design.seed),
     seed: design.seed,
+    lined: null,
     emblem: emblemOf(design.seed, palette, 160),
     cells: blocks(w, h, design.seed, Math.max(9, Math.round(h / 125)))
   };
@@ -323,8 +339,17 @@ export function print(g, piece, x, y, t, old = null) {
   };
   if (t > 0.14) ink();
   through(g, cells, (t - 0.5) / 0.2, x, y, () => {
-    g.drawImage(piece.art, x, y);
-    ink();
+    // Drawn once and kept: it is wanted several times a frame while the blocks fade
+    if (!piece.lined) {
+      piece.lined = document.createElement('canvas');
+      [piece.lined.width, piece.lined.height] = [w, h];
+      const q = piece.lined.getContext('2d');
+      q.drawImage(piece.art, 0, 0);
+      q.strokeStyle = INK;
+      q.lineWidth = 2.5;
+      for (const p of piece.paths) q.stroke(p);
+    }
+    g.drawImage(piece.lined, x, y);
   });
   through(g, cells, (t - 0.76) / 0.24, x, y, () => g.drawImage(piece.art, x, y));
 }
@@ -382,7 +407,7 @@ export async function loadImage(url) {
   return img;
 }
 
-// Logo and name on paper, the address on the accent: two blocks that open in hard steps
+// Logo and name on paper, the address on the accent: two blocks that glide open
 export function lockup(
   g,
   logo,
@@ -390,8 +415,8 @@ export function lockup(
 ) {
   if (t < at) return;
   const left = Math.round(w * 0.56);
-  const p = hit((t - at) / 0.16, 4);
-  const q = hit((t - at - 0.12) / 0.16, 4);
+  const p = hit((t - at) / 0.16);
+  const q = hit((t - at - 0.12) / 0.16);
   g.fillStyle = '#0c0c0e';
   g.fillRect(x, y, left * p, h);
   g.fillStyle = accent;

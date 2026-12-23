@@ -1,8 +1,9 @@
 // How Proof moves. Four rules, taken from stepping through Marathon's own menus and brand films
 // (2026-12-22) and turned into a print shop's process, which is what this look is about:
-//   1. Hold, then hit. Interface changes are hard steps, over in 0.2s. Nothing slides or blurs. (Eased
-//      versions were tried for one round and undone: Aaron prefers these, as in the reference. What
-//      had felt "not smooth" on his phone was mostly the page running slowly.)
+//   1. Everything is quick, and nothing drops a frame (Aaron, after an evening in the game: "anything
+//      that slides or moves around happens pretty smoothly... just most things happen very quickly").
+//      What MOVES glides, on one fast curve (`--glide`). What APPEARS cuts, or fades within a tenth of
+//      a second. What comes in BLOCKS has each block fade by itself, in no order.
 //   2. Plot, then ink. Line work comes first, colour lands on it, and the crop marks close round it.
 //   3. Type is set in place: letters appear where they belong, in no order.
 //   4. One quiet thing moves at a time. At rest that is the inspector, going from star to star.
@@ -86,10 +87,7 @@ export function Set({ text, delay = 0, on = true }) {
                 const at = i++;
                 if (n === word.length - 1) i++;
                 return (
-                  <span
-                    key={n}
-                    style={!shown.text || shown.off?.[at] ? { visibility: 'hidden' } : undefined}
-                  >
+                  <span key={n} style={!shown.text || shown.off?.[at] ? { opacity: 0 } : undefined}>
                     {c}
                   </span>
                 );
@@ -102,7 +100,7 @@ export function Set({ text, delay = 0, on = true }) {
   );
 }
 
-// A number that counts up to its value in steps
+// A number that counts up to its value
 export function Count({ value, time = 0.35, delay = 0 }) {
   const [n, setN] = useState(calm() ? value : 0);
   useEffect(() => {
@@ -111,7 +109,7 @@ export function Count({ value, time = 0.35, delay = 0 }) {
       return undefined;
     }
     return play(t => {
-      const p = clamp01((Math.floor(Math.max(0, t - delay) / 0.04) * 0.04) / time);
+      const p = clamp01(Math.max(0, t - delay) / time);
       setN(Math.round(value * p));
       return p >= 1;
     });
@@ -170,6 +168,8 @@ export const Marks = () => (
 );
 
 /* ---------- the plate ---------- */
+
+export const FADE = 0.08; // one block, from nothing to there
 
 // Blocks of mixed sizes covering w x h, each with its moment (0..1)
 export function blocks(w, h) {
@@ -293,16 +293,29 @@ export function Plate({
     // under it
     const lay = (img, secs) => {
       const cells = blocks(w, h).sort((a, b) => a.t - b.t);
-      let n = 0;
+      const still = calm();
+      let from = 0; // every block before this one is down
       return run(t => {
-        const p = calm() ? 1 : t / secs;
-        while (n < cells.length && cells[n].t <= p) {
-          const b = cells[n++];
+        for (let i = from; i < cells.length && (still || cells[i].t * secs <= t); i++) {
+          const b = cells[i];
+          const p = still ? 1 : clamp01((t - b.t * secs) / FADE);
+          const was = b.p ?? 0;
+          if (p <= was) continue;
+          b.p = p;
+          // The rest of the way from what is already there
+          g.globalAlpha = p === 1 ? 1 : (p - was) / (1 - was);
           if (img) g.drawImage(img, b.x, b.y, b.w, b.h, b.x, b.y, b.w, b.h);
-          else if (img === false) g.clearRect(b.x, b.y, b.w, b.h);
-          else g.fillRect(b.x, b.y, b.w, b.h);
+          else if (img !== false) g.fillRect(b.x, b.y, b.w, b.h);
+          else if (p === 1) g.clearRect(b.x, b.y, b.w, b.h);
+          else {
+            g.globalCompositeOperation = 'destination-out';
+            g.fillRect(b.x, b.y, b.w, b.h);
+            g.globalCompositeOperation = 'source-over';
+          }
         }
-        return n === cells.length;
+        g.globalAlpha = 1;
+        while (from < cells.length && cells[from].p === 1) from++;
+        return from === cells.length;
       });
     };
     // The one picture everything below is played from. It is asked for before anything moves, and

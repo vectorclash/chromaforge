@@ -70,10 +70,10 @@ vec4 climb(vec4 worn, vec2 uv) {
   float y = (vWorn.y - uSpan.x) / (uSpan.y - uSpan.x);
   float around = atan(vWorn.x, vWorn.z) / 6.2831853 + 0.5;
   vec2 cell = floor(vec2(around * 26.0, y * 20.0));
-  float at = (cell.y + 0.5) / 20.0 * 0.74 + grain(cell) * 0.16;
+  float at = (cell.y + 0.5) / 20.0 * 0.74 + grain(cell) * 0.08;
   float gone = uClimb - at;
-  if (gone < 0.0) return worn;
-  return gone < 0.1 ? vec4(vec3(0.93), 1.0) : texture2D(uFresh, uv);
+  vec4 bare = mix(worn, vec4(vec3(0.93), 1.0), smoothstep(0.0, 0.06, gone));
+  return mix(bare, texture2D(uFresh, uv), smoothstep(0.1, 0.18, gone));
 }
 `;
 const UNFOLD = /* glsl */ `

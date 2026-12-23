@@ -16,7 +16,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
 import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
 import { valueNoise } from '../render/valueNoise';
-import { Set, calm, play, tempo } from './proofMotion';
+import { FADE, Set, calm, play, tempo } from './proofMotion';
 
 const inkOn = fill => (tinycolor(fill).getLuminance() > 0.3 ? '#0c0c0e' : '#ffffff');
 
@@ -160,38 +160,55 @@ export function Takeover({ phase, taken, air = false }) {
       cells.sort((a, b) => a.at - b.at).forEach((q, i) => (q.at = i / cells.length));
       const run = { color, done: false, stop: () => {} };
       live.current = run;
-      let tick = -1;
       let out = 0; // when the wave set off
+      let inks = [];
+      let was = null;
       const end = () => {
         c.style.display = 'none';
         live.current = null;
       };
+      g.drawImage(old, 0, 0);
+      const step = (q, key, p) => {
+        const before = q[key] ?? 0;
+        if (p <= before) return;
+        q[key] = p;
+        g.globalAlpha = p === 1 ? 1 : (p - before) / (1 - before);
+        g.fillRect(q.x, q.y, q.w, q.h);
+      };
+      // Each square fades to the new piece's color, and once the wave is past it, away
       const draw = t => {
         const front = out
           ? HIT + ((t - out) / WAVE) * (1 + WIDTH - HIT)
           : HIT * Math.min(1, t / 0.18);
-        const inks = [run.color, tinycolor(run.color).spin(-26).toHexString()];
-        g.clearRect(0, 0, w, h);
+        if (was !== run.color) {
+          was = run.color;
+          inks = [was, tinycolor(was).spin(-26).toHexString()];
+          for (const q of cells) if (q.on && !q.off) q.on = 0;
+        }
         for (const q of cells) {
-          if (q.at > front) g.drawImage(old, q.x, q.y, q.w, q.h, q.x, q.y, q.w, q.h);
-          else if (!out || q.at > front - WIDTH) {
+          if (q.at > front) break;
+          if (q.since === undefined) q.since = t;
+          if (out && q.gone === undefined && q.at <= front - WIDTH) q.gone = t;
+          if (q.gone === undefined) {
+            if (q.on === 1) continue;
             g.fillStyle = inks[q.tint ? 1 : 0];
-            g.fillRect(q.x, q.y, q.w, q.h);
+            step(q, 'on', Math.min(1, (t - q.since) / FADE));
+          } else if (q.off !== 1) {
+            g.globalCompositeOperation = 'destination-out';
+            step(q, 'off', Math.min(1, (t - q.gone) / FADE));
+            g.globalCompositeOperation = 'source-over';
           }
         }
+        g.globalAlpha = 1;
       };
-      draw(0);
       const stop = play(t => {
         // Never waits longer than this, whatever the render does
         if (!out && t > 0.3 && (run.done || t > 5)) out = t;
-        if (out && t - out >= WAVE) {
+        if (out && t - out >= WAVE + FADE) {
           end();
           return true;
         }
-        // It moves in hard steps, like everything here
-        const k = Math.floor(t / 0.04);
-        if (k !== tick) draw(t);
-        tick = k;
+        draw(t);
         return false;
       });
       run.stop = () => {
