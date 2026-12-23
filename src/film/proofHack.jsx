@@ -1,140 +1,145 @@
-// Shuffle takes the artwork over (2026-12-22, Aaron: "like the ui is being hacked... using the
+// Shuffle overrides your settings (2026-12-22, Aaron: "like the ui is being hacked... using the
 // game's own aesthetic"). It is what Shuffle does anyway: it ignores your settings and uses its own.
-// The first version inverted the page, scrambled its text and knocked its panels about: "it is too
-// much". The scenes he meant (Marathon's AIs overriding the menus) do none of that. Flat square
-// pixels grow over the picture in clumps, in one colour; it holds, crossed by a dark band with a
-// short label whose id keeps cycling; then the pixels scatter away to the last few squares. The
-// interface itself never moves. The colour, the label and the pattern here are ours: the new
-// piece's own colour and its own seed.
+//
+// Two versions went before this. The first inverted the page, scrambled its text and knocked its
+// panels about ("it is too much"); the second covered the artwork in squares under a labelled band
+// ("something more like the ui itself doing something, not just an overlay... less of it and contain
+// it to the image block, and the element blocks do something as well"). So the interface does the
+// talking: each layer's block turns solid in turn and says whether Shuffle overrode it, then cuts to
+// its new picture, the way a panel does in Marathon's menus when a contact comes through. In the
+// artwork a few squares show it was hit, then a wave of them turns the old piece into the new one.
 import React, { useEffect, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
-import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
 import { valueNoise } from '../render/valueNoise';
 import { calm, play, tempo } from './proofMotion';
 
-const cap = v => v.charAt(0).toUpperCase() + v.slice(1);
-const NOISE = '0123456789ABCDEFGHKLMNPRSTVXYZ';
-const [IN, HOLD, OUT] = [0.32, 0.78, 0.3]; // grown over by, held until at least, gone in
+const inkOn = fill => (tinycolor(fill).getLuminance() > 0.3 ? '#0c0c0e' : '#ffffff');
 
-/** What a shuffle (`p`, from shuffleDesign) changed about `mine`, as lines to show. */
-export function overrides(p, mine, design) {
-  const a = mine.geometry;
-  const g = design.settings.geometry;
-  const other = (...keys) => keys.some(k => p.geometry[k] !== a[k]);
-  const lines = [];
-  if (p.colors) {
-    const named = PALETTE_PRESETS.find(x => isPresetPalette(x, p.colors));
-    lines.push(['Colors', named ? named.name : `${p.colors.length} of its own`]);
-  }
-  if (other('style', 'coherence', 'scaleMin', 'scaleMax'))
-    lines.push(['Shapes', `${cap(g.style)}, ${Math.round(g.coherence * 100)}% symmetry`]);
-  if (other('starStyle', 'starType', 'starLength'))
-    lines.push(['Stars', `${cap(g.starStyle)} by ${cap(g.starType)}`]);
-  if (other('nebulaShape', 'nebulaStyle', 'nebulaAmount'))
-    lines.push(['Nebula', `${cap(g.nebulaShape)}, ${g.nebulaStyle}`]);
-  return lines;
+const HIT = 0.16; // how much of the artwork is hit while the new piece is made
+const WAVE = 0.46;
+const WIDTH = 0.24; // how much of it is squares as the wave passes
+
+/** Which layers a shuffle (`p`, from shuffleDesign) took out of `mine`. */
+export function overrides(p, mine) {
+  const other = (...keys) => keys.some(k => p.geometry[k] !== mine.geometry[k]);
+  return {
+    color: Boolean(p.colors),
+    shapes: other('style', 'coherence', 'scaleMin', 'scaleMax'),
+    stars: other('starStyle', 'starType', 'starLength'),
+    nebula: other('nebulaShape', 'nebulaStyle', 'nebulaAmount')
+  };
 }
 
-// The squares: a grid lined up with the artwork and running past it, thinning out into the page
-function squares(art, size) {
-  const spill = 5;
-  // Whole squares across the artwork, so its edges fall on the grid
-  const [cols, rows] = [Math.round(art.width / size), Math.round(art.height / size)];
-  const [px, py] = [
-    c => Math.round((c * art.width) / cols),
-    r => Math.round((r * art.height) / rows)
-  ];
-  const z = Math.random() * 99;
-  const out = [];
-  for (let r = -spill; r < rows + spill; r++)
-    for (let c = -spill; c < cols + spill; c++) {
-      const away = Math.max(-c, c - cols + 1, -r, r - rows + 1, 0);
-      out.push({
-        x: px(c),
-        y: py(r),
-        w: px(c + 1) - px(c),
-        h: py(r + 1) - py(r),
-        away,
-        c,
-        r,
-        z,
-        tint: valueNoise(c / 9, r / 6, z + 50) > 0.56,
-        grain: Math.random(),
-        leaves: Math.random() ** 0.6
-      });
-    }
-  return out;
+/**
+ * Over one layer's block, the `i`th to go. `taken` is `overrides`' answer with the new piece's colour
+ * as `ink`, or null when it isn't Shuffle.
+ */
+export function Taken({ taken, id, i, phase }) {
+  const [on, setOn] = useState('');
+  useEffect(() => {
+    if (!taken || phase === 'plot' || calm()) return setOn('');
+    if (phase === 'hack') return setOn('in');
+    if (phase !== 'done') return undefined;
+    const go = (0.06 + i * 0.09) * 1000 * tempo();
+    const a = setTimeout(() => setOn(v => v && 'out'), go);
+    const b = setTimeout(() => setOn(''), go + 120 * tempo());
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [taken, phase, i]);
+  if (!on) return null;
+  return (
+    <span
+      className={`taken data ${on}`}
+      data-yours={!taken[id] || undefined}
+      style={
+        /** @type {any} */ ({ '--i': i, '--accent': taken.ink, '--on-accent': inkOn(taken.ink) })
+      }
+      aria-hidden="true"
+    >
+      <b>{taken[id] ? 'Override' : 'As set'}</b>
+    </span>
+  );
 }
 
-/** Runs while `phase` is 'hack', and clears once the new piece is down underneath. */
-export function Takeover({ phase, color, seed }) {
+/** The squares in the artwork. Goes in the plate, after the picture. */
+export function Takeover({ phase, taken }) {
   const ref = useRef(null);
-  const band = useRef(null);
-  const id = useRef(null);
   const live = useRef(null);
+  const color = taken?.ink;
   useEffect(() => {
     const c = ref.current;
-    const art = c.parentElement.querySelector('.hero-proof .artwin');
-    if (phase === 'hack' && art && !live.current && !calm()) {
+    const art = c.parentElement.querySelector('.artwin');
+    const plate = art.querySelector('canvas');
+    if (phase === 'hack' && !live.current && plate.width && !calm()) {
+      const [w, h] = [plate.width, plate.height];
+      [c.width, c.height] = [w, h];
+      Object.assign(c.style, {
+        display: 'block',
+        left: `${art.offsetLeft}px`,
+        top: `${art.offsetTop}px`,
+        width: `${art.offsetWidth}px`,
+        height: `${art.offsetHeight}px`
+      });
       const g = c.getContext('2d');
-      const dpr = Math.min(2, devicePixelRatio || 1);
-      const [W, H] = [innerWidth, innerHeight];
-      [c.width, c.height] = [W * dpr, H * dpr];
-      const rect = art.getBoundingClientRect();
-      const size = Math.max(9, Math.round(Math.sqrt(rect.width * rect.height) / 46));
-      const cells = squares(rect, size);
-      // A row of the grid is kept clear for the band
-      const rows = Math.round(rect.height / size);
-      const lane = Math.floor(rows / 2) - 1;
-      const top = Math.round((lane * rect.height) / rows);
-      const tall = Math.round(((lane + 2) * rect.height) / rows) - top;
-      const run = { color, seed, done: false, stop: () => {} };
+      // The old piece stays up here, square by square, while the new one goes down underneath
+      const old = document.createElement('canvas');
+      [old.width, old.height] = [w, h];
+      old.getContext('2d').drawImage(plate, 0, 0);
+      const size = Math.max(9, Math.round(Math.sqrt(art.offsetWidth * art.offsetHeight) / 46));
+      const [cols, rows] = [
+        Math.round(art.offsetWidth / size),
+        Math.round(art.offsetHeight / size)
+      ];
+      const z = Math.random() * 99;
+      const cells = [];
+      for (let r = 0; r < rows; r++)
+        for (let q = 0; q < cols; q++) {
+          const [x, y] = [Math.round((q * w) / cols), Math.round((r * h) / rows)];
+          cells.push({
+            x,
+            y,
+            w: Math.round(((q + 1) * w) / cols) - x,
+            h: Math.round(((r + 1) * h) / rows) - y,
+            at: valueNoise(q / 4.5, r / 3.2, z) * 0.75 + Math.random() * 0.25,
+            tint: valueNoise(q / 9, r / 6, z + 50) > 0.56
+          });
+        }
+      // When each turns, spread evenly: clumps first, by their place in the noise
+      cells.sort((a, b) => a.at - b.at).forEach((q, i) => (q.at = i / cells.length));
+      const run = { color, done: false, stop: () => {} };
       live.current = run;
-      c.style.display = 'block';
       let tick = -1;
-      let out = 0; // when it began to clear
+      let out = 0; // when the wave set off
       const end = () => {
-        c.style.display = band.current.style.display = 'none';
+        c.style.display = 'none';
         live.current = null;
       };
       const draw = t => {
-        const at = art.getBoundingClientRect(); // it stays on the artwork if the page scrolls
-        const gone = out ? (t - out) / OUT : -1;
-        const cover = Math.min(1, t / IN);
+        const front = out
+          ? HIT + ((t - out) / WAVE) * (1 + WIDTH - HIT)
+          : HIT * Math.min(1, t / 0.18);
         const inks = [run.color, tinycolor(run.color).spin(-26).toHexString()];
-        g.setTransform(dpr, 0, 0, dpr, 0, 0);
-        g.clearRect(0, 0, W, H);
-        g.translate(Math.round(at.left), Math.round(at.top));
+        g.clearRect(0, 0, w, h);
         for (const q of cells) {
-          if (q.leaves < gone) continue;
-          const lump = valueNoise(q.c / 4.5, q.r / 3.2, q.z + t * 0.5) * 0.7 + q.grain * 0.3;
-          const on = lump < cover * 0.62 - q.away * 0.1 && !(q.r >= lane && q.r < lane + 2);
-          if (on) g.fillStyle = inks[q.tint ? 1 : 0];
-          else if (!q.away && lump < cover * 1.05) g.fillStyle = 'rgba(12,12,14,0.93)';
-          else continue;
-          g.fillRect(q.x, q.y, q.w, q.h);
+          if (q.at > front) g.drawImage(old, q.x, q.y, q.w, q.h, q.x, q.y, q.w, q.h);
+          else if (!out || q.at > front - WIDTH) {
+            g.fillStyle = inks[q.tint ? 1 : 0];
+            g.fillRect(q.x, q.y, q.w, q.h);
+          }
         }
-        const b = band.current.style;
-        b.display = t > IN * 0.7 && gone < 0.25 ? 'flex' : 'none';
-        b.left = `${at.left}px`;
-        b.top = `${Math.round(at.top) + top}px`;
-        b.width = `${at.width}px`;
-        b.height = `${tall}px`;
-        // The new seed comes up out of the cycling characters, left to right
-        const set = Math.floor(((t - IN) / (HOLD - IN)) * (run.seed.length + 1));
-        id.current.textContent = [...run.seed]
-          .map((ch, i) => (i < set ? ch : NOISE[Math.floor(Math.random() * NOISE.length)]))
-          .join('');
       };
+      draw(0);
       const stop = play(t => {
-        // Never longer than this, whatever the render does
-        if (!out && t > HOLD && (run.done || t > 5)) out = t;
-        if (out && t - out >= OUT) {
+        // Never waits longer than this, whatever the render does
+        if (!out && t > 0.3 && (run.done || t > 5)) out = t;
+        if (out && t - out >= WAVE) {
           end();
           return true;
         }
         // It moves in hard steps, like everything here
-        const k = Math.floor(t / 0.05);
+        const k = Math.floor(t / 0.04);
         if (k !== tick) draw(t);
         tick = k;
         return false;
@@ -144,45 +149,18 @@ export function Takeover({ phase, color, seed }) {
         end();
       };
     }
-    // Pressed again before it cleared: the piece on its way is the one it names
-    if (live.current) Object.assign(live.current, { color, seed, done: phase === 'done' });
-  }, [phase, color, seed]);
+    // Pressed again before it had passed: the piece on its way sets the colour
+    if (live.current)
+      Object.assign(live.current, { color: color ?? live.current.color, done: phase === 'done' });
+  }, [phase, color]);
   useEffect(() => () => live.current?.stop(), []);
+  const names = taken ? Object.keys(taken).filter(k => taken[k] === true) : [];
   return (
     <>
       <canvas ref={ref} className="takeover" aria-hidden="true" />
-      <div ref={band} className="takeover-band" aria-hidden="true">
-        <b>Shuffle override</b>
-        <span className="data">
-          Seed <i ref={id} />
-        </span>
-      </div>
+      <span className="sr-only" role="status">
+        {names.length && phase === 'done' ? `Shuffle overrode your ${names.join(', ')}` : ''}
+      </span>
     </>
-  );
-}
-
-/** What Shuffle changed, over the corner of the plate: up as the takeover clears, gone a while after. */
-export function Override({ lines, phase }) {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    setOn(false);
-    if (!lines || phase !== 'done') return undefined;
-    const up = setTimeout(() => setOn(true), 450 * tempo());
-    const off = setTimeout(() => setOn(false), 3900 * tempo());
-    return () => {
-      clearTimeout(up);
-      clearTimeout(off);
-    };
-  }, [lines, phase]);
-  if (!on || !lines?.length) return null;
-  return (
-    <dl className="override data" role="status">
-      <dt>Shuffle took over</dt>
-      {lines.map(([k, v], i) => (
-        <dd key={k} style={/** @type {any} */ ({ '--i': i })}>
-          <b>{k}</b> {v}
-        </dd>
-      ))}
-    </dl>
   );
 }

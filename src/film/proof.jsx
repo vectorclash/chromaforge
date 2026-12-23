@@ -16,7 +16,7 @@ import ProductPhoto from '../components/ui/ProductPhoto';
 import { SHOP_CATEGORIES } from '../components/ui/ShopFilter';
 import ProofShirt from './proofShirt';
 import Studio from './proofStudio';
-import { Override, Takeover, overrides } from './proofHack';
+import { Taken, Takeover, overrides } from './proofHack';
 import { REROLL, rollColors } from './proofLayers';
 import { PRODUCT_SHORT_NAMES, blockPalette } from '../adBuilder/blockType';
 import { randomSeed } from '../render/prng';
@@ -71,9 +71,12 @@ function Layers({ s }) {
   ];
   return (
     <div className="layers" role="group" aria-label="Layers. Press one to reroll it">
-      {list.map(([id, name, note, art]) => (
+      {list.map(([id, name, note, art], i) => (
         <Press key={id} className="layer" onClick={() => s.reroll(id)}>
-          <span className="layer-art">{art}</span>
+          <span className="layer-art">
+            {art}
+            <Taken taken={s.taken} id={id} i={i} phase={s.phase} />
+          </span>
           <span className="layer-name">
             {name} <u>Reroll</u>
           </span>
@@ -144,7 +147,7 @@ function Hero({ s }) {
           onPhase={s.onPhase}
         />
         <Guide guide={s.guide} />
-        <Override lines={s.override} phase={s.phase} />
+        <Takeover phase={s.phase} taken={s.taken} />
         <div className="colorbar">
           <ShareBar
             palette={s.inks}
@@ -170,7 +173,10 @@ function Hero({ s }) {
         </div>
         <Layers s={s} />
         <div className="coloring">
-          <Swatches s={s} />
+          <div className="inkrow">
+            <Swatches s={s} />
+            <Taken taken={s.taken} id="color" i={3} phase={s.phase} />
+          </div>
           <button className="layer-name" onClick={() => s.reroll('color')}>
             Color <u>Reroll</u>
           </button>
@@ -475,7 +481,7 @@ function Site() {
   const [saved, setSaved] = useState(false);
   const [rolls, setRolls] = useState({ shapes: 0, stars: 0, nebula: 0, color: 0 });
   const [slow, setSlowOn] = useState(false);
-  const [override, setOverride] = useState(null);
+  const [taken, setTaken] = useState(null);
   const [guide, setGuide] = useState(null);
   useEffect(() => setGuide(null), [inked]);
   const kind = useRef('new');
@@ -513,7 +519,9 @@ function Site() {
     if (what === 'new') setPhase('plot');
     if (what === 'hack') setPhase('hack');
     const made = build();
-    setOverride(what === 'hack' ? made.lines : null);
+    // With the new piece's own colour, which the page only takes on once it lands
+    const ink = what === 'hack' && blockPalette(resolveDesignPalette(made.design)).keys[0];
+    setTaken(ink ? { ...made.taken, ink } : null);
     setCurrentDesign(what === 'hack' ? made.design : made);
   };
   useEffect(() => {
@@ -547,7 +555,7 @@ function Site() {
     renderDesignBlob,
     isTune: () => kind.current !== 'new',
     isHack: () => kind.current === 'hack',
-    override,
+    taken,
     onPhase: (to, d, sh) => {
       setPhase(to);
       setDrawn(d);
@@ -565,7 +573,7 @@ function Site() {
         const design = pinned(randomSeed(), SIX ?? p.colors ?? chosenSettings.colors, {
           geometry: p.geometry
         });
-        return { design, lines: overrides(p, chosenSettings, design) };
+        return { design, taken: overrides(SIX ? { ...p, colors: null } : p, chosenSettings) };
       }),
     rolls,
     guide,
@@ -598,11 +606,6 @@ function Site() {
       })
   };
   const accent = blockPalette(inks).keys[0];
-  // The piece on its way, which the page only takes its colour from once it lands
-  const arriving = useMemo(
-    () => (currentDesign ? blockPalette(resolveDesignPalette(currentDesign)).keys[0] : accent),
-    [currentDesign, accent]
-  );
   const link = (to, label) => (
     <button aria-current={page === to ? 'page' : undefined} onClick={() => go(to)}>
       {label}
@@ -658,7 +661,6 @@ function Site() {
           <span className="data">chromaforge.app</span>
         </div>
       </footer>
-      <Takeover phase={phase} color={arriving} seed={currentDesign?.seed ?? ''} />
       <button
         className="slowmo"
         aria-pressed={slow}

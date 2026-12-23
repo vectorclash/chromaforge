@@ -526,61 +526,53 @@
   }
 }
 
-/* Shuffle taking over (proofHack.jsx) */
+/* Shuffle overriding (proofHack.jsx) */
 .takeover {
   display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  pointer-events: none;
-}
-.takeover-band {
-  display: none;
-  position: fixed;
-  z-index: 31;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  background: #0c0c0e;
-  color: #fff;
-  font-size: 15px;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.takeover-band b {
-  font-stretch: 125%;
-  font-weight: 750;
-}
-.takeover-band i {
-  font-style: normal;
-}
-.override {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
-  z-index: 4;
-  display: grid;
-  justify-items: start;
-  gap: 2px;
+  z-index: 2;
   pointer-events: none;
 }
-.override > * {
-  padding: 2px 8px;
-  background: #0c0c0e;
-  color: #fff;
+.inkrow {
+  position: relative;
 }
-.override dt {
+.proof .taken {
+  display: flex;
+  align-items: end;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  overflow: hidden;
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 700;
+  pointer-events: none;
 }
-.override b {
-  display: inline-block;
-  min-width: 58px;
-  color: #a5a5a0;
-  font-weight: 500;
+.proof .taken[data-yours] {
+  background: #0c0c0e;
+  color: #fff;
 }
-.override > * {
-  animation: ink-x calc(0.12s * var(--k)) steps(4, jump-end) backwards;
-  animation-delay: calc((0.06s + var(--i, -1) * 0.06s) * var(--k));
+.taken b {
+  font-weight: 650;
+}
+.taken.in {
+  animation: ink-y calc(0.1s * var(--k)) steps(4, jump-end) backwards;
+  animation-delay: calc(var(--i) * 0.07s * var(--k));
+}
+.taken.in b {
+  animation: ink-x calc(0.1s * var(--k)) steps(4, jump-end) backwards;
+  animation-delay: calc((0.1s + var(--i) * 0.07s) * var(--k));
+}
+.taken.out {
+  clip-path: inset(100% 0 0 0);
+  animation: untake calc(0.1s * var(--k)) steps(4, jump-end);
+}
+@keyframes untake {
+  from {
+    clip-path: inset(0);
+  }
+}
+/* the studio's are too small for a word */
+.sep .taken b {
+  display: none;
 }
