@@ -472,6 +472,23 @@ html:has(.v2 .product) {
   overflow: hidden;
   background: var(--white);
 }
+/* registration marks close on the one pointed at */
+.card {
+  position: relative;
+}
+.card .marks {
+  aspect-ratio: 1;
+  bottom: auto;
+}
+.card .marks i {
+  margin: 4px;
+  transition:
+    translate var(--d-glide) var(--glide),
+    opacity var(--d-appear) linear;
+}
+.card .marks[data-open] i {
+  opacity: 0;
+}
 .card-name {
   min-height: 1.35em;
   font: var(--t-label);

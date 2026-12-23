@@ -7791,3 +7791,8 @@ unnoticed); any choice turns the photo to the side it shows on; with the photo s
 in; there is no Printful preview step, only the calibrated photos (a version without them shows the stock photo and
 says so). A new product needs nothing here beyond its config; `dims.jsx` can draw its measurements on the front photo.
 A piece's name comes from its seed (`nameOf`), or from its gallery title.
+
+**The shop (`/shop`, `src/v2/ShopPage.jsx`; v1's is at `/v1/shop`).** Every product in the one piece, with a bar at the
+foot that makes a new one from anywhere on the page. `product/Card.jsx` follows the piece only while near the screen, and
+turns round when pointed at. The filter is `?type=`, as in v1. `piece.js` (`useWorn`) is the current piece with Generate
+and Shuffle for any page that is not the studio; `Footer.jsx` is every page's but the studio's.

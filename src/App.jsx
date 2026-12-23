@@ -35,6 +35,7 @@ const CheckoutSuccessPage = lazyWithReload(
 const TermsPage = lazyWithReload(() => import('./pages/TermsPage'), 'TermsPage');
 const PrivacyPage = lazyWithReload(() => import('./pages/PrivacyPage'), 'PrivacyPage');
 // v2 (the Proof redesign, on its own branch until it replaces the site)
+const V2Shop = lazyWithReload(() => import('./v2/ShopPage'), 'V2Shop');
 const V2Product = lazyWithReload(() => import('./v2/ProductPage'), 'V2Product');
 const V2Studio = lazyWithReload(() => import('./v2/StudioPage'), 'V2Studio');
 const StyleGuide = lazyWithReload(() => import('./v2/StyleGuide'), 'StyleGuide');
@@ -158,6 +159,14 @@ export default function App() {
                 }
               />
               <Route
+                path="/shop"
+                element={
+                  <Suspense fallback={null}>
+                    <V2Shop />
+                  </Suspense>
+                }
+              />
+              <Route
                 path="/shop/:productId"
                 element={
                   <Suspense fallback={null}>
@@ -176,7 +185,7 @@ export default function App() {
                 }
               />
               <Route element={<SiteLayout />}>
-                <Route path="/shop" element={<ShopPage />} />
+                <Route path="/v1/shop" element={<ShopPage />} />
                 <Route path="/v1/shop/:productId" element={<ProductPage />} />
                 <Route path="/gallery" element={<GalleryPage />} />
                 <Route path="/account" element={<AccountPage />} />

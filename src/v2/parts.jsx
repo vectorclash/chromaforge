@@ -169,8 +169,8 @@ export function Slide({
   );
 }
 
-// tabs: [id, name][]
-export function Tabs({ label, tabs, value, onPick }) {
+// tabs: [id, name][]. `wrap`: on to a second line where there isn't room, for choices nobody should miss
+export function Tabs({ label, tabs, value, onPick, wrap = false }) {
   const move = e => {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!by) return;
@@ -181,7 +181,13 @@ export function Tabs({ label, tabs, value, onPick }) {
     e.currentTarget.children[next].focus();
   };
   return (
-    <div className="tabs" role="tablist" aria-label={label} onKeyDown={move}>
+    <div
+      className="tabs"
+      data-wrap={wrap || undefined}
+      role="tablist"
+      aria-label={label}
+      onKeyDown={move}
+    >
       {tabs.map(([id, name]) => (
         <button
           type="button"

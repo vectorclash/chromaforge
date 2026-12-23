@@ -1,0 +1,86 @@
+/* The shop: a wall of products, and the bar that dresses all of them. */
+.shop {
+  padding: var(--s6) var(--s6) var(--s7);
+}
+.shop > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2) var(--s6);
+  margin-bottom: var(--s4);
+}
+.v2 .shop h1 {
+  font-size: clamp(40px, 5vw, 64px);
+}
+.shop .cards {
+  gap: var(--s6) var(--s4);
+  margin-top: var(--s5);
+}
+.wearbar {
+  position: sticky;
+  z-index: 10;
+  bottom: var(--s4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--s2);
+  width: min(620px, calc(100% - 2 * var(--s4)));
+  margin: 0 auto;
+  padding: var(--s2);
+  background: var(--bg);
+  outline: 1px solid var(--fg);
+}
+.wearbar > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+  padding: 0 var(--s2);
+}
+.wearbar > button:first-child > span {
+  display: grid;
+  min-width: 0;
+  white-space: nowrap;
+}
+.whole {
+  white-space: nowrap;
+}
+.wearbar strong {
+  overflow: hidden;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.wearbar .btn-plain {
+  padding: 0 var(--s5);
+}
+
+@media (max-width: 1100px) {
+  .shop .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 759px) {
+  .shop {
+    padding: var(--s5) var(--s4) var(--s6);
+  }
+  .shop .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s5) var(--s3);
+  }
+  .wearbar {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: calc(100% - 20px);
+  }
+  .wearbar > button:first-child {
+    gap: var(--s2);
+    padding: 0;
+  }
+  .wearbar .btn-plain {
+    padding: 0 var(--s3);
+  }
+  .v2 .wearbar .btn-main {
+    min-height: 54px;
+    padding: 0 var(--s4);
+    font-size: 18px;
+  }
+}

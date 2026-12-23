@@ -278,6 +278,11 @@ body:has(.v2) {
   scrollbar-width: none;
   border-bottom: 1px solid var(--line);
 }
+/* each line keeps its own rule */
+.tabs[data-wrap] {
+  flex-wrap: wrap;
+  gap: 0 var(--s5);
+}
 .v2 .tabs button {
   flex: none;
   min-height: var(--hit);
@@ -734,5 +739,33 @@ body:has(.v2) {
   .note {
     top: 72px;
     bottom: auto;
+  }
+}
+
+/* the foot */
+.foot {
+  margin-top: var(--s7);
+}
+.foot > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s6);
+  padding: var(--s3) var(--s6);
+  font: var(--t-label);
+  line-height: var(--hit);
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s5);
+}
+.foot a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 759px) {
+  .foot > div:last-child {
+    padding: var(--s3) var(--s4);
   }
 }

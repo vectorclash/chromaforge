@@ -11,7 +11,6 @@ import { useJsonLd } from '../hooks/useJsonLd';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { humanError } from '../lib/errorMessage';
 import { instantConfigFor, requestInstantBlank } from '../lib/instantMockupStore';
-import { waitForLinkedDesign } from '../lib/linkedDesign';
 import {
   STARTER_PRODUCT_IDS,
   getCatalogProduct,
@@ -28,21 +27,23 @@ import { isVisibleLogo } from '../lib/printfulPlacements';
 import { track } from '../lib/track';
 import { isSameDesign } from '../render/designSettings';
 import { resolveDesignPalette } from '../render/resolvedPalette';
+import Footer from './Footer';
 import Header from './Header';
 import { Set } from './motion';
 import { Button, Check, Choice, Emblem, Fold, Note, V2Root } from './parts';
 import { usePhone } from './phone';
+import { useOpened, useWorn } from './piece';
 import Panels from './product/Panels';
 import Shot from './product/Shot';
 import Wearing from './product/Wearing';
+import { plainTitle } from './product/Card';
 import { Dims } from './product/dims';
 import { firstChoices, printOptions, startOrder } from './product/order';
 import { usePhotos } from './product/photos';
 import { ArtworkSheet, SizeSheet } from './product/sheets';
 import { sizeFacts, useSizeGuide } from './product/sizes';
 import { giveTitle, nameOf } from './studio/pictures';
-import { readySeed, stockSeeds } from './studio/seeds';
-import { newWork, shuffled, toHex } from './studio/usePiece';
+import { toHex } from './studio/usePiece';
 import './product.css';
 
 const LEGS = {
@@ -51,7 +52,6 @@ const LEGS = {
   oversized: ['Oversized', 'A few large shapes on each leg.']
 };
 const MAX = 10;
-export const plainTitle = t => t.replace(/^All-Over Print /, '');
 const money = n => `$${n.toFixed(2)}`;
 let notes = 0;
 
@@ -74,22 +74,15 @@ function useProduct(id) {
   return got;
 }
 
-function Product({ id, design }) {
+function Product({ id }) {
   const navigate = useNavigate();
   const phone = usePhone();
   const { user, authResolved } = useAuth();
-  const {
-    chosenSettings,
-    setCurrentDesign,
-    recordRecentDesign,
-    activateSavedDesign,
-    savedDesignTitle,
-    isCurrentDesignSaved
-  } = useStudio();
+  const { setCurrentDesign, recordRecentDesign, activateSavedDesign } = useStudio();
+  const worn = useWorn('product');
+  const { design, palette } = worn;
   const cfg = getMockupConfigForProduct(id);
   const { product, variants, specs, storeEnabled = true, error } = useProduct(id);
-  if (isCurrentDesignSaved && savedDesignTitle) giveTitle(design.seed, savedDesignTitle);
-  const palette = useMemo(() => resolveDesignPalette(design).map(toHex), [design]);
 
   const [choices, setChoices] = useState(() => firstChoices(cfg));
   const [variantId, setVariantId] = useState(null);
@@ -136,9 +129,7 @@ function Product({ id, design }) {
     return undefined;
   };
   useEffect(() => {
-    if (!ready) return undefined;
-    recordRecentDesign(design);
-    return stockSeeds([chosenSettings.geometry.nebulaAmount ?? 'auto', 'full']);
+    if (ready) recordRecentDesign(design);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, design]);
 
@@ -168,17 +159,12 @@ function Product({ id, design }) {
   /* ---------- the piece ---------- */
 
   const generate = () => {
-    track('generate', { surface: 'product' });
     look();
-    const own = { geo: { ...chosenSettings.geometry }, colors: chosenSettings.colors };
-    setCurrentDesign(newWork(readySeed(own.geo), own));
+    worn.generate();
   };
   const shuffle = () => {
-    track('generate', { surface: 'product_shuffle' });
     look();
-    setCurrentDesign(
-      shuffled({ colors: chosenSettings.colors, geometry: chosenSettings.geometry }).design
-    );
+    worn.shuffle();
   };
   const wear = ({ design: next, row }) => {
     if (sheet === 'inside') {
@@ -400,7 +386,7 @@ function Product({ id, design }) {
     if (top.current?.getBoundingClientRect().top < 0) top.current.scrollIntoView();
   };
   const measuring = at === 0 && !!variant && chosen && (near || picked > 0);
-  const worn = (d, label, actions) => (
+  const row = (d, label, actions) => (
     <div className="worn">
       <Emblem seed={d.seed} palette={resolveDesignPalette(d).map(toHex)} size={44} />
       <div>
@@ -514,7 +500,7 @@ function Product({ id, design }) {
               <p className="price">{price ? money(price) : ''}</p>
             </div>
             <div className="wearing">
-              {worn(
+              {row(
                 design,
                 both ? both.primaryLabel : 'Wearing',
                 <>
@@ -531,7 +517,7 @@ function Product({ id, design }) {
               )}
               {both &&
                 (second ? (
-                  worn(
+                  row(
                     second,
                     both.label,
                     <>
@@ -755,6 +741,7 @@ function Product({ id, design }) {
         </div>
       </main>
       <Wearing id={id} design={design} />
+      <Footer palette={palette} />
       {glance > 0 && config && (
         <div className="glance" aria-hidden="true">
           <Shot url={photo?.url} bare={bare?.blank} waiting={!photo?.fresh} view={shown} label="" />
@@ -776,19 +763,7 @@ function Product({ id, design }) {
 
 export default function ProductPage() {
   const id = Number(useParams().productId);
-  const { currentDesign } = useStudio();
-  // An address that names a piece (?id=) opens in it, not in one that is then swapped
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    let on = true;
-    waitForLinkedDesign().then(
-      () => on && setOpen(true),
-      () => on && setOpen(true)
-    );
-    return () => {
-      on = false;
-    };
-  }, []);
+  const open = useOpened();
   if (!open)
     return (
       <V2Root palette={[]}>
@@ -797,5 +772,5 @@ export default function ProductPage() {
         </p>
       </V2Root>
     );
-  return <Product key={id} id={id} design={currentDesign} />;
+  return <Product key={id} id={id} />;
 }

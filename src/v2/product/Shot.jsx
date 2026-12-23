@@ -51,7 +51,7 @@ export default function Shot({ url, bare, waiting = false, view, label }) {
     load(src).then(
       img => {
         const c = canvas.current;
-        if (!on || !c.width) return;
+        if (!on || !c?.width) return; // gone, or going
         const g = c.getContext('2d');
         const was = now.current;
         // The first thing up, and the bare product when the page opens, are just there
