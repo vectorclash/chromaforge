@@ -10,6 +10,7 @@ import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { shapeOutline } from '../../render/shapePath';
 import { inksOf } from '../ink';
 import { calm, clamp01, play, tempo } from '../motion';
+import { PrintBar } from '../parts';
 import { color, time } from '../tokens';
 import { measure, nameOf } from './pictures';
 import { PRIORITY_PLATE } from './seeds';
@@ -411,7 +412,7 @@ export function Plate({
       onPointerCancel={leave}
     >
       <canvas ref={canvas} role="img" aria-label={`${nameOf(design.seed)}, the current artwork`} />
-      <i className="printbar" data-on={held || undefined} aria-hidden="true" />
+      <PrintBar on={held} />
       {probe && (
         <div className={`probe ${probe.auto ? 'auto' : ''}`} aria-hidden="true">
           <i className="px" style={{ left: `${probe.x * 100}%` }} />

@@ -216,16 +216,19 @@ export function Fold({ title, summary = '', children, open: first = false }) {
   const root = useRef(null);
   const settled = useRef(first);
   const stop = useRef(() => {});
+  const tall = useRef(0); // how far open it is, in pixels
   useLayoutEffect(() => {
     if (settled.current === open) return undefined;
     settled.current = open;
     const el = box.current;
     if (!el) return undefined;
-    const from = open ? 0 : el.offsetHeight;
+    const from = open ? tall.current : el.offsetHeight;
     const to = open ? el.scrollHeight : 0;
     const done = () => {
-      el.style.height = '';
-      if (!open) setThere(false);
+      tall.current = to;
+      // Shut, it keeps its height of nothing until it is gone: let go first, all of it shows for a frame
+      if (open) el.style.height = '';
+      else setThere(false);
     };
     if (calm()) {
       done();
@@ -245,7 +248,8 @@ export function Fold({ title, summary = '', children, open: first = false }) {
     el.style.height = `${from}px`;
     stop.current = play(t => {
       const p = glide(t / time.open[0]);
-      el.style.height = `${from + (to - from) * p}px`;
+      tall.current = from + (to - from) * p;
+      el.style.height = `${tall.current}px`;
       if (up) scroller.scrollTop = start + up * p;
       if (p < 1) return false;
       done();
@@ -405,6 +409,28 @@ export function Note({ children, action = 'Undo', onAction = null, onDone }) {
         </Button>
       )}
     </div>
+  );
+}
+
+// Passes over a picture that is taking longer than it should. It comes only after `after` seconds, and always
+// finishes its pass: the picture arrives under it, rather than cutting it off a moment after it set out.
+export function PrintBar({ on, after = 0 }) {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    if (!on) {
+      if (calm()) setUp(false);
+      return undefined;
+    }
+    const t = setTimeout(() => setUp(true), after * 1000);
+    return () => clearTimeout(t);
+  }, [on, after]);
+  return (
+    <i
+      className="printbar"
+      data-on={up || undefined}
+      onAnimationIteration={() => !on && setUp(false)}
+      aria-hidden="true"
+    />
   );
 }
 

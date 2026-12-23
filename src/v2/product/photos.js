@@ -1,5 +1,6 @@
-// Every photo of a product in one piece, made in the browser (lib/instantMockupStore). They change as a set: the
-// last set stands until every photo of the next is ready, so a page never shows two pieces at once.
+// A product's photos in one piece, made in the browser (lib/instantMockupStore). The one being looked at is made
+// first, ahead of everything else on the page, and shown as soon as it is there; the rest follow one by one.
+// Waiting for all of them left the product bare for over a second (Aaron: "a little unresponsive").
 import { useEffect, useMemo, useState } from 'react';
 import { useStudio } from '../../context/StudioContext';
 import {
@@ -8,46 +9,63 @@ import {
   instantViews,
   requestInstantMockup
 } from '../../lib/instantMockupStore';
+import { PRIORITY_PLATE } from '../studio/seeds';
 
-/** `config` null: this version has no photos of its own. @returns {{ views: any[], set: any, ready: boolean }} */
-export function usePhotos(productId, design, options, config) {
+/**
+ * `config` null: this version has no photos of its own. `view`: the id of the one being looked at.
+ * @returns {{ views: any[], shown: any, at: number, of: (id: string) => any, ready: boolean }} `of(id)` is
+ * { url, thumb, fresh }: the last photo made of that view, and whether it is of this piece
+ */
+export function usePhotos(productId, design, options, config, view) {
   const { renderDesignBlob } = useStudio();
   const second = !!options.secondaryDesign;
   const views = useMemo(
     () => (config ? instantViews(productId, config, { showsSecondary: second }) : []),
     [productId, config, second]
   );
-  const keys = design
-    ? views.map(v => instantMockupKey(productId, design, options, v.id, config, true))
-    : [];
-  const want = keys.join('\n');
-  const [set, setSet] = useState(null);
-  useEffect(() => {
-    if (!want) return undefined;
-    let on = true;
-    const gone = new AbortController();
-    Promise.all(
-      views.map(v =>
-        requestInstantMockup(productId, design, options, renderDesignBlob, {
-          view: v.id,
-          config,
-          detail: true,
-          signal: gone.signal
-        })
-      )
-    ).then(urls => {
-      if (!on || !urls.every(Boolean)) return;
-      const by = Object.fromEntries(
-        views.map((v, i) => [v.id, { url: urls[i], thumb: instantThumbOf(urls[i]) || urls[i] }])
+  const at = Math.max(
+    0,
+    views.findIndex(v => v.id === view)
+  );
+  const shown = views[at]?.id ?? null;
+  const keyOf = id => instantMockupKey(productId, design, options, id, config, true);
+  const first = shown && keyOf(shown);
+  const all = views.map(v => keyOf(v.id)).join('\n');
+  const [made, setMade] = useState(/** @type {Record<string, any>} */ ({}));
+
+  const ask = (id, signal) =>
+    requestInstantMockup(
+      productId,
+      design,
+      options,
+      (d, w, h, o) => renderDesignBlob(d, w, h, { ...o, priority: PRIORITY_PLATE }),
+      { view: id, config, detail: true, signal }
+    ).then(url => {
+      if (!url || signal.aborted) return;
+      const key = keyOf(id);
+      setMade(m =>
+        m[id]?.key === key ? m : { ...m, [id]: { key, url, thumb: instantThumbOf(url) || url } }
       );
-      setSet({ want, by });
     });
-    return () => {
-      on = false;
-      gone.abort();
-    };
-    // `want` covers the product, the design, the options and the views
+  // The keys below cover the product, the piece, the options and the views
+  useEffect(() => {
+    if (!first) return undefined;
+    const gone = new AbortController();
+    ask(shown, gone.signal);
+    return () => gone.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [want]);
-  return { views, set, ready: !!want && set?.want === want };
+  }, [first]);
+  useEffect(() => {
+    if (!all) return undefined;
+    const gone = new AbortController();
+    (async () => {
+      await ask(shown, gone.signal);
+      for (const v of views) if (!gone.signal.aborted) await ask(v.id, gone.signal);
+    })();
+    return () => gone.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all]);
+
+  const of = id => made[id] && { ...made[id], fresh: made[id].key === keyOf(id) };
+  return { views, shown, at, of, ready: views.length > 0 && views.every(v => of(v.id)?.fresh) };
 }

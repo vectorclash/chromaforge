@@ -16,6 +16,7 @@ import React from 'react';
 //
 // `onDrag` still fires throughout, so the parent keeps the value readout and the fill track
 // live: what waits for the release is the expensive work, not the control's own feedback.
+/** @extends {React.Component<any>} */
 export default class SettingsRange extends React.Component {
   constructor(props) {
     super(props);
@@ -33,11 +34,11 @@ export default class SettingsRange extends React.Component {
   }
 
   handleCommit(e) {
-    this.props.onCommit?.(Number(e.target.value));
+    /** @type {any} */ (this).props.onCommit?.(Number(e.target.value));
   }
 
   render() {
-    const { onCommit, onDrag, ...rest } = this.props;
+    const { onCommit, onDrag, ...rest } = /** @type {any} */ (this).props;
     return (
       <input
         {...rest}

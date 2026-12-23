@@ -115,12 +115,8 @@ function Product({ id, design }) {
 
   // Before the product has loaded, its default version: the photo need not wait for the price
   const config = variant || !variants ? instantConfigFor(id, variant?.id, choices.stitch) : null;
-  const { views, set, ready } = usePhotos(id, design, options, config);
-  const at = Math.max(
-    0,
-    views.findIndex(v => v.id === view)
-  );
-  const shown = views[at]?.id ?? null;
+  const { views, shown, at, of, ready } = usePhotos(id, design, options, config, view);
+  const photo = shown && of(shown);
   const bare = useInstantBlank(config ? id : null, shown ?? 'card', config);
   // A view not looked at yet comes down at once
   useEffect(() => {
@@ -451,9 +447,9 @@ function Product({ id, design }) {
             <div className="shot-in">
               {config || !product ? (
                 <Shot
-                  url={set?.by[shown]?.url}
+                  url={photo?.url}
                   bare={bare?.blank}
-                  waiting={!ready}
+                  waiting={!photo?.fresh}
                   view={shown}
                   label={`${title || 'The product'} in ${nameOf(design.seed)}, ${views[at]?.name ?? ''}`}
                 />
@@ -479,7 +475,7 @@ function Product({ id, design }) {
                   aria-label={v.name}
                   onClick={() => setView(v.id)}
                 >
-                  {set?.by[v.id] && <img src={set.by[v.id].thumb} alt="" />}
+                  {of(v.id) && <img key={of(v.id).thumb} src={of(v.id).thumb} alt="" />}
                 </button>
               ))}
             </div>
@@ -761,13 +757,7 @@ function Product({ id, design }) {
       <Wearing id={id} design={design} />
       {glance > 0 && config && (
         <div className="glance" aria-hidden="true">
-          <Shot
-            url={set?.by[shown]?.url}
-            bare={bare?.blank}
-            waiting={!ready}
-            view={shown}
-            label=""
-          />
+          <Shot url={photo?.url} bare={bare?.blank} waiting={!photo?.fresh} view={shown} label="" />
         </div>
       )}
       {note && (

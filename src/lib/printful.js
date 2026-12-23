@@ -752,7 +752,44 @@ async function compositeRegionsBlob(sourceBlob, outW, outH, regions) {
 // drawLegWrap (src/render/legWrap.js). Like drawHatWrap and unlike drawRegion, that module goes
 // through the same esbuild bundle as generateArtwork, so the browser and render-service run one
 // implementation and cannot drift.
+// Both wraps in a worker (wrapWorker.js), or null where there is none or it has failed: then on the page, as before.
+let wraps = null;
+let wrapsFailed = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined';
+let nextWrap = 0;
+const wrapJobs = new Map();
+function wrapBlob(kind, blobs, geom, width, height, mirror) {
+  if (wrapsFailed) return Promise.resolve(null);
+  if (!wraps) {
+    const giveUp = why => {
+      console.warn('[wrap] worker failed, wrapping on the page:', why);
+      wrapsFailed = true;
+      for (const done of wrapJobs.values()) done(null);
+      wrapJobs.clear();
+    };
+    try {
+      wraps = new Worker(new URL('./wrapWorker.js', import.meta.url), { type: 'module' });
+    } catch (err) {
+      giveUp(err);
+      return Promise.resolve(null);
+    }
+    wraps.onmessage = e => {
+      if (e.data.error) return giveUp(e.data.error);
+      wrapJobs.get(e.data.id)?.(e.data.blob);
+      wrapJobs.delete(e.data.id);
+      return undefined;
+    };
+    wraps.onerror = e => giveUp(e.message);
+  }
+  return new Promise(resolve => {
+    const id = ++nextWrap;
+    wrapJobs.set(id, resolve);
+    wraps.postMessage({ id, kind, blobs, geom, width, height, mirror });
+  });
+}
+
 async function compositeLegWrapBlob(sourceBlob, geom, outW, outH, mirror) {
+  const wrapped = await wrapBlob('leg', [sourceBlob], geom, outW, outH, mirror);
+  if (wrapped) return wrapped;
   const source = await createImageBitmap(sourceBlob);
   const canvas = document.createElement('canvas');
   canvas.width = outW;
@@ -769,6 +806,8 @@ async function compositeLegWrapBlob(sourceBlob, geom, outW, outH, mirror) {
 // render-service -- that module goes through the same esbuild bundle as generateArtwork, so both
 // sides run one implementation and cannot drift.
 async function compositeHatWrapBlob(unrolledBlob, discBlob, geom, outW, outH, mirror) {
+  const wrapped = await wrapBlob('hat', [unrolledBlob, discBlob], geom, outW, outH, mirror);
+  if (wrapped) return wrapped;
   const [unrolled, disc] = await Promise.all([
     createImageBitmap(unrolledBlob),
     createImageBitmap(discBlob)

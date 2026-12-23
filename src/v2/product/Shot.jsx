@@ -1,8 +1,9 @@
 // A product photo. A new piece prints onto it: the old print clears to the bare product, then the new one climbs
 // it in blocks. The product, whoever wears it and the background are the same pixels in both, so only the print
 // is seen to move. Another view of the same piece simply comes down over this one.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { calm, clamp01, play } from '../motion';
+import { PrintBar } from '../parts';
 import { blocks, FADE } from '../studio/plate';
 import { color, time } from '../tokens';
 
@@ -25,15 +26,8 @@ const ORDER = {
 export default function Shot({ url, bare, waiting = false, view, label }) {
   const canvas = useRef(null);
   const now = useRef({ img: null, src: null, view: null, printed: false });
-  const [held, setHeld] = useState(false);
   const src = (!waiting && url) || bare;
   const print = src === url;
-
-  useEffect(() => {
-    if (!waiting) return setHeld(false);
-    const t = setTimeout(() => setHeld(true), time.wait[0] * 600);
-    return () => clearTimeout(t);
-  }, [waiting]);
 
   useEffect(() => {
     const c = canvas.current;
@@ -99,7 +93,7 @@ export default function Shot({ url, bare, waiting = false, view, label }) {
   return (
     <>
       <canvas ref={canvas} role="img" aria-label={label} style={{ background: color.white[0] }} />
-      <i className="printbar" data-on={held || undefined} aria-hidden="true" />
+      <PrintBar on={waiting} after={0.9} />
     </>
   );
 }
