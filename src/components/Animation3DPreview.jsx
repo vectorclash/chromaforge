@@ -309,6 +309,11 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
         });
         // Wait for the star sprites to decode, so the swap never shows a starless frame
         await built.ready;
+        // Left while it was being made
+        if (cancelled || !s.renderer) {
+          built.dispose();
+          return;
+        }
         if (first || newDesign) {
           // One draw while still hidden compiles the new scene's shaders now, over the loader,
           // instead of as a hitch on the first frame of the fade-in.

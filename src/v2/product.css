@@ -50,6 +50,15 @@ html:has(.v2 .product) {
   width: 100%;
   height: 100%;
 }
+/* nothing to show yet, and it is taking a while */
+.shot-late {
+  animation: late 1.6s ease-in-out infinite; /* style-ok */
+}
+@keyframes late {
+  50% {
+    opacity: 0.5;
+  }
+}
 .shot-note {
   position: absolute;
   left: 14px;

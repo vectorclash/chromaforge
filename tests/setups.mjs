@@ -549,6 +549,39 @@ add('the color bar rises once', { user: true, admin: true, answer: trickle }, as
   say('back from the shop, it is just there', first === true && !falls, `${falls} down`);
 });
 
+// A product comes in bare and is then printed. Squares over a card with nothing on it, before that, were too much
+add('products come in one way', {}, async (p, say) => {
+  await p.addInitScript(() => {
+    window.loose = 0;
+    const look = () => {
+      window.loose += document.querySelectorAll('.card-photo .making:not([data-masked])').length;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await p.goto(`${BASE}/shop`);
+  await p.waitForSelector('.card canvas');
+  // Whether what is on screen has its print: some of the middle of each is not white
+  const printed = () =>
+    p.evaluate(() =>
+      [...document.querySelectorAll('.card')].slice(0, 4).every(el => {
+        const c = el.querySelector('canvas');
+        const [r, g, b] = c
+          .getContext('2d')
+          .getImageData(c.width * 0.45, c.height * 0.5, 1, 1).data;
+        return Math.max(r, g, b) - Math.min(r, g, b) > 12;
+      })
+    );
+  await p.waitForTimeout(6000);
+  say('each one has its print', await printed());
+  say('no squares on an empty card', !(await p.evaluate(() => window.loose)));
+  await p.getByRole('button', { name: 'Generate' }).click();
+  await p.waitForSelector('.card-photo .making[data-masked]', { timeout: 3000 });
+  say('Generate still shows it at work', true);
+  await p.waitForTimeout(6000);
+  say('and is done with it after', !(await p.locator('.card-photo .making').count()));
+});
+
 let next = 0;
 void row;
 await Promise.all(

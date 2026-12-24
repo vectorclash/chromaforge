@@ -1,8 +1,8 @@
 // A product photo. A new piece prints onto it: the old print clears to the bare product, then the new one climbs
 // it in blocks. The product, whoever wears it and the background are the same pixels in both, so only the print
-// is seen to move. Another view of the same piece simply comes down over this one.
-import React, { useEffect, useRef } from 'react';
-import { calm, clamp01, play } from '../motion';
+// is seen to move. When the page opens the bare product fades in and its print climbs it, and that is all. Another view of the same piece simply comes down over this one.
+import React, { useEffect, useRef, useState } from 'react';
+import { animate, calm, clamp01, play, tempo } from '../motion';
 import { Making } from '../parts';
 import { blocks, FADE } from '../studio/plate';
 import { color, time } from '../tokens';
@@ -13,6 +13,7 @@ const load = async url => {
   await img.decode();
   return img;
 };
+const SLOW = 0.8;
 const ORDER = {
   any: b => b.t,
   climb: (b, h) => (1 - (b.y + b.h / 2) / h) * 0.75 + b.t * 0.25
@@ -29,6 +30,15 @@ export default function Shot({ url, bare, mask = null, palette, waiting = false,
   const now = useRef({ img: null, src: null, view: null, printed: false });
   const src = (!waiting && url) || bare;
   const print = src === url;
+  // Squares say a print is being made: at once where one has just been cleared for it, but on the way in only
+  // if it is slow
+  const [begun, setBegun] = useState('blank'); // then 'bare', then 'printed'
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting && begun !== 'blank') return setSlow(false);
+    const t = setTimeout(() => setSlow(true), 1000 * tempo() * SLOW);
+    return () => clearTimeout(t);
+  }, [waiting, begun]);
 
   useEffect(() => {
     const c = canvas.current;
@@ -59,9 +69,11 @@ export default function Shot({ url, bare, mask = null, palette, waiting = false,
         const first = !was.img;
         const turning = was.view !== view && print && was.printed;
         now.current = { img, src, view, printed: print };
+        setBegun(b => (print ? 'printed' : b === 'blank' ? 'bare' : b));
         const [w, k] = [c.width, img.width / c.width];
         if (first || calm()) {
           g.drawImage(img, 0, 0, w, w);
+          if (first) animate(c, [{ opacity: 0 }, { opacity: 1 }], time.press[0], 'linear');
           return;
         }
         const order = print && !turning ? ORDER.climb : ORDER.any;
@@ -93,8 +105,18 @@ export default function Shot({ url, bare, mask = null, palette, waiting = false,
 
   return (
     <>
-      <canvas ref={canvas} role="img" aria-label={label} style={{ background: color.white[0] }} />
-      <Making on={waiting} palette={palette} mask={mask} />
+      <canvas
+        ref={canvas}
+        role="img"
+        aria-label={label}
+        className={begun === 'blank' && slow ? 'shot-late' : undefined}
+        style={{ background: color.white[0] }}
+      />
+      <Making
+        on={waiting && (begun === 'printed' || (begun === 'bare' && slow))}
+        palette={palette}
+        mask={mask}
+      />
     </>
   );
 }
