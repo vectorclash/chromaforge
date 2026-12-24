@@ -10,6 +10,7 @@ import { buildStudioShareUrl } from '../../utils/urlConfig';
 import { inkOn } from '../ink';
 import { Set } from '../motion';
 import { Button, Emblem, Marks, Shares } from '../parts';
+import Person from '../Person';
 import { Flight } from '../studio/flight';
 import { Blueprint, GasPlot, StarClose, measure, useFacts } from '../studio/pictures';
 import { build } from '../studio/usePiece';
@@ -129,8 +130,9 @@ export default function Opened(props) {
               <h1>
                 <Set text={piece.name} />
               </h1>
-              <span className="data dim">
-                <Set text={`by ${piece.by}`} />
+              <span className="data dim by">
+                <Person id={piece.row.user_id} url={piece.row.profiles?.avatar_url} size={22} />
+                <Set text={piece.by} />
               </span>
             </div>
           </div>

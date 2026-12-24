@@ -1,23 +1,21 @@
 // How you appear in the gallery, and what you have made
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import AvatarBuild from '../../components/ui/AvatarBuild';
-import FadeImage from '../../components/ui/FadeImage';
 import { useAuth } from '../../context/AuthContext';
 import { signOut } from '../../lib/auth';
 import { getMyDesignStats } from '../../lib/designs';
 import { humanError } from '../../lib/errorMessage';
 import { getMyProfile, updateMyProfile } from '../../lib/profiles';
 import { Set } from '../motion';
-import { Button } from '../parts';
+import Person from '../Person';
+import { Button, Making } from '../parts';
 import Entry from './Entry';
 
 const EMPTY = { display_name: '', username: '' };
 
-/** @param {{ ready: boolean, onSaid: (text: string) => void }} props */
-export default function Profile({ ready, onSaid }) {
-  const { avatarUrl, avatarResolved, avatarBusy, avatarError, freshAvatar, regenerateAvatar } =
-    useAuth();
+/** @param {{ palette: string[], ready: boolean, onSaid: (text: string) => void }} props */
+export default function Profile({ palette, ready, onSaid }) {
+  const { user, avatarUrl, avatarResolved, avatarBusy, avatarError, regenerateAvatar } = useAuth();
   const [saved, setSaved] = useState(null); // as the server has it
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
@@ -80,8 +78,8 @@ export default function Profile({ ready, onSaid }) {
       <h2>You</h2>
       <div className="avatar-row">
         <span className="avatar">
-          {avatarUrl && <FadeImage src={avatarUrl} alt="Your avatar" />}
-          <AvatarBuild fresh={freshAvatar} />
+          {user && avatarResolved && <Person id={user.id} url={avatarUrl} size={88} />}
+          <Making on={avatarBusy} palette={palette} />
         </span>
         <div>
           <Button kind="link" onClick={regenerateAvatar} disabled={!avatarResolved || avatarBusy}>

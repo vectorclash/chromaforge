@@ -39,7 +39,6 @@ const V2Account = lazyWithReload(() => import('./v2/AccountPage'), 'V2Account');
 const V2Order = lazyWithReload(() => import('./v2/OrderPage'), 'V2Order');
 const V2Legal = lazyWithReload(() => import('./v2/LegalPage'), 'V2Legal');
 const V2NotFound = lazyWithReload(() => import('./v2/NotFoundPage'), 'V2NotFound');
-const AvatarLab = lazyWithReload(() => import('./v2/AvatarLab'), 'AvatarLab');
 const StyleGuide = lazyWithReload(() => import('./v2/StyleGuide'), 'StyleGuide');
 
 // "/" is the multi-module homepage (hero: a simplified Generate/Save view of the studio,
@@ -178,7 +177,6 @@ export default function App() {
                 <Route path="/checkout/success" element={<V2Order />} />
                 <Route path="/terms" element={<V2Legal which="terms" />} />
                 <Route path="/privacy" element={<V2Legal which="privacy" />} />
-                <Route path="/avatars" element={<AvatarLab />} />
                 <Route path="/style" element={<StyleGuide />} />
                 {/* The pages v2 replaces, kept to compare the two until v2 goes live */}
                 <Route path="/v1" element={<HomePage />} />

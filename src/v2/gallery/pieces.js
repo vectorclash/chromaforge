@@ -65,7 +65,7 @@ function piece(row, d) {
 export async function read(rows) {
   const out = [];
   let began = performance.now();
-  for (const row of rows) {
+  for (let row of rows) {
     const d = factsDesign(row.data);
     if (!d?.seed) continue;
     if (!known.has(row.id)) {
@@ -76,6 +76,8 @@ export async function read(rows) {
       known.set(row.id, piece(row, d));
     }
     const p = known.get(row.id);
+    // One of yours comes without who made it
+    if (!row.profiles && p.row.profiles) row = { ...row, profiles: p.row.profiles };
     // A row can change without the piece changing: its likes, its maker's name
     if (p.row !== row) known.set(row.id, { ...p, row, by: authorName(row.profiles) });
     out.push(known.get(row.id));

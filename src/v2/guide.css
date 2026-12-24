@@ -315,7 +315,13 @@
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--s5);
 }
-.g-data .emblem {
+.g-people {
+  grid-row: 1 / 3;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--s4);
+}
+.g-data > div > .emblem {
   grid-row: 1 / 3;
 }
 .g-data h3 {

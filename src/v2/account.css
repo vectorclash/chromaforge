@@ -174,14 +174,11 @@
 }
 .avatar {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: 88px;
+  height: 88px;
   overflow: hidden;
+  border-radius: 50%; /* style-ok: a person */
   background: var(--raise);
-}
-.avatar img {
-  width: 100%;
-  height: 100%;
 }
 .stats {
   display: flex;

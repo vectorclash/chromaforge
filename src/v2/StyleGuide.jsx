@@ -26,6 +26,7 @@ import {
   Note,
   V2Root
 } from './parts';
+import Person from './Person';
 import { color, curve, data, space, time, type } from './tokens';
 import './guide.css';
 
@@ -728,6 +729,18 @@ export default function StyleGuide() {
               <p className="dim">
                 Every piece has one, made from its seed and colors. It stands for the piece wherever
                 the piece is too small to show.
+              </p>
+            </div>
+            <div>
+              <div className="g-people">
+                {['a', 'b', 'c', 'd'].map(k => (
+                  <Person key={k} id={`${design.seed}${k}`} size={76} />
+                ))}
+              </div>
+              <h3>Person</h3>
+              <p className="dim">
+                An emblem too, but on a color and round. A piece’s is always bare, and nothing else
+                is round, so nobody mistakes one for the other.
               </p>
             </div>
             <dl>

@@ -103,7 +103,11 @@ export default function AccountPage() {
         {/* Keyed on the person: the user object itself is replaced on every return to the tab */}
         <div className="account-in" key={user?.id ?? 'waiting'}>
           <Orders palette={worn.palette} ready={!!user} />
-          <Profile ready={!!user} onSaid={text => setNote({ id: ++notes, text })} />
+          <Profile
+            palette={worn.palette}
+            ready={!!user}
+            onSaid={text => setNote({ id: ++notes, text })}
+          />
         </div>
       </>
     );

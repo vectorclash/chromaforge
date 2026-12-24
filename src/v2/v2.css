@@ -703,6 +703,10 @@ body:has(.v2) {
   background: linear-gradient(var(--fg), var(--fg)) 0 100% / 0 2px no-repeat;
   transition: background-size var(--d-glide) var(--glide);
 }
+.top-end .person {
+  margin-right: var(--s2);
+  vertical-align: middle;
+}
 .top a:hover {
   color: var(--fg);
 }
@@ -801,4 +805,19 @@ body:has(.v2) [data-toast] {
 /* a picture on its way, in the old parts still used here */
 .v2 .animate-pulse {
   background: var(--raise);
+}
+/* a person, the only round thing there is (Person.jsx) */
+.person {
+  flex: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%; /* style-ok */
+}
+.by {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }

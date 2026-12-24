@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import logoUrl from '../assets/images/logo.svg';
 import { useAuth } from '../context/AuthContext';
 import { useScrollLock } from '../hooks/useScrollLock';
+import Person from './Person';
 import { Set } from './motion';
 import { Emblem, Menu, Note } from './parts';
 
@@ -16,7 +17,7 @@ const PLACES = [
 
 /** @param {{ phone: boolean, palette: string[], piece: { seed: string, name: string, palette: string[] } }} props */
 export default function Header({ phone, palette, piece }) {
-  const { user, authResolved, notice, showNotice } = useAuth();
+  const { user, authResolved, avatarUrl, avatarResolved, notice, showNotice } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -60,6 +61,7 @@ export default function Header({ phone, palette, piece }) {
                 <Set text={piece.name} />
               </span>
               <Link to="/account" aria-current={pathname === '/account' ? 'page' : undefined}>
+                {user && avatarResolved && <Person id={user.id} url={avatarUrl} size={24} />}
                 {authResolved && !user ? 'Sign in' : 'Account'}
               </Link>
             </span>

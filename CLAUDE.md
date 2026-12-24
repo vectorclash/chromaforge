@@ -7851,3 +7851,10 @@ recovery. Fixed on master the same day.
 about the page kept for signing in; its date must be checked when v2 goes live.
 (7) Not found: the address, hashed to eight characters, is a seed; the raw text is never shown.
 (8) The visit events' names are a fixed list in the database: a new one needs a migration first.
+**People are round (`src/v2/Person.jsx`, Aaron's pick, 2026-12-23).** An avatar is an emblem on a solid color, in a
+circle; a piece's emblem is always bare and nothing else is round. Never loaded: drawn from the user id plus the `v`
+number in their stored `avatar_url`, which changes on every "New avatar". So everyone already has one, the live
+site's stored pictures are untouched, and nothing needs backfilling. "New avatar" still uploads an old-style picture
+because v1 shows it; once v1 is gone it only has to write a new `v`. Its colors are a frozen copy
+(`render/personInks.js`), so a palette change never changes anyone. Rejected the same day: today's in a circle,
+mirrored blocks, tiles, letters, the emblem close up, and a square four-fold one.

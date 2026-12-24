@@ -17,6 +17,7 @@ import {
 } from '../lib/designs';
 import { humanError } from '../lib/errorMessage';
 import { track } from '../lib/track';
+import Person from './Person';
 import SavedPic from './SavedPic';
 import Shell from './Shell';
 import Opened from './gallery/Opened';
@@ -357,13 +358,18 @@ export default function GalleryPage() {
                   <Shares palette={p.palette} />
                   <span className="card-name">{p.name}</span>
                   <span className="data dim">
-                    {whose === 'mine'
-                      ? new Date(p.row.created_at).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric'
-                        })
-                      : p.by}
+                    {whose === 'mine' ? (
+                      new Date(p.row.created_at).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric'
+                      })
+                    ) : (
+                      <span className="by">
+                        <Person id={p.row.user_id} url={p.row.profiles?.avatar_url} size={18} />
+                        {p.by}
+                      </span>
+                    )}
                   </span>
                 </button>
                 {whose === 'home' && kind === 'all' && !want && (
