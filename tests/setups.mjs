@@ -220,6 +220,50 @@ add('a link to a piece, in every place it can be', {}, async (p, say) => {
   }
 });
 
+// A flight builds black. The artwork stays over it until it has something to show, whichever button started it.
+for (const w of [1440, 390])
+  add(`a flight is never seen as black, ${w}`, { w }, async (p, say) => {
+    await p.goto(`${BASE}/studio?id=${uid(3)}`);
+    await p.waitForSelector('[data-phase=done]');
+    await p.waitForTimeout(500);
+    const box = await p.locator('.artwin').boundingBox();
+    // The middle, clear of a phone's panel
+    const clip = {
+      x: box.x + box.width / 2 - 60,
+      y: box.y + box.height / 4,
+      width: 120,
+      height: 80
+    };
+    for (const press of ['Animation', 'Generate']) {
+      const going = p
+        .locator('main :not([inert] *)')
+        .and(p.getByRole('button', { name: press, exact: true }))
+        .first()
+        .click();
+      const shots = [];
+      for (const end = Date.now() + 1500; Date.now() < end;)
+        shots.push((await p.screenshot({ clip })).toString('base64'));
+      await going;
+      const black = await p.evaluate(async all => {
+        let n = 0;
+        for (const b of all) {
+          const img = await createImageBitmap(
+            await (await fetch(`data:image/png;base64,${b}`)).blob()
+          );
+          const g = new OffscreenCanvas(img.width, img.height).getContext('2d');
+          g.drawImage(img, 0, 0);
+          if (
+            g.getImageData(0, 0, img.width, img.height).data.every((v, i) => i % 4 === 3 || v < 6)
+          )
+            n++;
+        }
+        return n;
+      }, shots);
+      say(`${press}: ${shots.length} looks`, !black && shots.length > 5, `${black} black`);
+      await p.waitForTimeout(600);
+    }
+  });
+
 let next = 0;
 void row;
 await Promise.all(

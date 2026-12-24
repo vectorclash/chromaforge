@@ -72,8 +72,10 @@
 .artwin[data-air] {
   pointer-events: none;
 }
+/* Under the plate, black and all: left to itself its layer rose over the plate and hid every transition */
 .flight {
   position: absolute;
+  z-index: 0;
   inset: 0;
   overflow: hidden;
 }
