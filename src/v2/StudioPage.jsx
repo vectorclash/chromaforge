@@ -83,6 +83,7 @@ import {
   useKept
 } from './studio/pictures';
 import { Guide, Plate } from './studio/plate';
+import { ShapesFile } from './studio/shapes';
 import { REROLL, rollColors } from './studio/reroll';
 import { readySeed } from './studio/seeds';
 import { Taken, Takeover } from './studio/shuffle';
@@ -506,9 +507,12 @@ function Studio({ first }) {
   const inked = phase !== 'plot';
   const getting = sheet === 'download';
   useSheet(sheet, () => setSheet(null));
-  const [a, b] =
-    !getting || vector
-      ? [16, 9]
+  const [a, b] = !getting
+    ? [16, 9]
+    : vector
+      ? phone
+        ? [1, 1]
+        : [16, 9]
       : flying
         ? RATIOS[get.exportAspect]
         : get.imageRatio === 'custom'
@@ -538,18 +542,8 @@ function Studio({ first }) {
           onPhase={site.onPhase}
           air={air}
         />
-        <Guide
-          guide={
-            getting && vector
-              ? {
-                  layer: 'shapes',
-                  seed: design.seed,
-                  colors: design.colors,
-                  settings: design.settings
-                }
-              : guide
-          }
-        />
+        <Guide guide={guide} />
+        {getting && vector && !!f.shapes && <ShapesFile design={design} />}
         <Takeover phase={phase} taken={site.taken} air={flying} />
         {mounted && (
           <Flight design={design} flight={flight} frozen={busy?.what === 'file'} onUp={onUp} />

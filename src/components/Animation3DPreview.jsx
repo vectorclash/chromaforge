@@ -63,7 +63,7 @@ function endGhost(s) {
   s.ghost = null;
 }
 
-export default function Animation3DPreview({ design, cycleDuration, paused = false, speedRamp = false, logoMark = null, revealAt = 0, startAt = 0, onClick, onInitError, onSceneReady, onSceneRevealed }) {
+export default function Animation3DPreview({ design, cycleDuration, paused = false, speedRamp = false, logoMark = null, revealAt = 0, onClick, onInitError, onSceneReady, onSceneRevealed }) {
   const containerRef = useRef(null);
   // Everything the effects share, kept off React state so a swap never re-renders mid-frame
   const live = useRef({
@@ -87,9 +87,6 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
   onInitErrorRef.current = onInitError;
   const revealAtRef = useRef(revealAt);
   revealAtRef.current = revealAt;
-  // Where in the loop a new piece begins (0..1). 0 is the seam, where the speed ramp is all but stopped
-  const startAtRef = useRef(startAt);
-  startAtRef.current = startAt;
   const onSceneReadyRef = useRef(onSceneReady);
   onSceneReadyRef.current = onSceneReady;
   // Fires once the scene fully covers whatever is under it (the end of its fade-in), so a loader
@@ -216,12 +213,16 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
     };
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
+    // Its box can change shape on its own: a ratio picked in the studio's Download panel
+    const box = new ResizeObserver(onResize);
+    if (containerRef.current) box.observe(containerRef.current);
 
     return () => {
       cancelled = true;
       clearTimeout(resizeTimer);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
+      box.disconnect();
       s.tl?.kill();
       s.tl = null;
       endGhost(s);
@@ -324,7 +325,7 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
           return;
         }
         const old = s.world;
-        const resumeAt = newDesign ? startAtRef.current : s.progress;
+        const resumeAt = newDesign ? 0 : s.progress;
         // The same piece reshaped crossfades while playing; a new design has already faded out,
         // and a paused preview has nothing to fade between, so those swap straight
         endGhost(s);

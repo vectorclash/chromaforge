@@ -297,6 +297,34 @@ for (const w of [1440, 390])
     say('and nothing is cut off', !cut.length, cut.join(' / '));
   });
 
+// The Download panel shows what the file will be
+add('the photo of a download is the file', {}, async (p, say) => {
+  await p.goto(`${BASE}/studio?id=${uid(4)}`);
+  await p.waitForSelector('[data-phase=done]');
+  const press = name => p.getByRole('button', { name, exact: true }).first().click();
+  await press('Download');
+  await press('1:1');
+  const [box, fit] = await p.locator('.artwin canvas').evaluate(e => {
+    const b = e.getBoundingClientRect();
+    return [b.width / b.height, getComputedStyle(e).objectFit];
+  });
+  say(
+    'a new ratio crops the old picture, never squashes it',
+    Math.abs(box - 1) < 0.02 && fit === 'cover',
+    `${box} ${fit}`
+  );
+  await press('SVG, shapes only');
+  await p.waitForFunction(() => document.querySelector('.shapes-file img')?.naturalWidth > 0);
+  const shown = await p
+    .locator('.shapes-file img')
+    .evaluate(async e => (await fetch(e.src)).text());
+  const [got] = await Promise.all([p.waitForEvent('download'), press('Download SVG')]);
+  const { readFileSync } = await import('node:fs');
+  say('the SVG shown is the SVG saved', shown === readFileSync(await got.path(), 'utf8'));
+  await press('JPG');
+  say('and it goes again', !(await p.locator('.shapes-file').count()));
+});
+
 let next = 0;
 void row;
 await Promise.all(

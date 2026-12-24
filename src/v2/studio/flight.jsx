@@ -32,7 +32,6 @@ export function Flight({ design, flight, frozen = false, onUp }) {
         cycleDuration={flight.seconds}
         speedRamp={flight.ramp}
         logoMark={mark}
-        startAt={0.2} // already moving: the still has just rushed into it (plate.jsx)
         paused={paused || frozen}
         onClick={() => setPaused(p => !p)}
         onInitError={err => {
