@@ -303,15 +303,29 @@ add('the photo of a download is the file', {}, async (p, say) => {
   await p.waitForSelector('[data-phase=done]');
   const press = name => p.getByRole('button', { name, exact: true }).first().click();
   await press('Download');
-  await press('1:1');
-  const [box, fit] = await p.locator('.artwin canvas').evaluate(e => {
-    const b = e.getBoundingClientRect();
-    return [b.width / b.height, getComputedStyle(e).objectFit];
+  await p.waitForTimeout(500);
+  // Every frame: the plate's shape, and the shape of the picture in it
+  await p.evaluate(() => {
+    window.seen = [];
+    const look = () => {
+      const c = document.querySelector('.artwin canvas');
+      const b = c.getBoundingClientRect();
+      window.seen.push([b.width / b.height, c.width / c.height]);
+      requestAnimationFrame(look);
+    };
+    look();
   });
+  for (const r of ['1:1', '9:16', '16:9', '4:5']) {
+    await press(r);
+    await p.waitForTimeout(700);
+  }
+  const seen = await p.evaluate(() => window.seen);
+  const off = seen.filter(([box, pic]) => Math.abs(box / pic - 1) > 0.03).length;
+  const last = seen.at(-1)[0];
   say(
-    'a new ratio crops the old picture, never squashes it',
-    Math.abs(box - 1) < 0.02 && fit === 'cover',
-    `${box} ${fit}`
+    'a new ratio and its picture come in one frame',
+    !off && Math.abs(last - 0.8) < 0.02,
+    `${off} of ${seen.length} frames apart, ends at ${last}`
   );
   await press('SVG, shapes only');
   await p.waitForFunction(() => document.querySelector('.shapes-file img')?.naturalWidth > 0);
@@ -322,6 +336,9 @@ add('the photo of a download is the file', {}, async (p, say) => {
   const { readFileSync } = await import('node:fs');
   say('the SVG shown is the SVG saved', shown === readFileSync(await got.path(), 'utf8'));
   await press('JPG');
+  await p
+    .waitForSelector('.shapes-file', { state: 'detached', timeout: 4000 }) // once the picture is ready
+    .catch(() => {});
   say('and it goes again', !(await p.locator('.shapes-file').count()));
 });
 

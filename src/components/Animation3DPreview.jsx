@@ -199,22 +199,32 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
       }
     })();
 
+    const resize = () => {
+      const container = containerRef.current;
+      if (!container || !s.renderer || !s.world) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      s.renderer.setSize(w, h);
+      s.world.setSize(w, h);
+      s.world.render(s.renderer);
+    };
     const onResize = () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        const container = containerRef.current;
-        if (!container || !s.renderer || !s.world) return;
-        const w = container.clientWidth;
-        const h = container.clientHeight;
-        s.renderer.setSize(w, h);
-        s.world.setSize(w, h);
-        s.world.render(s.renderer);
-      }, 150);
+      resizeTimer = setTimeout(resize, 150);
     };
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
     // Its box can change shape on its own: a ratio picked in the studio's Download panel
-    const box = new ResizeObserver(onResize);
+    // That is one change, drawn before it is ever seen in the old shape. A window being dragged waits.
+    let shape = 0;
+    const box = new ResizeObserver(([e]) => {
+      const { width, height } = e.contentRect;
+      const next = width / (height || 1);
+      const jumped = shape && Math.abs(next / shape - 1) > 0.05;
+      shape = next;
+      if (jumped) resize();
+      else onResize();
+    });
     if (containerRef.current) box.observe(containerRef.current);
 
     return () => {

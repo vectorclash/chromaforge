@@ -83,7 +83,7 @@ import {
   useKept
 } from './studio/pictures';
 import { Guide, Plate } from './studio/plate';
-import { ShapesFile } from './studio/shapes';
+import { useStage } from './studio/stage';
 import { REROLL, rollColors } from './studio/reroll';
 import { readySeed } from './studio/seeds';
 import { Taken, Takeover } from './studio/shuffle';
@@ -507,21 +507,35 @@ function Studio({ first }) {
   const inked = phase !== 'plot';
   const getting = sheet === 'download';
   useSheet(sheet, () => setSheet(null));
-  const [a, b] = !getting
-    ? [16, 9]
-    : vector
-      ? phone
-        ? [1, 1]
-        : [16, 9]
+  const [a, b] =
+    !getting || vector
+      ? [16, 9]
       : flying
         ? RATIOS[get.exportAspect]
         : get.imageRatio === 'custom'
           ? [dims.width, dims.height]
           : RATIOS[get.imageRatio];
   const filled = phone && !getting;
+  const windowed = useRef(null);
+  // On a phone the panel opening or closing changes the whole screen, and the plate goes with it
+  const opened = useRef(getting);
+  const turning = phone && opened.current !== getting;
+  useEffect(() => {
+    opened.current = getting;
+  });
+  const stage = useStage({
+    design,
+    a,
+    b,
+    vector: getting && vector && !!f.shapes,
+    atOnce: flying || filled || turning,
+    window: windowed,
+    renderDesignBlob: site.renderDesignBlob
+  });
   const plate = (
     <div
       className="window"
+      ref={windowed}
       // On a phone a tap on the artwork puts the controls away, or brings them back
       onClickCapture={
         filled
@@ -532,7 +546,11 @@ function Studio({ first }) {
           : undefined
       }
     >
-      <div className="plate" data-free={filled || undefined} style={vars({ '--a': a, '--b': b })}>
+      <div
+        className="plate"
+        data-free={filled || undefined}
+        style={vars({ '--a': stage.a, '--b': stage.b })}
+      >
         <Marks open={phase !== 'done'} />
         <Plate
           design={design}
@@ -541,9 +559,15 @@ function Studio({ first }) {
           isHack={site.isHack}
           onPhase={site.onPhase}
           air={air}
+          fit={stage.fit}
+          waiting={stage.late}
         />
         <Guide guide={guide} />
-        {getting && vector && !!f.shapes && <ShapesFile design={design} />}
+        {stage.svg && (
+          <div className="shapes-file">
+            <img src={stage.svg} alt="The shapes, on their own" />
+          </div>
+        )}
         <Takeover phase={phase} taken={site.taken} air={flying} />
         {mounted && (
           <Flight design={design} flight={flight} frozen={busy?.what === 'file'} onUp={onUp} />
