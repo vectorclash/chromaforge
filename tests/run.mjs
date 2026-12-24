@@ -26,6 +26,7 @@ for (const e of quick ? ['chromium'] : ['chromium', 'webkit', 'firefox'])
   ])
     jobs.push(['setups', e, part]);
 for (const e of quick ? ['chromium'] : ['chromium', 'webkit', 'firefox']) jobs.push(['window', e]);
+jobs.push(['menu', 'webkit', 390]);
 for (const part of quick ? ['1/10'] : ['1/4', '2/4', '3/4', '4/4']) jobs.push(['orders', part]);
 const seed = Math.floor(Math.random() * 1e6);
 (quick ? both.slice(0, 1) : both).forEach((at, i) =>

@@ -73,7 +73,8 @@ export default function Header({ phone, palette, piece }) {
           <Menu
             open={open}
             places={[...PLACES, account]}
-            current={at || pathname}
+            // This very page, not the part of the site it is in: from a product, Shop goes to the shop
+            current={pathname}
             palette={palette}
             onClose={shut}
             onGo={to => {
