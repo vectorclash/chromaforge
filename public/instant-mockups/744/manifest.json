@@ -77,9 +77,9 @@
             "uvplace": "v19256-black-39513-uvplace-9eaeb83203.png",
             "uv": "v19256-black-39513-uv-422adb969f.png",
             "edge": "v19256-black-39513-edge-a24e282612.png",
-            "base": "v19256-black-39513-base-c5f8ff4991.webp",
-            "gain": "v19256-black-39513-gain-9868be5862.webp",
-            "gamma": "v19256-black-39513-gamma-116b679606.webp"
+            "base": "v19256-black-39513-base-433698dcd8.webp",
+            "gain": "v19256-black-39513-gain-c869bafe32.webp",
+            "gamma": "v19256-black-39513-gamma-d399549f7c.webp"
           },
           "need": {
             "2": 1100
@@ -113,9 +113,9 @@
             "edge": "v19256-black-39520-edge-668ccd4017.png",
             "underplace": "v19256-black-39520-underplace-15000b7917.png",
             "underuv": "v19256-black-39520-underuv-c664620a2f.png",
-            "base": "v19256-black-39520-base-f01e9f82c9.webp",
-            "gain": "v19256-black-39520-gain-5ee0662437.webp",
-            "gamma": "v19256-black-39520-gamma-3ddc998325.webp"
+            "base": "v19256-black-39520-base-e4517c72d4.webp",
+            "gain": "v19256-black-39520-gain-840d7ac9d1.webp",
+            "gamma": "v19256-black-39520-gamma-f32ba829d6.webp"
           },
           "need": {
             "0": 1100
@@ -448,9 +448,9 @@
             "uv": "v19256-black-39513-uv-422adb969f.png",
             "uvplace": "v19256-black-39513-uvplace-9eaeb83203.png",
             "edge": "v19256-black-39513-edge-a24e282612.png",
-            "base": "v19256-clear-39513-base-5de5e89811.webp",
-            "gain": "v19256-clear-39513-gain-c77dbbfa9c.webp",
-            "gamma": "v19256-clear-39513-gamma-03ec30e812.webp"
+            "base": "v19256-clear-39513-base-0f2b6f35dc.webp",
+            "gain": "v19256-clear-39513-gain-0833aa2018.webp",
+            "gamma": "v19256-clear-39513-gamma-05583d9d63.webp"
           },
           "need": {
             "2": 1100
@@ -484,9 +484,9 @@
             "underplace": "v19256-black-39520-underplace-15000b7917.png",
             "underuv": "v19256-black-39520-underuv-c664620a2f.png",
             "edge": "v19256-black-39520-edge-668ccd4017.png",
-            "base": "v19256-clear-39520-base-81d6380380.webp",
-            "gain": "v19256-clear-39520-gain-92a1e61360.webp",
-            "gamma": "v19256-clear-39520-gamma-79069d998c.webp"
+            "base": "v19256-clear-39520-base-047ea621ef.webp",
+            "gain": "v19256-clear-39520-gain-5660870ece.webp",
+            "gamma": "v19256-clear-39520-gamma-7f677c543a.webp"
           },
           "need": {
             "0": 1100

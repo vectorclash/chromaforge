@@ -238,8 +238,12 @@
 
 @media (min-width: 760px) and (max-width: 1240px) {
   .under {
-    grid-template-columns: minmax(230px, 1fr) 1.5fr 190px;
+    grid-template-columns: minmax(246px, 1fr) 1.5fr 190px;
     gap: var(--s5);
+  }
+  /* the longest word a name can have (Geosynchronous) fits beside its emblem */
+  .v2 .hero h1 {
+    font-size: 18px;
   }
   .coloring {
     grid-area: 2 / 1 / 3 / -1;
@@ -258,20 +262,39 @@
   .home > .hero {
     padding-top: var(--s4);
   }
-  /* short enough that the layers share the first screen */
+  /* the artwork has the screen, edge to edge; its colors, its name and Generate are all that share it */
+  .home > .hero {
+    padding-top: 0;
+  }
   .hero .plate {
-    width: calc(100% - 32px);
-    height: calc(100svh - 60px - 392px);
-    min-height: 220px;
+    width: calc(100% + 2 * var(--s4));
+    height: calc(100svh - 60px - 242px);
+    min-height: 260px;
+    margin: 0 calc(-1 * var(--s4)) 12px;
+  }
+  .hero .marks {
+    display: none;
+  }
+  /* room for a name of two lines whether or not it has one, so Generate stays under the thumb */
+  .hero .piece {
+    min-height: 78px;
   }
   .hero .colorbar {
-    width: 24px;
-    left: calc(100% + 8px);
+    inset: 100% 0 auto;
+    width: auto;
+    height: 12px;
+  }
+  .hero .colorbar .shares {
+    flex-direction: row;
+  }
+  .hero .colorbar .shares > :not(:last-child) > .ink {
+    right: -1px;
+    bottom: 0;
   }
   .under {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
-    margin-top: var(--s5);
+    margin-top: calc(12px + var(--s4));
     --art: 84px;
   }
   .under > * {

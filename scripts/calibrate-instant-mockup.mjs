@@ -943,6 +943,44 @@ function synthUnder(meta, place, u, v, n) {
   return covered ? { place: up, u: uu, v: vv, covered } : null;
 }
 
+// The crossbody bag's weave is ~2.4 of the photo's pixels a thread, so any other size of it on screen beat into
+// lines (Aaron saw them; Printful's own photo does the same, shrunk). In its flat views the fabric, and only the
+// fabric, is softened by about a pixel (`thread`), which leaves its seams, stitches and folds. The mid-tone curve
+// is kept at half size, where the raw weave came out as wide ripples, so that one is taken from fabric averaged
+// much further (`reach`) with the neighbours nearly as light as it is (`near`, 0-255).
+const FINE_WEAVE = { 744: { thread: 0.8, reach: 5, near: 14 } };
+function soften(imgs, place, { thread, reach, near }) {
+  const { w, h } = imgs[0];
+  const blur = (list, sigma, like) => {
+    const r = Math.ceil(sigma * 2.2);
+    const out = list.map(d => Float32Array.from(d));
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        if (place[p] < 0) continue;
+        let all = 0;
+        const sum = new Float64Array(list.length * 3);
+        for (let b = Math.max(0, y - r); b <= Math.min(h - 1, y + r); b++)
+          for (let a = Math.max(0, x - r); a <= Math.min(w - 1, x + r); a++) {
+            const q = b * w + a;
+            if (place[q] !== place[p]) continue;
+            let k = ((a - x) ** 2 + (b - y) ** 2) / (2 * sigma * sigma);
+            if (like) k += (like[q * 4 + 1] - like[p * 4 + 1]) ** 2 / (2 * near * near);
+            k = Math.exp(-k);
+            all += k;
+            for (let n = 0; n < list.length; n++)
+              for (let c = 0; c < 3; c++) sum[n * 3 + c] += list[n][q * 4 + c] * k;
+          }
+        for (let n = 0; n < list.length; n++)
+          for (let c = 0; c < 3; c++) out[n][p * 4 + c] = sum[n * 3 + c] / all;
+      }
+    return out;
+  };
+  const fabric = blur(imgs.map(m => m.d), thread);
+  const flat = blur(fabric, reach, fabric[0]);
+  return [fabric, flat].map(list => list.map((d, n) => ({ ...imgs[n], d })));
+}
+
 async function decode() {
   const configs = fs
     .readdirSync(PRODUCT_DIR)
@@ -1103,20 +1141,26 @@ async function decode() {
       }
       const [, , bw, bh] = crop;
       const at = i => (crop[1] + Math.floor(i / bw)) * w + crop[0] + (i % bw);
+      const group = MOCKUP_STYLE_GROUPS[String(productId)]?.[id] ?? null;
+      const fine = group === 'Flat' ? FINE_WEAVE[productId] : null;
+      const [fabric, flat] = fine ? soften([W, K, G], place, fine) : [[W, K, G]];
+      const gain = fine ? shading(...fabric).gain : sh.gain;
+      const bend = fine
+        ? halfGrid(crop, w, null, null, null, shading(...flat).gamma).cells
+        : half.cells;
       // Photos (base, gain) as lossy WebP, about half the bytes of JPEG at the same quality; gamma
       // and coordinates at half resolution (smooth fields, and the coordinates were most of a
       // view's weight). The fabric map stays full resolution: it is the edge of the print.
-      write('base', 'webp', encode(w, h, basePixel(W, K, J, sh.alpha), 'webp', 90));
+      write('base', 'webp', encode(w, h, basePixel(fabric[0], fabric[1], J, sh.alpha), 'webp', 90));
       write('gain', 'webp', encode(bw, bh, i => {
         const p = at(i);
-        const g = place[p] >= 0 ? Math.round(sh.gain[p] * sh.alpha[p]) : 0;
+        const g = place[p] >= 0 ? Math.round(gain[p] * sh.alpha[p]) : 0;
         return [g, g, g];
       }, 'webp', 92));
       write('gamma', 'webp', encode(half.hw, half.hh, i => {
-        const g = Math.round(((half.cells[i].gamma - GAMMA_MIN) / GAMMA_SPAN) * 255);
+        const g = Math.round(((bend[i].gamma - GAMMA_MIN) / GAMMA_SPAN) * 255);
         return [g, g, g];
       }, 'webp', 92));
-      const group = MOCKUP_STYLE_GROUPS[String(productId)]?.[id] ?? null;
       const name = MOCKUP_STYLE_VIEWS[String(productId)]?.[id] ?? meta.tasks['white.png'].photos[id];
       entry.views[id] = { name, group, width: w, height: h, crop, half: [half.hw, half.hh], shown, files };
       if (Object.keys(need).length) entry.views[id].need = need;

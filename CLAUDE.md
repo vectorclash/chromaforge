@@ -7903,3 +7903,9 @@ window and the controls are a card on it, at the side from 760px up (`useOver` i
 `public_html/v2-test`, lies inside the live site's, so `upload.yml` on master must carry `--exclude=/v2-test/` or the
 next live deploy deletes it. Real accounts and gallery; `track.js` counts no visits there; not indexed. Google
 sign-in needs `https://v2.chromaforge.app/**` in Supabase's redirect URLs. Remove all of it at launch.
+**On a phone, Home's artwork has the screen** (2026-12-24, Aaron: "pretty small compared to what we had before"):
+edge to edge, its colors in a strip under it, then name and Generate; the layers come after. `.piece` always has
+room for a two-line name, so Generate never moves between pieces.
+**The crossbody bag's weave (744) banded** at every size but its own. Its flat views are softened in
+`calibrate-instant-mockup.mjs` (`FINE_WEAVE`): the photo by under a pixel, and the half-size mid-tone map from much
+flatter fabric, since THAT is where the wide ripples came from. Smoothing the photo as much made it plastic.
