@@ -7839,7 +7839,9 @@ piece are in the address (`kind`, `show`, `piece`), so Back closes a piece. Dele
 only deleted when the note ends or the page is left. One 3D view serves every flight stepped through (keyed per
 piece, it made a WebGL context each).
 (3) **Account**: everything about a person is in parts keyed by `user.id`. Sent there to sign in, they go back
-(`state.from`); through Google via `utils/comeBack.js`, with the piece kept (`keepDesignOnce`). A product's size and
+(`state.from`); through Google via `utils/comeBack.js`, with the piece kept (`keepDesignOnce`): Google always
+returns to `/`, so index.jsx puts the page they left in the address before anything renders. Google only works from
+`localhost:5173`: Supabase sends any address that is not on its list (5192, for one) to the live site. A product's size and
 options are held in sessionStorage meanwhile (`holdOrder`), and Buy continues where it was.
 (4) **The address's hash is read in lib/supabase.js before the client exists** (`takeLandedHash`): Safari's engine let
 supabase-js clear it before React's first effect, which lost "Signed in", the way back, and would lose password

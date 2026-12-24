@@ -15,13 +15,18 @@ export function comeBackTo(path) {
   }
 }
 
-/** The page to go back to, once. Only ever one of ours. */
-export function takeComeBack() {
+/**
+ * Back from Google: puts the page they left in the address before anything has rendered, so the first page is never
+ * seen on the way. What Google sent stays in the hash for Supabase. Once, and only ever to a page of ours.
+ */
+export function comeBack() {
+  if (!/access_token|error/.test(location.hash)) return;
   try {
     const path = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
-    return path && /^\/(?!\/)/.test(path) ? path : null;
+    if (path && /^\/(?!\/)/.test(path) && !location.hash.includes('type=recovery'))
+      history.replaceState(null, '', path + location.hash);
   } catch {
-    return null;
+    // Blocked: the first page, then
   }
 }

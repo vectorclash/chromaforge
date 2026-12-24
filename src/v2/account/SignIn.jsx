@@ -88,7 +88,7 @@ export default function SignIn({ from, worn }) {
   const google = () => {
     // In Instagram's own browser Google refuses to sign anyone in: `webview` says whether this could have worked
     track('google_click', { webview: /Instagram|FBAN|FBAV/i.test(navigator.userAgent) });
-    comeBackTo(from);
+    comeBackTo(from || '/account');
     signInWithGoogle().catch(err => setSaid({ bad: true, text: humanError(err, failed) }));
   };
   return (
