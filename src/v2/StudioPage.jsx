@@ -891,7 +891,7 @@ export default function StudioPage() {
   usePageMeta({
     title: 'Studio',
     description:
-      'Make original art and tweak every detail: colors, geometry, stars, nebulas and more. Save it, share it, or wear it.',
+      'Make a piece and take it apart: shapes, stars, nebula and color, with every setting yours. Save it, share it or wear it.',
     path: '/studio'
   });
   const { currentDesign, isCurrentDesignSaved, savedDesignId, savedDesignTitle, markDesignSaved } =

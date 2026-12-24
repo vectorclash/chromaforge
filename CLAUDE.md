@@ -7862,3 +7862,8 @@ mirrored blocks, tiles, letters, the emblem close up, and a square four-fold one
 four facts they add up to, the latest five. A piece opens in the gallery (`state.over`), closing comes back; deleting
 one there stays in the gallery, or its Undo would go with the page. Nothing saved: the current piece, to save.
 Nothing on order: the latest still on a tee. No badges, streaks or levels.
+**The words (one pass over all of v2, 2026-12-23).** Piece (not design or artwork, except "your artwork" in the About
+headline), shapes (not geometry), pick, make, wear. "We couldn’t ... Try again." for what failed on our side;
+"Nothing was charged." for money. Curly apostrophes, no em dashes. A failed order reads "We’re looking into it": it is
+ours to fix. Terms and Privacy still say "designs", and so do Stripe's page and the packing slip, which the live site
+shares: change those when v2 launches.

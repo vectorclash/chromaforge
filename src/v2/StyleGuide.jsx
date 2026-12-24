@@ -65,7 +65,9 @@ const SAY = [
   ['Make a piece', 'Generate unique AI-style artwork'],
   ['We couldn’t load your orders. Try again.', 'Error: failed to fetch'],
   ['Shapes are off on the back.', 'Geometry placement: 3/4'],
-  ['Made when you order it.', 'One of a kind, never reprinted']
+  ['Made when you order it.', 'One of a kind, never reprinted'],
+  ['Nothing was charged.', 'Your transaction was not completed'],
+  ['A piece, its shapes, stars and nebula', 'A design, its geometry and layers']
 ];
 
 const PLACES = [

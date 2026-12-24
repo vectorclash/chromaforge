@@ -62,7 +62,7 @@ function NewPassword({ email }) {
       </header>
       <form onSubmit={submit}>
         {field('New password', one, setOne)}
-        {field('And again', two, setTwo)}
+        {field('New password again', two, setTwo)}
         <p className="said" role="status" data-bad="">
           {bad}
         </p>

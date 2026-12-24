@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 const SITE_URL = 'https://chromaforge.app';
 const BASE_TITLE = 'Chromaforge — generative art studio & print shop';
 const BASE_DESCRIPTION =
-  'An art machine in your browser: hit Generate for an original piece, tweak every detail in the studio, and wear your favorites, printed on demand.';
+  'An art machine in your browser. Press Generate and eight characters become a piece of art. Take it apart in the studio, then wear it, printed when you order.';
 const BASE_IMAGE = `${SITE_URL}/og-image.jpg`;
 
 function setMetaContent(selector, content) {

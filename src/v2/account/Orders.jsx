@@ -6,7 +6,7 @@ import { useStudio } from '../../context/StudioContext';
 import { getActiveOrderPreviews, listMyActiveOrders, listMyOrderHistory } from '../../lib/checkout';
 import { humanError } from '../../lib/errorMessage';
 import { Button, Making, Tabs } from '../parts';
-import Card from '../product/Card';
+import Card, { plainTitle } from '../product/Card';
 import { build } from '../studio/usePiece';
 
 const PAGE = 20;
@@ -18,7 +18,7 @@ const STATUS = {
   fulfilled: 'Shipped',
   delivered: 'Delivered',
   refunded: 'Refunded',
-  failed: 'Needs attention',
+  failed: 'We’re looking into it',
   canceled: 'Canceled'
 };
 export const money = cents => `$${(cents / 100).toFixed(2)}`;
@@ -47,11 +47,11 @@ function Order({ order, preview, pending, palette }) {
         </span>
       )}
       <div>
-        <strong>{item?.product_title ?? 'Order'}</strong>
+        <strong>{item ? plainTitle(item.product_title) : 'Order'}</strong>
         <span className="dim">
           {[
             item?.variant_label,
-            item && item.quantity > 1 && `${item.quantity} of them`,
+            item && item.quantity > 1 && `quantity ${item.quantity}`,
             new Date(order.created_at).toLocaleDateString('en-US', {
               month: 'long',
               day: 'numeric',

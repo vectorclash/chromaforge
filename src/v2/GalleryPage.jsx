@@ -47,7 +47,7 @@ export default function GalleryPage() {
   usePageMeta({
     title: 'Gallery',
     description:
-      'Browse art people have made in Chromaforge, and put your favorites on a tee, a hoodie and more.',
+      'Every piece people have made in Chromaforge, sorted by color. Find one you love and wear it.',
     path: '/gallery'
   });
   const navigate = useNavigate();
@@ -280,8 +280,8 @@ export default function GalleryPage() {
     ...(isAdmin ? [['home', 'Homepage']] : [])
   ];
   const empty = {
-    all: 'Nothing of this kind yet.',
-    mine: kind === 'all' ? 'Nothing saved yet.' : 'None of yours are this kind.',
+    all: 'None of these yet.',
+    mine: kind === 'all' ? 'Nothing saved yet.' : 'None of yours are these.',
     liked: 'Nothing liked yet. Open a piece and press Like.',
     home: 'Nothing on the homepage yet. Open a piece and put it there.'
   }[whose];

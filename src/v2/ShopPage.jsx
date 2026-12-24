@@ -113,7 +113,7 @@ export default function ShopPage() {
   usePageMeta({
     title: 'Shop',
     description:
-      'Put your favorite Chromaforge art on tees, hoodies, hats, bags and more, each one printed just for you.',
+      'Your own Chromaforge art on tees, hoodies, hats, bags and more. Each one is printed for you when you order.',
     path: '/shop'
   });
   const open = useOpened();

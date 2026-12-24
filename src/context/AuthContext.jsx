@@ -111,7 +111,7 @@ export function AuthProvider({ children }) {
       } catch (err) {
         setFreshAvatar(f => (f?.key === job.key ? { ...f, failed: true } : f));
         if (signedInId.current === userId) {
-          setAvatarError(humanError(err, "We couldn't generate your avatar. Try again."));
+          setAvatarError(humanError(err, 'We couldn’t make you a new avatar. Try again.'));
         }
       } finally {
         if (avatarJob.current === job) {
@@ -191,7 +191,7 @@ export function AuthProvider({ children }) {
       const raw = decodeURIComponent(errorDescription.replace(/\+/g, ' '));
       setNotice({
         type: 'error',
-        message: humanError(raw, "That sign-in link didn't work. Try requesting a new one.")
+        message: humanError(raw, 'That link didn’t work. Ask for a new one.')
       });
     } else if (params.get('type') === 'recovery') {
       awaitingRecovery.current = true;

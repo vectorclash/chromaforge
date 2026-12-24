@@ -354,7 +354,7 @@ function Product({ id }) {
   };
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('checkout') !== 'canceled') return;
-    say('Checkout canceled. Your card was not charged.');
+    say('Checkout canceled. Nothing was charged.');
     navigate(window.location.pathname, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -364,7 +364,7 @@ function Product({ id }) {
     product
       ? {
           title: product.title,
-          description: `Put your own Chromaforge art on the ${product.title}. See it on the product before you buy, and it's printed just for you.`,
+          description: `Your own Chromaforge art on the ${product.title}. See it on the product before you buy. Printed when you order.`,
           image: product.image,
           path: `/shop/${id}`
         }
@@ -467,7 +467,7 @@ function Product({ id }) {
             <span className="data shot-note">
               {config
                 ? views.length > 0 && <Set text={`${views[at].name} ${at + 1}/${views.length}`} />
-                : product && 'No photo of this version yet. It prints the same way.'}
+                : product && 'No photo of this one yet. It prints the same way.'}
             </span>
           </div>
           {views.length > 1 && (

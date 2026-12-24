@@ -46,14 +46,14 @@ const RULES = [
   // Both the "no token" and "verification failed" cases land here. They have different
   // causes (the widget never issued one; Cloudflare rejected the one it did) but exactly the
   // same remedy, and the difference is not something the reader can act on differently.
-  [/captcha/i, "We couldn't complete the security check. Reload the page and try again."],
+  [/captcha/i, 'We couldn’t complete the security check. Reload the page and try again.'],
 
   // --- Sign in / sign up ----------------------------------------------------------------
-  [/invalid login credentials/i, "That email and password don't match an account."],
-  [/email not confirmed/i, 'Confirm your email address first — check your inbox for the link we sent.'],
-  [/user already registered/i, 'An account with this email already exists. Sign in instead.'],
-  [/signups? (are )?not allowed/i, "New accounts aren't being accepted right now."],
-  [/unable to validate email address/i, "That doesn't look like a valid email address."],
+  [/invalid login credentials/i, 'That email and password don’t match an account.'],
+  [/email not confirmed/i, 'Confirm your email first. The link is in your inbox.'],
+  [/user already registered/i, 'That email already has an account. Sign in instead.'],
+  [/signups? (are )?not allowed/i, 'We’re not taking new accounts right now.'],
+  [/unable to validate email address/i, 'That doesn’t look like an email address.'],
   [
     /password should be at least (\d+)/i,
     m => `Your password needs to be at least ${m[1]} characters.`
@@ -76,43 +76,43 @@ const RULES = [
       return `Your password needs at least ${list}.`;
     }
   ],
-  [/new password should be different/i, 'Your new password needs to be different from your old one.'],
+  [/new password should be different/i, 'That’s your old password. Pick a new one.'],
 
   // GoTrue's own throttle, which carries the wait in the message.
   [
     /you can only request this after (\d+) seconds?/i,
-    m => `Please wait ${m[1]} seconds before trying again.`
+    m => `Give it ${m[1]} seconds, then try again.`
   ],
   [/email rate limit exceeded|over_email_send_rate_limit/i,
-    "We've sent too many emails to this address. Try again in a little while."],
+    'We’ve sent that address a few emails already. Try again in a little while.'],
 
   // --- Email links (confirm, recovery). Ordered BEFORE the session rule below, which also
   // would otherwise say "sign in again" -- wrong advice for someone who has just clicked a
   // confirmation link and has no session to return to. GoTrue uses "token has expired or is
   // invalid" for a spent link, which is why that exact phrasing belongs here and not below.
   [/email link is invalid or has expired|otp_expired|token has expired or is invalid|invalid or has expired/i,
-    'That link has expired or has already been used. Request a new one.'],
+    'That link has expired or was already used. Ask for a new one.'],
 
   // --- Session -------------------------------------------------------------------------
   [/auth session missing|jwt expired|invalid (refresh )?token|session_not_found/i,
-    'Your session expired. Sign in again.'],
+    'You’ve been signed out. Sign in again.'],
 
   // --- Network. Chrome says "Failed to fetch", Safari "Load failed", Firefox its own. ----
   [/failed to fetch|load failed|networkerror|network request failed|err_internet_disconnected/i,
-    "We couldn't reach the server. Check your connection and try again."],
+    'We couldn’t reach the server. Check your connection and try again.'],
 
   // --- Server-side ----------------------------------------------------------------------
-  [/rate ?limit|too many requests|\b429\b/i, 'Too many requests just now. Give it a moment and try again.'],
+  [/rate ?limit|too many requests|\b429\b/i, 'That was a lot at once. Give it a moment and try again.'],
   [/row-level security|permission denied|not authori[sz]ed|\b40[13]\b/i,
-    "You don't have permission to do that."],
+    'Your account can’t do that.'],
   [/payload too large|exceeded the maximum allowed size|\b413\b/i, 'That file is too large.'],
   [/\b(502|503|504)\b|gateway|temporarily unavailable|service unavailable/i,
-    'The service is briefly unavailable. Try again in a moment.'],
+    'We’re having trouble on our end. Try again in a moment.'],
 
   // --- Ours, but written for a developer -------------------------------------------------
   // A visitor should never meet these; if the deploy is misconfigured they would, so they get
   // the same treatment as anything else internal rather than instructions about .env files.
-  [/supabase is not configured/i, "This feature isn't available right now."]
+  [/supabase is not configured/i, 'That isn’t working right now. Try again later.']
 ];
 
 /**

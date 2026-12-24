@@ -9,6 +9,7 @@ import { money } from './account/Orders';
 import { Set } from './motion';
 import { Button, Making } from './parts';
 import { useWorn } from './piece';
+import { plainTitle } from './product/Card';
 import './account.css';
 
 const KEY = 'chromaforge:lastOrderId';
@@ -100,7 +101,7 @@ export default function OrderPage() {
           </span>
           {item && (
             <dl>
-              <dt>{item.product_title}</dt>
+              <dt>{plainTitle(item.product_title)}</dt>
               <dd className="dim">{item.variant_label}</dd>
               <dd className="dim">Quantity {item.quantity}</dd>
               <dd className="data">{money(order.total_cents)}</dd>

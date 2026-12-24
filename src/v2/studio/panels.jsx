@@ -30,7 +30,7 @@ const times = v => `${v.toFixed(1)}×`;
 const FINISH_NAMES = {
   partial: 'Partial recolor',
   tint: 'Tint',
-  saturate: 'Saturation boost',
+  saturate: 'Stronger colors',
   recolour: 'Recolor'
 };
 
