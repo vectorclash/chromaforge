@@ -57,9 +57,9 @@ const hexAt = (px, x, y) => {
 };
 
 // A piece drawn at w x h, and what was read off it: { img, m }
-export async function picture(design, w, h, renderDesignBlob, signal) {
+export async function picture(design, w, h, renderDesignBlob, signal, priority = PRIORITY_PLATE) {
   const blob = await renderDesignBlob(design, w, h, {
-    priority: PRIORITY_PLATE,
+    priority,
     signal,
     // As on the site's phone surfaces: a softer copy of the same nebula, for the screen only
     nebulaPixels: innerWidth < 760 ? NEBULA_PIXELS_LITE : null
@@ -123,6 +123,15 @@ export function Plate({
     const [cw, ch] = [box.current.clientWidth, box.current.clientHeight];
     const dpr = Math.min(2, devicePixelRatio);
     const c = canvas.current;
+    if (fit.fades && s.drawn && c.width && !calm()) {
+      const old = /** @type {HTMLCanvasElement} */ (c.cloneNode());
+      old.getContext('2d').drawImage(c, 0, 0);
+      old.setAttribute('aria-hidden', 'true');
+      c.after(old);
+      old.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: time.open[0] * 1000 * tempo()
+      }).onfinish = () => old.remove();
+    }
     [c.width, c.height] = [Math.round(cw * dpr), Math.round(ch * dpr)];
     c.getContext('2d').drawImage(fit.img, 0, 0, c.width, c.height);
     // Close enough in size to keep, or it is quietly drawn again below

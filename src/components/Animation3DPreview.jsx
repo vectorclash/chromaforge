@@ -215,15 +215,13 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
     // Its box can change shape on its own: a ratio picked in the studio's Download panel
-    // That is one change, drawn before it is ever seen in the old shape. A window being dragged waits.
-    let shape = 0;
-    const box = new ResizeObserver(([e]) => {
-      const { width, height } = e.contentRect;
-      const next = width / (height || 1);
-      const jumped = shape && Math.abs(next / shape - 1) > 0.05;
-      shape = next;
-      if (jumped) resize();
+    // Then the scene is reframed on every frame of it; a window being dragged waits until it is let go.
+    let screen = `${innerWidth} ${innerHeight}`;
+    const box = new ResizeObserver(() => {
+      const now = `${innerWidth} ${innerHeight}`;
+      if (now === screen) resize();
       else onResize();
+      screen = now;
     });
     if (containerRef.current) box.observe(containerRef.current);
 

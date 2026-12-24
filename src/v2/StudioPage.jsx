@@ -522,6 +522,15 @@ function Studio({ first }) {
     b,
     vector: getting && vector && !!f.shapes,
     full: filled,
+    ahead:
+      getting && !flying
+        ? [
+            ...Object.values(RATIOS).map(
+              ([x, y]) => /** @type {[number, boolean]} */ ([x / y, false])
+            ),
+            ...(phone ? [/** @type {[number, boolean]} */ ([1, true])] : [])
+          ]
+        : null,
     atOnce: flying,
     window: windowed,
     renderDesignBlob: site.renderDesignBlob

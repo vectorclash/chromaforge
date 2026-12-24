@@ -297,87 +297,70 @@ for (const w of [1440, 390])
     say('and nothing is cut off', !cut.length, cut.join(' / '));
   });
 
-// The Download panel shows what the file will be
-add(
-  'the photo on a phone changes once as the panel opens and closes',
-  { w: 390 },
-  async (p, say) => {
+// The Download panel shows what the file will be, and changes shape in one short move with nothing to wait for
+const shape = () => {
+  const plate = document.querySelector('.plate').getBoundingClientRect();
+  const c = document.querySelector('.artwin canvas');
+  const making = document.querySelectorAll('.making').length;
+  window.seen.push([performance.now(), plate.width, plate.height, c.width / c.height, making]);
+};
+for (const w of [1440, 390])
+  add(`the photo of a download is the file, ${w}`, { w }, async (p, say) => {
     await p.goto(`${BASE}/studio?id=${uid(4)}`);
     await p.waitForSelector('[data-phase=done]');
     await p.waitForTimeout(500);
-    await p.evaluate(() => {
-      window.seen = [];
-      const look = () => {
-        const c = document.querySelector('.artwin canvas');
-        const b = c.getBoundingClientRect();
-        window.seen.push([b.width / b.height, c.width / c.height, Math.round(b.top)]);
-        requestAnimationFrame(look);
-      };
-      look();
-    });
     const press = name =>
       p
         .locator('main :not([inert] *)')
         .and(p.getByRole('button', { name, exact: true }))
         .first()
         .click();
-    await press('Download');
-    await p.waitForTimeout(900);
-    await press('Back');
-    await p.waitForTimeout(900);
-    const seen = await p.evaluate(() => window.seen);
-    const off = seen.filter(([box, pic]) => Math.abs(box / pic - 1) > 0.03).length;
-    say('the frame and the picture together', !off, `${off} of ${seen.length} apart`);
-    const places = seen.filter(
-      (v, i) => !i || v[2] !== seen[i - 1][2] || Math.abs(v[0] - seen[i - 1][0]) > 0.01
-    );
-    say('in, and out again', places.length === 3, places.map(v => v.join(' ')).join(' / '));
-    say('the panel is gone', !(await p.locator('.getit').count()));
-  }
-);
-add('the photo of a download is the file', {}, async (p, say) => {
-  await p.goto(`${BASE}/studio?id=${uid(4)}`);
-  await p.waitForSelector('[data-phase=done]');
-  const press = name => p.getByRole('button', { name, exact: true }).first().click();
-  await press('Download');
-  await p.waitForTimeout(500);
-  // Every frame: the plate's shape, and the shape of the picture in it
-  await p.evaluate(() => {
-    window.seen = [];
-    const look = () => {
-      const c = document.querySelector('.artwin canvas');
-      const b = c.getBoundingClientRect();
-      window.seen.push([b.width / b.height, c.width / c.height]);
-      requestAnimationFrame(look);
+    const change = async name => {
+      await p.evaluate(`window.seen = []; window.go = true; {
+        const read = ${shape};
+        const look = () => { read(); if (window.go) requestAnimationFrame(look); };
+        look();
+      }`);
+      await press(name);
+      await p.waitForTimeout(700);
+      const seen = await p.evaluate(() => ((window.go = false), window.seen));
+      const moves = (v, i) =>
+        i && (Math.abs(v[1] - seen[i - 1][1]) > 0.3 || Math.abs(v[2] - seen[i - 1][2]) > 0.3);
+      const moved = seen.filter(moves);
+      const took = moved.length ? moved.at(-1)[0] - moved[0][0] : 0;
+      const squares = seen.some(v => v[4]);
+      const [, x, y, pic] = seen.at(-1);
+      say(
+        `${name}: one short move`,
+        took < 500 && !squares && Math.abs(x / y / pic - 1) < 0.03,
+        `${Math.round(took)}ms, squares ${squares}, ends ${x / y} holding ${pic}`
+      );
+      return x / y;
     };
-    look();
+    await change('Download');
+    await p.waitForTimeout(1800); // the others are made ahead
+    for (const [name, r] of [
+      ['1:1', 1],
+      ['9:16', 9 / 16],
+      ['16:9', 16 / 9],
+      ['4:5', 0.8]
+    ])
+      say(`${name} is ${name}`, Math.abs((await change(name)) / r - 1) < 0.02);
+    await press('SVG, shapes only');
+    await p.waitForFunction(() => document.querySelector('.shapes-file img')?.naturalWidth > 0);
+    const shown = await p
+      .locator('.shapes-file img')
+      .evaluate(async e => (await fetch(e.src)).text());
+    const [got] = await Promise.all([p.waitForEvent('download'), press('Download SVG')]);
+    const { readFileSync } = await import('node:fs');
+    say('the SVG shown is the SVG saved', shown === readFileSync(await got.path(), 'utf8'));
+    await press('JPG');
+    await p.waitForSelector('.shapes-file', { state: 'detached', timeout: 4000 }).catch(() => {});
+    say('and it goes again', !(await p.locator('.shapes-file').count()));
+    await change('Back');
+    say('the panel is gone', !(await p.locator('[data-sheet-title]').count()));
+    say('one picture is left', (await p.locator('.artwin canvas').count()) === 1);
   });
-  for (const r of ['1:1', '9:16', '16:9', '4:5']) {
-    await press(r);
-    await p.waitForTimeout(700);
-  }
-  const seen = await p.evaluate(() => window.seen);
-  const off = seen.filter(([box, pic]) => Math.abs(box / pic - 1) > 0.03).length;
-  const last = seen.at(-1)[0];
-  say(
-    'a new ratio and its picture come in one frame',
-    !off && Math.abs(last - 0.8) < 0.02,
-    `${off} of ${seen.length} frames apart, ends at ${last}`
-  );
-  await press('SVG, shapes only');
-  await p.waitForFunction(() => document.querySelector('.shapes-file img')?.naturalWidth > 0);
-  const shown = await p
-    .locator('.shapes-file img')
-    .evaluate(async e => (await fetch(e.src)).text());
-  const [got] = await Promise.all([p.waitForEvent('download'), press('Download SVG')]);
-  const { readFileSync } = await import('node:fs');
-  say('the SVG shown is the SVG saved', shown === readFileSync(await got.path(), 'utf8'));
-  await press('JPG');
-  await p
-    .waitForSelector('.shapes-file', { state: 'detached', timeout: 4000 }) // once the picture is ready
-    .catch(() => {});
-  say('and it goes again', !(await p.locator('.shapes-file').count()));
-});
 
 let next = 0;
 void row;
