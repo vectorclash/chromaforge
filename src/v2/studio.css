@@ -65,25 +65,48 @@
   width: 100%;
   height: 100%;
 }
-/* cropped to a new shape until it has been drawn for it, never squashed */
-.plate canvas {
-  object-fit: cover;
+/* what a download will be: a box that stays put, and pictures that take each other's place in it */
+.bench > .window {
+  grid-area: 1 / 1;
 }
-/* the SVG, in place of the artwork it was taken from */
-.shapes-file {
-  position: absolute;
-  z-index: 3;
-  inset: 0;
+.stage {
+  z-index: 4;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  margin-top: var(--head);
   background: var(--bg);
-  box-shadow: 0 0 0 1px var(--line);
+  visibility: hidden;
 }
-.shapes-file img {
-  display: block;
-  width: 100%;
+.stage[data-on] {
+  visibility: visible;
+}
+.bench:has(> .stage[data-on]) > .window {
+  visibility: hidden; /* its marks and color bar reach past the stage */
+}
+.stage-in {
+  container-type: size;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
   height: 100%;
-  padding: var(--s4);
-  object-fit: contain;
-  animation: appear var(--d-appear) linear;
+  padding: var(--s5);
+  background: var(--raise);
+}
+.stage img {
+  grid-area: 1 / 1;
+  width: min(100cqw, 100cqh * var(--a) / var(--b));
+  aspect-ratio: var(--a) / var(--b);
+  transition: opacity var(--d-glide) linear;
+  animation: stage-in var(--d-glide) linear;
+}
+.stage [data-leaving] {
+  opacity: 0;
+}
+@keyframes stage-in {
+  from {
+    opacity: 0;
+  }
 }
 /* a flight plays under the plate, which opens onto it */
 .plate:has(.flight) .artwin {
@@ -98,11 +121,6 @@
   z-index: 0;
   inset: 0;
   overflow: hidden;
-}
-/* three.js sizes it in pixels, which would leave it the old shape until it is drawn again */
-.flight canvas {
-  width: 100% !important;
-  height: 100% !important;
 }
 /* its own fades would run unseen under the plate, and only add half a second */
 .flight .animation-preview-3d {
@@ -590,10 +608,12 @@
   grid-area: 1 / 1 / -1 / -1;
   padding: 0;
 }
-.over[data-sheet] .window {
-  grid-area: 1 / 1;
-  place-items: center;
-  padding: 26px 34px;
+/* over the artwork, and all of the screen the panel leaves */
+.over .stage {
+  z-index: 5;
+  margin: 0;
+  padding: var(--s4);
+  box-shadow: 0 0 0 100vmax var(--bg);
 }
 .plate[data-free] {
   width: 100cqw;
@@ -836,6 +856,15 @@
 }
 .getit {
   padding-bottom: var(--s3);
+}
+/* its tallest set of choices, so the stage above keeps its size whichever is showing */
+.getit > div:not(:has(.signin)) {
+  min-height: 270px;
+}
+@media (max-width: 340px) {
+  .getit > div:not(:has(.signin)) {
+    min-height: 393px;
+  }
 }
 .getit header {
   display: flex;

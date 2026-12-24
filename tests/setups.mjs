@@ -297,13 +297,7 @@ for (const w of [1440, 390])
     say('and nothing is cut off', !cut.length, cut.join(' / '));
   });
 
-// The Download panel shows what the file will be, and changes shape in one short move with nothing to wait for
-const shape = () => {
-  const plate = document.querySelector('.plate').getBoundingClientRect();
-  const c = document.querySelector('.artwin canvas');
-  const making = document.querySelectorAll('.making').length;
-  window.seen.push([performance.now(), plate.width, plate.height, c.width / c.height, making]);
-};
+// The Download panel shows what the file will be, in a box that never moves
 for (const w of [1440, 390])
   add(`the photo of a download is the file, ${w}`, { w }, async (p, say) => {
     await p.goto(`${BASE}/studio?id=${uid(4)}`);
@@ -315,51 +309,52 @@ for (const w of [1440, 390])
         .and(p.getByRole('button', { name, exact: true }))
         .first()
         .click();
-    const change = async name => {
-      await p.evaluate(`window.seen = []; window.go = true; {
-        const read = ${shape};
-        const look = () => { read(); if (window.go) requestAnimationFrame(look); };
-        look();
-      }`);
-      await press(name);
-      await p.waitForTimeout(700);
-      const seen = await p.evaluate(() => ((window.go = false), window.seen));
-      const moves = (v, i) =>
-        i && (Math.abs(v[1] - seen[i - 1][1]) > 0.3 || Math.abs(v[2] - seen[i - 1][2]) > 0.3);
-      const moved = seen.filter(moves);
-      const took = moved.length ? moved.at(-1)[0] - moved[0][0] : 0;
-      const squares = seen.some(v => v[4]);
-      const [, x, y, pic] = seen.at(-1);
-      say(
-        `${name}: one short move`,
-        took < 500 && !squares && Math.abs(x / y / pic - 1) < 0.03,
-        `${Math.round(took)}ms, squares ${squares}, ends ${x / y} holding ${pic}`
-      );
-      return x / y;
-    };
-    await change('Download');
+    const box = () =>
+      p.locator('.stage').evaluate(e => {
+        const b = e.getBoundingClientRect();
+        return [b.x, b.y, b.width, b.height].map(Math.round).join(' ');
+      });
+    const pic = p.locator('.stage img:not([data-leaving])');
+    await press('Download');
+    await p.waitForSelector('.stage[data-on]');
     await p.waitForTimeout(1800); // the others are made ahead
+    const home = await box();
     for (const [name, r] of [
       ['1:1', 1],
       ['9:16', 9 / 16],
       ['16:9', 16 / 9],
       ['4:5', 0.8]
-    ])
-      say(`${name} is ${name}`, Math.abs((await change(name)) / r - 1) < 0.02);
+    ]) {
+      await press(name);
+      await p.waitForTimeout(120);
+      const soon = await pic.evaluate(e => e.clientWidth / e.clientHeight);
+      const real = await pic.evaluate(e => e.naturalWidth / e.naturalHeight);
+      say(
+        `${name} at once, in its own shape`,
+        Math.abs(soon / r - 1) < 0.02 && Math.abs(real / r - 1) < 0.02,
+        `${soon} ${real}`
+      );
+      await p.waitForTimeout(400);
+      say(
+        `${name} alone, and the box where it was`,
+        (await p.locator('.stage img').count()) === 1 && (await box()) === home,
+        `${await box()} was ${home}`
+      );
+    }
     await press('SVG, shapes only');
-    await p.waitForFunction(() => document.querySelector('.shapes-file img')?.naturalWidth > 0);
-    const shown = await p
-      .locator('.shapes-file img')
-      .evaluate(async e => (await fetch(e.src)).text());
+    await p.waitForSelector('.stage img[data-svg]');
+    await p.waitForTimeout(400);
+    say('the box stays for the SVG', (await box()) === home, `${await box()} was ${home}`);
+    const shown = await pic.evaluate(async e => (await fetch(e.src)).text());
     const [got] = await Promise.all([p.waitForEvent('download'), press('Download SVG')]);
     const { readFileSync } = await import('node:fs');
     say('the SVG shown is the SVG saved', shown === readFileSync(await got.path(), 'utf8'));
-    await press('JPG');
-    await p.waitForSelector('.shapes-file', { state: 'detached', timeout: 4000 }).catch(() => {});
-    say('and it goes again', !(await p.locator('.shapes-file').count()));
-    await change('Back');
-    say('the panel is gone', !(await p.locator('[data-sheet-title]').count()));
-    say('one picture is left', (await p.locator('.artwin canvas').count()) === 1);
+    await press('Back');
+    await p.waitForTimeout(100);
+    say(
+      'the artwork is there, as it was',
+      !(await p.locator('.stage').count()) && !(await p.locator('[data-phase=plot]').count())
+    );
   });
 
 let next = 0;

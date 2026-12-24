@@ -83,7 +83,7 @@ import {
   useKept
 } from './studio/pictures';
 import { Guide, Plate } from './studio/plate';
-import { useStage } from './studio/stage';
+import { Stage } from './studio/stage';
 import { REROLL, rollColors } from './studio/reroll';
 import { readySeed } from './studio/seeds';
 import { Taken, Takeover } from './studio/shuffle';
@@ -506,45 +506,18 @@ function Studio({ first }) {
   };
   const inked = phase !== 'plot';
   const getting = sheet === 'download';
-  const [a, b] =
-    !getting || vector
-      ? [16, 9]
-      : flying
-        ? RATIOS[get.exportAspect]
-        : get.imageRatio === 'custom'
-          ? [dims.width, dims.height]
-          : RATIOS[get.imageRatio];
-  const filled = phone && !getting;
-  const windowed = useRef(null);
-  const stage = useStage({
-    design,
-    a,
-    b,
-    vector: getting && vector && !!f.shapes,
-    full: filled,
-    ahead:
-      getting && !flying
-        ? [
-            ...Object.values(RATIOS).map(
-              ([x, y]) => /** @type {[number, boolean]} */ ([x / y, false])
-            ),
-            ...(phone ? [/** @type {[number, boolean]} */ ([1, true])] : [])
-          ]
-        : null,
-    atOnce: flying,
-    window: windowed,
-    renderDesignBlob: site.renderDesignBlob
-  });
-  // Closed on a phone, the panel stays until the artwork is ready to take the screen back
-  const up = phone && !sheet && !stage.full ? 'download' : sheet;
-  useSheet(up, () => setSheet(null));
+  useSheet(sheet, () => setSheet(null));
+  const [a, b] = flying
+    ? RATIOS[get.exportAspect]
+    : get.imageRatio === 'custom'
+      ? [dims.width, dims.height]
+      : RATIOS[get.imageRatio];
   const plate = (
     <div
       className="window"
-      ref={windowed}
       // On a phone a tap on the artwork puts the controls away, or brings them back
       onClickCapture={
-        filled
+        phone && !getting
           ? e => {
               e.stopPropagation();
               setTucked(v => !v);
@@ -552,11 +525,7 @@ function Studio({ first }) {
           : undefined
       }
     >
-      <div
-        className="plate"
-        data-free={stage.full || undefined}
-        style={vars({ '--a': stage.a, '--b': stage.b })}
-      >
+      <div className="plate" data-free={phone || undefined} style={vars({ '--a': 16, '--b': 9 })}>
         <Marks open={phase !== 'done'} />
         <Plate
           design={design}
@@ -565,24 +534,35 @@ function Studio({ first }) {
           isHack={site.isHack}
           onPhase={site.onPhase}
           air={air}
-          fit={stage.fit}
-          waiting={stage.late}
         />
         <Guide guide={guide} />
-        {stage.svg && (
-          <div className="shapes-file">
-            <img src={stage.svg} alt="The shapes, on their own" />
-          </div>
-        )}
         <Takeover phase={phase} taken={site.taken} air={flying} />
         {mounted && (
-          <Flight design={design} flight={flight} frozen={busy?.what === 'file'} onUp={onUp} />
+          <Flight
+            design={design}
+            flight={flight}
+            frozen={getting || busy?.what === 'file'}
+            onUp={onUp}
+          />
         )}
         <div className="colorbar">
           <Shares palette={inks} shares={inked ? site.shares : null} empty={!inked} />
         </div>
       </div>
     </div>
+  );
+
+  // Laid over the artwork, which stays as it is underneath
+  const stage = getting && (
+    <Stage
+      design={design}
+      renderDesignBlob={site.renderDesignBlob}
+      flight={flying ? flight : null}
+      vector={vector && !!f.shapes}
+      a={a}
+      b={b}
+      ratios={Object.values(RATIOS)}
+    />
   );
 
   /* ---------- the controls ---------- */
@@ -787,12 +767,11 @@ function Studio({ first }) {
           className="studio over"
           data-phase={phase}
           data-open={open || undefined}
-          data-tucked={(tucked && !up) || undefined}
-          // The panel opens at once, over the artwork; the artwork takes its frame when the picture for it is ready
-          data-sheet={!stage.full || undefined}
+          data-tucked={(tucked && !sheet) || undefined}
         >
           {plate}
-          <div className="away" inert={!tucked || !!up}>
+          {stage}
+          <div className="away" inert={!tucked || !!sheet}>
             <span>
               <Emblem seed={f.seed} palette={f.palette} size={22} />
               {f.name}
@@ -802,13 +781,13 @@ function Studio({ first }) {
           <div
             className="slip"
             ref={card}
-            inert={tucked && !up}
+            inert={tucked && !sheet}
             onPointerDown={() => (card.current.dataset.touched = 'yes')}
             onInput={clear}
             onPointerUp={settle}
             onPointerCancel={settle}
           >
-            {up ? (
+            {sheet ? (
               <div className="getit">
                 {sheetHead}
                 <div>{sheetBody}</div>
@@ -851,7 +830,7 @@ function Studio({ first }) {
               </>
             )}
             <div className="actions">
-              {up ? (
+              {sheet ? (
                 sheetMain
               ) : (
                 <>
@@ -869,6 +848,7 @@ function Studio({ first }) {
         <main className="studio" data-phase={phase}>
           <div className="bench">
             {plate}
+            {stage}
             <div className="understrip">
               {title}
               <Contact s={s} />

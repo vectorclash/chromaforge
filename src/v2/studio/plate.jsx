@@ -2,7 +2,7 @@
 // line work plots, color goes down under it, and the lines come away. One picture is made per press and the
 // whole reveal is played from it. Also here: the inspector that reads the picture, and the line work that
 // follows a slider before anything is printed.
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../../render/generateArtwork';
 import { NEBULA_PIXELS_LITE } from '../../render/nebula';
@@ -56,32 +56,13 @@ const hexAt = (px, x, y) => {
     .toUpperCase();
 };
 
-// A piece drawn at w x h, and what was read off it: { img, m }
-export async function picture(design, w, h, renderDesignBlob, signal, priority = PRIORITY_PLATE) {
-  const blob = await renderDesignBlob(design, w, h, {
-    priority,
-    signal,
-    // As on the site's phone surfaces: a softer copy of the same nebula, for the screen only
-    nebulaPixels: innerWidth < 760 ? NEBULA_PIXELS_LITE : null
-  });
-  const [img, small] = await Promise.all([
-    createImageBitmap(blob),
-    createImageBitmap(blob, { resizeWidth: 240, resizeHeight: Math.round((240 * h) / w) })
-  ]);
-  const m = measure(small, resolveDesignPalette(design));
-  small.close();
-  return { img, m };
-}
-
 /**
  * The artwork, printed: old piece cleared, line work plotted, color laid under it, lines cleared.
  * `onPhase(phase, design, shares)`: 'plot' | 'ink' | 'stars' | 'done'.
  * `air`: the studio's flight, which plays UNDER this canvas (flight.jsx). While it is on, a new
  * piece is never printed flat: the plate covers the old flight, plots the new lines, and opens onto the
  * new flight (Aaron: "it feels like it's building a 2D artwork and then it just disappears").
- * `fit`: { design, img, m }, a picture already made for the shape the plate takes in this same commit (stage.js), so
- * the two change at once. `waiting`: one is being made, and late.
- * @param {{ fit?: any, waiting?: boolean, design: any, renderDesignBlob: any, isTune: () => boolean, isHack?: () => boolean, onPhase: (phase: string, design: any, shares?: number[]) => void, air?: { on: boolean, ready: (design: any) => Promise<void>, landed: () => void } | null }} props
+ * @param {{ design: any, renderDesignBlob: any, isTune: () => boolean, isHack?: () => boolean, onPhase: (phase: string, design: any, shares?: number[]) => void, air?: { on: boolean, ready: (design: any) => Promise<void>, landed: () => void } | null }} props
  */
 export function Plate({
   design,
@@ -89,9 +70,7 @@ export function Plate({
   isTune,
   isHack = () => false,
   onPhase,
-  air = null,
-  fit = null,
-  waiting = false
+  air = null
 }) {
   const flying = !!air?.on;
   const box = useRef(null);
@@ -117,29 +96,6 @@ export function Plate({
       clearTimeout(t);
     };
   }, []);
-  useLayoutEffect(() => {
-    const s = live.current;
-    if (!fit || flying || fit.design !== design) return;
-    const [cw, ch] = [box.current.clientWidth, box.current.clientHeight];
-    const dpr = Math.min(2, devicePixelRatio);
-    const c = canvas.current;
-    if (fit.fades && s.drawn && c.width && !calm()) {
-      const old = /** @type {HTMLCanvasElement} */ (c.cloneNode());
-      old.getContext('2d').drawImage(c, 0, 0);
-      old.setAttribute('aria-hidden', 'true');
-      c.after(old);
-      old.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: time.open[0] * 1000 * tempo()
-      }).onfinish = () => old.remove();
-    }
-    [c.width, c.height] = [Math.round(cw * dpr), Math.round(ch * dpr)];
-    c.getContext('2d').drawImage(fit.img, 0, 0, c.width, c.height);
-    // Close enough in size to keep, or it is quietly drawn again below
-    s.made = Math.abs(fit.img.width / c.width - 1) < 0.02 ? fit : null;
-    s.drawn = design;
-    setSize([cw, ch]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fit]);
   const [w0, h0] = size ?? [0, 0];
 
   useEffect(() => {
@@ -213,7 +169,21 @@ export function Plate({
     // The one picture everything below is played from. It is asked for before anything moves, and
     // nothing else is made until the reveal is over (usePiece `rest`): on a phone the renders share
     // the graphics chip with the page, and six of them during the reveal made every step drag.
-    const make = () => picture(design, w, h, renderDesignBlob, gone.signal);
+    const make = async () => {
+      const blob = await renderDesignBlob(design, w, h, {
+        priority: PRIORITY_PLATE,
+        signal: gone.signal,
+        // As on the site's phone surfaces: a softer copy of the same nebula, for the screen only
+        nebulaPixels: innerWidth < 760 ? NEBULA_PIXELS_LITE : null
+      });
+      const [img, small] = await Promise.all([
+        createImageBitmap(blob),
+        createImageBitmap(blob, { resizeWidth: 240, resizeHeight: Math.round((240 * h) / w) })
+      ]);
+      const m = measure(small, resolveDesignPalette(design));
+      small.close();
+      return { img, m };
+    };
     const settle = m => {
       s.px = m.px;
       s.drawn = design;
@@ -307,9 +277,6 @@ export function Plate({
     };
 
     (async () => {
-      const made = s.made;
-      s.made = null;
-      if (made?.design === design && !flying) return settle(made.m);
       if (flying) {
         await fly();
         return;
@@ -336,22 +303,9 @@ export function Plate({
         // It goes down unseen, once the takeover (shuffle.jsx) has covered the plate
         if (hacked) await run(() => performance.now() - began > 420 * tempo());
         if (!on) return;
-        // A new shape (a ratio picked for a download) starts from the old picture, cropped to it as the page
-        // already shows it, and the new one lands over that. A window being resized only wants the picture.
-        const reshaped = resized && !calm() && Math.abs(c.width / c.height / (w / h) - 1) > 0.05;
-        if (c.width !== w || c.height !== h) {
-          const old = reshaped && (await createImageBitmap(c));
-          if (!on) return old?.close();
-          [c.width, c.height] = [w, h];
-          if (old) {
-            const k = Math.max(w / old.width, h / old.height);
-            const [ow, oh] = [old.width * k, old.height * k];
-            g.drawImage(old, (w - ow) / 2, (h - oh) / 2, ow, oh);
-            old.close();
-          }
-        }
+        if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
         onPhase('ink', design, m.shares);
-        if (calm() || hacked || (resized && !reshaped)) g.drawImage(full, 0, 0);
+        if (calm() || resized || hacked) g.drawImage(full, 0, 0);
         else await lay(full, 0.22);
         settle(m);
         return;
@@ -459,7 +413,7 @@ export function Plate({
       onPointerCancel={leave}
     >
       <canvas ref={canvas} role="img" aria-label={`${nameOf(design.seed)}, the current artwork`} />
-      <Making on={held || waiting} palette={palette} />
+      <Making on={held} palette={palette} />
       {probe && (
         <div className={`probe ${probe.auto ? 'auto' : ''}`} aria-hidden="true">
           <i className="px" style={{ left: `${probe.x * 100}%` }} />
