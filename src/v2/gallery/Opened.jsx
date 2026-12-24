@@ -11,6 +11,7 @@ import { inkOn } from '../ink';
 import { Set, animate, calm, tempo } from '../motion';
 import { Button, Emblem, Marks, Shares } from '../parts';
 import Person from '../Person';
+import { usePhone } from '../phone';
 import { Flight } from '../studio/flight';
 import { Blueprint, GasPlot, StarClose, measure, useFacts } from '../studio/pictures';
 import { build } from '../studio/usePiece';
@@ -86,6 +87,7 @@ function Picture({ piece, design, onShares, from }) {
 function Side(props) {
   const { piece, design, at, of, onStep, liked } = props;
   const f = useFacts(design);
+  const phone = usePhone();
   // The pictures of its layers are drawn once the words are up
   const [still, setStill] = useState(calm());
   useEffect(() => {
@@ -100,6 +102,8 @@ function Side(props) {
   useEffect(() => setSaid(''), [piece.id]);
   const copy = async () =>
     setSaid((await copyText(buildStudioShareUrl(piece.id))) ? 'Link copied' : 'Couldn’t copy');
+  // Three to a row there
+  const word = phone ? { 'Link copied': 'Copied', 'Couldn’t copy': 'Not copied' }[said] : said;
   const likes = piece.row.likes_count || 0;
   const layers = [
     ['Shapes', f.shapes ? `${f.shapes} in ${f.style}` : 'None', <Blueprint key="b" cfg={f.cfg} />],
@@ -143,11 +147,13 @@ function Side(props) {
             <Button kind="main" onClick={props.onWear}>
               Wear it
             </Button>
-            <Button onClick={props.onStudio}>Open in studio</Button>
+            <Button onClick={props.onStudio} aria-label="Open in studio">
+              {phone ? 'Studio' : 'Open in studio'}
+            </Button>
           </>
         )}
         <Button onClick={copy}>
-          <Set text={said || 'Copy link'} />
+          <Set text={word || 'Copy link'} />
         </Button>
         <Button onClick={props.onLike} aria-pressed={liked}>
           <Set text={liked ? 'Liked' : 'Like'} />

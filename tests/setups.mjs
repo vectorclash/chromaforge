@@ -1,6 +1,6 @@
 // The same site on other people's machines: sizes, engines without something, storage turned off, two tabs.
 //   node tests/setups.mjs [engine] [part of a name: only those]
-import { BASE, cutOff, health, open, report, row, travel, uid } from './site.mjs';
+import { BASE, cutOff, flight, health, open, report, row, travel, uid } from './site.mjs';
 
 const [engine = 'chromium', only = ''] = process.argv.slice(2);
 const ok = report(`setups ${engine} ${only}`);
@@ -443,6 +443,52 @@ add('a layer picture is its settings', {}, async (p, say) => {
     say(`${part}: ${more} shows`, !(await alike(before, await picture())));
   }
 });
+
+// On a phone a piece is one screen: the whole picture, its name, and every button, before any scrolling
+for (const [w, h] of [
+  [320, 568],
+  [375, 553],
+  [390, 664],
+  [402, 700]
+])
+  add(
+    `a piece fits one screen, ${w}`,
+    {
+      w,
+      h,
+      user: true,
+      rows: [row(1), row(2, { title: 'Electromagnetic Reionization-0a66' }), flight(3)]
+    },
+    async (p, say) => {
+      for (const n of [1, 2, 3]) {
+        await p.goto(`${BASE}/gallery?piece=${uid(n)}`);
+        await p.waitForSelector('.opened .actions');
+        await p.waitForTimeout(900);
+        const r = await p.evaluate(() => {
+          const all = [
+            ...document.querySelectorAll('.opened :is(.actions, .opened-step, .opened-close) .btn')
+          ];
+          const pic = document.querySelector('.opened-pic').getBoundingClientRect();
+          return {
+            low: Math.max(...all.map(b => b.getBoundingClientRect().bottom)) - innerHeight,
+            cut: all.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent),
+            pic: [
+              pic.width,
+              pic.top,
+              document.querySelector('.opened-step').getBoundingClientRect().bottom
+            ]
+          };
+        });
+        say(`${n}: its buttons are on the screen`, r.low <= 0, `${r.low}px under it`);
+        say(`${n}: their words are whole`, !r.cut.length, r.cut.join(', '));
+        say(
+          `${n}: the picture is large and under the top row`,
+          r.pic[0] >= w * 0.7 && r.pic[1] >= r.pic[2] - 1,
+          r.pic
+        );
+      }
+    }
+  );
 
 // The gallery's pieces arrive as bars and open from where they hang: neither may be left half way, however it is
 // hurried

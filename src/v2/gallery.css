@@ -357,4 +357,51 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s4) var(--s3);
   }
+
+  /* All that matters of a piece on one screen: getting around over it, the picture from edge to edge, its
+     name, and what can be done with it. What it is made of comes after. */
+  .opened-in {
+    gap: var(--s3);
+    padding: var(--hit) var(--s4) var(--s5);
+  }
+  .opened-art {
+    width: min(100vw, 100svh - 274px);
+  }
+  .opened .marks {
+    display: none;
+  }
+  .opened-art .shares {
+    height: 10px;
+    margin: 0;
+  }
+  .opened-side {
+    gap: var(--s3);
+  }
+  .opened .actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .opened .actions > .btn-main {
+    grid-column: 1 / -1;
+  }
+  .opened .actions > :last-child:nth-child(even) {
+    grid-column: auto;
+  }
+  .opened .actions:has(> :last-child:nth-child(3)) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .opened .actions > :not(.btn-main) {
+    padding: 0 var(--s3);
+  }
+  .opened-side > .layers {
+    margin-top: var(--s3);
+  }
+  .opened-step {
+    position: absolute;
+    top: 0;
+    left: var(--s4);
+    gap: var(--s3);
+  }
+  .opened-close {
+    top: 0;
+  }
 }
