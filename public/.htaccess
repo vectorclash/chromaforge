@@ -65,7 +65,9 @@ ErrorDocument 404 /404.html
   # An hour of freshness, then a 304-cheap revalidate, bounds that at ~1h.
   # "set" rather than "always": no error response should carry a positive cache lifetime.
   <FilesMatch "\.(js|css|json|png|jpe?g|gif|svg|ico|webp|woff2?|glb|gltf|bin)$">
-    Header set Cache-Control "public, max-age=3600, must-revalidate"
+    # "no-transform": Hostinger's CDN turns PNGs into lossy WebP, and the instant mockups' maps are PNGs full
+    # of coordinates. It scrambled the bucket hat (2026-12-24). Cloudflare honours it too.
+    Header set Cache-Control "public, max-age=3600, must-revalidate, no-transform"
     Header always unset Expires
   </FilesMatch>
 </IfModule>
