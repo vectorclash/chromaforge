@@ -36,13 +36,12 @@ const FINISH_NAMES = {
 
 // A slider on one setting, or on the two ends of a range (`keys`)
 /** @param {any} props */
-function Setting({ s, keys, off = false, ...rest }) {
+function Setting({ s, keys, ...rest }) {
   const list = [].concat(keys);
   const patch = v => (list.length > 1 ? { [list[0]]: v[0], [list[1]]: v[1] } : { [list[0]]: v });
   return (
     <Slide
       {...rest}
-      off={off ? 'Lattice only' : ''}
       value={list.length > 1 ? list.map(k => s.panel.geo[k]) : s.panel.geo[list[0]]}
       onDrag={v => s.plot(patch(v))}
       onCommit={v => s.edit(patch(v))}
@@ -267,7 +266,6 @@ export function ColorPanel({ s }) {
 
 export function ShapePanel({ s }) {
   const geo = s.panel.geo;
-  const flat = geo.style !== 'lattice' && geo.style !== 'random';
   if (!s.facts.shapes)
     return (
       <div className="empty">
@@ -295,15 +293,13 @@ export function ShapePanel({ s }) {
         format={pct}
       />
       <Fold title="Fine tune">
-        <Setting
-          s={s}
-          label="Sides"
-          keys={['pointsMin', 'pointsMax']}
-          min={3}
-          max={12}
-          off={flat}
-        />
-        <Setting s={s} label="Rings" keys={['ringsMin', 'ringsMax']} min={1} max={6} off={flat} />
+        {/* Only a lattice has them, and a control that can do nothing isn't shown */}
+        {s.facts.style === 'Lattice' && (
+          <>
+            <Setting s={s} label="Sides" keys={['pointsMin', 'pointsMax']} min={3} max={12} />
+            <Setting s={s} label="Rings" keys={['ringsMin', 'ringsMax']} min={1} max={6} />
+          </>
+        )}
         <Setting
           s={s}
           label="Pieces with shapes"

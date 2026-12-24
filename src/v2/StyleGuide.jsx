@@ -478,7 +478,7 @@ function Parts({ palette }) {
               steps={100}
               format={pct}
               value={v.symmetry}
-              off="Lattice only"
+              onCommit={symmetry => set({ symmetry })}
             />
             <Check label="Link lines" on={!v.front} onToggle={off => set({ front: !off })} />
           </Fold>

@@ -287,6 +287,9 @@
   .hero .colorbar .shares {
     flex-direction: row;
   }
+  .hero[data-phase='plot'] .colorbar .shares > i + i {
+    box-shadow: inset 1px 0 0 var(--line);
+  }
   .hero .colorbar .shares > :not(:last-child) > .ink {
     right: -1px;
     bottom: 0;

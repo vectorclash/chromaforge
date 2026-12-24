@@ -274,9 +274,6 @@ body:has(.v2) {
 .two .rule input::-moz-range-thumb {
   pointer-events: auto;
 }
-.slide[data-off] .rule {
-  opacity: 0.35;
-}
 
 /* a name can be one very long word */
 .v2 :is(h1, h2, h3) {
@@ -789,6 +786,22 @@ body:has(.v2) {
   padding: var(--s3) var(--s6);
   font: var(--t-label);
   line-height: var(--hit);
+}
+.foot .insta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.foot .insta svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.foot .insta .dot {
+  fill: currentColor;
+  stroke: none;
 }
 .foot nav {
   display: flex;

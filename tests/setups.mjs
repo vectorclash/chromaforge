@@ -414,9 +414,11 @@ add('a layer picture is its settings', {}, async (p, say) => {
     const picture = async () => {
       await p.waitForTimeout(900);
       let was = '';
-      for (let i = 0; i < 12; i++) {
+      let same = 0; // a machine with other things to do can stand still for a moment before it draws
+      for (let i = 0; i < 30; i++) {
         const now = (await art.screenshot()).toString('base64');
-        if (now === was) return now;
+        same = now === was ? same + 1 : 0;
+        if (same === 4) return now;
         was = now;
         await p.waitForTimeout(350);
       }

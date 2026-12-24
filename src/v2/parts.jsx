@@ -11,11 +11,18 @@ import './v2.css';
 const vars = v => /** @type {any} */ (v);
 
 // The root of every v2 page: the look, and the current artwork's accent
+// A link in the header or the footer to the very page they are on goes back to its top
+const toTop = e => {
+  const a = e.target.closest?.('.top a, .foot a');
+  if (a && a.origin === location.origin && a.pathname === location.pathname) scrollTo(0, 0);
+};
+
 export function V2Root({ palette, children, ...rest }) {
   const accent = inksOf(palette)[0];
   return (
     <div
       className="v2"
+      onClickCapture={toTop}
       style={vars({ ...cssVars, '--accent': accent, '--on-accent': inkOn(accent) })}
       {...rest}
     >
@@ -134,7 +141,7 @@ export function Stepper({ label, value, min, max, format = String, onChange }) {
 }
 
 // `value` is a number, or [low, high]. `onDrag` runs while it is held, `onCommit` when it is let go: what is
-// expensive waits for the second. `steps`: slider steps to 1. `off`: a word to show instead, when it does nothing.
+// expensive waits for the second. `steps`: slider steps to 1.
 /** @param {any} props */
 export function Slide({
   label,
@@ -143,7 +150,6 @@ export function Slide({
   max,
   steps = 1,
   format = String,
-  off = '',
   onDrag,
   onCommit,
   onRelease
@@ -161,9 +167,9 @@ export function Slide({
   const said =
     two && list[0] !== list[1] ? `${format(list[0])} to ${format(list[1])}` : format(list[0]);
   return (
-    <div className={`ctl slide ${two ? 'two' : ''}`} data-off={off || undefined}>
+    <div className={`ctl slide ${two ? 'two' : ''}`}>
       <span className="ctl-name">{label}</span>
-      <span className="data">{off || said}</span>
+      <span className="data">{said}</span>
       <div
         className="rule"
         style={vars({ '--lo': `${Math.min(lo, hi)}%`, '--hi': `${Math.max(lo, hi)}%` })}
@@ -174,7 +180,6 @@ export function Slide({
             min={Math.round(min * steps)}
             max={Math.round(max * steps)}
             value={Math.round(v * steps)}
-            disabled={!!off}
             aria-label={two ? `${i ? 'Largest' : 'Smallest'} ${label}` : label}
             // Pushed against the far end together, the lower thumb has to stay reachable
             style={two && i === 0 && at(v) > 50 ? { zIndex: 2 } : undefined}

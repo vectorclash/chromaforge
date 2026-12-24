@@ -15,21 +15,17 @@ export default function Footer({ palette }) {
           <Link to="/terms">Terms</Link>
           <Link to="/privacy">Privacy</Link>
           <a
+            className="insta"
             href="https://www.instagram.com/chromaforge.app/"
             target="_blank"
             rel="noopener noreferrer"
           >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4.2" />
+              <circle className="dot" cx="17" cy="7" r="1.2" />
+            </svg>
             Instagram
-          </a>
-          <a
-            href="https://bsky.app/profile/vectorclash.bsky.social"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Bluesky
-          </a>
-          <a href="https://github.com/vectorclash" target="_blank" rel="noopener noreferrer">
-            GitHub
           </a>
         </nav>
       </div>
