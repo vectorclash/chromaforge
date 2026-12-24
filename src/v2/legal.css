@@ -2,11 +2,53 @@
 .legal {
   padding: var(--s6) var(--s6) var(--s7);
 }
-.legal * {
+.legal > div * {
   animation: none !important;
 }
-.legal > div {
-  max-width: 680px;
+.legal {
+  display: grid;
+  grid-template-columns: minmax(0, 680px) 260px;
+  justify-content: space-between;
+  gap: var(--s7);
+}
+.legal section {
+  scroll-margin-top: 76px;
+}
+/* its sections, beside it all the way down */
+.legal-parts {
+  position: sticky;
+  top: 92px;
+  align-self: start;
+  display: grid;
+  max-height: calc(100dvh - 108px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.v2 .legal-parts a {
+  padding: var(--s2) 0 var(--s2) var(--s3);
+  font: var(--t-label);
+  color: var(--dim);
+  text-decoration: none;
+  background:
+    linear-gradient(var(--fg), var(--fg)) 0 0 / 3px 0 no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 0 / 1px 100% no-repeat;
+  transition: background-size var(--d-glide) var(--glide);
+}
+.v2 .legal-parts a:is(:hover, [aria-current]) {
+  color: var(--fg);
+}
+.v2 .legal-parts [aria-current] {
+  background-size:
+    3px 100%,
+    1px 100%;
+}
+@media (max-width: 1000px) {
+  .legal {
+    grid-template-columns: minmax(0, 680px);
+  }
+  .legal-parts {
+    display: none;
+  }
 }
 .legal header {
   margin-bottom: var(--s2);
@@ -44,7 +86,7 @@
 .v2 .legal li {
   margin-bottom: var(--s2);
 }
-.v2 .legal a {
+.v2 .legal > div a {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 4px;
