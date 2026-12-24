@@ -109,11 +109,11 @@ export default function SavedPic({ row, palette = undefined, nth = 0 }) {
   }, [row, lost, renderDesignBlob]);
   return (
     <span className="pic" ref={box}>
+      {palette && <Bars key={row.id} id={row.id} palette={palette} nth={nth} />}
       {getThumbnailUrl(row.user_id, row.id) && (
         <GalleryThumbnail design={row} className="" onFail={() => setLost(true)} />
       )}
       {sharp && <img className="pic-sharp" src={sharp} alt="" />}
-      {palette && <Bars key={row.id} id={row.id} palette={palette} nth={nth} />}
     </span>
   );
 }

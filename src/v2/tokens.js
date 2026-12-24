@@ -58,6 +58,7 @@ export const time = {
   press: [0.2, 'The flicker of a pressed button.'],
   set: [0.2, 'A word set in place, its letters in no order.'],
   glide: [0.2, 'Something moves: a mark, a switch, a slider’s run.'],
+  travel: [0.4, 'A picture crosses the screen, from the wall to full size and back.'],
   open: [0.26, 'Something larger opens: a section, the menu, a panel.'],
   step: [0.04, 'Between one thing and the next, when several come together.'],
   drift: [0.5, 'The inspector, going from star to star.'],
@@ -65,6 +66,8 @@ export const time = {
 };
 // Most of the way at once, then settling. The only curve anything moves on.
 export const curve = [0.16, 1, 0.3, 1];
+// ...but one: a picture crossing the screen has too far to go for that, and sets off gently
+export const far = [0.4, 0, 0.1, 1];
 
 // The same curve for canvas and script (a cubic bezier solved for x)
 export function glide(x) {
@@ -95,6 +98,7 @@ export const cssVars = {
   ...Object.fromEntries(Object.entries(space).map(([k, v]) => [`--s${k}`, v])),
   '--hit': hit,
   '--glide': `cubic-bezier(${curve.join(', ')})`,
+  '--far': `cubic-bezier(${far.join(', ')})`,
   // Every duration is multiplied by --k, which slow motion raises (motion.jsx setSlow)
   ...Object.fromEntries(
     Object.entries(time).map(([k, [v]]) => [`--d-${k}`, `calc(${v}s * var(--k, 1))`])

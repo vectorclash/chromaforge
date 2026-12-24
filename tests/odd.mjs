@@ -58,8 +58,9 @@ try {
   for (let i = 0; i < shown; i++) {
     const name = (await p.locator('.pieces .card-name').nth(i).innerText()).slice(0, 24);
     await p.locator('.pieces .card').nth(i).click();
-    await p.waitForSelector('.opened', { timeout: 4000 });
-    await p.waitForTimeout(350);
+    // Landed, and what it is made of there
+    await p.waitForSelector('.opened:not([data-move]) .actions', { timeout: 4000 });
+    await p.waitForTimeout(250);
     const box = await p
       .locator('.opened')
       .evaluate(e => [e.scrollWidth - e.clientWidth, e.innerText.length]);

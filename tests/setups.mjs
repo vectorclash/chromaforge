@@ -462,8 +462,20 @@ for (const w of [1440, 390])
       await p.waitForTimeout(600);
       say(`closed ${wait}ms after it opened, it is gone`, (await up()) === 0);
     }
+    // It has to be seen on the way, not only at both ends
+    await p.evaluate(() => {
+      window.widths = [];
+      const look = () => {
+        const w = document.querySelector('.opened-pic')?.getBoundingClientRect().width;
+        if (w) window.widths.push(Math.round(w));
+        requestAnimationFrame(look);
+      };
+      look();
+    });
     await tile.click();
-    await p.waitForTimeout(900);
+    await p.waitForTimeout(1200);
+    const steps = await p.evaluate(() => new Set(window.widths).size);
+    say('its picture travels', steps > 6, `${steps} sizes`);
     const whole = () =>
       p.evaluate(() => {
         const pic = document.querySelector('.opened-pic');
@@ -471,7 +483,7 @@ for (const w of [1440, 390])
         const side = document.querySelector('.opened-side > :last-child');
         return (
           getComputedStyle(pic).transform === 'none' &&
-          /^(none|inset\((0(px|%)? ?)+\))$/.test(getComputedStyle(still).clipPath) &&
+          Math.abs(still.getBoundingClientRect().left - pic.getBoundingClientRect().left) < 1 &&
           getComputedStyle(side).opacity === '1'
         );
       });
@@ -483,6 +495,7 @@ for (const w of [1440, 390])
     await p.goBack();
     await p.waitForTimeout(500);
     say('Back closes it', (await up()) === 0);
+    say('its place on the wall is filled again', (await onScreen(p, '.pic[data-away]')) === 0);
     say('and the gallery is still there', (await onScreen(p, '[data-piece]')) > 1);
   });
 

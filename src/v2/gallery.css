@@ -130,28 +130,27 @@
 .bars i {
   flex: 1;
   margin-right: -1px;
+  transform-origin: 0 100%;
   animation: bar-up var(--d-open) var(--glide) calc(var(--n) * var(--d-step) / 2) backwards;
 }
 .bars i:last-child {
   margin: 0;
 }
 .bars[data-off] i {
+  transform-origin: 0 0;
   animation: bar-off var(--d-open) var(--glide) calc(var(--at) * var(--d-step)) both;
 }
 @keyframes bar-up {
   from {
-    clip-path: inset(100% 0 0);
+    transform: scaleY(0);
   }
 }
 @keyframes bar-off {
-  from {
-    clip-path: inset(0);
-  }
   to {
-    clip-path: inset(0 0 100%);
+    transform: scaleY(0);
   }
 }
-.pic:has(> .bars) > img {
+.bars ~ img {
   transition: none;
 }
 .gal-tabs .data {
@@ -198,7 +197,7 @@
   outline: none;
   overflow-y: auto;
   overscroll-behavior: contain;
-  animation: shade var(--d-appear) linear;
+  animation: shade var(--d-press) linear;
 }
 .opened::backdrop {
   background: none;
@@ -214,7 +213,7 @@
 }
 .opened[data-move='out'] {
   background: transparent;
-  transition: background var(--d-open) linear;
+  transition: background var(--d-press) linear var(--d-appear);
 }
 .opened :is(.opened-side > *, .shares, .opened-close) {
   transition: opacity var(--d-appear) linear;
@@ -222,11 +221,14 @@
 .opened[data-move] :is(.opened-side > *, .opened-art > .shares, .opened-close) {
   opacity: 0;
 }
-.opened:not([data-move]) .opened-side > :nth-child(2) {
-  transition-delay: var(--d-step);
+.opened-side > * {
+  animation: appear var(--d-appear) linear backwards;
 }
-.opened:not([data-move]) .opened-side > :nth-child(n + 3) {
-  transition-delay: calc(2 * var(--d-step));
+.opened-side > :nth-child(2) {
+  animation-delay: var(--d-step);
+}
+.opened-side > :nth-child(n + 3) {
+  animation-delay: calc(2 * var(--d-step));
 }
 .opened .marks i {
   transition:
@@ -253,6 +255,10 @@
 .opened-pic {
   position: relative;
   overflow: hidden;
+  transform-origin: 0 0;
+}
+.pic[data-away] {
+  opacity: 0;
 }
 .opened-was,
 .opened-still,

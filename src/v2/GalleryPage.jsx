@@ -355,7 +355,7 @@ export default function GalleryPage() {
               <li key={p.id}>
                 <Tile
                   piece={p}
-                  nth={i % PAGE}
+                  nth={i < PAGE ? i : 0}
                   onOpen={() => show(p)}
                   onOver={on => setOver(on ? bar.findIndex(q => q.id === p.id) : null)}
                 >
