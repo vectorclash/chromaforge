@@ -836,6 +836,10 @@ body:has(.v2) [data-toast] {
   gap: 6px;
   min-width: 0;
 }
+.by-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* a piece drawn to fit whatever box it is given (PiecePic.jsx): the page says how tall */
 .piece-pic {
   display: block;

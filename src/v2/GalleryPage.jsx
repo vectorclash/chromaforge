@@ -364,7 +364,7 @@ export default function GalleryPage() {
                   ) : (
                     <span className="by">
                       <Person id={p.row.user_id} url={p.row.profiles?.avatar_url} size={18} />
-                      {p.by}
+                      <span className="by-name">{p.by}</span>
                     </span>
                   )}
                 </Tile>
