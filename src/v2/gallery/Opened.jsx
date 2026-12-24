@@ -11,7 +11,7 @@ import { inkOn } from '../ink';
 import { Set, animate, calm, tempo } from '../motion';
 import { Button, Emblem, Marks, Shares } from '../parts';
 import Person from '../Person';
-import { usePhone } from '../phone';
+import { useNarrow } from '../phone';
 import { Flight } from '../studio/flight';
 import { Blueprint, GasPlot, StarClose, measure, useFacts } from '../studio/pictures';
 import { build } from '../studio/usePiece';
@@ -87,7 +87,7 @@ function Picture({ piece, design, onShares, from }) {
 function Side(props) {
   const { piece, design, at, of, onStep, liked } = props;
   const f = useFacts(design);
-  const phone = usePhone();
+  const narrow = useNarrow();
   // The pictures of its layers are drawn once the words are up
   const [still, setStill] = useState(calm());
   useEffect(() => {
@@ -103,7 +103,7 @@ function Side(props) {
   const copy = async () =>
     setSaid((await copyText(buildStudioShareUrl(piece.id))) ? 'Link copied' : 'Couldn’t copy');
   // Three to a row there
-  const word = phone ? { 'Link copied': 'Copied', 'Couldn’t copy': 'Not copied' }[said] : said;
+  const word = narrow ? { 'Link copied': 'Copied', 'Couldn’t copy': 'Not copied' }[said] : said;
   const likes = piece.row.likes_count || 0;
   const layers = [
     ['Shapes', f.shapes ? `${f.shapes} in ${f.style}` : 'None', <Blueprint key="b" cfg={f.cfg} />],
@@ -125,18 +125,32 @@ function Side(props) {
           <span className="data dim by">
             <Person id={piece.row.user_id} url={piece.row.profiles?.avatar_url} size={22} />
             <Set text={piece.by} />
+            {narrow && (
+              <span
+                className="tiny"
+                role="img"
+                aria-label={layers.map(l => l.slice(0, 2).join(', ')).join('. ')}
+              >
+                {layers.map(([name, , art]) => (
+                  <i key={String(name)}>{art}</i>
+                ))}
+              </span>
+            )}
           </span>
         </div>
       </div>
-      <div className="layers">
-        {layers.map(([name, note, art]) => (
-          <div className="layer" key={String(name)}>
-            <span className="layer-art">{art}</span>
-            <span className="layer-name">{name}</span>
-            <span className="data dim">{note}</span>
-          </div>
-        ))}
-      </div>
+      {/* Nothing here can be pressed, so it is never something to scroll for (Aaron): tiny, by the name, instead */}
+      {!narrow && (
+        <div className="layers">
+          {layers.map(([name, note, art]) => (
+            <div className="layer" key={String(name)}>
+              <span className="layer-art">{art}</span>
+              <span className="layer-name">{name}</span>
+              <span className="data dim">{note}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="actions">
         {piece.flies ? (
           <Button kind="main" onClick={props.onStudio}>
@@ -148,7 +162,7 @@ function Side(props) {
               Wear it
             </Button>
             <Button onClick={props.onStudio} aria-label="Open in studio">
-              {phone ? 'Studio' : 'Open in studio'}
+              {narrow ? 'Studio' : 'Open in studio'}
             </Button>
           </>
         )}

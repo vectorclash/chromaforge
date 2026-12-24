@@ -322,29 +322,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 900px) {
-  .opened-in {
-    grid-template-columns: minmax(0, 1fr);
-    place-content: start stretch;
-    gap: var(--s5);
-    padding: 60px var(--s4) var(--s5);
-  }
-  .opened-art {
-    width: min(100%, 100dvh - 300px);
-    justify-self: center;
-  }
-  /* what can be done with it, before what it is made of */
-  .opened-side > .layers {
-    order: 1;
-  }
-  .opened-side > :is(.opened-own, .opened-step) {
-    order: 2;
-  }
-  .opened-close {
-    top: var(--s2);
-    right: var(--s4);
-  }
-}
 @media (max-width: 759px) {
   .gallery {
     padding: var(--s5) var(--s4) var(--s6);
@@ -357,14 +334,18 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s4) var(--s3);
   }
-
-  /* All that matters of a piece on one screen: getting around over it, the picture from edge to edge, its
-     name, and what can be done with it. What it is made of comes after. */
+}
+/* All that matters of a piece on one screen: getting around over it, the picture from edge to edge, its name, and
+   what can be done with it. What it is made of has room beside it on a wider screen, and is left out here. */
+@media (max-width: 900px) {
   .opened-in {
+    grid-template-columns: minmax(0, 1fr);
+    place-content: start stretch;
     gap: var(--s3);
     padding: var(--hit) var(--s4) var(--s5);
   }
   .opened-art {
+    justify-self: center;
     width: min(100vw, 100svh - 274px);
   }
   .opened .marks {
@@ -376,6 +357,36 @@
   }
   .opened-side {
     gap: var(--s3);
+  }
+  .opened .piece > div {
+    flex: 1;
+  }
+  .opened .by {
+    display: flex;
+  }
+  /* its layers, as small as they can be and still be told apart */
+  .tiny {
+    display: flex;
+    gap: var(--s1);
+    margin-left: auto;
+  }
+  .tiny > i {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  /* drawn three times the size, so its lines come out fine */
+  .tiny .plot {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 300%;
+    height: 300%;
+    object-fit: cover;
+    scale: 0.3334;
+    transform-origin: 0 0;
   }
   .opened .actions {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -392,9 +403,6 @@
   .opened .actions > :not(.btn-main) {
     padding: 0 var(--s3);
   }
-  .opened-side > .layers {
-    margin-top: var(--s3);
-  }
   .opened-step {
     position: absolute;
     top: 0;
@@ -403,5 +411,25 @@
   }
   .opened-close {
     top: 0;
+    right: var(--s4);
+  }
+}
+/* a phone on its side has the picture on the left, as tall as the screen */
+@media (max-width: 900px) and (min-aspect-ratio: 5/4) {
+  .opened-in {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    gap: var(--s5);
+    padding: var(--s4);
+  }
+  .opened-art {
+    width: min(100svh - 2 * var(--s4) - 10px, 50vw);
+  }
+  .opened-side {
+    padding-top: var(--hit);
+  }
+  .opened-step {
+    left: auto;
+    right: calc(var(--s4) + 60px);
   }
 }

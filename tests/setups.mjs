@@ -449,7 +449,9 @@ for (const [w, h] of [
   [320, 568],
   [375, 553],
   [390, 664],
-  [402, 700]
+  [402, 700],
+  [820, 1106],
+  [740, 360]
 ])
   add(
     `a piece fits one screen, ${w}`,
@@ -480,10 +482,14 @@ for (const [w, h] of [
           };
         });
         say(`${n}: its buttons are on the screen`, r.low <= 0, `${r.low}px under it`);
+        say(
+          `${n}: its three layers are there`,
+          (await p.locator('.tiny > i:has(.plot)').count()) === 3
+        );
         say(`${n}: their words are whole`, !r.cut.length, r.cut.join(', '));
         say(
           `${n}: the picture is large and under the top row`,
-          r.pic[0] >= w * 0.7 && r.pic[1] >= r.pic[2] - 1,
+          r.pic[0] >= Math.min(w, h) * 0.7 && (w > h || r.pic[1] >= r.pic[2] - 1),
           r.pic
         );
       }
