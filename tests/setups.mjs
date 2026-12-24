@@ -298,6 +298,43 @@ for (const w of [1440, 390])
   });
 
 // The Download panel shows what the file will be
+add(
+  'the photo on a phone changes once as the panel opens and closes',
+  { w: 390 },
+  async (p, say) => {
+    await p.goto(`${BASE}/studio?id=${uid(4)}`);
+    await p.waitForSelector('[data-phase=done]');
+    await p.waitForTimeout(500);
+    await p.evaluate(() => {
+      window.seen = [];
+      const look = () => {
+        const c = document.querySelector('.artwin canvas');
+        const b = c.getBoundingClientRect();
+        window.seen.push([b.width / b.height, c.width / c.height, Math.round(b.top)]);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    const press = name =>
+      p
+        .locator('main :not([inert] *)')
+        .and(p.getByRole('button', { name, exact: true }))
+        .first()
+        .click();
+    await press('Download');
+    await p.waitForTimeout(900);
+    await press('Back');
+    await p.waitForTimeout(900);
+    const seen = await p.evaluate(() => window.seen);
+    const off = seen.filter(([box, pic]) => Math.abs(box / pic - 1) > 0.03).length;
+    say('the frame and the picture together', !off, `${off} of ${seen.length} apart`);
+    const places = seen.filter(
+      (v, i) => !i || v[2] !== seen[i - 1][2] || Math.abs(v[0] - seen[i - 1][0]) > 0.01
+    );
+    say('in, and out again', places.length === 3, places.map(v => v.join(' ')).join(' / '));
+    say('the panel is gone', !(await p.locator('.getit').count()));
+  }
+);
 add('the photo of a download is the file', {}, async (p, say) => {
   await p.goto(`${BASE}/studio?id=${uid(4)}`);
   await p.waitForSelector('[data-phase=done]');

@@ -9,21 +9,27 @@ import { nameOf } from './pictures';
 
 const LATE = 500; // then squares come over the old one
 
-// The plate's size at a ratio, by the same rule as .plate
-function sizeAt(win, ratio) {
+// The size the plate will be, by the same rules as .plate: a ratio inside its window, or all of a phone's screen. On a
+// phone the window itself changes with it (.over[data-sheet]), so it is put that way to be measured, and put back.
+function sizeAt(win, ratio, full) {
+  const over = /** @type {HTMLElement | null} */ (win.closest('.over'));
+  const was = over?.hasAttribute('data-sheet');
+  over?.toggleAttribute('data-sheet', !full);
   const s = getComputedStyle(win);
   const w = win.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
   const h = win.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+  over?.toggleAttribute('data-sheet', was);
+  if (full) return [w, h];
   const wide = Math.min(w, h * ratio);
   return [wide, wide / ratio];
 }
 
 /**
- * @param {{ design: any, a: number, b: number, vector: boolean, atOnce: boolean, window: { current: HTMLElement | null }, renderDesignBlob: any }} o
- *   `atOnce`: the whole page is changing with it, or a flight is what shows (it redraws itself)
+ * @param {{ design: any, a: number, b: number, full: boolean, vector: boolean, atOnce: boolean, window: { current: HTMLElement | null }, renderDesignBlob: any }} o
+ *   `full`: a phone's whole screen, whatever the ratio. `atOnce`: a flight is what shows, and it redraws itself
  */
-export function useStage({ design, a, b, vector, atOnce, window: win, renderDesignBlob }) {
-  const [stage, setStage] = useState({ a, b, svg: '', fit: null });
+export function useStage({ design, a, b, full, vector, atOnce, window: win, renderDesignBlob }) {
+  const [stage, setStage] = useState({ a, b, full, svg: '', fit: null });
   const [late, setLate] = useState(false);
   const now = useRef(stage);
   now.current = stage;
@@ -41,10 +47,11 @@ export function useStage({ design, a, b, vector, atOnce, window: win, renderDesi
       }, 1000);
     };
     if (!vector && (atOnce || calm())) {
-      if (old.svg || old.a !== a || old.b !== b) swap({ a, b, svg: '', fit: null });
+      if (old.svg || old.full !== full || old.a !== a || old.b !== b)
+        swap({ a, b, full, svg: '', fit: null });
       return undefined;
     }
-    const same = Math.abs(old.a / old.b / (a / b) - 1) < 0.005;
+    const same = old.full === full && (full || Math.abs(old.a / old.b / (a / b) - 1) < 0.005);
     if (!vector && same && !old.svg) return undefined;
     const gone = new AbortController();
     const slow = setTimeout(() => setLate(true), LATE * tempo());
@@ -54,22 +61,22 @@ export function useStage({ design, a, b, vector, atOnce, window: win, renderDesi
       if (gone.signal.aborted) return;
       if (vector) {
         const file = shapesFile(design, nameOf(design.seed));
-        if (!file) return swap({ ...old, svg: '', fit: null });
+        if (!file) return swap({ a, b, full, svg: '', fit: null });
         const svg = URL.createObjectURL(file.blob);
         const img = new Image();
         img.src = svg;
         await img.decode().catch(() => {});
         if (gone.signal.aborted) return URL.revokeObjectURL(svg);
-        return swap({ a: file.width, b: file.height, svg, fit: null });
+        return swap({ a: file.width, b: file.height, full, svg, fit: null });
       }
       const dpr = Math.min(2, devicePixelRatio);
-      const [w, h] = sizeAt(win.current, a / b).map(v => Math.round(v * dpr));
+      const [w, h] = sizeAt(win.current, a / b, full).map(v => Math.round(v * dpr));
       const got = await picture(design, w, h, renderDesignBlob, gone.signal);
       if (gone.signal.aborted) return got.img.close();
-      return swap({ a, b, svg: '', fit: { design, ...got } });
+      return swap({ a, b, full, svg: '', fit: { design, ...got } });
     })()
       // It could not be made ahead: the plate draws it in place, as it does for a resized window
-      .catch(() => !gone.signal.aborted && swap({ a, b, svg: '', fit: null }))
+      .catch(() => !gone.signal.aborted && swap({ a, b, full, svg: '', fit: null }))
       .finally(() => {
         clearTimeout(slow);
         if (!gone.signal.aborted) setLate(false);
@@ -80,6 +87,6 @@ export function useStage({ design, a, b, vector, atOnce, window: win, renderDesi
       setLate(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [design, a / b, vector, atOnce]);
+  }, [design, a / b, full, vector, atOnce]);
   return { ...stage, late };
 }

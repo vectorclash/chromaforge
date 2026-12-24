@@ -506,7 +506,6 @@ function Studio({ first }) {
   };
   const inked = phase !== 'plot';
   const getting = sheet === 'download';
-  useSheet(sheet, () => setSheet(null));
   const [a, b] =
     !getting || vector
       ? [16, 9]
@@ -517,21 +516,19 @@ function Studio({ first }) {
           : RATIOS[get.imageRatio];
   const filled = phone && !getting;
   const windowed = useRef(null);
-  // On a phone the panel opening or closing changes the whole screen, and the plate goes with it
-  const opened = useRef(getting);
-  const turning = phone && opened.current !== getting;
-  useEffect(() => {
-    opened.current = getting;
-  });
   const stage = useStage({
     design,
     a,
     b,
     vector: getting && vector && !!f.shapes,
-    atOnce: flying || filled || turning,
+    full: filled,
+    atOnce: flying,
     window: windowed,
     renderDesignBlob: site.renderDesignBlob
   });
+  // Closed on a phone, the panel stays until the artwork is ready to take the screen back
+  const up = phone && !sheet && !stage.full ? 'download' : sheet;
+  useSheet(up, () => setSheet(null));
   const plate = (
     <div
       className="window"
@@ -548,7 +545,7 @@ function Studio({ first }) {
     >
       <div
         className="plate"
-        data-free={filled || undefined}
+        data-free={stage.full || undefined}
         style={vars({ '--a': stage.a, '--b': stage.b })}
       >
         <Marks open={phase !== 'done'} />
@@ -781,11 +778,12 @@ function Studio({ first }) {
           className="studio over"
           data-phase={phase}
           data-open={open || undefined}
-          data-tucked={(tucked && !sheet) || undefined}
-          data-sheet={getting || undefined}
+          data-tucked={(tucked && !up) || undefined}
+          // The panel opens at once, over the artwork; the artwork takes its frame when the picture for it is ready
+          data-sheet={!stage.full || undefined}
         >
           {plate}
-          <div className="away" inert={!tucked || !!sheet}>
+          <div className="away" inert={!tucked || !!up}>
             <span>
               <Emblem seed={f.seed} palette={f.palette} size={22} />
               {f.name}
@@ -795,13 +793,13 @@ function Studio({ first }) {
           <div
             className="slip"
             ref={card}
-            inert={tucked && !sheet}
+            inert={tucked && !up}
             onPointerDown={() => (card.current.dataset.touched = 'yes')}
             onInput={clear}
             onPointerUp={settle}
             onPointerCancel={settle}
           >
-            {sheet ? (
+            {up ? (
               <div className="getit">
                 {sheetHead}
                 <div>{sheetBody}</div>
@@ -844,7 +842,7 @@ function Studio({ first }) {
               </>
             )}
             <div className="actions">
-              {sheet ? (
+              {up ? (
                 sheetMain
               ) : (
                 <>
