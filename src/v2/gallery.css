@@ -317,6 +317,167 @@
   right: var(--s6);
 }
 
+/* A piece taken apart (Apart.jsx). Each layer lies over the picture, exactly where it does in the piece. */
+.opened-pic {
+  -webkit-tap-highlight-color: transparent;
+}
+.sheets,
+.sheet {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sheet {
+  z-index: 2;
+  visibility: hidden;
+  background: var(--bg);
+}
+.sheet-stars {
+  background: var(--black);
+}
+.sheet > .plot {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.sheet[data-is] {
+  visibility: visible;
+}
+.sheet[data-is='on'] {
+  animation: sheet-in var(--d-open) var(--glide);
+}
+.sheet[data-is='was'] {
+  animation: sheet-out var(--d-open) var(--glide) forwards;
+}
+@keyframes sheet-in {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes sheet-out {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 100%);
+    visibility: hidden;
+  }
+}
+.apart {
+  --high: 60px;
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  transform: translateY(var(--high));
+  transition: transform var(--d-open) var(--glide);
+}
+.apart[data-up] {
+  transform: none;
+}
+.opened[data-move] :is(.apart, .sheets) {
+  opacity: 0;
+}
+/* its handle: the three of them, line, ink and color. It rides up with them. */
+.apart-tab {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 72px;
+  height: var(--hit);
+}
+.apart-tab::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 56px;
+  height: 24px;
+  background: var(--bg);
+}
+.apart-tab i {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  margin: 0 5px 7px 0;
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+.apart-tab i:nth-child(2) {
+  background: var(--fg);
+}
+.apart-tab i:last-child {
+  margin-right: 8px;
+  background: var(--accent);
+}
+.apart-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: var(--high);
+  background: var(--bg);
+}
+.apart-row button {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  padding: 0 var(--s2);
+  text-align: left;
+}
+.apart-row button + button {
+  border-left: 1px solid var(--line);
+}
+.apart-row [aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+}
+.apart-art {
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 0 0 1px var(--line);
+}
+/* drawn twice the size, so its lines come out fine */
+.apart-art .plot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 200%;
+  object-fit: cover;
+  scale: 0.5;
+  transform-origin: 0 0;
+}
+.apart-name {
+  min-width: 0;
+  font: var(--t-label);
+}
+.apart-name .data {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 359px) {
+  .apart-art {
+    display: none;
+  }
+}
+/* beside the picture, the same three */
+.opened .layers .layer {
+  text-align: left;
+}
+.opened .layers [aria-pressed='true'] .layer-art::after {
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+
 @media (max-width: 1100px) {
   .pieces {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -357,36 +518,6 @@
   }
   .opened-side {
     gap: var(--s3);
-  }
-  .opened .piece > div {
-    flex: 1;
-  }
-  .opened .by {
-    display: flex;
-  }
-  /* its layers, as small as they can be and still be told apart */
-  .tiny {
-    display: flex;
-    gap: var(--s1);
-    margin-left: auto;
-  }
-  .tiny > i {
-    position: relative;
-    width: 28px;
-    height: 28px;
-    overflow: hidden;
-    box-shadow: 0 0 0 1px var(--line);
-  }
-  /* drawn three times the size, so its lines come out fine */
-  .tiny .plot {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 300%;
-    height: 300%;
-    object-fit: cover;
-    scale: 0.3334;
-    transform-origin: 0 0;
   }
   .opened .actions {
     grid-template-columns: repeat(3, minmax(0, 1fr));

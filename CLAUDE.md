@@ -7909,3 +7909,9 @@ room for a two-line name, so Generate never moves between pieces.
 **The crossbody bag's weave (744) banded** at every size but its own. Its flat views are softened in
 `calibrate-instant-mockup.mjs` (`FINE_WEAVE`): the photo by under a pixel, and the half-size mid-tone map from much
 flatter fabric, since THAT is where the wide ripples came from. Smoothing the photo as much made it plastic.
+**A gallery piece comes apart (`src/v2/gallery/Apart.jsx`, 2026-12-24, Aaron's idea).** The layer blocks were
+something to scroll past that did nothing. On a phone they rise over the picture when it is touched, and each one,
+pressed, shows that layer alone in place of the piece, drawn at the picture's own square shape so it lies exactly
+where it does in the piece. A tab in the corner is the lasting sign that they are there; the first two pieces opened
+on a visit also show them for a moment. Beside the picture on a computer, the same blocks do the same. An opened
+piece names its maker in words only: their round emblem next to the piece's own read as two of the same thing.

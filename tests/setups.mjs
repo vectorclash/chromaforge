@@ -482,10 +482,7 @@ for (const [w, h] of [
           };
         });
         say(`${n}: its buttons are on the screen`, r.low <= 0, `${r.low}px under it`);
-        say(
-          `${n}: its three layers are there`,
-          (await p.locator('.tiny > i:has(.plot)').count()) === 3
-        );
+        say(`${n}: its tab is on the picture`, await p.locator('.apart-tab').isVisible());
         say(`${n}: their words are whole`, !r.cut.length, r.cut.join(', '));
         say(
           `${n}: the picture is large and under the top row`,
@@ -493,6 +490,80 @@ for (const [w, h] of [
           r.pic
         );
       }
+    }
+  );
+
+// A piece taken apart: by touch on a phone, by its layers' own blocks beside the picture
+for (const w of [390, 1440])
+  add(
+    `a piece comes apart, ${w}`,
+    { w, h: 740, rows: [row(1), row(2), flight(3)] },
+    async (p, say) => {
+      const phone = w < 900;
+      const up = () =>
+        p.evaluate(() =>
+          [...document.querySelectorAll('.sheet[data-is="on"]')]
+            .map(s => s.className.replace(/.*sheet-/, ''))
+            .join()
+        );
+      const drawn = id =>
+        p.evaluate(i => {
+          const el = document.querySelector(`.sheet-${i} .plot`);
+          if (el.tagName !== 'CANVAS')
+            return el.querySelector('path').getAttribute('d').length > 20;
+          const g = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
+          return el.width > 200 && g.some((v, k) => k % 4 === 3 && v > 0);
+        }, id);
+      const bar = () =>
+        p.evaluate(() => document.querySelector('.apart')?.hasAttribute('data-up') ?? false);
+      const block = n => p.locator(phone ? '.apart-row button' : '.opened .layers .layer').nth(n);
+      const touch = () => p.locator('.opened-pic').click({ position: { x: 80, y: 90 } });
+      await p.goto(`${BASE}/gallery?piece=${uid(1)}`);
+      await p.waitForSelector('.opened .actions');
+      if (phone) {
+        say(
+          'a new visitor is shown them',
+          await p
+            .waitForFunction(() => document.querySelector('.apart[data-up]'), null, {
+              timeout: 2500
+            })
+            .then(
+              () => true,
+              () => false
+            )
+        );
+        await p.waitForTimeout(2300);
+        say('and they go again', !(await bar()));
+        await touch();
+        say('a touch brings them back', await bar());
+      }
+      for (const [n, id] of ['shapes', 'stars', 'nebula'].entries()) {
+        await block(n).click();
+        await p.waitForFunction(i => document.querySelector(`.sheet-${i}[data-is="on"]`), id);
+        await p.waitForTimeout(400);
+        say(`${id} alone`, (await up()) === id && (await drawn(id)), await up());
+      }
+      await block(2).click();
+      await p.waitForTimeout(400);
+      say('pressed again, the whole piece', (await up()) === '');
+      for (const n of [0, 1, 2, 0, 1]) await block(n).click();
+      await p.waitForTimeout(700);
+      say('in a hurry, the last one pressed is there', (await up()) === 'stars', await up());
+      await p.getByRole('button', { name: 'Next', exact: true }).click();
+      await p.waitForTimeout(700);
+      say('the next piece is whole', (await up()) === '' && !(await bar()));
+      if (phone) await touch();
+      await block(0).click(); // before anything of it is drawn
+      await p.waitForFunction(() => document.querySelector('.sheet-shapes[data-is="on"]'));
+      say('its own shapes', await drawn('shapes'));
+      await touch();
+      await p.waitForTimeout(400);
+      say('a touch puts it back together', (await up()) === '' && !(await bar()));
+      if (phone) await touch();
+      await block(1).click();
+      await p.keyboard.press('Escape');
+      await p.waitForTimeout(900);
+      say('and it closes from any of them', (await p.locator('dialog.opened').count()) === 0);
     }
   );
 

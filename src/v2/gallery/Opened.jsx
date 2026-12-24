@@ -1,5 +1,6 @@
 // One piece from the gallery, opened: as large as the screen allows, what it is made of, and what can be done with it.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useStudio } from '../../context/StudioContext';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { getThumbnailUrl } from '../../lib/designs';
@@ -10,12 +11,12 @@ import { buildStudioShareUrl } from '../../utils/urlConfig';
 import { inkOn } from '../ink';
 import { Set, animate, calm, tempo } from '../motion';
 import { Button, Emblem, Marks, Shares } from '../parts';
-import Person from '../Person';
 import { useNarrow } from '../phone';
 import { Flight } from '../studio/flight';
 import { Blueprint, GasPlot, StarClose, measure, useFacts } from '../studio/pictures';
 import { build } from '../studio/usePiece';
 import { curve, far, time } from '../tokens';
+import { Apart, Sheets, layerId } from './Apart';
 
 /** @param {any} v */
 const vars = v => /** @type {any} */ (v);
@@ -85,7 +86,7 @@ function Picture({ piece, design, onShares, from }) {
 
 // What it is made of and what can be done with it
 function Side(props) {
-  const { piece, design, at, of, onStep, liked } = props;
+  const { piece, design, at, of, onStep, liked, pic, apart, setApart } = props;
   const f = useFacts(design);
   const narrow = useNarrow();
   // The pictures of its layers are drawn once the words are up
@@ -105,13 +106,25 @@ function Side(props) {
   // Three to a row there
   const word = narrow ? { 'Link copied': 'Copied', 'Couldn’t copy': 'Not copied' }[said] : said;
   const likes = piece.row.likes_count || 0;
+  // A layer in place of the whole, or the whole again. Nothing is worked out for a piece nobody takes apart.
+  const press = id =>
+    setApart({ open: true, layer: apart.layer === id ? null : id, touched: true });
+  const [asked, setAsked] = useState(null);
+  if (apart.open && asked !== design) setAsked(design);
   const layers = [
-    ['Shapes', f.shapes ? `${f.shapes} in ${f.style}` : 'None', <Blueprint key="b" cfg={f.cfg} />],
-    ['Stars', `${f.starStyle} by ${f.scope}`, <StarClose key="s" kept={kept} />],
+    // name, what it says, its picture, and what it says where there is hardly room
+    [
+      'Shapes',
+      f.shapes ? `${f.shapes} in ${f.style}` : 'None',
+      <Blueprint key="b" cfg={f.cfg} />,
+      f.shapes || 'None'
+    ],
+    ['Stars', `${f.starStyle} by ${f.scope}`, <StarClose key="s" kept={kept} />, f.starStyle],
     [
       'Nebula',
       f.nebula === 'None' ? 'None' : `${f.nebula} ${f.nebulaShape.toLowerCase()}`,
-      <GasPlot key="g" kept={kept} />
+      <GasPlot key="g" kept={kept} />,
+      f.nebula
     ]
   ];
   return (
@@ -123,31 +136,43 @@ function Side(props) {
             <Set text={piece.name} />
           </h1>
           <span className="data dim by">
-            <Person id={piece.row.user_id} url={piece.row.profiles?.avatar_url} size={22} />
             <Set text={piece.by} />
-            {narrow && (
-              <span
-                className="tiny"
-                role="img"
-                aria-label={layers.map(l => l.slice(0, 2).join(', ')).join('. ')}
-              >
-                {layers.map(([name, , art]) => (
-                  <i key={String(name)}>{art}</i>
-                ))}
-              </span>
-            )}
           </span>
         </div>
       </div>
-      {/* Nothing here can be pressed, so it is never something to scroll for (Aaron): tiny, by the name, instead */}
+      {pic.current &&
+        createPortal(
+          <>
+            {asked === design && <Sheets design={design} layer={apart.layer} />}
+            {narrow && (
+              <Apart
+                design={design}
+                layers={layers}
+                open={apart.open}
+                setOpen={open => setApart({ open, layer: null, touched: true })}
+                layer={apart.layer}
+                setLayer={press}
+                touched={apart.touched}
+              />
+            )}
+          </>,
+          pic.current
+        )}
+      {/* On a phone they are over the picture instead (Apart.jsx) */}
       {!narrow && (
-        <div className="layers">
-          {layers.map(([name, note, art]) => (
-            <div className="layer" key={String(name)}>
+        <div className="layers" role="group" aria-label="Layers. Press one to see it alone">
+          {layers.map(([name, note, art], i) => (
+            <button
+              type="button"
+              className="layer"
+              key={String(name)}
+              aria-pressed={apart.layer === layerId(i)}
+              onClick={() => press(layerId(i))}
+            >
               <span className="layer-art">{art}</span>
               <span className="layer-name">{name}</span>
               <span className="data dim">{note}</span>
-            </div>
+            </button>
           ))}
         </div>
       )}
@@ -217,6 +242,7 @@ function Side(props) {
  *   pick: { on: boolean, full: boolean, toggle: () => void } | null }} props
  */
 export default function Opened(props) {
+  const narrow = useNarrow();
   const { piece } = props;
   const box = useRef(null);
   const pic = useRef(null);
@@ -280,6 +306,7 @@ export default function Opened(props) {
   const [turn, setTurn] = useState({ by: 0, was: null });
   const onStep = by => {
     if (closing.current) return;
+    setApart(a => ({ ...a, open: false, layer: null }));
     setTurn({ by, was: getThumbnailUrl(piece.row.user_id, piece.id) });
     props.onStep(by);
   };
@@ -305,6 +332,7 @@ export default function Opened(props) {
   }, [piece]);
   const [up, setUp] = useState(null); // the design that is flying: its thumbnail stands there until it does
   const [shares, setShares] = useState(null);
+  const [apart, setApart] = useState({ open: false, layer: null, touched: false });
   useEffect(() => {
     setShares(null);
     box.current.scrollTop = 0;
@@ -329,7 +357,15 @@ export default function Opened(props) {
       <div className="opened-in">
         <div className="opened-art">
           <Marks open={!!move} />
-          <div className="opened-pic" ref={pic} data-up={(design && up === design) || undefined}>
+          <div
+            className="opened-pic"
+            ref={pic}
+            data-up={(design && up === design) || undefined}
+            onClick={() =>
+              (narrow || apart.open) &&
+              setApart(a => ({ open: !a.open, layer: null, touched: true }))
+            }
+          >
             {turn.was && <img className="opened-was" src={turn.was} alt="" />}
             <Picture
               key={piece.id}
@@ -344,7 +380,14 @@ export default function Opened(props) {
           <Shares palette={piece.palette} shares={shares} />
         </div>
         {design ? (
-          <Side {...props} design={design} onStep={onStep} />
+          <Side
+            {...props}
+            design={design}
+            onStep={onStep}
+            pic={pic}
+            apart={apart}
+            setApart={setApart}
+          />
         ) : (
           <div className="opened-side" />
         )}

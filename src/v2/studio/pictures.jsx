@@ -79,8 +79,9 @@ export function measure(img, palette) {
 
 // The geometry layer as line work, from the same points the artwork fills
 export const Blueprint = React.memo(function Blueprint({ cfg }) {
+  const { width = 1600, height = 900 } = cfg.geometryConfig ?? {};
   const d = useMemo(() => {
-    const { shapes, width, height } = cfg.geometryConfig ?? { shapes: [] };
+    const { shapes } = cfg.geometryConfig ?? { shapes: [] };
     return shapes
       .slice(0, 1200)
       .map(
@@ -93,11 +94,11 @@ export const Blueprint = React.memo(function Blueprint({ cfg }) {
             .join('') + 'Z'
       )
       .join('');
-  }, [cfg]);
+  }, [cfg, width, height]);
   return (
     <svg
       className="plot"
-      viewBox="0 0 1600 900"
+      viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
