@@ -60,6 +60,7 @@ export const time = {
   glide: [0.2, 'Something moves: a mark, a switch, a slider’s run.'],
   open: [0.26, 'Something larger opens: a section, the menu, a panel.'],
   step: [0.04, 'Between one thing and the next, when several come together.'],
+  into: [0.6, 'A still rushing into its flight. The one thing that speeds up as it goes.'],
   drift: [0.5, 'The inspector, going from star to star.'],
   stay: [6, 'How long an Undo is offered.']
 };

@@ -11,7 +11,7 @@ import { shapeOutline } from '../../render/shapePath';
 import { inksOf } from '../ink';
 import { calm, clamp01, play, tempo } from '../motion';
 import { Making } from '../parts';
-import { color, time } from '../tokens';
+import { color, glide, time } from '../tokens';
 import { measure, nameOf } from './pictures';
 import { PRIORITY_PLATE } from './seeds';
 
@@ -139,8 +139,9 @@ export function Plate({
       });
     // Lay an image down block by block, or a flat color, or (`false`) open the plate onto what is
     // under it
-    const lay = (img, secs) => {
-      const cells = blocks(w, h).sort((a, b) => a.t - b.t);
+    // `after`: called every frame with the time, and holds the end back until it returns true
+    const lay = (img, secs, after = null, cells = blocks(w, h)) => {
+      cells.sort((a, b) => a.t - b.t);
       const still = calm();
       let from = 0; // every block before this one is down
       return run(t => {
@@ -163,8 +164,36 @@ export function Plate({
         }
         g.globalAlpha = 1;
         while (from < cells.length && cells[from].p === 1) from++;
-        return from === cells.length;
+        const over = after ? after(t) : true;
+        return from === cells.length && over;
       });
+    };
+    // Flying into it: the plate comes at you, faster and faster, and opens from the middle out onto a flight that is
+    // already moving (flight.jsx `startAt`)
+    const into = async () => {
+      const [rush] = time.into;
+      const cells = blocks(w, h);
+      const far = Math.hypot(w, h) / 2;
+      for (const b of cells) {
+        const out = Math.hypot(b.x + b.w / 2 - w / 2, b.y + b.h / 2 - h / 2) / far;
+        b.t = 0.4 + 0.42 * out + 0.18 * b.t;
+      }
+      await lay(
+        false,
+        rush - FADE,
+        t => {
+          if (!calm()) c.style.transform = `scale(${1 + 1.3 * clamp01(t / rush) ** 2})`;
+          return calm() || t >= rush;
+        },
+        cells
+      );
+      c.style.transform = '';
+    };
+    // And back out of it: the print comes down close, and settles
+    const outOf = t => {
+      const p = calm() ? 1 : glide(clamp01(t / time.into[0]));
+      c.style.transform = p < 1 ? `scale(${1 + 0.16 * (1 - p)})` : '';
+      return p === 1;
     };
     // The one picture everything below is played from. It is asked for before anything moves, and
     // nothing else is made until the reveal is over (usePiece `rest`): on a phone the renders share
@@ -269,7 +298,7 @@ export function Plate({
       else await run(() => up);
       if (on) landed();
       if (cover) onPhase('ink', design, await shares);
-      await lay(false, 0.3);
+      await into();
       if (!on) return;
       s.drawn = design;
       s.open = true;
@@ -289,7 +318,7 @@ export function Plate({
         if (!on) return;
         if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
         s.open = false; // from the first block, in case this is cut short
-        await lay(full, 0.25);
+        await lay(full, 0.25, outOf);
         settle(m);
         return;
       }
@@ -365,6 +394,7 @@ export function Plate({
     return () => {
       on = false;
       stop();
+      c.style.transform = '';
       landed();
       gone.abort();
     };
