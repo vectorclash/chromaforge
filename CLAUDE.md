@@ -5139,7 +5139,7 @@ twice -- which matters on this page, whose cascade has replayed before when late
 ### Curated palettes replace the ADD 🌈 button (`render/palettePresets.js`, 2026-08-27)
 The Color tab's second button is now a scrolling strip of named palette chips.
 **`src/render/palettePresets.js` is the whole editable surface** — an array of
-`{ name, colors }`; the old rainbow survives in it byte-identical as `Spectrum`. A dev-only
+`{ name, colors }`; the old rainbow (`Spectrum`) and Nebula were dropped 2026-12-24, and Plasma became Nebula's four colors plus purple and orange (Aaron). A dev-only
 `validatePalettePresets` warns (never throws) on the four rules a preset has to hold: at most
 six colours (the swatch panel's cap, mirrored in `studioPrefs`'s `MAX_COLORS` and the
 `colors.length < 6` gate on ADD COLOR — all three move together), `#rrggbb` only (studioPrefs
