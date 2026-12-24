@@ -40,6 +40,18 @@ the seed, then the logo. Two minutes needs quiet parts, where the ads cut nonsto
 - [ ] Post one Proof ad to Instagram and look at it on a phone (none posted yet).
 - [ ] Flight mode and feed posts in Proof, if wanted.
 
+## After the v2 launch — let a reroll really deal a layer again (Aaron, 2026-12-24)
+
+Not before launch: v2 ships without touching the renderer. Today a reroll in the studio (`src/v2/studio/reroll.js`)
+only changes settings. The nebula keeps its seed's cloud, bent and drawn another way; the stars keep their number,
+places and sizes. Wanted, in this order:
+- An optional seed per layer (`starSeed`, `nebulaSeed`, `shapeSeed`), absent meaning the design's own, so every
+  saved piece is unchanged. The first star tiers draw from the SHARED stream (see v10's note): those draws must
+  still be taken when a star seed replaces them, or the layers after them move.
+- Star Amount and Size sliders. Size-independent, like `density`.
+- Maybe star clustering: look at it before deciding.
+All of it needs render-service deployed first, and `check-render-regression.mjs`.
+
 ## Planned — move the website from Hostinger to Cloudflare (decided 2026-11-21, not started)
 
 Why: Hostinger is shared hosting built for WordPress, and it keeps costing workarounds -- FTP outages
