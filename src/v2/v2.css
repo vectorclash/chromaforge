@@ -707,7 +707,7 @@ body:has(.v2) {
   gap: var(--s5);
 }
 .top nav a,
-.top-end a {
+.top-end a:not(.top-piece) {
   font: var(--t-label);
   font-size: 15px;
   line-height: 60px;
@@ -740,6 +740,11 @@ body:has(.v2) {
   min-width: 0;
   font: var(--t-label);
   white-space: nowrap;
+}
+.top-piece:hover .set {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 .v2 .menu-key {
   height: 60px;

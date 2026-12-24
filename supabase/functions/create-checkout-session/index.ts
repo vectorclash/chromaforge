@@ -400,7 +400,7 @@ Deno.serve(async req => {
       payment_intent_data: { statement_descriptor_suffix: "CHROMAFORGE" },
       custom_text: {
         submit: {
-          message: "Your Chromaforge design is printed to order by our print partner."
+          message: "Your piece is printed just for you, once you order."
         },
         after_submit: {
           message: "Thanks for your order! You'll receive tracking details by email once it ships."

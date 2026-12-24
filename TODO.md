@@ -40,6 +40,11 @@ the seed, then the logo. Two minutes needs quiet parts, where the ads cut nonsto
 - [ ] Post one Proof ad to Instagram and look at it on a phone (none posted yet).
 - [ ] Flight mode and feed posts in Proof, if wanted.
 
+
+### At the v2 launch: deploy `create-checkout-session`
+Its one line on Stripe's page changed on branch v2 ("Your piece is printed just for you, once you order."). The
+live site and the test address share that function, so it was NOT deployed with the test site.
+
 ## After the v2 launch — let a reroll really deal a layer again (Aaron, 2026-12-24)
 
 Not before launch: v2 ships without touching the renderer. Today a reroll in the studio (`src/v2/studio/reroll.js`)

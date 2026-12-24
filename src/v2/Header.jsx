@@ -56,10 +56,10 @@ export default function Header({ phone, palette, piece }) {
               ))}
             </nav>
             <span className="top-end">
-              <span className="top-piece">
+              <Link className="top-piece" to="/studio" title="Open it in the studio">
                 <Emblem seed={piece.seed} palette={piece.palette} size={28} />
                 <Set text={piece.name} />
-              </span>
+              </Link>
               <Link to="/account" aria-current={pathname === '/account' ? 'page' : undefined}>
                 {user && avatarResolved && <Person id={user.id} url={avatarUrl} size={24} />}
                 {authResolved && !user ? 'Sign in' : 'Account'}
