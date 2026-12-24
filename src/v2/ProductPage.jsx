@@ -553,6 +553,9 @@ function Product({ id }) {
         ) : (
           <div className="buying" inert={busy}>
             <div className="buying-head">
+              <Link className="link" to="/shop">
+                All products
+              </Link>
               <h1>
                 <Set text={title} />
               </h1>

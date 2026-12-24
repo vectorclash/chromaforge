@@ -49,6 +49,11 @@ try {
         );
       ok(`${from} to ${name}`, there && clear, `at ${p.url()}${clear ? '' : ', menu still up'}`);
     }
+  // and the quick way back, without the menu
+  await travel(p, '/shop/388');
+  await p.getByRole('link', { name: 'All products' }).click({ timeout: 4000 });
+  await p.waitForTimeout(500);
+  ok('a product to All products', new URL(p.url()).pathname === '/shop', p.url());
   ok('no errors', !db.errors.length, [...new Set(db.errors)].slice(0, 4).join(' | '));
 } catch (e) {
   ok('ran', false, e.message);
