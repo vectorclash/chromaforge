@@ -29,6 +29,10 @@ html:has(.v2 .product) {
   height: calc(100dvh - 96px);
   min-height: 460px;
 }
+/* one photo has no strip beside it */
+.shots[data-one] {
+  grid-template-columns: minmax(0, 1fr);
+}
 .shot {
   order: 2;
   container-type: size;
@@ -537,6 +541,10 @@ html:has(.v2 .product) {
 }
 
 @media (max-width: 1100px) {
+  .v2 .checkout .btn-main {
+    padding: 0 14px;
+    font-size: 18px;
+  }
   .product {
     grid-template-columns: minmax(0, 1fr) 360px;
     column-gap: var(--s6);
@@ -583,10 +591,6 @@ html:has(.v2 .product) {
   .checkout {
     margin: 0 calc(-1 * var(--s4));
     padding: 10px var(--s4) max(10px, env(safe-area-inset-bottom));
-  }
-  .v2 .checkout .btn-main {
-    padding: 0 14px;
-    font-size: 18px;
   }
   .v2 .quantity button {
     width: 36px;

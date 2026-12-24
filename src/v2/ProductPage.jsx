@@ -470,7 +470,7 @@ function Product({ id }) {
         piece={{ seed: design.seed, name: nameOf(design.seed), palette }}
       />
       <main className="product" ref={top}>
-        <div className="shots">
+        <div className="shots" data-one={(config && views.length < 2) || undefined}>
           <div className="shot" ref={shot}>
             <div className="shot-in">
               {config || !product ? (
@@ -485,7 +485,7 @@ function Product({ id }) {
                   }
                   waiting={!photo?.fresh}
                   view={shown}
-                  label={`${title || 'The product'} in ${nameOf(design.seed)}, ${views[at]?.name ?? ''}`}
+                  label={`${title || 'The product'} in ${nameOf(design.seed)}${views.length > 1 ? `, ${views[at]?.name}` : ''}`}
                 />
               ) : (
                 <img src={product.image} alt={title} />
@@ -504,7 +504,7 @@ function Product({ id }) {
             )}
             <span className="data shot-note">
               {config
-                ? views.length > 0 && <Set text={`${views[at].name} ${at + 1}/${views.length}`} />
+                ? views.length > 1 && <Set text={`${views[at].name} ${at + 1}/${views.length}`} />
                 : product && 'No photo of this one yet. It prints the same way.'}
             </span>
           </div>
@@ -776,7 +776,7 @@ function Product({ id }) {
                       : 'Opening checkout'
                     : !chosen && variant
                       ? cfg.sizeLabel
-                        ? `Pick your ${cfg.sizeLabel}`
+                        ? `Pick a ${cfg.sizeLabel.split(' ').pop()}`
                         : 'Pick a size'
                       : authResolved && !user
                         ? 'Sign in to buy'

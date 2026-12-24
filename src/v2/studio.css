@@ -261,6 +261,18 @@
   object-fit: cover;
 }
 
+/* a long name and nine pictures need more than this side by side */
+@media (max-width: 1439px) {
+  .understrip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .understrip .contact {
+    align-self: flex-start;
+  }
+}
+
 /* ---------- the rail ---------- */
 
 .rail {

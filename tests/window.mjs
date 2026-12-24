@@ -12,7 +12,8 @@ const PAGES = [
   ['studio, downloading', '/studio', 330, p => press(p, 'Download')],
   ['shop', '/shop'],
   ['tee', '/shop/257'],
-  ['hat', '/shop/654'],
+  ['hat, signed out', '/shop/654'],
+  ['phone case', '/shop/798'],
   ['gallery', '/gallery'],
   ['a piece opened', '/gallery', 330, p => p.locator('[data-piece]').nth(1).click()],
   ['account', '/account'],
@@ -73,6 +74,12 @@ function overlaps() {
       const tall = Math.min(A[3], C[3]) - Math.max(A[1], C[1]);
       if (wide > 3 && tall > 3) out.push(`${name(a)} on ${name(c)}`);
     }
+  // A button's own words fit it, and a product's photo is the largest thing on its page
+  for (const [e] of all)
+    if (e.matches('.btn') && e.scrollWidth > e.clientWidth + 1 && e.clientWidth)
+      out.push(`${name(e)} is cut off`);
+  const photo = document.querySelector('.shot-in')?.getBoundingClientRect().width;
+  if (photo && photo < Math.min(innerWidth, 380) - 60) out.push(`a photo ${photo | 0} wide`);
   return out;
 }
 
@@ -83,7 +90,7 @@ await Promise.all(
     while (next < jobs.length) {
       const [name, at, least = 330, first] = jobs[next++];
       const rows = Array.from({ length: 24 }, (_, i) => row(i + 1));
-      const site = await open({ engine, w: 1500, user: true, rows });
+      const site = await open({ engine, w: 1500, user: !/signed out/.test(name), rows });
       try {
         await site.p.goto(BASE + at);
         await site.p.waitForTimeout(4000);
