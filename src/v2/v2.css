@@ -525,6 +525,12 @@ body:has(.v2) {
   position: absolute;
   inset: 0;
 }
+/* Side by side, each runs a pixel under the next: an edge that lands between two pixels showed the page through it
+   while they changed width */
+.ink-row button:not(:last-of-type) > .ink,
+.shares > :not(:last-child) > .ink {
+  right: -1px;
+}
 .ink {
   transition: clip-path var(--d-open) var(--glide);
 }
