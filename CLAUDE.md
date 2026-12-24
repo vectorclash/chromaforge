@@ -7843,7 +7843,7 @@ piece, it made a WebGL context each).
 options are held in sessionStorage meanwhile (`holdOrder`), and Buy continues where it was.
 (4) **The address's hash is read in lib/supabase.js before the client exists** (`takeLandedHash`): Safari's engine let
 supabase-js clear it before React's first effect, which lost "Signed in", the way back, and would lose password
-recovery. The live v1 site still has that race.
+recovery. Fixed on master the same day.
 (5) Auth messages: AuthContext's `notice`, shown by Header as a Note; the old Toast is hidden wherever `.v2` is.
 (6) Terms/Privacy render the v1 pages' text restyled by legal.css: one copy of the legal words. Privacy gained a line
 about the page kept for signing in; its date must be checked when v2 goes live.
