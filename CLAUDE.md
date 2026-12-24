@@ -7873,3 +7873,18 @@ not-found picture (Aaron's screenshot), and guide.css's `main > section` moved H
 What two pages share belongs in v2.css; the rest is scoped to its page. `scripts/check-v2-spill.mjs` compares every
 element's computed style on 13 pages, two widths, before and after the others arrive (seen to fail on the real bug).
 Run it after any CSS change; about a minute, not in CI (needs a browser).
+**The v2 test suite is `npm run test:v2` (`tests/`, 2026-12-23): about six minutes, Chromium, WebKit and Firefox.**
+It builds to `dist-test`, serves it on 5197 and runs `travel` (every page to every other), `leave` (going mid-action),
+`broken` (each request failing or slow), `odd` (old, empty and hostile rows), `setups` (sizes, reduced motion, no
+WebGL, no OffscreenCanvas, storage off/full/nonsense, offline, a deploy, two tabs), `keys` (Tab, names, focus),
+`orders` (all 20 products, plain and with every option changed, against what `/v1/shop` sends, and through the
+server's own `validatePrintJobs`) and `roam` (random presses; the seed it prints replays the visit). `-- quick`
+and `-- <part of a name>` narrow it. Everything behind the site is a stand-in in `tests/site.mjs`, so a test may save,
+delete and buy; only Printful's catalog is real, kept a day. `orders` goes when `/v1` does. Not in CI (needs browsers
+and `.env.local`). What it found and why it matters later:
+- `Making` reached for a canvas it does not draw under reduced motion: Home crashed for those visitors on a slow piece.
+- A chunk aborted by LEAVING a page looks like a missing one, and `lazyWithReload`'s reload cancelled the visitor's own
+  navigation (WebKit). It waits out a page that is being left now.
+- `useSheet` (parts.jsx) owns a sheet's focus and Escape: a new one needs `data-sheet-title` on its heading and
+  `data-opens` on its button.
+- `SavedPic` draws a piece whose thumbnail fails, on the first failure, so no card or picker tile is ever blank.

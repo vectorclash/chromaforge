@@ -43,7 +43,7 @@ export function useFacts(design) {
       seed: design.seed,
       palette: resolveDesignPalette(design).map(hex),
       shapes: shapes.length,
-      style: shapes.length ? STYLE[g.style] : 'None',
+      style: shapes.length ? (STYLE[g.style] ?? 'Lattice') : 'None',
       symmetry: Math.round(g.coherence * 100),
       stars: cfg.starFieldConfig.stars.length + cfg.starFieldConfig.smallStars.length,
       starStyle: cap(g.starStyle),

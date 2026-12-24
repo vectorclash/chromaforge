@@ -46,6 +46,26 @@ export function Button({ kind = 'plain', onClick, children, ...rest }) {
   );
 }
 
+// A column that turns into something else for a moment (artwork to pick, the size guide, Download). Focus goes to
+// its heading (`data-sheet-title`), Escape closes it, and focus comes back to the button that opened it
+// (`data-opens`): the button was replaced meanwhile, so it is found again by name.
+export function useSheet(open, onClose) {
+  const was = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const to = open
+      ? document.querySelector('[data-sheet-title]')
+      : was.current && document.querySelector(`[data-opens="${was.current}"]`);
+    was.current = open;
+    /** @type {HTMLElement} */ (to)?.focus({ preventScroll: true });
+    if (!open) return undefined;
+    const key = e => e.key === 'Escape' && close.current();
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [open]);
+}
+
 /* ---------- controls ---------- */
 
 // options: [value, name][]
@@ -428,10 +448,10 @@ export function Making({ on, palette, mask = null }) {
   live.current = { on, palette };
   const [up, setUp] = useState(false);
   useEffect(() => {
-    if (on) setUp(true);
+    if (on && !calm()) setUp(true);
   }, [on]);
   useEffect(() => {
-    if (!up) return undefined;
+    if (!up || !canvas.current) return undefined;
     const c = canvas.current;
     // One pixel a square, enlarged by the browser
     const box = c.getBoundingClientRect();

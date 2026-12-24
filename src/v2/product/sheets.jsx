@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useStudio } from '../../context/StudioContext';
-import { getThumbnailUrl, listMyDesigns, listPublicDesigns } from '../../lib/designs';
+import { listMyDesigns, listPublicDesigns } from '../../lib/designs';
 import { humanError } from '../../lib/errorMessage';
 import { designFromRow } from '../../lib/linkedDesign';
 import { isSameDesign } from '../../render/designSettings';
@@ -11,6 +11,7 @@ import { Button, Choice, Fold, Tabs } from '../parts';
 import { Contact } from '../studio/panels';
 import { giveTitle, nameOf } from '../studio/pictures';
 import { build } from '../studio/usePiece';
+import SavedPic from '../SavedPic';
 import { said } from './sizes';
 
 const PAGE = 24;
@@ -19,7 +20,9 @@ export function Sheet({ title, onClose, children }) {
   return (
     <section className="sheet" aria-label={title}>
       <header>
-        <h2>{title}</h2>
+        <h2 tabIndex={-1} data-sheet-title="">
+          {title}
+        </h2>
         <Button kind="link" onClick={onClose}>
           Done
         </Button>
@@ -61,13 +64,13 @@ function Wall({ mine, design, onPick }) {
           return (
             <button
               type="button"
-              className="pic"
+
               key={row.id}
               aria-pressed={isSameDesign(row.data, design)}
               aria-label={nameOf(row.data.seed)}
               onClick={() => onPick({ row })}
             >
-              <img src={getThumbnailUrl(row.user_id, row.id)} alt="" loading="lazy" />
+              <SavedPic row={row} />
             </button>
           );
         })}

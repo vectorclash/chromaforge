@@ -7,6 +7,7 @@ import { stableDefaultMockupOptions } from '../../lib/mockupDefaults';
 import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { Marks } from '../parts';
 import Shot from './Shot';
+import { NAMES } from './names';
 
 export const plainTitle = t => t.replace(/^All-Over Print /, '');
 
@@ -17,8 +18,8 @@ function otherSide(id) {
   return (views.find(v => /^Back.*model/.test(v.name)) ?? views[0])?.id ?? null;
 }
 
-/** @param {{ id: number, title: string, design: any }} props */
-export default function Card({ id, title, design }) {
+/** @param {{ id: number, title?: string, design: any }} props `title`: to say something other than its name */
+export default function Card({ id, title = NAMES[id], design }) {
   const box = useRef(null);
   // Follows the piece only while near the screen: away from it, it makes nothing
   const [near, setNear] = useState(false);

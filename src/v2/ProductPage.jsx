@@ -31,7 +31,7 @@ import { resolveDesignPalette } from '../render/resolvedPalette';
 import Footer from './Footer';
 import Header from './Header';
 import { Set } from './motion';
-import { Button, Check, Choice, Emblem, Fold, Note, V2Root } from './parts';
+import { Button, Check, Choice, Emblem, Fold, Note, V2Root, useSheet } from './parts';
 import { usePhone } from './phone';
 import { useOpened, useWorn } from './piece';
 import Panels from './product/Panels';
@@ -399,6 +399,7 @@ function Product({ id }) {
     // The column has a new length: start it from the top, with the photo in sight
     if (top.current?.getBoundingClientRect().top < 0) top.current.scrollIntoView();
   };
+  useSheet(sheet, () => show(null));
   const measuring = at === 0 && !!variant && chosen && (near || picked > 0);
   const row = (d, label, actions) => (
     <div className="worn">
@@ -530,7 +531,7 @@ function Product({ id }) {
                   <Button kind="link" onClick={shuffle}>
                     Shuffle
                   </Button>
-                  <Button kind="link" onClick={() => show('art')}>
+                  <Button kind="link" data-opens="art" onClick={() => show('art')}>
                     Change
                   </Button>
                 </>
@@ -550,7 +551,7 @@ function Product({ id }) {
                       >
                         Same as {both.primaryLabel.toLowerCase()}
                       </Button>
-                      <Button kind="link" onClick={() => show('inside')}>
+                      <Button kind="link" data-opens="inside" onClick={() => show('inside')}>
                         Change
                       </Button>
                     </>
@@ -560,7 +561,7 @@ function Product({ id }) {
                     <span>
                       <span className="dim">{both.label}</span> The same piece
                     </span>
-                    <Button kind="link" onClick={() => show('inside')}>
+                    <Button kind="link" data-opens="inside" onClick={() => show('inside')}>
                       Pick another
                     </Button>
                   </div>
@@ -571,7 +572,7 @@ function Product({ id }) {
               <div className="field-head">
                 <h3 id="size-name">{cfg.sizeLabel ?? 'Size'}</h3>
                 {guide && (
-                  <Button kind="link" onClick={() => show('sizes')}>
+                  <Button kind="link" data-opens="sizes" onClick={() => show('sizes')}>
                     Size guide
                   </Button>
                 )}

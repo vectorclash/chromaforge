@@ -67,7 +67,7 @@ export function Set({ text, delay = 0 }) {
         {(shown.text || text).split(' ').map((word, w) => (
           <React.Fragment key={w}>
             {w > 0 && ' '}
-            <span className="set-word">
+            <span className="set-word" data-long={word.length > 16 || undefined}>
               {[...word].map((c, n) => {
                 const at = i++;
                 if (n === word.length - 1) i++;

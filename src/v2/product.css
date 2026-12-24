@@ -379,10 +379,12 @@ html:has(.v2 .product) {
   aspect-ratio: 1;
   background: var(--raise);
 }
+.wall button > .pic,
 .wall img {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
 }
 .sheet .contact {
   display: grid;

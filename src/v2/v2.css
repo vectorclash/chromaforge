@@ -58,6 +58,10 @@ body:has(.v2) {
   display: inline-block;
   white-space: nowrap;
 }
+.set-word[data-long] {
+  white-space: normal;
+  word-break: break-all;
+}
 .set-word > span {
   transition: opacity var(--d-block) linear;
 }
@@ -272,6 +276,11 @@ body:has(.v2) {
 }
 .slide[data-off] .rule {
   opacity: 0.35;
+}
+
+/* a name can be one very long word */
+.v2 :is(h1, h2, h3) {
+  overflow-wrap: anywhere;
 }
 
 /* tabs */

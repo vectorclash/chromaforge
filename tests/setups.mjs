@@ -1,0 +1,250 @@
+// The same site on other people's machines: sizes, engines without something, storage turned off, two tabs.
+//   node tests/setups.mjs [engine] [part of a name: only those]
+import { BASE, cutOff, health, open, report, row, uid } from './site.mjs';
+
+const [engine = 'chromium', only = ''] = process.argv.slice(2);
+const ok = report(`setups ${engine} ${only}`);
+const PAGES = ['/', '/studio', '/shop', '/shop/654', '/gallery', '/account', '/terms', '/nowhere'];
+const jobs = [];
+const add = (name, o, run) => new RegExp(only).test(name) && jobs.push([name, o, run]);
+
+for (const [w, h] of [
+  [320, 568],
+  [360, 740],
+  [740, 360],
+  [768, 1024],
+  [1024, 700],
+  [1366, 640],
+  [1920, 1080],
+  [2560, 1300]
+])
+  add(
+    `${w} by ${h}`,
+    { w, h, user: true, context: w < 760 ? { hasTouch: true } : {} },
+    async (p, say) => {
+      for (const at of PAGES) {
+        await p.goto(BASE + at);
+        await p.waitForSelector('.v2 main');
+        await p.waitForTimeout(550);
+        const wrong = await health(p);
+        say(at, !wrong.length, wrong.join(', '));
+        const cut = await cutOff(p, '.v2 :is(h1, h2, h3, .btn, .link, .tabs button)');
+        say(`${at}: nothing is cut off`, !cut.length, cut.slice(0, 4).join(' / '));
+      }
+    }
+  );
+const use = async (p, say) => {
+  await p.goto(BASE);
+  await p.waitForSelector('[data-phase=done]', { timeout: 25000 });
+  for (const b of ['Generate', 'Shuffle', 'Generate']) {
+    await p.locator('main').getByRole('button', { name: b, exact: true }).first().click();
+    await p.waitForTimeout(300);
+    await p.waitForSelector('[data-phase=done]', { timeout: 25000 });
+  }
+  say('Generate and Shuffle finish', true);
+  say('Home is well', !(await health(p)).length, (await health(p)).join(', '));
+  await p.goto(`${BASE}/shop/257`);
+  await p.waitForSelector('.shot canvas, .shot img', { timeout: 20000 });
+  await p.waitForTimeout(1500);
+  say('a product is well', !(await health(p)).length, (await health(p)).join(', '));
+  await p.goto(`${BASE}/studio`);
+  await p.waitForSelector('[data-phase=done]', { timeout: 25000 });
+  await p
+    .getByRole('button', { name: 'Animation', exact: true })
+    .first()
+    .click()
+    .catch(() => {});
+  await p.waitForTimeout(2500);
+  say('the studio is well', !(await health(p)).length, (await health(p)).join(', '));
+};
+add('reduced motion', { context: { reducedMotion: 'reduce' } }, use);
+add(
+  'no 3D',
+  {
+    quiet: /WebGL|webgl|preview init failed/,
+    init: () => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...a) {
+        return /webgl/.test(type) ? null : get.call(this, type, ...a);
+      };
+    }
+  },
+  use
+);
+add(
+  'no worker drawing (older Safari)',
+  {
+    init: () => {
+      delete window.OffscreenCanvas;
+    }
+  },
+  use
+);
+add(
+  'storage turned off',
+  {
+    init: () => {
+      for (const k of ['localStorage', 'sessionStorage'])
+        Object.defineProperty(window, k, {
+          get() {
+            throw new DOMException('denied', 'SecurityError');
+          }
+        });
+    }
+  },
+  use
+);
+add(
+  'storage full',
+  {
+    init: () => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      };
+    }
+  },
+  use
+);
+add(
+  'storage full of nonsense',
+  {
+    init: () => {
+      for (const k of [
+        'cf-studio:design',
+        'cf-studio:video',
+        'cf-studio:image',
+        'cf-studio:recent',
+        'cf-active-design',
+        'cf-order-held',
+        'cf-thumb-pending'
+      ])
+        for (const s of [localStorage, sessionStorage])
+          s.setItem(
+            k,
+            k.includes('recent')
+              ? '{"v":1,"list":[null,{"seed":5}]}'
+              : '{"v":1,"colors":"x","settings":7'
+          );
+    }
+  },
+  use
+);
+add('offline once it is open', {}, async (p, say, site) => {
+  await p.goto(BASE);
+  await p.waitForSelector('[data-phase=done]');
+  await p.waitForTimeout(6000); // the other pages have been fetched
+  await site.context.setOffline(true);
+  await site.context.route('**/*', r => r.abort()); // the stand-ins answer without a network
+  site.db.errors.length = 0;
+  await p.locator('main').getByRole('button', { name: 'Generate', exact: true }).first().click();
+  await p.waitForTimeout(400);
+  await p.waitForSelector('[data-phase=done]');
+  say('Generate still works', true);
+  await p.locator('.top').getByRole('link', { name: 'Gallery' }).click();
+  await p
+    .getByText('couldn’t load the gallery')
+    .waitFor({ timeout: 20000 }) // it tries a few times first
+    .catch(() => {});
+  const said = await p.locator('.v2').innerText();
+  say('the gallery says it can’t load', /couldn’t load the gallery/.test(said), said.slice(0, 200));
+  site.db.errors.length = 0;
+});
+add(
+  'a page that was replaced by a deploy',
+  { quiet: /404|dynamically imported|Failed to load|Importing a module/ },
+  async (p, say, site) => {
+    await p.goto(`${BASE}/terms`);
+    await p.waitForSelector('.v2 main');
+    // Gone for this copy of the page, there for the one it reloads into
+    let gone = true;
+    p.on('request', q => {
+      if (q.isNavigationRequest()) gone = false;
+    });
+    await site.context.route(/assets\/.*\.js/, r =>
+      gone && /GalleryPage/.test(r.request().url())
+        ? r.fulfill({ status: 404, body: '' })
+        : r.fallback()
+    );
+    await p.locator('.top').getByRole('link', { name: 'Gallery' }).click();
+    await p.waitForSelector('.pieces .card', { timeout: 12000 });
+    say('reloads itself and carries on', p.url().endsWith('/gallery'), p.url());
+  }
+);
+add('two tabs', { user: true }, async (p, say, site) => {
+  await p.goto(BASE);
+  await p.waitForSelector('[data-phase=done]');
+  const q = await site.context.newPage();
+  await q.goto(`${BASE}/studio`);
+  await q.waitForSelector('[data-phase=done]');
+  for (const t of [q, p, q]) {
+    await t.getByRole('button', { name: 'Generate', exact: true }).first().click();
+    await t.waitForTimeout(300);
+    await t.waitForSelector('[data-phase=done]');
+  }
+  await p.waitForTimeout(1200);
+  const list = await p.evaluate(() => JSON.parse(localStorage.getItem('cf-studio:recent') ?? '{}'));
+  const n = (
+    list.designs ??
+    list.list ??
+    list.items ??
+    Object.values(list).find(Array.isArray) ??
+    []
+  ).length;
+  say('both tabs’ pieces are in Recent', n >= 5, n);
+  await q.goto(`${BASE}/account`);
+  await q.getByRole('button', { name: 'Sign out' }).click();
+  await p.waitForTimeout(1500);
+  say(
+    'signing out in one shows in the other',
+    /Sign in/.test(await p.locator('.top').innerText()),
+    await p.locator('.top').innerText()
+  );
+});
+add('a link to a piece, in every place it can be', {}, async (p, say) => {
+  for (const [at, want] of [
+    ['/', '/studio'],
+    ['/studio', '/studio'],
+    ['/shop', '/shop'],
+    ['/shop/257', '/shop/257']
+  ]) {
+    await p.goto(`${BASE}${at}?id=${uid(3)}`);
+    await p
+      .waitForFunction(() => /Test Piece 3/.test(document.body.innerText), null, { timeout: 15000 })
+      .catch(() => {});
+    const said = await p.locator('body').innerText();
+    say(
+      `${at}?id=`,
+      new URL(p.url()).pathname === want && /Test Piece 3/.test(said),
+      `${p.url()} ${said.slice(0, 120)}`
+    );
+  }
+});
+
+let next = 0;
+void row;
+await Promise.all(
+  [0, 1, 2].map(async () => {
+    while (next < jobs.length) {
+      const [name, o, run] = jobs[next++];
+      const site = await open({ engine, ...o });
+      const say = (what, fine, more) => ok(`${name}: ${what}`, fine, more);
+      try {
+        await run(site.p, say, site);
+        say(
+          'no errors',
+          !site.db.errors.length,
+          [...new Set(site.db.errors)].slice(0, 3).join(' | ')
+        );
+      } catch (e) {
+        say(
+          'ran',
+          false,
+          `${e.message.split('\n')[0]} at ${site.p.url()} ${site.db.errors.slice(0, 2).join(' | ')}`
+        );
+      } finally {
+        await site.close();
+      }
+    }
+  })
+);
+ok.end();

@@ -30,7 +30,7 @@ async function thumbnailExists(url) {
   }
 }
 
-export default function GalleryThumbnail({ design, className }) {
+export default function GalleryThumbnail({ design, className, onFail = undefined }) {
   const { user } = useAuth();
   const { repairThumbnail } = useStudio();
   const [missing, setMissing] = useState(false);
@@ -138,6 +138,7 @@ export default function GalleryThumbnail({ design, className }) {
       <FadeImage
         src={granted ? src : null}
         onAttempt={onAttempt}
+        onFail={onFail}
         alt={design.title || 'Untitled design'}
         retries={THUMBNAIL_RETRIES}
         onError={onError}

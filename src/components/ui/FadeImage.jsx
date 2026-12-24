@@ -50,6 +50,7 @@ export default function FadeImage({
   onLoad = undefined,
   onError = undefined,
   onAttempt = undefined,
+  onFail = undefined, // every failed try, the ones it will retry included
   retries = 0,
   ...props
 }) {
@@ -107,6 +108,7 @@ export default function FadeImage({
 
   const handleError = e => {
     onAttempt?.();
+    onFail?.();
     if (attempt < retries) {
       const next = attempt + 1;
       clearTimeout(retryTimer.current);

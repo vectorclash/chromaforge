@@ -5,14 +5,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SHOP_CATEGORIES, shopCategoryFromSearch } from '../components/ui/ShopFilter';
 import { useStudio } from '../context/StudioContext';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { STARTER_PRODUCT_IDS, listCatalogProducts } from '../lib/printful';
+import { STARTER_PRODUCT_IDS } from '../lib/printful';
 import Footer from './Footer';
 import Header from './Header';
 import { Set } from './motion';
 import { Button, Emblem, Tabs, V2Root } from './parts';
 import { usePhone } from './phone';
 import { useOpened, useWorn } from './piece';
-import Card, { plainTitle } from './product/Card';
+import Card from './product/Card';
 import './product.css';
 import './shop.css';
 
@@ -22,17 +22,6 @@ function Shop() {
   const { design, palette, name, generate, shuffle } = useWorn('shop');
   const { recordRecentDesign } = useStudio();
   // Names, once the catalog says; the cards need nothing else from it
-  const [titles, setTitles] = useState({});
-  useEffect(() => {
-    let on = true;
-    listCatalogProducts().then(
-      list => on && setTitles(Object.fromEntries(list.map(p => [p.id, plainTitle(p.title)]))),
-      () => {}
-    );
-    return () => {
-      on = false;
-    };
-  }, []);
   useEffect(() => {
     const t = setTimeout(() => recordRecentDesign(design), 800);
     return () => clearTimeout(t);
@@ -78,7 +67,7 @@ function Shop() {
         <div className="cards">
           {shown.map(id => (
             <div key={id}>
-              <Card id={id} title={titles[id] ?? ''} design={design} />
+              <Card id={id} design={design} />
             </div>
           ))}
         </div>

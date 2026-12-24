@@ -60,7 +60,7 @@ import { buildStudioShareUrl, getDesignIdFromUrl } from '../utils/urlConfig';
 import Header from './Header';
 import { Count, Set } from './motion';
 import { usePhone } from './phone';
-import { Button, Emblem, Marks, Note, Shares, V2Root } from './parts';
+import { Button, Emblem, Marks, Note, Shares, V2Root, useSheet } from './parts';
 import { flightFile, saveFile, shapesFile, stillFile } from './studio/files';
 import { Flight, RampPlot } from './studio/flight';
 import {
@@ -505,6 +505,7 @@ function Studio({ first }) {
   };
   const inked = phase !== 'plot';
   const getting = sheet === 'download';
+  useSheet(sheet, () => setSheet(null));
   const [a, b] =
     !getting || vector
       ? [16, 9]
@@ -696,7 +697,9 @@ function Studio({ first }) {
     );
   const sheetHead = (
     <header>
-      <h2>{sheet === 'signin' ? 'Save this piece' : 'Download'}</h2>
+      <h2 tabIndex={-1} data-sheet-title="">
+        {sheet === 'signin' ? 'Save this piece' : 'Download'}
+      </h2>
       <Button kind="link" onClick={() => setSheet(null)}>
         Back
       </Button>
@@ -792,10 +795,14 @@ function Studio({ first }) {
                   <div>
                     <div className="about">
                       {title}
-                      <Button kind="link" onClick={save}>
+                      <Button kind="link" data-opens="signin" onClick={save}>
                         {saveWord}
                       </Button>
-                      <Button kind="link" onClick={() => setSheet('download')}>
+                      <Button
+                        kind="link"
+                        data-opens="download"
+                        onClick={() => setSheet('download')}
+                      >
                         Download
                       </Button>
                     </div>
@@ -871,10 +878,12 @@ function Studio({ first }) {
                 <>
                   {makes}
                   <Button onClick={shuffle}>Shuffle</Button>
-                  <Button onClick={save} aria-busy={busy?.what === 'save'}>
+                  <Button data-opens="signin" onClick={save} aria-busy={busy?.what === 'save'}>
                     <Set text={saveWord} />
                   </Button>
-                  <Button onClick={() => setSheet('download')}>Download</Button>
+                  <Button data-opens="download" onClick={() => setSheet('download')}>
+                    Download
+                  </Button>
                 </>
               )}
             </div>
@@ -910,11 +919,11 @@ export default function StudioPage() {
   useEffect(() => {
     if (first) return undefined;
     let on = true;
-    getDesign(getDesignIdFromUrl()).then(
-      row => {
+    getDesign(getDesignIdFromUrl())
+      .then(row => {
         if (!on) return;
         const flies = is3DAnimation(row.data);
-        const { seed, colors, settings } = flies ? flightDesignOf(row.data) : row.data;
+        const { seed, colors, settings } = (flies ? flightDesignOf(row.data) : row.data) ?? {};
         if (!seed)
           return setFirst({
             ...here(),
@@ -932,9 +941,11 @@ export default function StudioPage() {
           };
         } else markDesignSaved(design, row.id, row.title);
         setFirst({ design, saved: { design, id: row.id, flight }, flight });
-      },
-      () => on && setFirst({ ...here(), note: 'That piece isn’t here any more. Here’s another.' })
-    );
+      })
+      // Not found, or saved in a way nothing here can read: never left on "Opening the piece"
+      .catch(
+        () => on && setFirst({ ...here(), note: 'That piece isn’t here any more. Here’s another.' })
+      );
     return () => {
       on = false;
     };

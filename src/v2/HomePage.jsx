@@ -9,7 +9,7 @@ import { useJsonLd } from '../hooks/useJsonLd';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { MAX_FEATURED, listFeaturedDesigns, listTopLikedDesigns } from '../lib/designs';
 import { humanError } from '../lib/errorMessage';
-import { listCatalogProducts, STARTER_PRODUCT_IDS } from '../lib/printful';
+import { STARTER_PRODUCT_IDS } from '../lib/printful';
 import { track, visibleMs } from '../lib/track';
 import { copyText } from '../utils/clipboard';
 import { buildStudioShareUrl, getDesignIdFromUrl } from '../utils/urlConfig';
@@ -22,7 +22,7 @@ import { Set as Words } from './motion';
 import { Button, Emblem, Ink, Marks, Note, Shares, V2Root, useTurns } from './parts';
 import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
 import { usePhone } from './phone';
-import Card, { plainTitle } from './product/Card';
+import Card from './product/Card';
 import {
   Blueprint,
   GasPlot,
@@ -378,17 +378,6 @@ function Favorites({ onLeave }) {
 }
 
 function Wear({ design }) {
-  const [titles, setTitles] = useState({});
-  useEffect(() => {
-    let on = true;
-    listCatalogProducts().then(
-      list => on && setTitles(Object.fromEntries(list.map(p => [p.id, plainTitle(p.title)]))),
-      () => {}
-    );
-    return () => {
-      on = false;
-    };
-  }, []);
   return (
     <section className="wear" id="shop">
       <header>
@@ -399,7 +388,7 @@ function Wear({ design }) {
       </header>
       <div className="cards">
         {WORN.map(id => (
-          <Card key={id} id={id} title={titles[id] ?? ''} design={design} />
+          <Card key={id} id={id} design={design} />
         ))}
       </div>
     </section>

@@ -15,6 +15,7 @@ node_modules
 
 # production
 /dist
+/dist-test
 
 # misc
 .DS_Store

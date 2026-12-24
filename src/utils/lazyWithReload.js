@@ -11,11 +11,22 @@ import { lazy } from 'react';
 // one reload per chunk per tab -- if reloading doesn't fix it (a real network failure, not
 // a stale chunk), the error re-throws into the ErrorBoundary as normal instead of
 // reload-looping forever.
+// Leaving a page while it is still loading a chunk aborts that chunk, which fails exactly as a missing one does, and
+// the reload then cancelled the visitor's own navigation (2026-12-23, Safari's engine). So a page being left waits:
+// if it really was, nothing after the wait ever runs.
+let left = 0;
+if (typeof window !== 'undefined')
+  for (const e of ['beforeunload', 'pagehide'])
+    window.addEventListener(e, () => {
+      left = Date.now();
+    });
+
 export default function lazyWithReload(importFn, chunkName) {
   return lazy(async () => {
     try {
       return await importFn();
     } catch (error) {
+      if (Date.now() - left < 5000) await new Promise(r => setTimeout(r, 3000));
       const key = `cf-chunk-reload-${chunkName}`;
       if (!sessionStorage.getItem(key)) {
         sessionStorage.setItem(key, '1');

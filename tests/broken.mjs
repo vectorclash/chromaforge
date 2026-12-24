@@ -1,0 +1,148 @@
+// Each thing behind the site failing, being slow, or not being there. The page says so in words, and still works.
+//   node tests/broken.mjs [engine] [width]
+import { BASE, health, open, order, report } from './site.mjs';
+
+const [engine = 'chromium', w = '1440'] = process.argv.slice(2);
+const ok = report(`broken ${engine} ${w}`);
+const all = () => true;
+const CASES = [
+  [
+    'gallery, no designs',
+    '/gallery',
+    /rest\/v1\/designs/,
+    { status: 500 },
+    /couldn’t load the gallery/
+  ],
+  ['gallery, offline', '/gallery', /./, 'abort', /couldn’t load the gallery/],
+  ['gallery, no likes or picks', '/gallery', /likes|featured/, { status: 500 }, /pieces\. Drag/],
+  ['gallery, slow', '/gallery', /rest\/v1\/designs/, { wait: 2500 }, /Reading every piece/],
+  ['gallery, no thumbnails', '/gallery', /object\/public/, { status: 429 }, /pieces\. Drag/],
+  ['home, offline', '/', /./, 'abort', /Generate/],
+  ['shop, no catalog', '/shop', /printful-catalog/, { status: 500 }, /Reversible Bucket Hat/],
+  ['shop, slow catalog', '/shop', /printful-catalog/, { wait: 3000 }, /Generate/],
+  ['product, no catalog', '/shop/257', /printful-catalog/, { status: 502 }, /couldn’t|trouble/],
+  ['product, no sizes', '/shop/257', /sizes=1/, { status: 500 }, /Printed panels/],
+  ['product, no print sizes', '/shop/257', /printfiles=1/, { status: 500 }, /./],
+  [
+    'account, no orders',
+    '/account',
+    /rest\/v1\/orders/,
+    { status: 500 },
+    /couldn’t load your orders/
+  ],
+  [
+    'account, no profile',
+    '/account',
+    /rest\/v1\/profiles/,
+    { status: 500 },
+    /couldn’t load your profile/
+  ],
+  [
+    'account, no pieces',
+    '/account',
+    /rest\/v1\/designs/,
+    { status: 500 },
+    /couldn’t load your pieces/
+  ],
+  ['account, offline', '/account', /rest|functions/, 'abort', /couldn’t/],
+  [
+    'a shared piece, offline',
+    '/studio?id=aaaaaaaa-aaaa-4aaa-8aaa-000000000003',
+    /rest\/v1\/designs/,
+    'abort',
+    /Generate/
+  ],
+  [
+    'a dead shared piece',
+    '/studio?id=aaaaaaaa-aaaa-4aaa-8aaa-000000009999',
+    /^$/,
+    null,
+    /Generate/
+  ],
+  ['a bad address', '/studio?id=%27%22%3E%3Cb%3E', /^$/, null, /Generate/],
+  ['a product that isn’t', '/shop/999999', /^$/, null, /isn’t here|couldn’t/],
+  ['a product that isn’t a number', '/shop/../../x', /^$/, null, /./],
+  ['a dead piece in the gallery', '/gallery?piece=nope&kind=zzz&show=mine', /^$/, null, /pieces/],
+  [
+    'an order whose answer never comes',
+    '/checkout/success',
+    /rest\/v1\/orders/,
+    { status: 500 },
+    /Confirming/
+  ]
+];
+let next = 0;
+async function one([name, path, match, what, want]) {
+  const site = await open({
+    engine,
+    w: Number(w),
+    user: true,
+    orders: [order(1, 'paid')],
+    quiet: /Failed to load resource|ERR_FAILED|net::|access control|CORS|NetworkError|Load failed/,
+    answer: (url, method) => (what && match.test(url) && all(method) ? what : null),
+    init: path.startsWith('/checkout')
+      ? () =>
+          sessionStorage.setItem('chromaforge:lastOrderId', '99999999-9999-4999-8999-000000000001')
+      : undefined
+  });
+  const { p, db } = site;
+  try {
+    await p.goto(BASE + path);
+    await p.waitForSelector('.v2 main', { timeout: 15000 });
+    let said = '';
+    for (let i = 0; i < 40 && !want.test(said); i++) {
+      await p.waitForTimeout(250);
+      said = await p.locator('.v2').innerText();
+    }
+    ok(`${name}: says it`, want.test(said), said.replace(/\s+/g, ' ').slice(0, 300));
+    await p.waitForTimeout(700);
+    let wrong = await health(p);
+    // A picture that never came is drawn from its seed, which takes a moment
+    for (let i = 0; i < 20 && /pictures missing/.test(wrong.join()); i++) {
+      await p.waitForTimeout(400);
+      wrong = await health(p);
+    }
+    ok(`${name}: page is well`, !wrong.length, wrong.join(', '));
+    ok(
+      `${name}: no raw error shown`,
+      !/fetch|JSON|status code|supabase|PGRST|broken on purpose|Edge Function/i.test(said),
+      said.match(
+        /.{0,40}(fetch|JSON|status code|supabase|PGRST|broken on purpose|Edge Function).{0,40}/i
+      )?.[0]
+    );
+    ok(
+      `${name}: nothing uncaught`,
+      !db.errors.length,
+      [...new Set(db.errors)].slice(0, 2).join(' | ')
+    );
+  } catch (e) {
+    ok(name, false, e.message.split('\n')[0]);
+  } finally {
+    await site.close();
+  }
+}
+await Promise.all(
+  [0, 1, 2].map(async () => {
+    while (next < CASES.length) await one(CASES[next++]);
+  })
+);
+// The names the cards know by heart are still the catalog's
+{
+  const { NAMES } = await import('../src/v2/product/names.js');
+  const site = await open({ engine });
+  await site.p.goto(`${BASE}/shop/257`);
+  for (const [id, name] of Object.entries(NAMES)) {
+    await site.p.goto(`${BASE}/shop/${id}`);
+    await site.p.waitForFunction(
+      () => document.querySelector('.buying h1')?.innerText.trim(),
+      null,
+      { timeout: 15000 }
+    );
+    const said = await site.p
+      .locator('.buying h1')
+      .evaluate(e => (e.querySelector('.sr-only') ?? e).textContent.trim());
+    ok(`${id} is called what the catalog calls it`, said === name, `${name}, not ${said}`);
+  }
+  await site.close();
+}
+ok.end();
