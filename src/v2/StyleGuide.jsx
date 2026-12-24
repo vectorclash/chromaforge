@@ -579,7 +579,7 @@ export default function StyleGuide() {
         </nav>
         <Check label="Slow motion" on={slow} onToggle={setSlowOn} />
       </header>
-      <main>
+      <main className="styleguide">
         <section className="g-cover">
           <div>
             <h1 className="g-loud">Style guide</h1>

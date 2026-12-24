@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useStudio } from '../context/StudioContext';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { getStudioGeometrySettings } from '../render/designSettings';
 import { makeRng } from '../render/prng';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import PiecePic from './PiecePic';
@@ -19,14 +20,15 @@ export default function NotFoundPage() {
   usePageMeta({ title: 'Page not found', noindex: true });
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { chosenSettings, setCurrentDesign } = useStudio();
+  const { setCurrentDesign } = useStudio();
   const worn = useWorn('lost');
   // Eight characters like any other seed, always the same ones for the same address
   const design = useMemo(() => {
     const rng = makeRng(pathname);
     const seed = Array.from({ length: 8 }, () => CHARS[Math.floor(rng() * CHARS.length)]).join('');
-    return newWork(seed, { geo: { ...chosenSettings.geometry }, colors: chosenSettings.colors });
-  }, [pathname, chosenSettings]);
+    // From the site's own settings, not yours: the same address has to make the same piece for everyone
+    return newWork(seed, { geo: getStudioGeometrySettings(null), colors: [] });
+  }, [pathname]);
   const palette = useMemo(() => resolveDesignPalette(design).map(toHex), [design]);
   const name = nameOf(design.seed);
   const take = to => () => {

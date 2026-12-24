@@ -821,3 +821,14 @@ body:has(.v2) [data-toast] {
   gap: 6px;
   min-width: 0;
 }
+/* a piece drawn to fit whatever box it is given (PiecePic.jsx): the page says how tall */
+.piece-pic {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background: var(--raise);
+}
+/* drawn once: a window made wider crops it, never stretches it */
+.piece-pic img {
+  object-fit: cover;
+}

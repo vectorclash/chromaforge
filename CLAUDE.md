@@ -7867,3 +7867,9 @@ headline), shapes (not geometry), pick, make, wear. "We couldn’t ... Try again
 "Nothing was charged." for money. Curly apostrophes, no em dashes. A failed order reads "We’re looking into it": it is
 ours to fix. Terms and Privacy still say "designs", and so do Stripe's page and the packing slip, which the live site
 shares: change those when v2 launches.
+**One page's CSS must not touch another (2026-12-24).** Every page's file stays loaded once fetched, and App.jsx
+fetches them all 4s in, so an unscoped rule changes the page being looked at after a wait: account.css squashed the
+not-found picture (Aaron's screenshot), and guide.css's `main > section` moved Home, Account and the artwork picker.
+What two pages share belongs in v2.css; the rest is scoped to its page. `scripts/check-v2-spill.mjs` compares every
+element's computed style on 13 pages, two widths, before and after the others arrive (seen to fail on the real bug).
+Run it after any CSS change; about a minute, not in CI (needs a browser).

@@ -32,16 +32,16 @@
   border: 0;
   padding: 0;
 }
-.v2 main > section {
+.v2 .styleguide > section {
   max-width: 1320px;
   margin: 0 auto;
   padding: var(--s8) var(--s6) 0;
   scroll-margin-top: 0;
 }
-.v2 main > section:last-child {
+.v2 .styleguide > section:last-child {
   padding-bottom: var(--s8);
 }
-.v2 main > section > h2 {
+.v2 .styleguide > section > h2 {
   padding-bottom: var(--s3);
   margin-bottom: var(--s5);
   border-bottom: 1px solid var(--fg);
@@ -358,7 +358,7 @@
 
 @media (max-width: 900px) {
   .g-top,
-  .v2 main > section {
+  .v2 .styleguide > section {
     padding-left: var(--s4);
     padding-right: var(--s4);
   }

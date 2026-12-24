@@ -107,12 +107,8 @@
   margin: 0 14px;
 }
 .lost-piece .piece-pic {
-  display: block;
-  position: relative;
   height: min(56vw, 100dvh - 380px);
   min-height: 240px;
-  overflow: hidden;
-  background: var(--raise);
 }
 .lost-page .order-next {
   display: flex;

@@ -92,12 +92,8 @@
 .signing-piece {
   position: relative;
 }
-.piece-pic {
-  display: block;
-  position: relative;
+:is(.signing-piece, .first) .piece-pic {
   aspect-ratio: 1;
-  overflow: hidden;
-  background: var(--raise);
 }
 .signing-piece > div {
   position: relative;
