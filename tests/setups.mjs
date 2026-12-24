@@ -264,6 +264,39 @@ for (const w of [1440, 390])
     }
   });
 
+// A change never turns the photo you are looking at. One it cannot show is said on it instead.
+for (const w of [1440, 390])
+  add(`the photo stays where you left it, ${w}`, { w }, async (p, say) => {
+    await p.goto(`${BASE}/shop/257?id=${uid(1)}`);
+    await p.waitForSelector('.shot-strip img');
+    await p.waitForTimeout(1200);
+    const at = () => p.locator('.shot-note .sr-only').first().textContent();
+    const tag = p.locator('.unseen');
+    const press = async name => {
+      await p.getByRole('switch', { name }).click();
+      await p.waitForTimeout(300);
+    };
+    await press(/^Left sleeve/);
+    say('a sleeve changes in place', /^Front/.test(await at()) && !(await tag.count()), await at());
+    await press(/^Back/);
+    say(
+      'the back is only said',
+      /^Front/.test(await at()) && /The back isn’t in this photo/.test(await tag.innerText()),
+      await at()
+    );
+    await p.getByRole('button', { name: 'Show it', exact: true }).click();
+    await p.waitForTimeout(300);
+    say('until it is asked for', /^Back/.test(await at()) && !(await tag.count()), await at());
+    await press(/^Back/);
+    say(
+      'then it changes in place too',
+      /^Back/.test(await at()) && !(await tag.count()),
+      await at()
+    );
+    const cut = await cutOff(p, '.checkout .btn, .unseen');
+    say('and nothing is cut off', !cut.length, cut.join(' / '));
+  });
+
 let next = 0;
 void row;
 await Promise.all(

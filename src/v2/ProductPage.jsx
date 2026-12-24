@@ -1,7 +1,7 @@
 // A product, wearing the piece you are on. Everything here comes from the product's own data, so a new one needs
 // no page of its own. Buying stays plain; what moves tells you something about the product: a size plots its
-// measurements over the photo, a panel is covered by its name while its art changes, and any choice turns the
-// photo to the side it shows on. What has a good default is folded away, with what is set said on the fold.
+// measurements over the photo, a panel is covered by its name while its art changes, and a choice that
+// the photo cannot show says so on it. What has a good default is folded away, with what is set said on the fold.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -32,6 +32,7 @@ import Footer from './Footer';
 import Header from './Header';
 import { Set } from './motion';
 import { Button, Check, Choice, Emblem, Fold, Note, V2Root, useSheet } from './parts';
+import { time } from './tokens';
 import { usePhone } from './phone';
 import { useOpened, useWorn } from './piece';
 import Panels from './product/Panels';
@@ -127,13 +128,31 @@ function Product({ id }) {
     const to = strip.current?.children[at];
     if (to) strip.current.scrollTo({ left: to.offsetLeft - strip.current.offsetLeft - 120 });
   }, [at, views]);
-  // Turns to the first photo whose name starts like this, if there is one
-  const turn = (...names) => {
-    for (const n of names) {
-      const to = views.find(v => v.name.startsWith(n));
-      if (to) return setView(to.id);
-    }
-    return undefined;
+  // What just changed is not in the photo being looked at: { say, to }. The photo is never turned for you (Aaron:
+  // "it feels weird taking the user away from what they chose to look at"); a tag on it says so, and offers the
+  // first photo that shows it.
+  const [unseen, setUnseen] = useState(null);
+  const shows = (v, key) =>
+    !!v && (v.shows.includes(key) || (key === 'front' && v.shows.includes('default')));
+  const changed = (key, what) => {
+    if (shows(views[at], key)) return setUnseen(null);
+    const to = views.find(v => shows(v, key));
+    return setUnseen(
+      views.length
+        ? { key, to: to?.id, say: `${what} isn’t in ${to ? 'this photo' : 'these photos'}.` }
+        : null
+    );
+  };
+  const turn = to => {
+    setView(to);
+    if (
+      !unseen ||
+      shows(
+        views.find(v => v.id === to),
+        unseen.key
+      )
+    )
+      setUnseen(null);
   };
   useEffect(() => {
     if (ready) recordRecentDesign(design);
@@ -163,14 +182,27 @@ function Product({ id }) {
     return () => clearTimeout(t);
   }, [glance, ready]);
 
+  // The small one shows what changed, whatever the large one is turned to
+  const small = unseen?.to ?? shown;
+  const smallBare = useInstantBlank(config ? id : null, small ?? 'card', config);
+  // The tag goes by itself once it has been there to read
+  useEffect(() => {
+    if (!unseen) return undefined;
+    let left = time.stay[0];
+    const t = setInterval(() => !away.current && --left <= 0 && setUnseen(null), 1000);
+    return () => clearInterval(t);
+  }, [unseen]);
+
   /* ---------- the piece ---------- */
 
   const generate = () => {
     look();
+    setUnseen(null);
     worn.generate();
   };
   const shuffle = () => {
     look();
+    setUnseen(null);
     worn.shuffle();
   };
   const wear = ({ design: next, row }) => {
@@ -255,12 +287,7 @@ function Product({ id }) {
   const toggle = key => {
     const { off } = choices;
     choose({ off: off.includes(key) ? off.filter(k => k !== key) : [...off, key] });
-    if (key.startsWith('inside')) {
-      if (second) turn(both.label, `Front ${both.label}`);
-    } else if (key.endsWith('back')) turn('Back');
-    else if (key === 'sleeve_left') turn('Left', 'Front');
-    else if (key === 'sleeve_right') turn('Right', 'Front');
-    else turn('Front');
+    changed(key, `The ${panels.find(p => p.key === key).label.toLowerCase()}`);
   };
   const said = [
     twoLegs && LEGS[choices.legs][0],
@@ -465,6 +492,16 @@ function Product({ id }) {
               )}
               {measuring && <Dims id={id} guide={guide} size={variant.size} key={variant.size} />}
             </div>
+            {unseen && (
+              <div className="unseen" role="status">
+                <span>{unseen.say}</span>
+                {unseen.to && (
+                  <Button kind="link" onClick={() => turn(unseen.to)}>
+                    Show it
+                  </Button>
+                )}
+              </div>
+            )}
             <span className="data shot-note">
               {config
                 ? views.length > 0 && <Set text={`${views[at].name} ${at + 1}/${views.length}`} />
@@ -480,7 +517,8 @@ function Product({ id }) {
                   key={v.id}
                   aria-pressed={v.id === shown}
                   aria-label={v.name}
-                  onClick={() => setView(v.id)}
+                  data-shows={(unseen && shows(v, unseen.key)) || undefined}
+                  onClick={() => turn(v.id)}
                 >
                   {of(v.id) && <img key={of(v.id).thumb} src={of(v.id).thumb} alt="" />}
                 </button>
@@ -626,10 +664,7 @@ function Product({ id }) {
                         label="Artwork"
                         value={choices.legs}
                         options={Object.entries(LEGS).map(([k, [name]]) => [k, name])}
-                        onPick={legs => {
-                          choose({ legs });
-                          turn('Front');
-                        }}
+                        onPick={legs => choose({ legs })}
                       />
                       <p className="hint">{LEGS[choices.legs][1]}</p>
                     </div>
@@ -653,7 +688,7 @@ function Product({ id }) {
                         ]}
                         onPick={mirror => {
                           choose({ mirror });
-                          turn('Back');
+                          changed('back', 'The back');
                         }}
                       />
                       <p className="hint">
@@ -669,7 +704,7 @@ function Product({ id }) {
                       on={choices.logo}
                       onToggle={logo => {
                         choose({ logo });
-                        turn('Front');
+                        changed('label_outside', 'The logo');
                       }}
                     />
                   )}
@@ -678,10 +713,7 @@ function Product({ id }) {
                       label="Stitching"
                       value={choices.stitch}
                       options={Object.entries(stitches.values)}
-                      onPick={stitch => {
-                        choose({ stitch });
-                        turn('Product Details');
-                      }}
+                      onPick={stitch => choose({ stitch })}
                     />
                   )}
                   {finish && (
@@ -766,16 +798,16 @@ function Product({ id }) {
       {glance > 0 && config && (
         <div className="glance" aria-hidden="true">
           <Shot
-            url={photo?.url}
-            bare={bare?.blank}
-            mask={bare?.mask}
+            url={of(small)?.url}
+            bare={smallBare?.blank}
+            mask={smallBare?.mask}
             palette={
-              second && views[at]?.name.includes(both.label)
+              second && views.find(v => v.id === small)?.name.includes(both.label)
                 ? resolveDesignPalette(second)
                 : palette
             }
-            waiting={!photo?.fresh}
-            view={shown}
+            waiting={!of(small)?.fresh}
+            view={small}
             label=""
           />
         </div>

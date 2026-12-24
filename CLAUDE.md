@@ -7888,3 +7888,8 @@ and `.env.local`). What it found and why it matters later:
 - `useSheet` (parts.jsx) owns a sheet's focus and Escape: a new one needs `data-sheet-title` on its heading and
   `data-opens` on its button.
 - `SavedPic` draws a piece whose thumbnail fails, on the first failure, so no card or picker tile is ever blank.
+**The product page never turns the photo for you (Aaron, 2026-12-23).** A change the current photo shows happens in
+place; one it does not is said on the photo ("The back isn't in this photo. Show it") and the thumbnails that show it
+are marked. What a photo shows is measured, not read from its name: `shows` in `instantMockupIndex.js` (a panel from
+5% of the garment, a label from 0.8%), written by `scripts/calibrate-instant-mockup.mjs index` with no Printful tasks.
+The one turn left is picking a second artwork for the hat's inside, whose photos do not exist until then.

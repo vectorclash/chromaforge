@@ -92,14 +92,14 @@ const arg = name => {
   const i = args.indexOf(`--${name}`);
   return i === -1 ? null : args[i + 1];
 };
-const productId = Number(arg('product'));
-const mode = ['capture', 'decode', 'verify'].find(m => args.includes(m));
-if (!productId || !mode) {
-  console.error('usage: --product <id> [--variant <id>] [--stitch <colour>] [--shading-from <config>] capture|decode|verify');
+let productId = Number(arg('product'));
+const mode = ['capture', 'decode', 'verify', 'index'].find(m => args.includes(m));
+if ((!productId && mode !== 'index') || !mode) {
+  console.error('usage: --product <id> [--variant <id>] [--stitch <colour>] [--shading-from <config>] capture|decode|verify\n       index   (writes src/lib/instantMockupIndex.js again from what is in public/)');
   process.exit(1);
 }
 const PRODUCT_DIR = path.join(ROOT, '.calib', String(productId));
-fs.mkdirSync(PRODUCT_DIR, { recursive: true });
+if (productId) fs.mkdirSync(PRODUCT_DIR, { recursive: true });
 // `--out <dir>` decodes somewhere else (an experiment) and leaves the app's index alone.
 const OUT_ROOT = arg('out');
 const PUBLIC_DIR = path.join(OUT_ROOT || path.join(ROOT, 'public', 'instant-mockups'), String(productId));
@@ -1129,6 +1129,28 @@ async function decode() {
   fs.writeFileSync(path.join(PUBLIC_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.table(report);
 
+  await writeIndex(manifest);
+}
+
+// The placements a photo really shows: a panel from a twentieth of the garment (less is a sliver round a seam or
+// the inside of a collar), a label from its first readable patch. The product page asks this before it says a
+// change can't be seen.
+async function showsOf(config, view) {
+  const img = await loadImage(path.join(ROOT, 'public', 'instant-mockups', String(productId), view.files.place));
+  const ctx = createCanvas(img.width, img.height).getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, img.width, img.height).data;
+  const n = config.placements.map(() => 0);
+  let all = 0;
+  for (let i = 0; i < d.length; i += 4)
+    if (d[i]) {
+      n[d[i] - 1]++;
+      all++;
+    }
+  return config.placements.map(p => p.key).filter((key, i) => n[i] / all >= (isLabel(key) ? 0.008 : 0.05));
+}
+
+async function writeIndex(manifest) {
   // The index the app reads to know which products have instant mockups, which configuration
   // covers which variant and stitch colour, and which view each surface shows. Merged, so
   // calibrating one product never drops another.
@@ -1141,6 +1163,9 @@ async function decode() {
   }
   const modelGroup = MODEL_GROUPS_BY_PRODUCT[String(productId)];
   const cardOverride = CARD_VIEW_OVERRIDES[String(productId)];
+  const shows = {};
+  for (const [configId, c] of Object.entries(manifest.configs))
+    for (const [id, v] of Object.entries(c.views)) shows[`${configId} ${id}`] = await showsOf(c, v);
   index[String(productId)] = {
     configs: Object.entries(manifest.configs).map(([configId, c]) => {
       const entries = Object.entries(c.views);
@@ -1163,7 +1188,7 @@ async function decode() {
           entries[0][0],
         // Every calibrated view, for the product page's filmstrip (ordered at runtime by
         // printfulViewPolicy, the same rule Printful's photos were ordered by).
-        views: entries.map(([id, v]) => ({ id, name: v.name, group: v.group }))
+        views: entries.map(([id, v]) => ({ id, name: v.name, group: v.group, shows: shows[`${configId} ${id}`] }))
       };
     })
   };
@@ -1270,4 +1295,9 @@ async function verify() {
 
 if (mode === 'capture') await capture();
 else if (mode === 'decode') await decode();
+else if (mode === 'index')
+  for (const id of fs.readdirSync(path.join(ROOT, 'public', 'instant-mockups')).filter(d => /^\d+$/.test(d))) {
+    productId = Number(id);
+    await writeIndex(JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'instant-mockups', id, 'manifest.json'), 'utf8')));
+  }
 else await verify();

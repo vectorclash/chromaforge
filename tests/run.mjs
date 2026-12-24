@@ -17,7 +17,7 @@ const jobs = [];
 for (const s of ['travel', 'leave', 'broken', 'odd', 'keys'])
   for (const at of quick ? both.slice(0, 1) : both) jobs.push([s, ...at]);
 for (const e of quick ? ['chromium'] : ['chromium', 'webkit', 'firefox'])
-  for (const part of [' by [1-9]', '^(reduced|no )', '^storage', '^(offline|a |two)'])
+  for (const part of [' by [1-9]', '^(reduced|no )', '^storage', '^(offline|a |two|the photo)'])
     jobs.push(['setups', e, part]);
 for (const part of quick ? ['1/10'] : ['1/4', '2/4', '3/4', '4/4']) jobs.push(['orders', part]);
 const seed = Math.floor(Math.random() * 1e6);

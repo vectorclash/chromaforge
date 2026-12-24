@@ -20,12 +20,18 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "7225",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "7226",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "back"
+            ]
           }
         ]
       },
@@ -45,12 +51,18 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "7227",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "7228",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "back"
+            ]
           }
         ]
       },
@@ -70,12 +82,18 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "99496",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "99502",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -95,12 +113,18 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "99475",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "99504",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "back"
+            ]
           }
         ]
       },
@@ -120,12 +144,18 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "7229",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "7230",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "back"
+            ]
           }
         ]
       },
@@ -145,12 +175,18 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "7225",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "7226",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "back"
+            ]
           }
         ]
       },
@@ -170,12 +206,18 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "7227",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "7228",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "back"
+            ]
           }
         ]
       },
@@ -195,12 +237,18 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "99496",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "99502",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -220,12 +268,18 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "99475",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "99504",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "back"
+            ]
           }
         ]
       },
@@ -245,12 +299,18 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "7229",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "7230",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "back"
+            ]
           }
         ]
       }
@@ -281,27 +341,50 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "7173",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "7174",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "27339",
             "name": "Front",
-            "group": "Men's 5"
+            "group": "Men's 5",
+            "shows": [
+              "default",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "27340",
             "name": "Back",
-            "group": "Men's 5"
+            "group": "Men's 5",
+            "shows": [
+              "back",
+              "sleeve_left"
+            ]
           },
           {
             "id": "27341",
             "name": "Left",
-            "group": "Men's 5"
+            "group": "Men's 5",
+            "shows": [
+              "default",
+              "sleeve_left"
+            ]
           }
         ]
       },
@@ -328,27 +411,50 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "7173",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "7174",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "27339",
             "name": "Front",
-            "group": "Men's 5"
+            "group": "Men's 5",
+            "shows": [
+              "default",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "27340",
             "name": "Back",
-            "group": "Men's 5"
+            "group": "Men's 5",
+            "shows": [
+              "back",
+              "sleeve_left"
+            ]
           },
           {
             "id": "27341",
             "name": "Left",
-            "group": "Men's 5"
+            "group": "Men's 5",
+            "shows": [
+              "default",
+              "sleeve_left"
+            ]
           }
         ]
       }
@@ -379,32 +485,59 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "3437",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "3438",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "26305",
             "name": "Front",
-            "group": "Women's 3"
+            "group": "Women's 3",
+            "shows": [
+              "default",
+              "sleeve_right"
+            ]
           },
           {
             "id": "26306",
             "name": "Back",
-            "group": "Women's 3"
+            "group": "Women's 3",
+            "shows": [
+              "back",
+              "sleeve_right"
+            ]
           },
           {
             "id": "26307",
             "name": "Right",
-            "group": "Women's 3"
+            "group": "Women's 3",
+            "shows": [
+              "default",
+              "back",
+              "sleeve_right"
+            ]
           },
           {
             "id": "26308",
             "name": "Left",
-            "group": "Women's 3"
+            "group": "Women's 3",
+            "shows": [
+              "default",
+              "sleeve_left"
+            ]
           }
         ]
       },
@@ -431,32 +564,59 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "3437",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "3438",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "26305",
             "name": "Front",
-            "group": "Women's 3"
+            "group": "Women's 3",
+            "shows": [
+              "default",
+              "sleeve_right"
+            ]
           },
           {
             "id": "26306",
             "name": "Back",
-            "group": "Women's 3"
+            "group": "Women's 3",
+            "shows": [
+              "back",
+              "sleeve_right"
+            ]
           },
           {
             "id": "26307",
             "name": "Right",
-            "group": "Women's 3"
+            "group": "Women's 3",
+            "shows": [
+              "default",
+              "back",
+              "sleeve_right"
+            ]
           },
           {
             "id": "26308",
             "name": "Left",
-            "group": "Women's 3"
+            "group": "Women's 3",
+            "shows": [
+              "default",
+              "sleeve_left"
+            ]
           }
         ]
       }
@@ -480,27 +640,43 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "1107",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1108",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1109",
             "name": "Inside Pocket",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default",
+              "pocket"
+            ]
           },
           {
             "id": "8645",
             "name": "Front",
-            "group": "Standing"
+            "group": "Standing",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8646",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -520,27 +696,43 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "1107",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1108",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1109",
             "name": "Inside Pocket",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default",
+              "pocket"
+            ]
           },
           {
             "id": "8645",
             "name": "Front",
-            "group": "Standing"
+            "group": "Standing",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8646",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -560,27 +752,43 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "1107",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1108",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1109",
             "name": "Inside Pocket",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default",
+              "pocket"
+            ]
           },
           {
             "id": "8645",
             "name": "Front",
-            "group": "Standing"
+            "group": "Standing",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8646",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -600,27 +808,43 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "1107",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1108",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1109",
             "name": "Inside Pocket",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default",
+              "pocket"
+            ]
           },
           {
             "id": "8645",
             "name": "Front",
-            "group": "Standing"
+            "group": "Standing",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8646",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -640,27 +864,43 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "1107",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1108",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1109",
             "name": "Inside Pocket",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default",
+              "pocket"
+            ]
           },
           {
             "id": "8645",
             "name": "Front",
-            "group": "Standing"
+            "group": "Standing",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8646",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -680,27 +920,43 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "1107",
             "name": "Front",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1108",
             "name": "Back",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "1109",
             "name": "Inside Pocket",
-            "group": "Default"
+            "group": "Default",
+            "shows": [
+              "default",
+              "pocket"
+            ]
           },
           {
             "id": "8645",
             "name": "Front",
-            "group": "Standing"
+            "group": "Standing",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8646",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "default"
+            ]
           }
         ]
       }
@@ -729,32 +985,51 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "1100",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "1103",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "8179",
             "name": "Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "8180",
             "name": "Back",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "8181",
             "name": "Left Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "front",
+              "back"
+            ]
           },
           {
             "id": "8182",
             "name": "Right Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -779,32 +1054,51 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "1100",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "1103",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "8179",
             "name": "Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "8180",
             "name": "Back",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "8181",
             "name": "Left Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "front",
+              "back"
+            ]
           },
           {
             "id": "8182",
             "name": "Right Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       }
@@ -842,37 +1136,73 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "11466",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "11467",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "14525",
             "name": "Front",
-            "group": "Men's 3"
+            "group": "Men's 3",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "14526",
             "name": "Back",
-            "group": "Men's 3"
+            "group": "Men's 3",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "14527",
             "name": "Right Front",
-            "group": "Men's 3"
+            "group": "Men's 3",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "14528",
             "name": "Left Front",
-            "group": "Men's 3"
+            "group": "Men's 3",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "51583",
             "name": "Product Details 2",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "label_panel",
+              "label_inside"
+            ]
           }
         ]
       },
@@ -906,37 +1236,73 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "11466",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "11467",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "14525",
             "name": "Front",
-            "group": "Men's 3"
+            "group": "Men's 3",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "14526",
             "name": "Back",
-            "group": "Men's 3"
+            "group": "Men's 3",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "14527",
             "name": "Right Front",
-            "group": "Men's 3"
+            "group": "Men's 3",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "14528",
             "name": "Left Front",
-            "group": "Men's 3"
+            "group": "Men's 3",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "51583",
             "name": "Product Details 2",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "label_panel",
+              "label_inside"
+            ]
           }
         ]
       }
@@ -976,42 +1342,91 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "6307",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "pocket"
+            ]
           },
           {
             "id": "6308",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "6309",
             "name": "Right",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "pocket",
+              "hood"
+            ]
           },
           {
             "id": "6310",
             "name": "Left",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_left",
+              "pocket",
+              "hood"
+            ]
           },
           {
             "id": "11462",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "pocket",
+              "hood"
+            ]
           },
           {
             "id": "11463",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "31581",
             "name": "Back 2",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "32479",
             "name": "Product Details 2",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "hood",
+              "label_panel",
+              "label_inside"
+            ]
           }
         ]
       },
@@ -1047,42 +1462,91 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "6307",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "pocket"
+            ]
           },
           {
             "id": "6308",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "6309",
             "name": "Right",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "pocket",
+              "hood"
+            ]
           },
           {
             "id": "6310",
             "name": "Left",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_left",
+              "pocket",
+              "hood"
+            ]
           },
           {
             "id": "11462",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "pocket",
+              "hood"
+            ]
           },
           {
             "id": "11463",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "31581",
             "name": "Back 2",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "32479",
             "name": "Product Details 2",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "hood",
+              "label_panel",
+              "label_inside"
+            ]
           }
         ]
       }
@@ -1116,37 +1580,78 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "6331",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "6332",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "6333",
             "name": "Right",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "6334",
             "name": "Left",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "13633",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "13634",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "54243",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "details",
+              "label_inside"
+            ]
           }
         ]
       },
@@ -1176,37 +1681,78 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "6331",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "6332",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "6333",
             "name": "Right",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "6334",
             "name": "Left",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "13633",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "13634",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "details"
+            ]
           },
           {
             "id": "54243",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "details",
+              "label_inside"
+            ]
           }
         ]
       }
@@ -1229,37 +1775,58 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "8020",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8021",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8022",
             "name": "Folded",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8023",
             "name": "On Tube",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8113",
             "name": "Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8114",
             "name": "Right",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8115",
             "name": "Left",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -1278,37 +1845,58 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "8020",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8021",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8022",
             "name": "Folded",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8023",
             "name": "On Tube",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8113",
             "name": "Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8114",
             "name": "Right",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "8115",
             "name": "Left",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           }
         ]
       }
@@ -1334,52 +1922,83 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "11615",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11617",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11618",
             "name": "Right Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11619",
             "name": "Left Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11620",
             "name": "Top",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11621",
             "name": "Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default",
+              "label_inside"
+            ]
           },
           {
             "id": "11758",
             "name": "Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11759",
             "name": "Back",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11760",
             "name": "Right Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11761",
             "name": "Left Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -1401,52 +2020,83 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "11615",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11617",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11618",
             "name": "Right Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11619",
             "name": "Left Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11620",
             "name": "Top",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11621",
             "name": "Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "default",
+              "label_inside"
+            ]
           },
           {
             "id": "11758",
             "name": "Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11759",
             "name": "Back",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11760",
             "name": "Right Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           },
           {
             "id": "11761",
             "name": "Left Front",
-            "group": "Men's 2"
+            "group": "Men's 2",
+            "shows": [
+              "default"
+            ]
           }
         ]
       }
@@ -1481,27 +2131,43 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "22364",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "22368",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "22443",
             "name": "Front",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "22444",
             "name": "Back",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "22481",
             "name": "Left Front",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "front",
+              "back"
+            ]
           }
         ]
       },
@@ -1532,27 +2198,43 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "22364",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "22368",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "22443",
             "name": "Front",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "22444",
             "name": "Back",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "22481",
             "name": "Left Front",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "front",
+              "back"
+            ]
           }
         ]
       }
@@ -1588,37 +2270,78 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "22544",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "hood_inner"
+            ]
           },
           {
             "id": "22634",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "22635",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "22637",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "22705",
             "name": "Front 2",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "22706",
             "name": "Right",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back",
+              "sleeve_right",
+              "hood"
+            ]
           },
           {
             "id": "23674",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "hood",
+              "hood_inner",
+              "label_inside"
+            ]
           }
         ]
       },
@@ -1650,37 +2373,78 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "22544",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "hood_inner"
+            ]
           },
           {
             "id": "22634",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "22635",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "22637",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "22705",
             "name": "Front 2",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left"
+            ]
           },
           {
             "id": "22706",
             "name": "Right",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back",
+              "sleeve_right",
+              "hood"
+            ]
           },
           {
             "id": "23674",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "hood",
+              "hood_inner",
+              "label_inside"
+            ]
           }
         ]
       }
@@ -1704,17 +2468,27 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "23262",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "23346",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "label_inside"
+            ]
           },
           {
             "id": "23355",
             "name": "Front",
-            "group": "Lifestyle 2"
+            "group": "Lifestyle 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -1734,17 +2508,27 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "23276",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "23347",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "label_inside"
+            ]
           },
           {
             "id": "23356",
             "name": "Front",
-            "group": "Lifestyle 2"
+            "group": "Lifestyle 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -1764,17 +2548,27 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "23280",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "23348",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "label_inside"
+            ]
           },
           {
             "id": "23357",
             "name": "Front",
-            "group": "Lifestyle 2"
+            "group": "Lifestyle 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -1794,17 +2588,27 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "23262",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "23346",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "label_inside"
+            ]
           },
           {
             "id": "23355",
             "name": "Front",
-            "group": "Lifestyle 2"
+            "group": "Lifestyle 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -1824,17 +2628,27 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "23262",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "23346",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "label_inside"
+            ]
           },
           {
             "id": "23355",
             "name": "Front",
-            "group": "Lifestyle 2"
+            "group": "Lifestyle 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -1854,17 +2668,27 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "23276",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "23347",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "label_inside"
+            ]
           },
           {
             "id": "23356",
             "name": "Front",
-            "group": "Lifestyle 2"
+            "group": "Lifestyle 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -1884,17 +2708,27 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "23276",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "23347",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "label_inside"
+            ]
           },
           {
             "id": "23356",
             "name": "Front",
-            "group": "Lifestyle 2"
+            "group": "Lifestyle 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -1914,17 +2748,27 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "23280",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "23348",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "label_inside"
+            ]
           },
           {
             "id": "23357",
             "name": "Front",
-            "group": "Lifestyle 2"
+            "group": "Lifestyle 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       },
@@ -1944,17 +2788,27 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "23280",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front"
+            ]
           },
           {
             "id": "23348",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "label_inside"
+            ]
           },
           {
             "id": "23357",
             "name": "Front",
-            "group": "Lifestyle 2"
+            "group": "Lifestyle 2",
+            "shows": [
+              "front"
+            ]
           }
         ]
       }
@@ -1984,92 +2838,180 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "26051",
             "name": "Front Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "label_outside"
+            ]
           },
           {
             "id": "26052",
             "name": "Back Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "outside_back"
+            ]
           },
           {
             "id": "26054",
             "name": "Back Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "inside_back"
+            ]
           },
           {
             "id": "26111",
             "name": "Product Details Outside",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "inside_front",
+              "inside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26116",
             "name": "Product Details Inside",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "inside_front",
+              "inside_back",
+              "label_inside"
+            ]
           },
           {
             "id": "26127",
             "name": "Right Front Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26128",
             "name": "Right Front Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "inside_back",
+              "label_inside"
+            ]
           },
           {
             "id": "26176",
             "name": "Front Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "inside_front",
+              "inside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26177",
             "name": "Back Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "outside_back"
+            ]
           },
           {
             "id": "26178",
             "name": "Left Front Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "inside_front",
+              "label_outside"
+            ]
           },
           {
             "id": "26179",
             "name": "Right Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26180",
             "name": "Back Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "inside_front",
+              "inside_back"
+            ]
           },
           {
             "id": "26181",
             "name": "Front Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "inside_front",
+              "label_inside"
+            ]
           },
           {
             "id": "26182",
             "name": "Left Front Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "inside_front",
+              "label_inside"
+            ]
           },
           {
             "id": "26183",
             "name": "Right Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "inside_front",
+              "inside_back",
+              "label_inside"
+            ]
           },
           {
             "id": "26200",
             "name": "Right Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "inside_back"
+            ]
           },
           {
             "id": "26201",
             "name": "Right Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "outside_back"
+            ]
           },
           {
             "id": "26226",
             "name": "Front Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "label_inside"
+            ]
           }
         ]
       },
@@ -2095,92 +3037,180 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "26051",
             "name": "Front Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "label_outside"
+            ]
           },
           {
             "id": "26052",
             "name": "Back Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "outside_back"
+            ]
           },
           {
             "id": "26054",
             "name": "Back Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "inside_back"
+            ]
           },
           {
             "id": "26111",
             "name": "Product Details Outside",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "inside_front",
+              "inside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26116",
             "name": "Product Details Inside",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "inside_front",
+              "inside_back",
+              "label_inside"
+            ]
           },
           {
             "id": "26127",
             "name": "Right Front Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26128",
             "name": "Right Front Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "inside_back",
+              "label_inside"
+            ]
           },
           {
             "id": "26176",
             "name": "Front Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "inside_front",
+              "inside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26177",
             "name": "Back Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "outside_back"
+            ]
           },
           {
             "id": "26178",
             "name": "Left Front Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "inside_front",
+              "label_outside"
+            ]
           },
           {
             "id": "26179",
             "name": "Right Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26180",
             "name": "Back Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "inside_front",
+              "inside_back"
+            ]
           },
           {
             "id": "26181",
             "name": "Front Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "inside_front",
+              "label_inside"
+            ]
           },
           {
             "id": "26182",
             "name": "Left Front Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "inside_front",
+              "label_inside"
+            ]
           },
           {
             "id": "26183",
             "name": "Right Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "inside_front",
+              "inside_back",
+              "label_inside"
+            ]
           },
           {
             "id": "26200",
             "name": "Right Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "inside_back"
+            ]
           },
           {
             "id": "26201",
             "name": "Right Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "outside_back"
+            ]
           },
           {
             "id": "26226",
             "name": "Front Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "label_inside"
+            ]
           }
         ]
       },
@@ -2206,92 +3236,180 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "26051",
             "name": "Front Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "label_outside"
+            ]
           },
           {
             "id": "26052",
             "name": "Back Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "outside_back"
+            ]
           },
           {
             "id": "26054",
             "name": "Back Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "inside_back"
+            ]
           },
           {
             "id": "26111",
             "name": "Product Details Outside",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "inside_front",
+              "inside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26116",
             "name": "Product Details Inside",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "inside_front",
+              "inside_back",
+              "label_inside"
+            ]
           },
           {
             "id": "26127",
             "name": "Right Front Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26128",
             "name": "Right Front Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "inside_back",
+              "label_inside"
+            ]
           },
           {
             "id": "26176",
             "name": "Front Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "inside_front",
+              "inside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26177",
             "name": "Back Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "outside_back"
+            ]
           },
           {
             "id": "26178",
             "name": "Left Front Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "inside_front",
+              "label_outside"
+            ]
           },
           {
             "id": "26179",
             "name": "Right Outside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "label_outside"
+            ]
           },
           {
             "id": "26180",
             "name": "Back Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "inside_front",
+              "inside_back"
+            ]
           },
           {
             "id": "26181",
             "name": "Front Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "outside_back",
+              "inside_front",
+              "label_inside"
+            ]
           },
           {
             "id": "26182",
             "name": "Left Front Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "outside_front",
+              "inside_front",
+              "label_inside"
+            ]
           },
           {
             "id": "26183",
             "name": "Right Inside",
-            "group": "Women's"
+            "group": "Women's",
+            "shows": [
+              "inside_front",
+              "inside_back",
+              "label_inside"
+            ]
           },
           {
             "id": "26200",
             "name": "Right Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "inside_back"
+            ]
           },
           {
             "id": "26201",
             "name": "Right Outside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "outside_front",
+              "outside_back"
+            ]
           },
           {
             "id": "26226",
             "name": "Front Inside",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "inside_front",
+              "label_inside"
+            ]
           }
         ]
       }
@@ -2327,37 +3445,65 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "30425",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "label_outside"
+            ]
           },
           {
             "id": "30426",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "30428",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "label_outside"
+            ]
           },
           {
             "id": "30430",
             "name": "Product Details 2",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back"
+            ]
           },
           {
             "id": "30435",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "label_outside"
+            ]
           },
           {
             "id": "30436",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back"
+            ]
           },
           {
             "id": "30438",
             "name": "Left Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "label_outside"
+            ]
           }
         ]
       },
@@ -2389,37 +3535,65 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "30425",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "label_outside"
+            ]
           },
           {
             "id": "30426",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "30428",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "label_outside"
+            ]
           },
           {
             "id": "30430",
             "name": "Product Details 2",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back"
+            ]
           },
           {
             "id": "30435",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "label_outside"
+            ]
           },
           {
             "id": "30436",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back"
+            ]
           },
           {
             "id": "30438",
             "name": "Left Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "label_outside"
+            ]
           }
         ]
       }
@@ -2459,27 +3633,56 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "32252",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "32253",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "hood",
+              "pocket"
+            ]
           },
           {
             "id": "32347",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "hood",
+              "label_panel"
+            ]
           },
           {
             "id": "32364",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "hood"
+            ]
           },
           {
             "id": "32365",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "pocket"
+            ]
           }
         ]
       },
@@ -2515,27 +3718,56 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "32252",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "sleeve_left",
+              "hood"
+            ]
           },
           {
             "id": "32253",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "hood",
+              "pocket"
+            ]
           },
           {
             "id": "32347",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "hood",
+              "label_panel"
+            ]
           },
           {
             "id": "32364",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "back",
+              "sleeve_right",
+              "hood"
+            ]
           },
           {
             "id": "32365",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_right",
+              "sleeve_left",
+              "pocket"
+            ]
           }
         ]
       }
@@ -2564,47 +3796,97 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "39513",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "details"
+            ]
           },
           {
             "id": "39520",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "pocket",
+              "front",
+              "details",
+              "label_outside"
+            ]
           },
           {
             "id": "39539",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "pocket",
+              "front",
+              "details"
+            ]
           },
           {
             "id": "39560",
             "name": "Product Details 2",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "pocket",
+              "front",
+              "details",
+              "label_outside"
+            ]
           },
           {
             "id": "39574",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "pocket",
+              "front",
+              "details",
+              "label_outside"
+            ]
           },
           {
             "id": "39575",
             "name": "Front 2",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "pocket",
+              "front",
+              "details",
+              "label_outside"
+            ]
           },
           {
             "id": "39576",
             "name": "Front 3",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "pocket",
+              "front",
+              "details",
+              "label_outside"
+            ]
           },
           {
             "id": "39628",
             "name": "Product Details 3",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "pocket",
+              "inside_pocket",
+              "details",
+              "label_inside"
+            ]
           },
           {
             "id": "45262",
             "name": "Product Details 4",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "pocket",
+              "details",
+              "label_outside"
+            ]
           }
         ]
       },
@@ -2629,47 +3911,97 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "39513",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "details"
+            ]
           },
           {
             "id": "39520",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "pocket",
+              "front",
+              "details",
+              "label_outside"
+            ]
           },
           {
             "id": "39539",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "pocket",
+              "front",
+              "details"
+            ]
           },
           {
             "id": "39560",
             "name": "Product Details 2",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "pocket",
+              "front",
+              "details",
+              "label_outside"
+            ]
           },
           {
             "id": "39574",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "pocket",
+              "front",
+              "details",
+              "label_outside"
+            ]
           },
           {
             "id": "39575",
             "name": "Front 2",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "pocket",
+              "front",
+              "details",
+              "label_outside"
+            ]
           },
           {
             "id": "39576",
             "name": "Front 3",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "pocket",
+              "front",
+              "details",
+              "label_outside"
+            ]
           },
           {
             "id": "39628",
             "name": "Product Details 3",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "pocket",
+              "inside_pocket",
+              "details",
+              "label_inside"
+            ]
           },
           {
             "id": "45262",
             "name": "Product Details 4",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "pocket",
+              "details",
+              "label_outside"
+            ]
           }
         ]
       }
@@ -2705,37 +4037,69 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "51113",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "51116",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "label_outside"
+            ]
           },
           {
             "id": "51119",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "label_inside",
+              "label_outside"
+            ]
           },
           {
             "id": "51135",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back",
+              "label_outside"
+            ]
           },
           {
             "id": "51139",
             "name": "Left",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back",
+              "label_outside"
+            ]
           },
           {
             "id": "51142",
             "name": "Right Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back"
+            ]
           },
           {
             "id": "51145",
             "name": "Right Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back",
+              "label_outside"
+            ]
           }
         ]
       },
@@ -2767,37 +4131,69 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "51113",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back"
+            ]
           },
           {
             "id": "51116",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "label_outside"
+            ]
           },
           {
             "id": "51119",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "label_inside",
+              "label_outside"
+            ]
           },
           {
             "id": "51135",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back",
+              "label_outside"
+            ]
           },
           {
             "id": "51139",
             "name": "Left",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back",
+              "label_outside"
+            ]
           },
           {
             "id": "51142",
             "name": "Right Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back"
+            ]
           },
           {
             "id": "51145",
             "name": "Right Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "back",
+              "label_outside"
+            ]
           }
         ]
       }
@@ -2820,7 +4216,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59679",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -2839,7 +4238,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59681",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -2858,7 +4260,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59680",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -2877,7 +4282,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59682",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -2896,7 +4304,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59683",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -2915,7 +4326,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59684",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -2934,7 +4348,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59685",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -2953,7 +4370,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59686",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -2972,7 +4392,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "61381",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -2991,7 +4414,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "61383",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3010,7 +4436,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "61382",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3029,7 +4458,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "61384",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3048,7 +4480,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "87597",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3067,7 +4502,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "87596",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3086,7 +4524,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "87595",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3105,7 +4546,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "87594",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3124,7 +4568,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "100950",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3143,7 +4590,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "100950",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3162,7 +4612,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "100951",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3181,7 +4634,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59679",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3200,7 +4656,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59681",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3219,7 +4678,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59680",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3238,7 +4700,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59682",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3257,7 +4722,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59683",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3276,7 +4744,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59684",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3295,7 +4766,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59685",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3314,7 +4788,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "59686",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3333,7 +4810,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "61381",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3352,7 +4832,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "61383",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3371,7 +4854,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "61382",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3390,7 +4876,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "61384",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3409,7 +4898,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "87597",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3428,7 +4920,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "87596",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3447,7 +4942,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "87595",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3466,7 +4964,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "87594",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       },
@@ -3485,7 +4986,10 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "100951",
             "name": "default",
-            "group": null
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       }
@@ -3525,42 +5029,83 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "57206",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "57214",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_left",
+              "sleeve_right",
+              "label_outside"
+            ]
           },
           {
             "id": "57252",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "back",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "57260",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_left",
+              "sleeve_right",
+              "label_outside"
+            ]
           },
           {
             "id": "57268",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "sleeve_left"
+            ]
           },
           {
             "id": "73655",
             "name": "Product Details 2",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "pocket"
+            ]
           },
           {
             "id": "73663",
             "name": "Product Details 3",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "details",
+              "label_inside",
+              "label_outside"
+            ]
           },
           {
             "id": "73671",
             "name": "Product Details 4",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "back"
+            ]
           }
         ]
       },
@@ -3596,42 +5141,83 @@ export const INSTANT_MOCKUPS = {
           {
             "id": "57206",
             "name": "Back",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "back",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "57214",
             "name": "Front",
-            "group": "Flat"
+            "group": "Flat",
+            "shows": [
+              "front",
+              "sleeve_left",
+              "sleeve_right",
+              "label_outside"
+            ]
           },
           {
             "id": "57252",
             "name": "Back",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "back",
+              "sleeve_left",
+              "sleeve_right"
+            ]
           },
           {
             "id": "57260",
             "name": "Front",
-            "group": "Men's"
+            "group": "Men's",
+            "shows": [
+              "front",
+              "sleeve_left",
+              "sleeve_right",
+              "label_outside"
+            ]
           },
           {
             "id": "57268",
             "name": "Product Details",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "sleeve_left"
+            ]
           },
           {
             "id": "73655",
             "name": "Product Details 2",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "pocket"
+            ]
           },
           {
             "id": "73663",
             "name": "Product Details 3",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "front",
+              "back",
+              "details",
+              "label_inside",
+              "label_outside"
+            ]
           },
           {
             "id": "73671",
             "name": "Product Details 4",
-            "group": "Product details"
+            "group": "Product details",
+            "shows": [
+              "back"
+            ]
           }
         ]
       }

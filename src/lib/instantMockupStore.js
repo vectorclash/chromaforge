@@ -89,7 +89,8 @@ export function instantViews(productId, configId = null, { showsSecondary = fals
     const named = config.views.map(v => ({
       id: v.id,
       display_name: v.group && v.group === MODEL_GROUPS_BY_PRODUCT[pid] ? `${v.name} on model` : v.name,
-      generator_mockup_id: Number(v.id)
+      generator_mockup_id: Number(v.id),
+      shows: v.shows
     }));
     const placements = config.placements || [];
     const secondary = PRODUCT_MOCKUP_CONFIG[pid]?.secondaryDesign?.placements || [];
@@ -109,7 +110,8 @@ export function instantViews(productId, configId = null, { showsSecondary = fals
       : orderViews(shown, showsSecondary ? MAX_VIEWS * 2 : MAX_VIEWS, pid);
     orderedViews.set(
       key,
-      ordered.map(v => ({ id: v.id, name: v.display_name }))
+      // `shows`: the placements this photo really shows (scripts/calibrate-instant-mockup.mjs)
+      ordered.map(v => ({ id: v.id, name: v.display_name, shows: v.shows ?? byId.get(v.id)?.shows ?? [] }))
     );
   }
   return orderedViews.get(key);
