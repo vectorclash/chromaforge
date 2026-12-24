@@ -33,23 +33,27 @@ export default function Card({ id, title = NAMES[id], design }) {
   const last = useRef(null);
   if (near) last.current = design;
   const worn = last.current;
-  const [other, setOther] = useState(null);
-  // Rested on, not passed over
   const [over, setOver] = useState(false);
-  useEffect(() => {
-    if (!over) return setOther(null);
-    const t = setTimeout(() => setOther(otherSide(id)), 120);
-    return () => clearTimeout(t);
-  }, [over, id]);
+  // Which piece the other side may be made for ahead of a visit
+  const [ahead, setAhead] = useState(null);
 
   const palette = useMemo(() => (worn ? resolveDesignPalette(worn) : []), [worn]);
   const options = stableDefaultMockupOptions(id);
   const front = useInstantMockup(worn ? id : null, worn, options, { background: true });
+  const other = over || (near && ahead === worn) ? otherSide(id) : null;
   const turned = useInstantMockup(worn && other ? id : null, worn, options, {
-    view: other ?? 'card'
+    view: other ?? 'card',
+    background: !over
   });
   const bare = useInstantBlank(worn ? id : null);
-  const round = other && turned.settled && turned.url;
+  // Where there is a mouse, the other side is made once this one is up and the piece has stayed a moment, so
+  // it is ready before it is asked for
+  useEffect(() => {
+    if (!near || !worn || !front.settled || !matchMedia('(hover: hover)').matches) return undefined;
+    const t = setTimeout(() => setAhead(worn), 500);
+    return () => clearTimeout(t);
+  }, [near, worn, front.settled]);
+  const round = over && other && turned.settled && turned.url;
   return (
     <Link
       className="card"
