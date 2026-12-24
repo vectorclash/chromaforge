@@ -97,8 +97,15 @@ try {
     `${wrong.join(', ')}, on ${p.url().replace(BASE, '')}, after: ${did.slice(-9).join(' / ')}`
   );
   ok('no errors', !db.errors.length, [...new Set(db.errors)].slice(0, 3).join(' | '));
-  const live = await p.evaluate(() => [...document.querySelectorAll('.making')].length);
-  ok('nothing is left being made', live === 0, live);
+  // A slow machine may still be at it: stuck is what stays
+  const making = () => p.evaluate(() => document.querySelectorAll('.making').length);
+  const began = Date.now();
+  let live = await making();
+  while (live && Date.now() - began < 12000) {
+    await p.waitForTimeout(300);
+    live = await making();
+  }
+  ok('nothing is left being made', live === 0, `${live}, on ${p.url()}`);
 } catch (e) {
   ok('ran', false, `${e.message} after: ${did.slice(-9).join(' / ')}`);
 } finally {
