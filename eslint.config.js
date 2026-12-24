@@ -22,7 +22,7 @@ import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
-  { ignores: ['dist/**', 'dist-test/**', 'node_modules/**', 'render-service/generated/**', 'public/**'] },
+  { ignores: ['dist/**', 'dist-test/**', 'dist-v2-test/**', 'node_modules/**', 'render-service/generated/**', 'public/**'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx,mjs}'],

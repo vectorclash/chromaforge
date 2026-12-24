@@ -124,6 +124,8 @@ function enabled() {
   }
   if (navigator.webdriver) return false;
   const host = window.location.hostname;
+  // The test address (scripts/deploy-v2-test.sh)
+  if (host === 'v2.chromaforge.app') return false;
   return !(host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.') || host.endsWith('.local'));
 }
 

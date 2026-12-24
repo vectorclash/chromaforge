@@ -7898,3 +7898,8 @@ The one turn left is picking a second artwork for the hat's inside, whose photos
 tiny").** Under 1280px wide, or in a window squarer than 6:5, it uses the phone's layout: the artwork fills the
 window and the controls are a card on it, at the side from 760px up (`useOver` in `phone.js`, `.over` in
 `studio.css`). `tests/window.mjs` drags every page from 1500 to 330 and fails if anything lies over anything else.
+
+**v2 is on https://v2.chromaforge.app for phone testing (2026-12-24): `scripts/deploy-v2-test.sh`.** Its folder,
+`public_html/v2-test`, lies inside the live site's, so `upload.yml` on master must carry `--exclude=/v2-test/` or the
+next live deploy deletes it. Real accounts and gallery; `track.js` counts no visits there; not indexed. Google
+sign-in needs `https://v2.chromaforge.app/**` in Supabase's redirect URLs. Remove all of it at launch.
