@@ -1,9 +1,12 @@
 // The gallery as one color bar: a stripe for every piece, in order of hue, its strongest color above and all of
 // its colors below. Dragged, it names the piece under the finger; let go, the page brings the nearest forward.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import SettingsRange from '../../components/ui/SettingsRange';
 import { calm, play } from '../motion';
 import { glide, time } from '../tokens';
+
+// Its stripes rise from the first hue to the last, once in a visit: after that it is just there
+let grown = false;
 
 /** @param {{ pieces: any[], picked: number | null, over: number | null, onPick: (i: number) => void }} props */
 export default function Spectrum({ pieces, picked, over, onPick }) {
@@ -11,11 +14,12 @@ export default function Spectrum({ pieces, picked, over, onPick }) {
   const [at, setAt] = useState(null); // the stripe under the finger while it is dragged
   const n = pieces.length;
   const shown = at ?? over ?? picked;
-  const grown = useRef(false); // its stripes rise once, from the first hue to the last
-  useEffect(() => {
+  const risen = useRef(0); // seconds into its one rise, kept when the pieces change on the way
+  useLayoutEffect(() => {
     const c = canvas.current;
     const secs = 2 * time.blocks[0];
-    let now = grown.current || calm() ? Infinity : 0;
+    let now = grown || calm() ? Infinity : risen.current;
+    const from = now;
     const draw = () => {
       const dpr = Math.min(2, devicePixelRatio || 1);
       const [w, h] = [Math.round(c.clientWidth * dpr), Math.round(c.clientHeight * dpr)];
@@ -47,11 +51,11 @@ export default function Spectrum({ pieces, picked, over, onPick }) {
       now === Infinity
         ? () => {}
         : play(t => {
-            now = t;
+            now = risen.current = from + t;
             draw();
-            if (t < secs + time.open[0]) return false;
+            if (now < secs + time.open[0]) return false;
             now = Infinity;
-            grown.current = true;
+            grown = true;
             draw();
             return true;
           });

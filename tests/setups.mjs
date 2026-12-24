@@ -1,6 +1,6 @@
 // The same site on other people's machines: sizes, engines without something, storage turned off, two tabs.
 //   node tests/setups.mjs [engine] [part of a name: only those]
-import { BASE, cutOff, health, open, report, row, uid } from './site.mjs';
+import { BASE, cutOff, health, open, report, row, travel, uid } from './site.mjs';
 
 const [engine = 'chromium', only = ''] = process.argv.slice(2);
 const ok = report(`setups ${engine} ${only}`);
@@ -498,6 +498,56 @@ for (const w of [1440, 390])
     say('its place on the wall is filled again', (await onScreen(p, '.pic[data-away]')) === 0);
     say('and the gallery is still there', (await onScreen(p, '[data-piece]')) > 1);
   });
+
+// The gallery's color bar rises once in a visit, however often what it shows is read again
+// (someone signed in: their likes, their pieces and the homepage's come one after another)
+let answers = 0;
+const trickle = (url, method) =>
+  method === 'GET' && /rest\/v1/.test(url) ? { wait: (answers++ % 6) * 160 } : undefined;
+add('the color bar rises once', { user: true, admin: true, answer: trickle }, async (p, say) => {
+  // How often its last stripe went from up to not there
+  await p.addInitScript(() => {
+    window.falls = 0;
+    window.first = null;
+    let was = false;
+    const look = () => {
+      const c = document.querySelector('.spectrum canvas');
+      if (c?.width) {
+        const up = c.getContext('2d').getImageData(c.width - 2, 2, 1, 1).data[3] > 0;
+        window.first ??= up;
+        if (was && !up) window.falls++;
+        window.rises = (window.rises ?? 0) + (up && !was ? 1 : 0);
+        was = up;
+        const begun = c.getContext('2d').getImageData(1, 2, 1, 1).data[3] > 0;
+        if (window.begun && !begun) window.falls++;
+        window.begun = begun;
+      } else {
+        was = false;
+        window.begun = false;
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await p.goto(`${BASE}/gallery`);
+  await p.waitForSelector('.spectrum canvas');
+  await p.waitForTimeout(2500);
+  const seen = () => p.evaluate(() => [window.rises, window.falls, window.first]);
+  let [rises, falls, first] = await seen();
+  say('it rises, once', rises === 1 && !falls && first === false, `${rises} up, ${falls} down`);
+  await travel(p, '/shop');
+  await p.waitForSelector('.shop');
+  await p.waitForTimeout(800);
+  await p.evaluate(() => {
+    window.first = null;
+    window.falls = 0;
+  });
+  await travel(p, '/gallery');
+  await p.waitForSelector('.spectrum canvas');
+  await p.waitForTimeout(2500);
+  [rises, falls, first] = await seen();
+  say('back from the shop, it is just there', first === true && !falls, `${falls} down`);
+});
 
 let next = 0;
 void row;
