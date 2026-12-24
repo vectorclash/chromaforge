@@ -2,6 +2,8 @@
 // its colors below. Dragged, it names the piece under the finger; let go, the page brings the nearest forward.
 import React, { useEffect, useRef, useState } from 'react';
 import SettingsRange from '../../components/ui/SettingsRange';
+import { calm, play } from '../motion';
+import { glide, time } from '../tokens';
 
 /** @param {{ pieces: any[], picked: number | null, over: number | null, onPick: (i: number) => void }} props */
 export default function Spectrum({ pieces, picked, over, onPick }) {
@@ -9,8 +11,11 @@ export default function Spectrum({ pieces, picked, over, onPick }) {
   const [at, setAt] = useState(null); // the stripe under the finger while it is dragged
   const n = pieces.length;
   const shown = at ?? over ?? picked;
+  const grown = useRef(false); // its stripes rise once, from the first hue to the last
   useEffect(() => {
     const c = canvas.current;
+    const secs = 2 * time.blocks[0];
+    let now = grown.current || calm() ? Infinity : 0;
     const draw = () => {
       const dpr = Math.min(2, devicePixelRatio || 1);
       const [w, h] = [Math.round(c.clientWidth * dpr), Math.round(c.clientHeight * dpr)];
@@ -20,6 +25,13 @@ export default function Spectrum({ pieces, picked, over, onPick }) {
       const top = Math.round(h * 0.6);
       pieces.forEach((p, i) => {
         const [x, end] = [Math.round((i * w) / n), Math.round(((i + 1) * w) / n)];
+        const up = Math.round(h * (1 - glide((now - (secs * i) / n) / time.open[0])));
+        if (up >= h) return;
+        g.save();
+        g.beginPath();
+        g.rect(x, up, end - x, h - up);
+        g.clip();
+        g.translate(0, up);
         g.fillStyle = p.main;
         g.fillRect(x, 0, end - x, top);
         p.palette.forEach((color, k) => {
@@ -27,12 +39,28 @@ export default function Spectrum({ pieces, picked, over, onPick }) {
           g.fillStyle = color;
           g.fillRect(x, y, end - x, h - y);
         });
+        g.restore();
       });
     };
     draw();
+    const stop =
+      now === Infinity
+        ? () => {}
+        : play(t => {
+            now = t;
+            draw();
+            if (t < secs + time.open[0]) return false;
+            now = Infinity;
+            grown.current = true;
+            draw();
+            return true;
+          });
     const ro = new ResizeObserver(draw);
     ro.observe(c);
-    return () => ro.disconnect();
+    return () => {
+      stop();
+      ro.disconnect();
+    };
   }, [pieces, n]);
   const p = shown === null ? null : pieces[shown];
   const x = p ? ((shown + 0.5) / n) * 100 : 0;

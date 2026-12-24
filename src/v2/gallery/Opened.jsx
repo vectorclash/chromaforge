@@ -8,17 +8,32 @@ import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { copyText } from '../../utils/clipboard';
 import { buildStudioShareUrl } from '../../utils/urlConfig';
 import { inkOn } from '../ink';
-import { Set } from '../motion';
+import { Set, animate, calm, tempo } from '../motion';
 import { Button, Emblem, Marks, Shares } from '../parts';
 import Person from '../Person';
 import { Flight } from '../studio/flight';
 import { Blueprint, GasPlot, StarClose, measure, useFacts } from '../studio/pictures';
 import { build } from '../studio/usePiece';
+import { curve, time } from '../tokens';
 
 /** @param {any} v */
 const vars = v => /** @type {any} */ (v);
 
-function Picture({ piece, design, onShares }) {
+const EASE = `cubic-bezier(${curve.join()})`;
+const FULL = { transform: 'none' };
+// Where this piece hangs on the wall behind, seen from `el`: null if it isn't on screen there
+function fromWall(id, el) {
+  const a = document.querySelector(`[data-piece="${id}"] .pic`)?.getBoundingClientRect();
+  if (!a?.width || a.bottom < 0 || a.top > innerHeight) return null;
+  const b = el.getBoundingClientRect();
+  return {
+    transformOrigin: '0 0',
+    transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`
+  };
+}
+
+// `from`: the side it comes in from over the last one (1 right, -1 left), or 0 when nothing was there
+function Picture({ piece, design, onShares, from }) {
   const { renderDesignBlob } = useStudio();
   const box = useRef(null);
   const [sharp, setSharp] = useState(null);
@@ -41,6 +56,23 @@ function Picture({ piece, design, onShares }) {
       if (url) URL.revokeObjectURL(url);
     };
   }, [piece, design, onShares, renderDesignBlob]);
+  useLayoutEffect(() => {
+    if (!from || calm()) return undefined;
+    const el = box.current;
+    const shut = { clipPath: from > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' };
+    el.style.clipPath = shut.clipPath;
+    let on = true;
+    const go = () => {
+      if (!on) return;
+      el.style.clipPath = '';
+      animate(el, [shut, { clipPath: 'inset(0)' }], time.open[0], EASE);
+    };
+    el.firstChild.decode().then(go, go);
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div className="opened-still" ref={box}>
       <img src={getThumbnailUrl(piece.row.user_id, piece.id)} alt="" />
@@ -55,16 +87,51 @@ function Picture({ piece, design, onShares }) {
  *   pick: { on: boolean, full: boolean, toggle: () => void } | null }} props
  */
 export default function Opened(props) {
-  const { piece, at, of, onStep, onClose, liked } = props;
+  const { piece, at, of, liked } = props;
   const box = useRef(null);
+  const pic = useRef(null);
+  // `in` while it is on its way up from the wall, `out` on its way back
+  const [move, setMove] = useState(calm() ? '' : 'in');
   useScrollLock(true);
   // Before the children's own effects: a flight sizes itself to the box it finds
   useLayoutEffect(() => {
     const d = box.current;
     d.showModal();
     d.focus();
-    return () => d.close();
+    if (calm()) return () => d.close();
+    const from = fromWall(piece.id, pic.current);
+    const a = animate(pic.current, [from ?? FULL, FULL], from ? time.open[0] : 0, EASE);
+    a.onfinish = () => a.cancel();
+    // It is as good as there well before it stops
+    const there = setTimeout(
+      () => setMove(m => (m === 'in' ? '' : m)),
+      from ? time.open[0] * 600 * tempo() : 0
+    );
+    return () => {
+      clearTimeout(there);
+      a.onfinish = null;
+      a.cancel();
+      d.close();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const onClose = () => {
+    if (move === 'out') return;
+    const to = calm() ? null : fromWall(piece.id, pic.current);
+    if (calm()) return props.onClose();
+    setMove('out');
+    // From wherever it is by now
+    const { transform } = getComputedStyle(pic.current);
+    const way = to ? [{ transformOrigin: '0 0', transform }, to] : [{ opacity: 1 }, { opacity: 0 }];
+    animate(pic.current, way, time[to ? 'open' : 'appear'][0], EASE).onfinish = props.onClose;
+  };
+  // The last one stays under the next while it comes in
+  const [turn, setTurn] = useState({ by: 0, was: null });
+  const onStep = by => {
+    if (move === 'out') return;
+    setTurn({ by, was: getThumbnailUrl(piece.row.user_id, piece.id) });
+    props.onStep(by);
+  };
   // As it was saved, never through `pinned`: it has to be the same picture
   const design = useMemo(
     () => build(piece.data.seed, piece.data.colors ?? [], piece.data.settings ?? null),
@@ -101,6 +168,7 @@ export default function Opened(props) {
     <dialog
       ref={box}
       className="opened"
+      data-move={move || undefined}
       tabIndex={-1}
       style={vars({ '--accent': piece.main, '--on-accent': inkOn(piece.main) })}
       aria-label={`${piece.name}, by ${piece.by}`}
@@ -115,9 +183,16 @@ export default function Opened(props) {
     >
       <div className="opened-in">
         <div className="opened-art">
-          <Marks />
-          <div className="opened-pic" data-up={up === design || undefined}>
-            <Picture key={piece.id} piece={piece} design={design} onShares={setShares} />
+          <Marks open={!!move} />
+          <div className="opened-pic" ref={pic} data-up={up === design || undefined}>
+            {turn.was && <img className="opened-was" src={turn.was} alt="" />}
+            <Picture
+              key={piece.id}
+              piece={piece}
+              design={design}
+              onShares={setShares}
+              from={turn.by}
+            />
             {/* One for all of them: it changes flights without starting over */}
             {flight && <Flight design={design} flight={flight} onUp={setUp} />}
           </div>

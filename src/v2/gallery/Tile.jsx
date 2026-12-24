@@ -1,20 +1,26 @@
 // A saved piece among others: its picture, its colors, its name, and a line about it
-import React from 'react';
+import React, { useState } from 'react';
 import SavedPic from '../SavedPic';
 import { Marks, Shares } from '../parts';
 
-/** @param {{ piece: any, onOpen: () => void, onOver?: (over: boolean) => void, children: any }} props */
-export default function Tile({ piece, onOpen, onOver, children }) {
+/** @param {{ piece: any, onOpen: () => void, onOver?: (over: boolean) => void, children: any, nth?: number }} props */
+export default function Tile({ piece, onOpen, onOver, children, nth = 0 }) {
+  const [over, setOver] = useState(false);
+  const point = on => {
+    setOver(on);
+    onOver?.(on);
+  };
   return (
     <button
       type="button"
       className="card"
       onClick={onOpen}
-      onPointerEnter={e => e.pointerType === 'mouse' && onOver?.(true)}
-      onPointerLeave={() => onOver?.(false)}
+      data-piece={piece.id}
+      onPointerEnter={e => e.pointerType === 'mouse' && point(true)}
+      onPointerLeave={() => point(false)}
     >
-      <SavedPic row={piece.row} />
-      <Marks open />
+      <SavedPic row={piece.row} palette={piece.palette} nth={nth} />
+      <Marks open={!over} />
       {piece.flies && <span className="data flies">Animation</span>}
       <Shares palette={piece.palette} />
       <span className="card-name">{piece.name}</span>

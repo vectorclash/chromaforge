@@ -270,7 +270,10 @@ export default function GalleryPage() {
   const tabs = KINDS.map(([k, label]) => [
     k,
     <React.Fragment key={k}>
-      {label} <span className="data dim">{pool ? pool.filter(isKind(k)).length : ''}</span>
+      {label}{' '}
+      <span className="data dim" key={pool ? 'in' : 'out'}>
+        {pool ? pool.filter(isKind(k)).length : ''}
+      </span>
     </React.Fragment>
   ]);
   const views = [
@@ -291,11 +294,15 @@ export default function GalleryPage() {
       <header className="page-head">
         <h1>Gallery</h1>
         <p className="dim" role="status">
-          {failed
-            ? 'We couldn’t load the gallery.'
-            : everyone
-              ? `${everyone.length} pieces. Drag the colors to find one.`
-              : 'Reading every piece’s colors.'}
+          <Words
+            text={
+              failed
+                ? 'We couldn’t load the gallery.'
+                : everyone
+                  ? `${everyone.length} pieces. Drag the colors to find one.`
+                  : 'Reading every piece’s colors.'
+            }
+          />
         </p>
       </header>
       {failed && <Button onClick={fetchAll}>Try again</Button>}
@@ -348,6 +355,7 @@ export default function GalleryPage() {
               <li key={p.id}>
                 <Tile
                   piece={p}
+                  nth={i % PAGE}
                   onOpen={() => show(p)}
                   onOver={on => setOver(on ? bar.findIndex(q => q.id === p.id) : null)}
                 >

@@ -6,6 +6,15 @@ const [engine = 'chromium', only = ''] = process.argv.slice(2);
 const ok = report(`setups ${engine} ${only}`);
 const PAGES = ['/', '/studio', '/shop', '/shop/654', '/gallery', '/account', '/terms', '/nowhere'];
 const jobs = [];
+const onScreen = (p, what) =>
+  p.evaluate(
+    q =>
+      [...document.querySelectorAll(q)].filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.bottom > 0 && r.top < innerHeight;
+      }).length,
+    what
+  );
 const add = (name, o, run) => new RegExp(only).test(name) && jobs.push([name, o, run]);
 
 for (const [w, h] of [
@@ -434,6 +443,48 @@ add('a layer picture is its settings', {}, async (p, say) => {
     say(`${part}: ${more} shows`, !(await alike(before, await picture())));
   }
 });
+
+// The gallery's pieces arrive as bars and open from where they hang: neither may be left half way, however it is
+// hurried
+for (const w of [1440, 390])
+  add(`a piece opens and closes, ${w}`, { w }, async (p, say) => {
+    await p.goto(`${BASE}/gallery`);
+    await p.waitForSelector('[data-piece]');
+    await p.waitForTimeout(2500);
+    say('no bars are left on what is on screen', (await onScreen(p, '.bars')) === 0);
+    const tile = p.locator('[data-piece]').nth(1);
+    const up = () => p.locator('dialog.opened').count();
+    for (const wait of [0, 60, 150, 700]) {
+      await tile.click();
+      await p.waitForSelector('dialog.opened');
+      await p.waitForTimeout(wait);
+      await p.keyboard.press('Escape');
+      await p.waitForTimeout(600);
+      say(`closed ${wait}ms after it opened, it is gone`, (await up()) === 0);
+    }
+    await tile.click();
+    await p.waitForTimeout(900);
+    const whole = () =>
+      p.evaluate(() => {
+        const pic = document.querySelector('.opened-pic');
+        const still = pic.querySelector('.opened-still');
+        const side = document.querySelector('.opened-side > :last-child');
+        return (
+          getComputedStyle(pic).transform === 'none' &&
+          /^(none|inset\((0(px|%)? ?)+\))$/.test(getComputedStyle(still).clipPath) &&
+          getComputedStyle(side).opacity === '1'
+        );
+      });
+    say('open, all of it is there', await whole());
+    for (const x of ['Next', 'Next', 'Previous', 'Next'])
+      await p.getByRole('button', { name: x, exact: true }).click();
+    await p.waitForTimeout(900);
+    say('stepped through quickly, all of it is there', await whole());
+    await p.goBack();
+    await p.waitForTimeout(500);
+    say('Back closes it', (await up()) === 0);
+    say('and the gallery is still there', (await onScreen(p, '[data-piece]')) > 1);
+  });
 
 let next = 0;
 void row;
