@@ -18,7 +18,7 @@ const site = await open({
   }
 });
 const { p, db } = site;
-const phone = Number(w) < 760;
+const phone = Number(w) < 1280; // the studio's controls lie on the artwork
 const wait = ms => p.waitForTimeout(ms);
 const main = p.locator('main');
 const press = name =>

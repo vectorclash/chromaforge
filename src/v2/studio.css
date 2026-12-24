@@ -1,5 +1,5 @@
-/* The studio: the artwork on the left at a stated ratio, one rail of controls on the right. On phones the
-   artwork is the whole screen, with one panel on it. */
+/* The studio: the artwork on the left at a stated ratio, one rail of controls on the right. On phones, and in
+   windows too small for that, the artwork is the whole screen, with one panel on it. */
 /* --head: the rail's first row. The artwork starts under it, level with the layers' pictures. */
 .studio {
   --head: 46px;
@@ -17,6 +17,7 @@
 }
 .bench {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never as wide as what is in it asks */
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 26px;
   min-width: 0;
@@ -243,8 +244,10 @@
 .contact {
   display: flex;
   gap: var(--s2);
+  flex-wrap: wrap;
   align-self: end; /* its foot level with the buttons' */
-  flex: none;
+  flex: none; /* the name gives way first */
+  max-width: 100%;
 }
 .contact button {
   width: clamp(40px, 4.2vw, 76px);
@@ -565,22 +568,7 @@
   padding: var(--s4) 0;
 }
 
-@media (min-width: 760px) and (max-width: 1100px) {
-  .studio {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 26px;
-  }
-  .understrip {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
-  }
-  .contact {
-    align-self: flex-start;
-  }
-}
-
-/* ---------- phones ---------- */
+/* ---------- over the artwork: phones, and any window too small to set the two side by side ---------- */
 
 .studio.over {
   position: relative;
@@ -855,4 +843,29 @@
 }
 .getit .choice {
   grid-template-columns: 70px 1fr;
+}
+
+/* room to spare: the panel is a card at the side, as tall as it needs, and the artwork shows beside it */
+@media (min-width: 760px) {
+  .slip {
+    grid-area: 1 / 1 / -1 / -1;
+    place-self: end;
+    width: 376px;
+    margin: 0 var(--s4) var(--s4) 0;
+  }
+  .settings {
+    height: clamp(120px, 100svh - 430px, 470px);
+  }
+  .over[data-sheet] .window {
+    grid-area: 1 / 1 / -1 / -1;
+    padding: 40px calc(376px + 2 * var(--s4) + 40px) 40px 56px;
+  }
+  .over:not([data-sheet]) .probe {
+    display: block;
+  }
+  .away {
+    right: var(--s4);
+    bottom: var(--s4);
+    left: var(--s4);
+  }
 }

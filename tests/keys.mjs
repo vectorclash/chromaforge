@@ -186,6 +186,12 @@ try {
     await p.evaluate(() => /Download/.test(document.activeElement.textContent))
   );
   if (Number(w) >= 900) {
+    // Where the controls lie on the artwork, they are put away until asked for
+    const more = p.getByRole('button', { name: 'Settings', exact: true });
+    if (await more.count()) {
+      await more.press('Enter');
+      await p.waitForTimeout(500);
+    }
     const slide = p.locator('input[type=range]').first();
     await slide.focus();
     const was = await slide.inputValue();

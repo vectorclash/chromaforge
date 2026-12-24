@@ -59,7 +59,7 @@ import { isChunkLoadError, reloadForNewBuild } from '../utils/staleChunk';
 import { buildStudioShareUrl, getDesignIdFromUrl } from '../utils/urlConfig';
 import Header from './Header';
 import { Count, Set } from './motion';
-import { usePhone } from './phone';
+import { useOver, usePhone } from './phone';
 import { Button, Emblem, Marks, Note, Shares, V2Root, useSheet } from './parts';
 import { flightFile, saveFile, shapesFile, stillFile } from './studio/files';
 import { Flight, RampPlot } from './studio/flight';
@@ -174,6 +174,7 @@ function Studio({ first }) {
     setCurrentDesign
   } = studio;
   const phone = usePhone();
+  const over = useOver();
   const site = usePiece(first.design);
   const { design, phase, inks } = site;
   const f = useFacts(site.shown);
@@ -514,7 +515,7 @@ function Studio({ first }) {
         : get.imageRatio === 'custom'
           ? [dims.width, dims.height]
           : RATIOS[get.imageRatio];
-  const filled = phone && !getting;
+  const filled = over && !getting;
   const windowed = useRef(null);
   const stage = useStage({
     design,
@@ -528,7 +529,7 @@ function Studio({ first }) {
             ...Object.values(RATIOS).map(
               ([x, y]) => /** @type {[number, boolean]} */ ([x / y, false])
             ),
-            ...(phone ? [/** @type {[number, boolean]} */ ([1, true])] : [])
+            ...(over ? [/** @type {[number, boolean]} */ ([1, true])] : [])
           ]
         : null,
     atOnce: flying,
@@ -536,7 +537,7 @@ function Studio({ first }) {
     renderDesignBlob: site.renderDesignBlob
   });
   // Closed on a phone, the panel stays until the artwork is ready to take the screen back
-  const up = phone && !sheet && !stage.full ? 'download' : sheet;
+  const up = over && !sheet && !stage.full ? 'download' : sheet;
   useSheet(up, () => setSheet(null));
   const plate = (
     <div
@@ -616,7 +617,7 @@ function Studio({ first }) {
     ...(flying
       ? [['flight', 'Flight', `${flight.seconds}s loop`, <RampPlot key="p" ramp={flight.ramp} />]]
       : []),
-    ...(phone ? [['recent', 'Recent', 'Your last nine', <RecentPic key="r" />]] : [])
+    ...(over ? [['recent', 'Recent', 'Your last nine', <RecentPic key="r" />]] : [])
   ];
   const on = plates.find(p => p[0] === tab) ?? plates[1];
   const Panel = PANELS[on[0]];
@@ -782,7 +783,7 @@ function Studio({ first }) {
         palette={inks}
         piece={{ seed: f.seed, name: f.name, palette: f.palette }}
       />
-      {phone ? (
+      {over ? (
         <main
           className="studio over"
           data-phase={phase}

@@ -7893,3 +7893,8 @@ place; one it does not is said on the photo ("The back isn't in this photo. Show
 are marked. What a photo shows is measured, not read from its name: `shows` in `instantMockupIndex.js` (a panel from
 5% of the garment, a label from 0.8%), written by `scripts/calibrate-instant-mockup.mjs index` with no Printful tasks.
 The one turn left is picking a second artwork for the hat's inside, whose photos do not exist until then.
+
+**The studio's artwork is never small (Aaron, 2026-12-24: "there should never be a state where the artwork is
+tiny").** Under 1280px wide, or in a window squarer than 6:5, it uses the phone's layout: the artwork fills the
+window and the controls are a card on it, at the side from 760px up (`useOver` in `phone.js`, `.over` in
+`studio.css`). `tests/window.mjs` drags every page from 1500 to 330 and fails if anything lies over anything else.
