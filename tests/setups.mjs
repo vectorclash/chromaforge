@@ -362,6 +362,79 @@ for (const w of [1440, 390])
     say('one picture is left', (await p.locator('.artwin canvas').count()) === 1);
   });
 
+// The small pictures of the stars and the nebula: one look, one picture, whatever was there before. A star is
+// see-through, and the last one used to stay behind it.
+add('a layer picture is its settings', {}, async (p, say) => {
+  await p.goto(`${BASE}/studio`);
+  await p.waitForTimeout(5000);
+  // Drawn twice, a few pixels round differently
+  const alike = (a, b) =>
+    p.evaluate(
+      async list => {
+        const [x, y] = await Promise.all(
+          list.map(async u => {
+            const img = new Image();
+            img.src = `data:image/png;base64,${u}`;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const g = c.getContext('2d');
+            g.drawImage(img, 0, 0);
+            return g.getImageData(0, 0, c.width, c.height).data;
+          })
+        );
+        return x.every((v, k) => Math.abs(v - y[k]) < 20);
+      },
+      [a, b]
+    );
+  const pick = x =>
+    p
+      .getByRole('radio', { name: x, exact: true })
+      .or(p.getByRole('button', { name: x, exact: true }))
+      .or(p.getByRole('switch', { name: x, exact: true }))
+      .first()
+      .click();
+  for (const [part, looks, more] of [
+    ['Stars', ['Spiro', 'Chord', 'Photo'], 'Constellations'],
+    ['Nebula', ['Lines', 'Halftone', 'Photo'], 'Swirl']
+  ]) {
+    const tab = p.locator('button', { hasText: new RegExp(`^${part}`) }).first();
+    const art = tab.locator('canvas.plot').last().locator('xpath=..');
+    // Once it has stopped changing
+    const picture = async () => {
+      await p.waitForTimeout(900);
+      let was = '';
+      for (let i = 0; i < 12; i++) {
+        const now = (await art.screenshot()).toString('base64');
+        if (now === was) return now;
+        was = now;
+        await p.waitForTimeout(350);
+      }
+      return was;
+    };
+    await tab.click();
+    if (part === 'Nebula') await pick('Full');
+    const first = {};
+    let same = true;
+    for (const x of [...looks, ...looks.slice().reverse()]) {
+      await pick(x);
+      const now = await picture();
+      if (first[x]) same &&= await alike(first[x], now);
+      else first[x] = now;
+    }
+    say(`${part}: the same look is the same picture`, same);
+    const [a, b, c] = looks.map(x => first[x]);
+    say(
+      `${part}: each look has its own`,
+      !(await alike(a, b)) && !(await alike(b, c)) && !(await alike(a, c))
+    );
+    const before = await picture();
+    await pick(more);
+    say(`${part}: ${more} shows`, !(await alike(before, await picture())));
+  }
+});
+
 let next = 0;
 void row;
 await Promise.all(

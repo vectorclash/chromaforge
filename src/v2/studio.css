@@ -47,6 +47,11 @@
   height: 100%;
   flex-direction: column;
 }
+/* its colors are one above the next, so they run under each other that way */
+.colorbar .shares > :not(:last-child) > .ink {
+  right: 0;
+  bottom: -1px;
+}
 [data-phase='plot'] .colorbar .shares > i {
   box-shadow: inset 0 0 0 1px var(--line);
 }

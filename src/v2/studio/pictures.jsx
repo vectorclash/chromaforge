@@ -7,7 +7,7 @@ import { generateArtwork } from '../../render/generateArtwork';
 import renderArtwork from '../../render/renderArtwork';
 import { NEBULA_PIXELS_LITE, prepareNebula } from '../../render/nebula';
 import { shapeOutline } from '../../render/shapePath';
-import { drawLayeredStar } from '../../render/starLayers';
+import { drawLayeredStar, drawStarLinks } from '../../render/starLayers';
 import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { animate } from '../motion';
 import { color, curve, time } from '../tokens';
@@ -123,7 +123,8 @@ export function useKept(site, facts) {
   return kept.current;
 }
 
-// A picture that changes the way the piece's colors do: the new one rises over the old. `draw` returns what to show,
+// A picture that changes the way the piece's colors do: the new one rises and the old one
+// goes from under it, since a star is see-through and would show the last one behind it. `draw` returns what to show,
 // or a promise of it, for the picture `key` names; no key drains it.
 function useRising(key, draw) {
   const top = useRef(null);
@@ -134,13 +135,13 @@ function useRising(key, draw) {
     const [a, b] = [top.current, under.current];
     const wipe = c => c.getContext('2d').clearRect(0, 0, c.width, c.height);
     const [full, none] = [{ clipPath: 'inset(0)' }, { clipPath: 'inset(100% 0 0)' }];
+    const gone = { clipPath: 'inset(0 0 100%)' };
     const move = (c, from, to) =>
       animate(c, [from, to], time.open[0], `cubic-bezier(${curve.join()})`);
     if (!key) {
       if (dry.current) return undefined;
       dry.current = true;
       move(a, full, none);
-      move(b, full, none);
       return undefined;
     }
     Promise.resolve(draw(a)).then(
@@ -153,6 +154,7 @@ function useRising(key, draw) {
         a.getContext('2d').drawImage(img, 0, 0);
         dry.current = false;
         move(a, none, full);
+        move(b, full, gone);
       },
       () => {}
     );
@@ -165,8 +167,8 @@ function useRising(key, draw) {
 }
 const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-// The piece's largest star, close up and in ink: the one thing a new star look changes (where the
-// stars sit belongs to the seed, so a map of them stays the same)
+// The piece's largest star, close up and in ink, with the lines that join it to others: what a new star look
+// changes (where the stars sit belongs to the seed, so a map of them stays the same)
 /** @param {{ kept: any }} props */
 export const StarClose = React.memo(function StarClose({ kept }) {
   const look = kept?.cfg.starFieldConfig.look;
@@ -180,6 +182,21 @@ export const StarClose = React.memo(function StarClose({ kept }) {
       // Its spikes reach about this many half-widths out
       const reach = Math.max(1.6, kept.cfg.settings.geometry.starLength ?? 3);
       const size = c.width / (reach * 0.72); // the tips run off the edge, so the middle reads
+      if (look.links) {
+        const zoom = size / stars[at].size;
+        const mid = s => ({ x: s.x + s.size / 2, y: s.y + s.size / 2 });
+        g.save();
+        g.translate(c.width / 2, c.height / 2);
+        g.scale(zoom, zoom);
+        g.translate(-mid(stars[at]).x, -mid(stars[at]).y);
+        drawStarLinks(
+          g,
+          stars.map(s => ({ ...mid(s), size: s.size, u: s.size / look.scale })),
+          look.scale,
+          look
+        );
+        g.restore();
+      }
       drawLayeredStar(g, c.width / 2, c.height / 2, size, stars[at].size / look.scale, {
         ...look,
         seed: at
