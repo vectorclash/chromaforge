@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { onAuthChange } from '../lib/auth';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured, takeLandedHash } from '../lib/supabase';
 import { getMyProfile, uploadMyAvatar } from '../lib/profiles';
 import { generateAvatar } from '../render/generateAvatar';
 import renderAvatar from '../render/renderAvatar';
@@ -179,7 +179,7 @@ export function AuthProvider({ children }) {
   // OAuth/confirm sign-in, and navigate('/account') routes it to the one page that knows
   // how to show the set-new-password form.
   useEffect(() => {
-    const hash = window.location.hash;
+    const hash = takeLandedHash();
     if (!hash || (!hash.includes('access_token') && !hash.includes('error'))) return;
     const params = new URLSearchParams(hash.replace(/^#/, ''));
     const errorDescription = params.get('error_description');

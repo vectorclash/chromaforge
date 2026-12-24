@@ -10,6 +10,16 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 // at import time and white-screening the whole app.
 export const isSupabaseConfigured = Boolean(url && anonKey);
 
+// What a sign-in, confirmation or recovery link brought back in the address, read before the client
+// below exists: it takes the hash away as it signs the person in, and in Safari can do that before
+// the app has rendered once (AuthContext reads this, once).
+let landed = typeof window === 'undefined' ? '' : window.location.hash;
+export function takeLandedHash() {
+  const hash = landed;
+  landed = '';
+  return hash;
+}
+
 export const supabase = isSupabaseConfigured ? createClient(url, anonKey) : null;
 
 if (!isSupabaseConfigured && import.meta.env.DEV) {
