@@ -1,7 +1,7 @@
 // The gallery. Its color bar is the whole of it; under that the pieces, newest first until a color is picked.
 // What is open and what is shown are in the address, so Back closes a piece and a link can open on one.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useStudio } from '../context/StudioContext';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -18,13 +18,13 @@ import {
 import { humanError } from '../lib/errorMessage';
 import { track } from '../lib/track';
 import Person from './Person';
-import SavedPic from './SavedPic';
 import Shell from './Shell';
 import Opened from './gallery/Opened';
 import Spectrum from './gallery/Spectrum';
+import Tile, { savedOn } from './gallery/Tile';
 import { forget, last, load, nearest, read } from './gallery/pieces';
 import { Set as Words } from './motion';
-import { Button, Marks, Note, Shares, Tabs } from './parts';
+import { Button, Note, Tabs } from './parts';
 import { useWorn } from './piece';
 import './studio.css';
 import './home.css';
@@ -51,6 +51,7 @@ export default function GalleryPage() {
     path: '/gallery'
   });
   const navigate = useNavigate();
+  const { state } = useLocation(); // `over`: the page a piece was opened from, if not this one
   const { user, isAdmin, authResolved } = useAuth();
   const { activateSavedDesign, markDesignDeleted } = useStudio();
   const worn = useWorn('gallery');
@@ -62,7 +63,7 @@ export default function GalleryPage() {
         for (const [k, v] of Object.entries(next)) v ? p.set(k, v) : p.delete(k);
         return p;
       },
-      { replace: how !== 'push' }
+      { replace: how !== 'push', state }
     );
   const kind = KINDS.some(([k]) => k === params.get('kind')) ? params.get('kind') : 'all';
   const asked = params.get('show');
@@ -204,7 +205,7 @@ export default function GalleryPage() {
     change({ piece: p.id }, 'push');
   };
   const close = () => {
-    if (pushed.current) navigate(-1);
+    if (pushed.current || state?.over) navigate(-1);
     else change({ piece: null });
     pushed.current = false;
   };
@@ -230,7 +231,9 @@ export default function GalleryPage() {
     finish(); // one at a time: the last one's chance is over
     going.current = p;
     setGone(s => new Set([...s, p.id]));
-    close();
+    // Stays in the gallery, wherever it was opened from: leaving would end the chance to undo
+    if (pushed.current) close();
+    else change({ piece: null });
     say(`${p.name} is deleted.`, 'Undo', () => {
       going.current = null;
       setGone(s => without(s, p.id));
@@ -343,35 +346,20 @@ export default function GalleryPage() {
           {(pool ? list.slice(0, count) : Array.from({ length: 10 }, () => null)).map((p, i) =>
             p ? (
               <li key={p.id}>
-                <button
-                  type="button"
-                  className="card"
-                  onClick={() => show(p)}
-                  onPointerEnter={e =>
-                    e.pointerType === 'mouse' && setOver(bar.findIndex(q => q.id === p.id))
-                  }
-                  onPointerLeave={() => setOver(null)}
+                <Tile
+                  piece={p}
+                  onOpen={() => show(p)}
+                  onOver={on => setOver(on ? bar.findIndex(q => q.id === p.id) : null)}
                 >
-                  <SavedPic row={p.row} />
-                  <Marks open />
-                  {p.flies && <span className="data flies">Animation</span>}
-                  <Shares palette={p.palette} />
-                  <span className="card-name">{p.name}</span>
-                  <span className="data dim">
-                    {whose === 'mine' ? (
-                      new Date(p.row.created_at).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric'
-                      })
-                    ) : (
-                      <span className="by">
-                        <Person id={p.row.user_id} url={p.row.profiles?.avatar_url} size={18} />
-                        {p.by}
-                      </span>
-                    )}
-                  </span>
-                </button>
+                  {whose === 'mine' ? (
+                    savedOn(p.row)
+                  ) : (
+                    <span className="by">
+                      <Person id={p.row.user_id} url={p.row.profiles?.avatar_url} size={18} />
+                      {p.by}
+                    </span>
+                  )}
+                </Tile>
                 {whose === 'home' && kind === 'all' && !want && (
                   <span className="move">
                     <Button kind="link" onClick={() => move(p, -1)} disabled={!i}>

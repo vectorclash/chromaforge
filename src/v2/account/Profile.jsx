@@ -1,9 +1,7 @@
-// How you appear in the gallery, and what you have made
+// How you appear in the gallery
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { signOut } from '../../lib/auth';
-import { getMyDesignStats } from '../../lib/designs';
 import { humanError } from '../../lib/errorMessage';
 import { getMyProfile, updateMyProfile } from '../../lib/profiles';
 import { Set } from '../motion';
@@ -20,7 +18,6 @@ export default function Profile({ palette, ready, onSaid }) {
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState('');
-  const [stats, setStats] = useState(null);
   useEffect(() => {
     if (!ready) return undefined;
     let on = true;
@@ -32,10 +29,6 @@ export default function Profile({ palette, ready, onSaid }) {
         setForm(mine);
       },
       err => on && setBad(humanError(err, 'We couldn’t load your profile.'))
-    );
-    getMyDesignStats().then(
-      s => on && setStats(s),
-      () => {}
     );
     return () => {
       on = false;
@@ -65,14 +58,6 @@ export default function Profile({ palette, ready, onSaid }) {
     disabled: !saved,
     onChange: e => setForm(f => ({ ...f, [key]: e.target.value }))
   });
-  const count = (n, one, many) => (
-    <div>
-      <strong>
-        <Set text={n === undefined ? ' ' : String(n)} />
-      </strong>
-      <span className="dim">{n === 1 ? one : many}</span>
-    </div>
-  );
   return (
     <section className="profile">
       <h2>You</h2>
@@ -111,11 +96,6 @@ export default function Profile({ palette, ready, onSaid }) {
           <Set text={busy ? 'Saving' : 'Save profile'} />
         </Button>
       </form>
-      <div className="stats">
-        {count(stats?.designCount, 'piece saved', 'pieces saved')}
-        {count(stats?.totalLikes, 'like', 'likes')}
-        <Link to="/gallery?show=mine">See your pieces</Link>
-      </div>
       <Button
         kind="link"
         disabled={!ready}

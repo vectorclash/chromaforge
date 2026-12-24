@@ -1,10 +1,11 @@
-// The account: sign in, or your orders and how you appear. Everything about one person lives in parts keyed by
+// The account: sign in, or your work, your orders and how you appear. Everything about one person lives in parts keyed by
 // who they are, so the next person to sign in on this page starts from nothing.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { updatePassword } from '../lib/auth';
+import { listMyDesigns } from '../lib/designs';
 import { humanError } from '../lib/errorMessage';
 import { hasStoredSession } from '../lib/sessionHint';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -13,9 +14,13 @@ import Entry from './account/Entry';
 import Orders from './account/Orders';
 import Profile from './account/Profile';
 import SignIn from './account/SignIn';
+import Work from './account/Work';
+import { read } from './gallery/pieces';
 import { Set } from './motion';
 import { Button, Note } from './parts';
 import { useWorn } from './piece';
+import './product.css';
+import './gallery.css';
 import './account.css';
 
 function NewPassword({ email }) {
@@ -69,6 +74,31 @@ function NewPassword({ email }) {
   );
 }
 
+function Yours({ ready, worn, onSaid }) {
+  const [pieces, setPieces] = useState(null);
+  const load = useCallback(
+    () =>
+      listMyDesigns()
+        .then(read)
+        .then(setPieces, err => onSaid(humanError(err, 'We couldn’t load your pieces.'))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked for once, and again after a first save
+    []
+  );
+  useEffect(() => {
+    if (ready) load();
+  }, [ready, load]);
+  const latest = useMemo(() => pieces?.find(p => !p.flies) ?? null, [pieces]);
+  return (
+    <>
+      <Work pieces={pieces} worn={worn} onSaved={load} onSaid={onSaid} />
+      <div className="account-in">
+        <Orders palette={worn.palette} ready={ready} latest={latest} />
+        <Profile palette={worn.palette} ready={ready} onSaid={onSaid} />
+      </div>
+    </>
+  );
+}
+
 let notes = 0;
 
 export default function AccountPage() {
@@ -101,14 +131,12 @@ export default function AccountPage() {
           </p>
         </header>
         {/* Keyed on the person: the user object itself is replaced on every return to the tab */}
-        <div className="account-in" key={user?.id ?? 'waiting'}>
-          <Orders palette={worn.palette} ready={!!user} />
-          <Profile
-            palette={worn.palette}
-            ready={!!user}
-            onSaid={text => setNote({ id: ++notes, text })}
-          />
-        </div>
+        <Yours
+          key={user?.id ?? 'waiting'}
+          ready={!!user}
+          worn={worn}
+          onSaid={text => setNote({ id: ++notes, text })}
+        />
       </>
     );
   else if (!waiting) page = <SignIn from={from} worn={worn} />;

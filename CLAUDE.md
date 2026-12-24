@@ -7858,3 +7858,7 @@ site's stored pictures are untouched, and nothing needs backfilling. "New avatar
 because v1 shows it; once v1 is gone it only has to write a new `v`. Its colors are a frozen copy
 (`render/personInks.js`), so a palette change never changes anyone. Rejected the same day: today's in a circle,
 mirrored blocks, tiles, letters, the emblem close up, and a square four-fold one.
+**The account opens with your own work (`account/Work.jsx`):** the gallery's color bar and tiles over your pieces only,
+four facts they add up to, the latest five. A piece opens in the gallery (`state.over`), closing comes back; deleting
+one there stays in the gallery, or its Undo would go with the page. Nothing saved: the current piece, to save.
+Nothing on order: the latest still on a tee. No badges, streaks or levels.

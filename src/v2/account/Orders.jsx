@@ -1,10 +1,13 @@
 // Orders on their way, and the ones that are done
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FadeImage from '../../components/ui/FadeImage';
+import { useStudio } from '../../context/StudioContext';
 import { getActiveOrderPreviews, listMyActiveOrders, listMyOrderHistory } from '../../lib/checkout';
 import { humanError } from '../../lib/errorMessage';
 import { Button, Making, Tabs } from '../parts';
+import Card from '../product/Card';
+import { build } from '../studio/usePiece';
 
 const PAGE = 20;
 // Printful holds an order for a check of its own, which is not the customer's to clear: it says so, no more.
@@ -77,8 +80,29 @@ function Order({ order, preview, pending, palette }) {
   );
 }
 
-/** @param {{ palette: string[], ready: boolean }} props */
-export default function Orders({ palette, ready }) {
+// Nothing ordered: their latest piece, worn
+function Wearing({ latest }) {
+  const { activateSavedDesign } = useStudio();
+  const design = useMemo(
+    () => latest && build(latest.data.seed, latest.data.colors ?? [], latest.data.settings ?? null),
+    [latest]
+  );
+  if (!latest) return <p className="dim">Nothing on the way.</p>;
+  return (
+    // The piece is taken up before the link is followed, so the product opens in it
+    <div className="try-on" onClickCapture={() => activateSavedDesign(latest.row)}>
+      <Card id={257} title="Wear it" design={design} />
+      <div>
+        <h3>Nothing on the way</h3>
+        <p className="dim">This is {latest.name} on a tee. It goes on 19 other products too.</p>
+        <Link to="/shop">See them all in it</Link>
+      </div>
+    </div>
+  );
+}
+
+/** @param {{ palette: string[], ready: boolean, latest: any }} props `latest`: their latest still piece, or null */
+export default function Orders({ palette, ready, latest }) {
   const [tab, setTab] = useState('active');
   const [active, setActive] = useState(null);
   const [previews, setPreviews] = useState(null);
@@ -140,17 +164,9 @@ export default function Orders({ palette, ready }) {
           </p>
         )}
         {!list && !bad && <p className="dim">Looking up your orders.</p>}
-        {list && !list.length && (
-          <p className="dim">
-            {tab === 'active' ? (
-              <>
-                Nothing on the way. <Link to="/shop">See what your piece looks like worn.</Link>
-              </>
-            ) : (
-              'No past orders.'
-            )}
-          </p>
-        )}
+        {list &&
+          !list.length &&
+          (tab === 'active' ? <Wearing latest={latest} /> : <p className="dim">No past orders.</p>)}
         <ul>
           {(list ?? []).map(o => (
             <Order
