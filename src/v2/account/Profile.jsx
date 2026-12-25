@@ -6,7 +6,7 @@ import { humanError } from '../../lib/errorMessage';
 import { getMyProfile, updateMyProfile } from '../../lib/profiles';
 import { Set } from '../motion';
 import Person from '../Person';
-import { Button, Making } from '../parts';
+import { Button, Grow, Making } from '../parts';
 import Entry from './Entry';
 
 const EMPTY = { display_name: '', username: '' };
@@ -68,13 +68,15 @@ export default function Profile({ palette, ready, onSaid }) {
         </span>
         <div>
           <Button kind="link" onClick={regenerateAvatar} disabled={!avatarResolved || avatarBusy}>
-            {avatarBusy ? 'Making one' : 'New avatar'}
+            <Set text={avatarBusy ? 'Making one' : 'New avatar'} />
           </Button>
-          {avatarError && (
-            <p className="said" data-bad="">
-              {avatarError}
-            </p>
-          )}
+          <Grow>
+            {avatarError && (
+              <p className="said" role="alert" data-bad="">
+                {avatarError}
+              </p>
+            )}
+          </Grow>
         </div>
       </div>
       <form onSubmit={save}>
@@ -89,9 +91,13 @@ export default function Profile({ palette, ready, onSaid }) {
           autoCapitalize="none"
           {...field('username')}
         />
-        <p className="said" role="status" data-bad="">
-          {bad}
-        </p>
+        <Grow>
+          {bad && (
+            <p className="said" role="alert" data-bad="">
+              {bad}
+            </p>
+          )}
+        </Grow>
         <Button type="submit" disabled={!changed || busy}>
           <Set text={busy ? 'Saving' : 'Save profile'} />
         </Button>

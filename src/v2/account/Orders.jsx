@@ -5,6 +5,7 @@ import FadeImage from '../../components/ui/FadeImage';
 import { useStudio } from '../../context/StudioContext';
 import { getActiveOrderPreviews, listMyActiveOrders, listMyOrderHistory } from '../../lib/checkout';
 import { humanError } from '../../lib/errorMessage';
+import { Set } from '../motion';
 import { Button, Making, Tabs } from '../parts';
 import Card, { plainTitle } from '../product/Card';
 import { build } from '../studio/usePiece';
@@ -180,7 +181,7 @@ export default function Orders({ palette, ready, latest }) {
         </ul>
         {tab === 'past' && more && (
           <Button onClick={() => further(past[past.length - 1].created_at)} disabled={busy}>
-            {busy ? 'One moment' : 'Show more'}
+            <Set text={busy ? 'One moment' : 'Show more'} />
           </Button>
         )}
       </div>

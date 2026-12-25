@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import logoUrl from '../assets/images/logo.svg';
 import { useAuth } from '../context/AuthContext';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { hasStoredSession } from '../lib/sessionHint';
 import Person from './Person';
 import { Set } from './motion';
 import { Emblem, Menu, Note, Shutter } from './parts';
@@ -61,7 +62,11 @@ export default function Header({ phone, palette, piece }) {
                 <Set text={piece.name} />
               </Link>
               <Link to="/account" aria-current={pathname === '/account' ? 'page' : undefined}>
-                {user && avatarResolved && <Person id={user.id} url={avatarUrl} size={24} />}
+                {(user || (!authResolved && hasStoredSession())) && (
+                  <span className="top-who">
+                    {user && avatarResolved && <Person id={user.id} url={avatarUrl} size={24} />}
+                  </span>
+                )}
                 {authResolved && !user ? 'Sign in' : 'Account'}
               </Link>
             </span>

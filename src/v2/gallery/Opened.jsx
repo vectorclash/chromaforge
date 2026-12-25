@@ -201,6 +201,11 @@ function Side(props) {
       </div>
       {(props.onDelete || props.pick) && (
         <div className="opened-own">
+          {props.onDelete && (
+            <Button kind="link" onClick={props.onDelete}>
+              Delete
+            </Button>
+          )}
           {props.pick && (
             <Button
               kind="link"
@@ -212,11 +217,6 @@ function Side(props) {
                 : props.pick.full
                   ? 'Homepage is full'
                   : 'Put on the homepage'}
-            </Button>
-          )}
-          {props.onDelete && (
-            <Button kind="link" onClick={props.onDelete}>
-              Delete
             </Button>
           )}
         </div>

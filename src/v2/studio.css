@@ -252,7 +252,11 @@
   aspect-ratio: 16 / 9;
   background: var(--raise);
 }
+.contact button {
+  animation: appear var(--d-appear) linear;
+}
 .contact img {
+  animation: appear var(--d-appear) linear;
   display: block;
   width: 100%;
   height: 100%;
@@ -492,6 +496,8 @@
   height: 36px;
 }
 .offers .was {
+  animation: snap-x var(--d-open) var(--glide);
+  overflow: hidden;
   flex: 0 0 82px;
   display: flex;
   align-items: center;
@@ -499,6 +505,13 @@
 }
 .offers .was i {
   width: 32px;
+}
+/* room is made for it as it comes */
+@keyframes snap-x {
+  from {
+    flex-basis: 0;
+    margin-right: -6px;
+  }
 }
 .studio .palettes,
 .studio .ratios {

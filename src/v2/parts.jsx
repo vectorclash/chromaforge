@@ -452,6 +452,76 @@ export function Menu({ open, places, current, palette, piece = null, onGo, onClo
   );
 }
 
+// Something in a column that is only there sometimes: it opens and closes by growing, and what is under it glides.
+// Wrap what is shown or not in this. What it held is kept until it has closed.
+export function Grow({ children }) {
+  const on = !!children;
+  const held = useRef(null);
+  if (on) held.current = children;
+  const box = useRef(null);
+  const run = useRef(null);
+  const was = useRef(on);
+  const [shut, setShut] = useState(!on);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (was.current === on || !el) return;
+    was.current = on;
+    if (on) setShut(false);
+    // Turned round on the way: from where it is
+    const now = getComputedStyle(el);
+    const from = run.current ? [now.height, now.marginBottom] : null;
+    run.current?.cancel();
+    // The space a grid keeps before it comes and goes with it
+    const gap = -parseFloat(getComputedStyle(el.parentElement).rowGap) || 0;
+    const closed = ['0px', `${gap}px`];
+    const open = [`${el.offsetHeight}px`, '0px'];
+    const frame = (/** @type {string[]} */ [height, marginBottom]) => ({ height, marginBottom });
+    el.style.overflow = 'hidden';
+    const a = animate(
+      el,
+      [frame(from ?? (on ? closed : open)), frame(on ? open : closed)],
+      time.open[0],
+      `cubic-bezier(${curve})`
+    );
+    run.current = a;
+    a.onfinish = () => {
+      run.current = null;
+      if (!on) return setShut(true);
+      el.style.overflow = '';
+      return a.cancel();
+    };
+  }, [on]);
+  if (!on && shut) return null;
+  return (
+    <div className="grow" ref={box} inert={!on}>
+      {held.current}
+    </div>
+  );
+}
+
+// Pictures in a row or a grid that change places glide to them. Give it the box, and what tells the order (null: they
+// don't). Only a new order of the same pictures glides: filtering a page is instant.
+export function useGlides(box, order) {
+  const at = useRef(new Map());
+  const was = useRef(order);
+  useLayoutEffect(() => {
+    const now = new Map();
+    const moved = order !== null && was.current !== null && was.current !== order;
+    was.current = order;
+    for (const el of (order !== null && box.current?.children) || []) {
+      const [x, y] = [el.offsetLeft, el.offsetTop];
+      now.set(el, [x, y]);
+      const old = at.current.get(el);
+      if (!moved || !old || calm() || (old[0] === x && old[1] === y)) continue;
+      el.animate([{ translate: `${old[0] - x}px ${old[1] - y}px` }, { translate: '0 0' }], {
+        duration: time.open[0] * 1000 * tempo(),
+        easing: `cubic-bezier(${curve})`
+      });
+    }
+    at.current = now;
+  });
+}
+
 // The small black boxes of words: each opens out of a line and closes back into one, wherever it is (Shuffle's were
 // first). Wrap what is shown or not in this, and give the box itself the class `shutter`. What it held is kept until
 // it has closed.

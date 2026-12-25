@@ -811,7 +811,7 @@ function Studio({ first }) {
           <div className="away" inert={!tucked || !!up}>
             <span>
               <Emblem seed={f.seed} palette={f.palette} size={22} />
-              {f.name}
+              <Set text={f.name} />
             </span>
             {makes}
           </div>

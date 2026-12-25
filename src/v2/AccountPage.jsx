@@ -17,7 +17,7 @@ import SignIn from './account/SignIn';
 import Work from './account/Work';
 import { read } from './gallery/pieces';
 import { Set } from './motion';
-import { Button, Note, Shutter } from './parts';
+import { Button, Grow, Note, Shutter } from './parts';
 import { useWorn } from './piece';
 import './product.css';
 import './gallery.css';
@@ -63,9 +63,13 @@ function NewPassword({ email }) {
       <form onSubmit={submit}>
         {field('New password', one, setOne)}
         {field('New password again', two, setTwo)}
-        <p className="said" role="status" data-bad="">
-          {bad}
-        </p>
+        <Grow>
+          {bad && (
+            <p className="said" role="alert" data-bad="">
+              {bad}
+            </p>
+          )}
+        </Grow>
         <Button kind="main" type="submit" disabled={busy}>
           <Set text={busy ? 'One moment' : 'Save password'} />
         </Button>

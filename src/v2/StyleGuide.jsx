@@ -16,6 +16,7 @@ import {
   Choice,
   Emblem,
   Fold,
+  Grow,
   Making as Squares,
   Marks,
   Menu,
@@ -617,7 +618,7 @@ function Parts({ palette, seed }) {
         </Part>
         <Part
           name="Sections that open"
-          use="Shut, one line says what is set inside. Opening, the page moves up if the controls would be out of sight."
+          use="Shut, one line says what is set inside. Opening, the page moves up if the controls would be out of sight. A setting that only suits some choices grows in and out: try Link lines."
         >
           <Fold
             title="Print options"
@@ -655,6 +656,19 @@ function Parts({ palette, seed }) {
               onCommit={symmetry => set({ symmetry })}
             />
             <Check label="Link lines" on={!v.front} onToggle={off => set({ front: !off })} />
+            <Grow>
+              {!v.front && (
+                <Slide
+                  label="Line strength"
+                  min={0}
+                  max={1}
+                  steps={100}
+                  format={pct}
+                  value={v.symmetry}
+                  onCommit={symmetry => set({ symmetry })}
+                />
+              )}
+            </Grow>
           </Fold>
         </Part>
         <Part

@@ -1,6 +1,6 @@
 // What is in each of the studio's panels. `s` is the studio: `s.edit(patch)` changes settings and prints, `s.plot`
 // follows a drag with line work only.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
 import SettingsRange from '../../components/ui/SettingsRange';
 import { useStudio } from '../../context/StudioContext';
@@ -17,7 +17,7 @@ import { NEBULA_SHAPES } from '../../render/nebulaShapes';
 import { NEBULA_STYLES } from '../../render/nebulaStyles';
 import { PALETTE_PRESETS, isPresetPalette } from '../../render/palettePresets';
 import { STAR_STYLES, TELESCOPES } from '../../render/starLayers';
-import { Button, Check, Choice, Fold, Shares, Slide, Stepper } from '../parts';
+import { Button, Check, Choice, Fold, Grow, Shares, Slide, Stepper, useGlides } from '../parts';
 import { color } from '../tokens';
 import { DRAWN, giveName, nameOf } from './pictures';
 import { suggest } from './reroll';
@@ -204,28 +204,30 @@ export function ColorPanel({ s }) {
             </button>
           )}
         </div>
-        {at >= 0 && at < inks.length && (
-          <Tray
-            key={at}
-            inks={inks}
-            at={at}
-            was={was}
-            setDraft={setDraft}
-            commit={commit}
-            onDone={() => pick(at)}
-            onRemove={() => {
-              s.recolorAll(palette.filter((_, i) => i !== at));
-              setAt(-1);
-            }}
-            onMove={d => {
-              const next = palette.slice();
-              [next[at], next[at + d]] = [next[at + d], next[at]];
-              s.recolorAll(next);
-              setAt(at + d);
-              setWas(null);
-            }}
-          />
-        )}
+        <Grow>
+          {at >= 0 && at < inks.length && (
+            <Tray
+              key={at}
+              inks={inks}
+              at={at}
+              was={was}
+              setDraft={setDraft}
+              commit={commit}
+              onDone={() => pick(at)}
+              onRemove={() => {
+                s.recolorAll(palette.filter((_, i) => i !== at));
+                setAt(-1);
+              }}
+              onMove={d => {
+                const next = palette.slice();
+                [next[at], next[at + d]] = [next[at + d], next[at]];
+                s.recolorAll(next);
+                setAt(at + d);
+                setWas(null);
+              }}
+            />
+          )}
+        </Grow>
       </>
       <Check
         label="Keep these colors for the next piece"
@@ -295,12 +297,14 @@ export function ShapePanel({ s }) {
       />
       <Fold title="Fine tune">
         {/* Only a lattice has them, and a control that can do nothing isn't shown */}
-        {s.facts.style === 'Lattice' && (
-          <>
-            <Setting s={s} label="Sides" keys={['pointsMin', 'pointsMax']} min={3} max={12} />
-            <Setting s={s} label="Rings" keys={['ringsMin', 'ringsMax']} min={1} max={6} />
-          </>
-        )}
+        <Grow>
+          {s.facts.style === 'Lattice' && (
+            <>
+              <Setting s={s} label="Sides" keys={['pointsMin', 'pointsMax']} min={3} max={12} />
+              <Setting s={s} label="Rings" keys={['ringsMin', 'ringsMax']} min={1} max={6} />
+            </>
+          )}
+        </Grow>
         <Setting
           s={s}
           label="Pieces with shapes"
@@ -339,17 +343,19 @@ export function StarPanel({ s }) {
       {flip('In front of the shapes', 'starsOnTop')}
       {flip('Constellations', 'starLinks')}
       <Fold title="Fine tune">
-        {geo.starLinks && (
-          <Setting
-            s={s}
-            label="Line strength"
-            keys="starLines"
-            min={0.05}
-            max={0.6}
-            steps={100}
-            format={pct}
-          />
-        )}
+        <Grow>
+          {geo.starLinks && (
+            <Setting
+              s={s}
+              label="Line strength"
+              keys="starLines"
+              min={0.05}
+              max={0.6}
+              steps={100}
+              format={pct}
+            />
+          )}
+        </Grow>
         <Setting
           s={s}
           label="Detail"
@@ -359,17 +365,19 @@ export function StarPanel({ s }) {
           steps={10}
           format={times}
         />
-        {is('photo', 'pixel') && (
-          <Setting
-            s={s}
-            label="Ripple"
-            keys="starRipple"
-            min={0}
-            max={1}
-            steps={100}
-            format={pct}
-          />
-        )}
+        <Grow>
+          {is('photo', 'pixel') && (
+            <Setting
+              s={s}
+              label="Ripple"
+              keys="starRipple"
+              min={0}
+              max={1}
+              steps={100}
+              format={pct}
+            />
+          )}
+        </Grow>
         <Setting
           s={s}
           label="Effects"
@@ -380,7 +388,7 @@ export function StarPanel({ s }) {
           format={pct}
         />
         <Setting s={s} label="Fade out" keys="starFade" min={0} max={1} steps={100} format={pct} />
-        {is('photo') && geo.starType !== 'hubble' && flip('Round halo', 'starRound')}
+        <Grow>{is('photo') && geo.starType !== 'hubble' && flip('Round halo', 'starRound')}</Grow>
       </Fold>
     </>
   );
@@ -397,52 +405,54 @@ export function NebulaPanel({ s }) {
         options={[...named(NEBULA_AMOUNTS), ['auto', 'Random']]}
         onPick={nebulaAmount => s.edit({ nebulaAmount })}
       />
-      {geo.nebulaAmount !== 'none' && (
-        <>
-          <Choice
-            label="Shape"
-            value={geo.nebulaShape}
-            options={[...named(NEBULA_SHAPES), RANDOM]}
-            onPick={nebulaShape => s.edit({ nebulaShape })}
-          />
-          <Choice
-            label="Style"
-            value={geo.nebulaStyle}
-            options={[...named(NEBULA_STYLES, { paper: 'Cut paper' }), RANDOM]}
-            onPick={nebulaStyle => s.edit({ nebulaStyle })}
-          />
-          <Check
-            label="In front of the shapes"
-            on={geo.nebulaFront}
-            onToggle={nebulaFront => s.edit({ nebulaFront })}
-          />
-          <Fold title="Fine tune">
-            <Setting
-              s={s}
-              label="Size"
-              keys="nebulaSize"
-              min={0.5}
-              max={2}
-              steps={10}
-              format={times}
+      <Grow>
+        {geo.nebulaAmount !== 'none' && (
+          <>
+            <Choice
+              label="Shape"
+              value={geo.nebulaShape}
+              options={[...named(NEBULA_SHAPES), RANDOM]}
+              onPick={nebulaShape => s.edit({ nebulaShape })}
             />
-            <Setting
-              s={s}
-              label="Edges"
-              keys="nebulaEdges"
-              min={-1}
-              max={1}
-              steps={10}
-              format={edges}
+            <Choice
+              label="Style"
+              value={geo.nebulaStyle}
+              options={[...named(NEBULA_STYLES, { paper: 'Cut paper' }), RANDOM]}
+              onPick={nebulaStyle => s.edit({ nebulaStyle })}
             />
             <Check
-              label="Match the star colors"
-              on={geo.nebulaLinked}
-              onToggle={nebulaLinked => s.edit({ nebulaLinked })}
+              label="In front of the shapes"
+              on={geo.nebulaFront}
+              onToggle={nebulaFront => s.edit({ nebulaFront })}
             />
-          </Fold>
-        </>
-      )}
+            <Fold title="Fine tune">
+              <Setting
+                s={s}
+                label="Size"
+                keys="nebulaSize"
+                min={0.5}
+                max={2}
+                steps={10}
+                format={times}
+              />
+              <Setting
+                s={s}
+                label="Edges"
+                keys="nebulaEdges"
+                min={-1}
+                max={1}
+                steps={10}
+                format={edges}
+              />
+              <Check
+                label="Match the star colors"
+                on={geo.nebulaLinked}
+                onToggle={nebulaLinked => s.edit({ nebulaLinked })}
+              />
+            </Fold>
+          </>
+        )}
+      </Grow>
     </>
   );
 }
@@ -482,8 +492,10 @@ export function Contact({ s }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recentDesigns]);
+  const strip = useRef(null);
+  useGlides(strip, recentDesigns.map(e => e.id).join());
   return (
-    <div className="contact" role="group" aria-label="Recent pieces">
+    <div className="contact" ref={strip} role="group" aria-label="Recent pieces">
       {recentDesigns.map(e => {
         const url = thumbs.get(recentDesignKey(e.design));
         return (

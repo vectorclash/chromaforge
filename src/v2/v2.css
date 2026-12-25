@@ -319,6 +319,7 @@ body:has(.v2) {
   padding: var(--s2) 0;
 }
 .fold-key small {
+  animation: appear var(--d-appear) linear;
   display: block;
   overflow: hidden;
   font: var(--t-label);
@@ -553,6 +554,10 @@ body:has(.v2) {
 }
 .shutter-of[data-out] * {
   pointer-events: none;
+}
+
+.grow {
+  display: flow-root;
 }
 
 /* what was just done, and a way back */
@@ -792,8 +797,15 @@ body:has(.v2) {
   transition: background-size var(--d-glide) var(--glide);
 }
 .top-end .person {
+  animation: appear var(--d-appear) linear;
+}
+.top-who {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
   margin-right: var(--s2);
   vertical-align: middle;
+  line-height: 0;
 }
 .top a:hover {
   color: var(--fg);

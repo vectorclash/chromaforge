@@ -358,6 +358,16 @@ html:has(.v2 .product) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* what is not known yet comes in once it is, all together, and not a row at a time from under what is there */
+.product :is(.field, .print-options, .fine, .checkout) {
+  transition: opacity var(--d-appear) linear;
+}
+.product[data-wait] :is(.field, .print-options, .fine, .checkout) {
+  opacity: 0;
+}
+:is(.price, .size-facts > div) {
+  animation: appear var(--d-appear) linear;
+}
 /* always in reach, however long the column is */
 .checkout {
   position: sticky;

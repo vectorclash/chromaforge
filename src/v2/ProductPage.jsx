@@ -31,7 +31,18 @@ import { resolveDesignPalette } from '../render/resolvedPalette';
 import Footer from './Footer';
 import Header from './Header';
 import { Set } from './motion';
-import { Button, Check, Choice, Emblem, Fold, Note, Shutter, V2Root, useSheet } from './parts';
+import {
+  Button,
+  Check,
+  Choice,
+  Emblem,
+  Fold,
+  Grow,
+  Note,
+  Shutter,
+  V2Root,
+  useSheet
+} from './parts';
 import { time } from './tokens';
 import { usePhone } from './phone';
 import { useOpened, useWorn } from './piece';
@@ -43,6 +54,7 @@ import { Dims } from './product/dims';
 import { firstChoices, heldOrder, holdOrder, printOptions, startOrder } from './product/order';
 import { usePhotos } from './product/photos';
 import { ArtworkSheet, SizeSheet } from './product/sheets';
+import { NAMES } from './product/names';
 import { sizeFacts, useSizeGuide } from './product/sizes';
 import { giveTitle, nameOf } from './studio/pictures';
 import { build, toHex } from './studio/usePiece';
@@ -386,7 +398,7 @@ function Product({ id }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const title = product ? plainTitle(product.title) : '';
+  const title = product ? plainTitle(product.title) : (NAMES[id] ?? '');
   usePageMeta(
     product
       ? {
@@ -469,7 +481,7 @@ function Product({ id }) {
         palette={palette}
         piece={{ seed: design.seed, name: nameOf(design.seed), palette }}
       />
-      <main className="product" ref={top}>
+      <main className="product" ref={top} data-wait={(!product && !error) || undefined}>
         <div className="shots" data-one={(config && views.length < 2) || undefined}>
           <div className="shot" ref={shot}>
             <div className="shot-in">
@@ -579,36 +591,43 @@ function Product({ id }) {
                   </Button>
                 </>
               )}
-              {both &&
-                (second ? (
-                  row(
-                    second,
-                    both.label,
-                    <>
-                      <Button
-                        kind="link"
-                        onClick={() => {
-                          setInside(null);
-                          setView(null);
-                        }}
-                      >
-                        Same as {both.primaryLabel.toLowerCase()}
-                      </Button>
-                      <Button kind="link" data-opens="inside" onClick={() => show('inside')}>
-                        Change
-                      </Button>
-                    </>
-                  )
-                ) : (
-                  <div className="worn-same">
-                    <span>
-                      <span className="dim">{both.label}</span> The same piece
-                    </span>
-                    <Button kind="link" data-opens="inside" onClick={() => show('inside')}>
-                      Pick another
-                    </Button>
-                  </div>
-                ))}
+              {both && (
+                <>
+                  <Grow>
+                    {second &&
+                      row(
+                        second,
+                        both.label,
+                        <>
+                          <Button
+                            kind="link"
+                            onClick={() => {
+                              setInside(null);
+                              setView(null);
+                            }}
+                          >
+                            Same as {both.primaryLabel.toLowerCase()}
+                          </Button>
+                          <Button kind="link" data-opens="inside" onClick={() => show('inside')}>
+                            Change
+                          </Button>
+                        </>
+                      )}
+                  </Grow>
+                  <Grow>
+                    {!second && (
+                      <div className="worn-same">
+                        <span>
+                          <span className="dim">{both.label}</span> The same piece
+                        </span>
+                        <Button kind="link" data-opens="inside" onClick={() => show('inside')}>
+                          Pick another
+                        </Button>
+                      </div>
+                    )}
+                  </Grow>
+                </>
+              )}
             </div>
 
             <div className="field" role="group" aria-labelledby="size-name" ref={sizesAt}>

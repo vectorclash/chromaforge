@@ -308,6 +308,9 @@
   justify-content: space-between;
   align-items: center;
 }
+.opened-own .link {
+  animation: appear var(--d-appear) linear;
+}
 .opened-close {
   position: absolute;
   top: var(--s3);

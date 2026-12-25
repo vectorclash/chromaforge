@@ -14,7 +14,7 @@ import { track } from '../../lib/track';
 import { comeBackTo } from '../../utils/comeBack';
 import PiecePic from '../PiecePic';
 import { Set } from '../motion';
-import { Button, Marks, Shares } from '../parts';
+import { Button, Grow, Marks, Shares } from '../parts';
 import Entry from './Entry';
 
 const WORDS = {
@@ -113,33 +113,41 @@ export default function SignIn({ from, worn }) {
             value={email}
             onChange={e => setEmail(e.target.value)}
           />
-          {mode !== 'forgot' && (
-            <Entry
-              label="Password"
-              type="password"
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              required
-              minLength={mode === 'signup' ? 6 : undefined}
-              hint={mode === 'signup' ? 'At least 6 characters.' : ''}
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-            />
-          )}
+          <Grow>
+            {mode !== 'forgot' && (
+              <Entry
+                label="Password"
+                type="password"
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                required
+                minLength={mode === 'signup' ? 6 : undefined}
+                hint={mode === 'signup' ? 'At least 6 characters.' : ''}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+              />
+            )}
+          </Grow>
           <Turnstile onToken={setToken} resetSignal={spent} theme="light" />
-          <p className="said" role="status" data-bad={said?.bad || undefined}>
-            {said?.text}
-          </p>
+          <Grow>
+            {said && (
+              <p className="said" role="alert" data-bad={said.bad || undefined}>
+                {said.text}
+              </p>
+            )}
+          </Grow>
           <Button kind="main" type="submit" disabled={busy} aria-busy={busy}>
             <Set text={busy ? 'One moment' : action} />
           </Button>
-          {mode !== 'forgot' && (
-            <Button onClick={google} disabled={busy}>
-              <span className="google">
-                <GoogleIcon size={18} />
-                Continue with Google
-              </span>
-            </Button>
-          )}
+          <Grow>
+            {mode !== 'forgot' && (
+              <Button onClick={google} disabled={busy}>
+                <span className="google">
+                  <GoogleIcon size={18} />
+                  Continue with Google
+                </span>
+              </Button>
+            )}
+          </Grow>
         </form>
         <div className="signing-else">
           {mode !== 'signin' && (

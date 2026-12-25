@@ -24,7 +24,7 @@ import Spectrum from './gallery/Spectrum';
 import Tile, { savedOn } from './gallery/Tile';
 import { forget, last, load, nearest, read } from './gallery/pieces';
 import { Set as Words } from './motion';
-import { Button, Note, Shutter, Tabs } from './parts';
+import { Button, Note, Shutter, Tabs, useGlides } from './parts';
 import { useWorn } from './piece';
 import './studio.css';
 import './home.css';
@@ -267,6 +267,9 @@ export default function GalleryPage() {
       });
   };
 
+  const wall = useRef(null);
+  useGlides(wall, whose === 'home' && picks ? picks.join() : null);
+
   const tabs = KINDS.map(([k, label]) => [
     k,
     <React.Fragment key={k}>
@@ -349,7 +352,7 @@ export default function GalleryPage() {
       {pool && !some.length ? (
         <p className="gal-none dim">{empty}</p>
       ) : (
-        <ul className="pieces">
+        <ul className="pieces" ref={wall}>
           {(pool ? list.slice(0, count) : Array.from({ length: 10 }, () => null)).map((p, i) =>
             p ? (
               <li key={p.id}>

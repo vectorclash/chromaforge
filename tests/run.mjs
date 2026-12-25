@@ -14,7 +14,7 @@ const both = [
   ['firefox', '1200']
 ];
 const jobs = [];
-for (const s of ['travel', 'leave', 'broken', 'odd', 'keys'])
+for (const s of ['travel', 'leave', 'grow', 'broken', 'odd', 'keys'])
   for (const at of quick ? both.slice(0, 1) : both) jobs.push([s, ...at]);
 for (const e of quick ? ['chromium'] : ['chromium', 'webkit', 'firefox'])
   for (const part of [

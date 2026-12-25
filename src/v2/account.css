@@ -277,6 +277,12 @@
   width: 240px;
   height: 240px;
 }
+.orders-in > .dim,
+.order-card dl,
+.order-card .order-pic img,
+.signing-else .link {
+  animation: appear var(--d-appear) linear;
+}
 .order-card dt {
   font: var(--t-part);
   font-stretch: var(--w-part);
