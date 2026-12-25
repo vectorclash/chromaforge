@@ -121,9 +121,12 @@ export const Blueprint = React.memo(function Blueprint({ cfg }) {
 
 // What the pictures below are drawn from: the last piece at rest. While one is changed they stay as they were;
 // from the press of a new one until it is printed there is nothing (null), and they drain.
-export function useKept(site, facts) {
+// `early`: a change shows as its print starts to land, with the shapes' line work, for a picture cheap enough to draw
+// then (the star, not the nebula).
+export function useKept(site, facts, early = false) {
   const kept = useRef(null);
-  if (site.rest && site.rest === site.shown) {
+  const landing = early && site.phase !== 'plot' && site.isTune() && !site.isHack();
+  if (landing || (site.rest && site.rest === site.shown)) {
     if (kept.current?.design !== site.shown) kept.current = { design: site.shown, cfg: facts.cfg };
   } else if (site.phase === 'plot') kept.current = null;
   return kept.current;

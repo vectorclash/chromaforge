@@ -179,6 +179,7 @@ function Studio({ first }) {
   const { design, phase, inks } = site;
   const f = useFacts(site.shown);
   const kept = useKept(site, f);
+  const star = useKept(site, f, true);
   const [tab, setTab] = useState(first.flight ? 'flight' : 'shapes');
   const [flying, setFlying] = useState(!!first.flight);
   const [prefs] = useState(() => readVideoPrefs(LIMIT, Object.keys(RATIOS)));
@@ -612,7 +613,7 @@ function Studio({ first }) {
       ),
       <ShapePlot key="p" cfg={f.cfg} />
     ],
-    ['stars', 'Stars', `${f.starStyle} by ${f.scope}`, <StarClose key="p" kept={kept} />],
+    ['stars', 'Stars', `${f.starStyle} by ${f.scope}`, <StarClose key="p" kept={star} />],
     [
       'nebula',
       'Nebula',

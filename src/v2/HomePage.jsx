@@ -117,6 +117,7 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
 
   const inked = phase !== 'plot';
   const kept = useKept(site, f);
+  const star = useKept(site, f, true);
   const turns = useTurns(inks);
   const preset = PALETTE_PRESETS.find(p => isPresetPalette(p, inks));
   const layers = [
@@ -126,7 +127,7 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
       f.shapes ? `${f.shapes} in ${f.style}` : 'None',
       <ShapePlot key="p" cfg={f.cfg} />
     ],
-    ['stars', 'Stars', inked && `${f.starStyle} by ${f.scope}`, <StarClose key="p" kept={kept} />],
+    ['stars', 'Stars', inked && `${f.starStyle} by ${f.scope}`, <StarClose key="p" kept={star} />],
     [
       'nebula',
       'Nebula',
