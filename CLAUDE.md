@@ -2615,6 +2615,11 @@ Also verified in the flows test: 3D toggled on mid-2D-build and back, exports 3D
 2D 1:1 (2160x2160) with the logo on, and the phone-sized studio (3D default, Generate, no overflow).
 
 ### Local ad builder (`ad-builder.html`, `src/adBuilder/`, 2026-10-06)
+**Captions and tags (2026-12-24, supersedes (9)'s wording):** the first line says what THIS post shows, in words people
+search for ("Generative art on a tee and a hoodie."), then the piece by its plain name, then the bio's tagline LAST, as
+Aaron did in nearly every caption he rewrote. `postText.js`'s `About` carries the format, products and slides. Each
+format picks its own tag set until one is chosen (`tagSet: null`); Wearable art's fifth tag names the product. Flight
+quality shows only the settings the format uses (Proof has no motion blur; Style detail needs a drawn nebula).
 **On v2 the builder wears the site's look and Proof is the only motion style (2026-12-24, Aaron: "remove the old
 motion styles too").** Its page is `V2Root` + the parts in `src/v2/parts` (`ui.jsx` wraps them, `adBuilder.css` styles
 inputs and the frame). DELETED: `adComposer`, `blockType`, `captions`, `cutShader`, `explainComposer`, `lockup`,

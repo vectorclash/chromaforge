@@ -66,6 +66,7 @@ const previewRow = sz =>
   sz.width > sz.height
     ? { width: PREVIEW_WIDTH }
     : { width: `max(360px, calc(${PREVIEW_HEIGHT} * ${sz.width} / ${sz.height}))` };
+const nebulaStyleOf = design => design?.settings?.geometry?.nebulaStyle;
 const FLIGHT_BARS = [1, 2, 3, 4];
 // The Flight mode's lengths with music, in bars (those between 3s and 30s at the take's tempo).
 const FLIGHT_BAR_COUNTS = [1, 2, 3, 4, 6, 8];
@@ -1020,9 +1021,6 @@ export default function AdBuilder() {
           { label: 'Flight', start: 0, end: timeline.flight },
           ...timeline.products.map((p, i) => ({ label: String(i + 1), start: p.start, end: p.end }))
         ];
-  const productNames = photos.map(p =>
-    catalog.find(c => c.id === p.productId)?.title?.replace(/^All-Over Print\s*/, '')
-  );
   const isFeed = format === 'feed';
   const isFlight = format === 'flight';
   const isExplain = format === 'explain';
@@ -1040,7 +1038,6 @@ export default function AdBuilder() {
       ? `${photoLabel(url)} · photo ${same.findIndex(q => q.url === url) + 1}`
       : photoLabel(url);
   };
-  const feedProductNames = feedSlides.filter(s => s.type === 'photo').map(s => photoLabel(s.url));
   const feedPhotosReady = feedSlides.every(s => s.type !== 'photo' || feedImages.has(s.url));
   const canExportFeed = !!flightDesign && feedSlides.length > 0 && feedPhotosReady && !busy;
   const feedKind = feedSlides.length === 1 ? 'image' : 'carousel';
@@ -1106,10 +1103,6 @@ export default function AdBuilder() {
       setNotice(`Download failed: ${e.message}`);
     }
   };
-  const captionNames = isFeed ? feedProductNames : isFlight || isExplain ? [] : productNames;
-  const captionOpts = isExplain ? { explain: explain.garment } : undefined;
-  const caption = fullCaption(post, design, captionNames, captionOpts);
-
   // The products this ad shows, in order: the store link offers them first.
   const adProductIds = [
     ...new Set(
@@ -1123,6 +1116,16 @@ export default function AdBuilder() {
       ).filter(Boolean)
     )
   ];
+  // What the post shows, for its caption and hashtags
+  /** @type {import('./postText').About} */
+  const about = {
+    kind: isFeed ? 'feed' : isFlight ? 'flight' : isExplain ? 'explain' : 'reel',
+    products: adProductIds,
+    garment: explain.garment,
+    closeUp: feedSlides.some(s => s.type === 'macro'),
+    seedLast: isFeed && feedSlides.length > 1 && feedSlides[feedSlides.length - 1].type === 'seed'
+  };
+  const caption = fullCaption(post, design, about);
 
   const palette = useMemo(
     () => (flightDesign ? resolveDesignPalette(flightDesign) : HOUSE),
@@ -1599,9 +1602,16 @@ export default function AdBuilder() {
           </>
         )}
 
-        <Section title="Flight quality">
-          <FlightQuality value={flightQuality} onChange={setFlightQuality} />
-        </Section>
+        {(!isFeed || feedSlides.some(s => s.type === 'flight')) && (
+          <Section title="Flight quality">
+            <FlightQuality
+              value={flightQuality}
+              onChange={setFlightQuality}
+              blurs={isFlight || isFeed}
+              drawn={isFlight || (nebulaStyleOf(flightDesign) ?? 'photo') !== 'photo'}
+            />
+          </Section>
+        )}
 
         {isFlight && (
           <Section title="Stock master">
@@ -1685,13 +1695,7 @@ export default function AdBuilder() {
         </Section>
 
         <Section title="Post">
-          <PostCopy
-            design={design}
-            productNames={captionNames}
-            captionOpts={captionOpts}
-            post={post}
-            onChange={setPost}
-          />
+          <PostCopy design={design} about={about} post={post} onChange={setPost} />
           <InstagramPost
             kind={isFeed ? feedKind : 'reel'}
             blocked={

@@ -35,8 +35,10 @@ function Row({ label, children }) {
   );
 }
 
-/** @param {{ value: { nebula: string, stars: string, blur: number, detail?: string }, onChange: (v: any) => void }} props */
-export default function FlightQualityPanel({ value, onChange }) {
+// `blurs`: this format's flight is blurred (Proof's Reel and Explainer never are). `drawn`: its nebula is a drawn
+// style, or the queue may vary it into one. A setting that would do nothing is not shown.
+/** @param {{ blurs: boolean, drawn: boolean, value: { nebula: string, stars: string, blur: number, detail?: string }, onChange: (v: any) => void }} props */
+export default function FlightQualityPanel({ blurs, drawn, value, onChange }) {
   const set = patch => onChange({ ...value, ...patch });
   return (
     <div className="flex flex-col gap-2.5 text-sm">
@@ -57,23 +59,25 @@ export default function FlightQualityPanel({ value, onChange }) {
           ]}
         />
       </Row>
-      <div>
-        <Row label="Style detail">
-          <Choice
-            label="Nebula style detail"
-            value={value.detail ?? 'standard'}
-            onChange={detail => set({ detail })}
-            options={[
-              ['standard', 'Standard'],
-              ['fine', 'Fine']
-            ]}
-          />
-        </Row>
-        <p className="mt-1 text-xs text-(--dim)">
-          For a drawn nebula (Contours, Lines, Halftone, Columns, Cut paper): Fine follows more of
-          the cloud and draws smaller.
-        </p>
-      </div>
+      {drawn && (
+        <div>
+          <Row label="Style detail">
+            <Choice
+              label="Nebula style detail"
+              value={value.detail ?? 'standard'}
+              onChange={detail => set({ detail })}
+              options={[
+                ['standard', 'Standard'],
+                ['fine', 'Fine']
+              ]}
+            />
+          </Row>
+          <p className="mt-1 text-xs text-(--dim)">
+            For a drawn nebula (Contours, Lines, Halftone, Columns, Cut paper): Fine follows more of
+            the cloud and draws smaller.
+          </p>
+        </div>
+      )}
       <Row label="Stars">
         <Choice
           label="Stars"
@@ -86,24 +90,22 @@ export default function FlightQualityPanel({ value, onChange }) {
           ]}
         />
       </Row>
-      <div>
-        <Row label="Flight blur">
-          <Choice
-            label="Flight motion blur"
-            value={value.blur}
-            onChange={blur => set({ blur })}
-            options={[
-              [0, 'Off'],
-              [90, '90°'],
-              [180, '180°']
-            ]}
-          />
-        </Row>
-        <p className="mt-1 text-xs text-(--dim)">
-          For the Reel, the Flight mode, feed flight clips and the stock master. The Explainer has
-          its own motion blur.
-        </p>
-      </div>
+      {blurs && (
+        <div>
+          <Row label="Flight blur">
+            <Choice
+              label="Flight motion blur"
+              value={value.blur}
+              onChange={blur => set({ blur })}
+              options={[
+                [0, 'Off'],
+                [90, '90°'],
+                [180, '180°']
+              ]}
+            />
+          </Row>
+        </div>
+      )}
     </div>
   );
 }

@@ -7,10 +7,8 @@
 //           recipe, coloured like the site's nebula)
 //   stars:  a STAR_PROFILES name
 //   blur:   the flight's motion blur, in shutter degrees (animation3d/stockRender.js: averaged in
-//           linear light, capped at the ramp's peak, sharp head with a trail). The Reel, Flight mode,
-//           feed clips, covers and the stock master. (The Reel's flight was kept sharp until Aaron saw
-//           this blur, 2026-11-21: "the new blur looks much better so it can go on the reel flight".)
-//           The Explainer already blurs its whole frame.
+//           linear light, capped at the ramp's peak, sharp head with a trail). Flight mode, feed clips,
+//           covers and the stock master. The Reel and the Explainer are Proof, which has no motion blur.
 import { NEBULA_PROFILES, STAR_PROFILES } from '../animation3d/stockProfiles';
 
 const KEY = 'cf-ads:flight-quality';

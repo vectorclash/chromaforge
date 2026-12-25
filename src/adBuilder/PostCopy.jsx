@@ -1,19 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from './ui';
 import { copyText } from '../utils/clipboard';
-import { HASHTAG_SETS, captionFor, fullCaption, tagLine } from './postText';
+import { captionFor, fullCaption, hashtagSets, tagLine, tagSetFor } from './postText';
 
 // The caption follows the ad (design name, products; the garment's credit in the explainer) until it is typed into; from then on it is
 // the typed text, saved with the ad, until Reset hands it back to the ad.
 // The store link lives with the design, in section 1 (ShopLink.jsx).
-export default function PostCopy({ design, productNames, captionOpts, post, onChange }) {
+export default function PostCopy({ design, about, post, onChange }) {
   const [copied, setCopied] = useState(null); // 'caption' | null
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const auto = captionFor(design, productNames, captionOpts);
+  const auto = captionFor(design, about);
   const caption = post.caption ?? auto;
-  const set = HASHTAG_SETS.find(s => s.id === post.tagSet) ?? HASHTAG_SETS[0];
+  const set = tagSetFor(post, about);
 
   const copy = async (what, text) => {
     if (!(await copyText(text))) return;
@@ -27,7 +27,7 @@ export default function PostCopy({ design, productNames, captionOpts, post, onCh
       <textarea
         value={caption}
         onChange={e => onChange({ ...post, caption: e.target.value })}
-        rows={5}
+        rows={8}
         aria-label="Caption"
         className="w-full resize-y border border-(--line) bg-(--raise) px-2 py-1.5 text-sm"
       />
@@ -46,7 +46,7 @@ export default function PostCopy({ design, productNames, captionOpts, post, onCh
         Hashtags · one set, since Instagram allows 5 per post (caption and first comment together)
       </p>
       <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label="Hashtags">
-        {HASHTAG_SETS.map(s => (
+        {hashtagSets(about).map(s => (
           <button
             key={s.id}
             type="button"
@@ -71,7 +71,7 @@ export default function PostCopy({ design, productNames, captionOpts, post, onCh
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => copy('caption', fullCaption(post, design, productNames, captionOpts))}
+          onClick={() => copy('caption', fullCaption(post, design, about))}
         >
           {copied === 'caption' ? 'Copied' : 'Copy caption'}
         </Button>
