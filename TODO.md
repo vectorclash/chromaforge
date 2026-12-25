@@ -23,6 +23,12 @@ phone: hoodie, hat, sign-in, studio, animation and download all good. The contro
 - [ ] Clear out v1's code, the test address and `tests/orders.mjs` (it compares against v1).
 - [ ] Aaron's ideas for later: a dark mode.
 
+**The YouTube film: one title to change, then export again** (Aaron, 2026-12-24: agreed)
+- [ ] "ONE PIECE, 20 PRODUCTS" becomes "ONE PIECE, EVERY PRODUCT", since the number changes often. It is in
+  `src/film/wear.js` (branch `proof-redesign`; also in the main folder, uncommitted there). Check it fits its bar,
+  export to `.ads/film/` as draft 3, and look at that shot. The YouTube text in `.ads/film/youtube/` needs no change.
+  YouTube cannot swap a file, so do this before uploading.
+
 **Ad builder:** not yet tried since the restyle: making new mockups (needs sign-in) and a real post.
 
 ### At the v2 launch: deploy `create-checkout-session`
