@@ -1,6 +1,6 @@
 // The film's page: plays it, and saves it as a video. `?seed=` tries another piece.
 import { STUDIO_DEFAULT_GEOMETRY_SETTINGS } from '../render/designSettings';
-import { PALETTE_PRESETS } from '../render/palettePresets';
+import { PALETTE_PRESETS } from './palettes';
 import { encodeMp4, exportBitrate } from '../lib/videoEncode';
 import { planFromLink, renderMusic } from '../adBuilder/orrery';
 import { createFilm } from './cut';

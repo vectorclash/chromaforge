@@ -646,7 +646,7 @@ export async function createWear({ design, press, bpm, opening }) {
       t,
       at: at + 0.4 * beat,
       off: at + 2.3 * beat,
-      words: [['ONE PIECE, 20 PRODUCTS', at + 0.45 * beat]],
+      words: [['ONE PIECE, EVERY PRODUCT', at + 0.45 * beat]],
       x: (W - 1240) / 2,
       w: 1240,
       y: H - 210,

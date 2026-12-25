@@ -5,7 +5,7 @@
 // the camera knocked back a hit at a time until everything just made is hanging in a wall.
 import { generateArtwork } from '../render/generateArtwork';
 import { drawNebula, prepareNebula } from '../render/nebula';
-import { PALETTE_PRESETS } from '../render/palettePresets';
+import { PALETTE_PRESETS } from './palettes';
 import { drawLayeredStar } from '../render/starLayers';
 import {
   H,
