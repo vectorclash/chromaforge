@@ -31,6 +31,8 @@
 // print render instead.
 //
 // Flags: --products <ids>  comma-separated, required
+//        --variants <ids>  comma-separated, with ONE product: orders these instead of its first
+//                          variant -- for a variant with its own print file (the iPhone Duo case)
 //        --file <url>      stand-in image (default: the deployed og-image.jpg)
 //        --wait <seconds>  async settle time before re-reading (default 45)
 //        --keep            leave the drafts in place instead of deleting them
@@ -63,6 +65,12 @@ if (!productsArg) {
 }
 
 const productIds = productsArg.split(',').map(s => s.trim()).filter(Boolean);
+const variantIds = (arg('variants', '') || '').split(',').map(Number).filter(Boolean);
+if (variantIds.length && productIds.length !== 1) {
+  console.error('--variants goes with exactly one product.');
+  process.exit(1);
+}
+const wanted = variantIds.length ? variantIds.map(v => [productIds[0], v]) : productIds.map(id => [id, null]);
 
 // A draft order still needs a deliverable address -- Printful validates it on create, so a
 // junk address would fail for reasons unrelated to what is being tested. This is the store
@@ -98,7 +106,7 @@ async function main() {
   const created = [];
   const failures = [];
 
-  for (const id of productIds) {
+  for (const [id, variantId] of wanted) {
     const cfg = PRODUCT_MOCKUP_CONFIG[id];
     console.log(`\n${'='.repeat(66)}\nproduct ${id}${cfg ? '' : '  (NOT in PRODUCT_MOCKUP_CONFIG)'}\n${'='.repeat(66)}`);
 
@@ -109,9 +117,14 @@ async function main() {
       continue;
     }
 
-    // First variant is enough: placements and required options are per-PRODUCT, not per
-    // variant, so whichever variant a customer picks exercises the same shape.
-    const entry = pf.body.result.variant_printfiles[0];
+    // First variant is usually enough: placements and required options are per-PRODUCT. A
+    // variant with a print file of its own is the exception; name it with --variants.
+    const all = pf.body.result.variant_printfiles;
+    const entry = variantId ? all.find(v => v.variant_id === variantId) : all[0];
+    if (!entry) {
+      failures.push({ id, reason: `variant ${variantId} has no print files` });
+      continue;
+    }
     const skip = new Set((arg('skip', '') || '').split(',').filter(Boolean));
     const placements = Object.keys(entry.placements).filter(p => !skip.has(p));
 
