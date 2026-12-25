@@ -69,6 +69,18 @@ try {
       (await pieceName(p)) === piece,
       `${piece} became ${await pieceName(p)}`
     );
+  // Every page's styles are loaded by now, and none may reach into another's (the gallery's once hid this)
+  await travel(p, '/shop/654');
+  await p.getByRole('button', { name: 'Pick another', exact: true }).first().click();
+  await p.waitForTimeout(500);
+  ok(
+    'the artwork picker is there, below the photo or beside it',
+    await p.evaluate(() => {
+      const e = document.querySelector('section.sheet');
+      const at = e && getComputedStyle(e);
+      return at?.visibility === 'visible' && at.position === 'static' && e.offsetHeight > 100;
+    })
+  );
   ok(
     'nothing was written',
     !db.writes.some(x => !/events|auth/.test(x)),

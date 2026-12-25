@@ -39,6 +39,22 @@ for (const f of files) {
       }
   });
 }
+// Every page's styles end up loaded together, so a name one page has styled belongs to it. The gallery and the product
+// pages both had a `.sheet`, and the gallery's hid the product's (Aaron, 2026-12-24: "breaks the page").
+const owner = new Map();
+for (const f of files.filter(x => x.endsWith('.css'))) {
+  const css = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const names = new Set();
+  for (const [, selectors] of css.matchAll(/([^{};]+)\{/g))
+    for (const one of selectors.replace(/\([^()]*\)/g, '()').split(','))
+      if (/^\s*\.[\w-]+\s*$/.test(one)) names.add(one.trim());
+  for (const name of names) {
+    if (owner.has(name)) {
+      bad++;
+      console.log(`${name} is styled by both src/v2/${owner.get(name)} and src/v2/${f}`);
+    } else owner.set(name, f);
+  }
+}
 if (!files.length) {
   console.log('FAIL: no v2 files found');
   process.exit(1);

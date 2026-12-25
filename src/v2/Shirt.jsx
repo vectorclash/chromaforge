@@ -1,5 +1,6 @@
 // The shirt on the homepage. Spin it, flick it, press it for the shop. A new piece is printed on it last: the
-// print climbs from hem to collar in blocks, over cloth left bare just ahead of it.
+// print climbs from hem to collar in blocks, over cloth left bare just ahead of it. The first one does too: the shirt
+// comes in blank.
 // Shuffle breaks its picture up (the tearing and color split of v1's shirt) while the new print goes on, and so does a hard spin.
 // It has no other tricks on purpose. Unfolding into its panels ("doesn't really have much purpose") and turning
 // round as it was printed ("a little silly") were both tried and taken out.
@@ -15,13 +16,16 @@ import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { PRIORITY_SHIRT } from '../render/renderOffThread';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { inksOf } from './ink';
-import { calm, play, tempo } from './motion';
-import { color } from './tokens';
+import { animate, calm, play, tempo } from './motion';
+import { color, time } from './tokens';
 
 const BODY = [1062, 1366]; // what the print is drawn at, about twice what the screen shows
 const SLEEVE = [728, 437];
 const ROOM = 1.3; // canvas over layout box, so a spinning sleeve is never cut
 const TAU = Math.PI * 2;
+// How fast it has to be turning, in radians a second, before its picture breaks up. A nudge or a single turn stays
+// under this; a flick that sends it round twice does not.
+const HARD = 12;
 
 // The new print climbs the shirt in blocks. Just ahead of it the cloth is bare, the way a print head
 // leaves nothing until it has passed.
@@ -326,6 +330,7 @@ async function createScene(mount, size) {
     };
     through(); // its shaders are ready before the first hit
     mount.appendChild(renderer.domElement);
+    animate(renderer.domElement, [{ opacity: 0 }, { opacity: 1 }], time.press[0], 'linear');
 
     return {
       // What it is painted with while it is broken up: the arriving piece's colors, and black
@@ -452,50 +457,55 @@ export default function Shirt({ size, design, hit = null, renderDesignBlob, onCl
     const t = setTimeout(() => !printing.current && (fx.to = 0), 1500 * tempo());
     return () => clearTimeout(t);
   }, [scene, hit, fx]);
-  const worn = useRef(false);
+  // A print that has started is finished, whatever is pressed meanwhile: cut short, the rest of it would just be there.
+  // The next one follows it.
+  const queued = useRef(null);
+  useEffect(
+    () => () => {
+      printing.current?.();
+      printing.current = queued.current = null;
+    },
+    [scene]
+  );
   useEffect(() => {
     if (!scene || !ready) return undefined;
-    if (!fx.hit) scene.inks(inksOf(resolveDesignPalette(design)));
-    let stop = () => {};
+    const print = () => {
+      if (!fx.hit) scene.inks(inksOf(resolveDesignPalette(design)));
+      scene.load(ready);
+      if (calm()) {
+        scene.wear();
+        wake.current();
+        return;
+      }
+      const hitBy = fx.hit;
+      if (hitBy) fx.to = 0.8;
+      printing.current = play(t => {
+        const p = Math.min(1, t / 0.9);
+        if (p > 0.85 && fx.hit === hitBy) fx.to = 0;
+        if (p < 1) scene.climb(p);
+        else {
+          scene.wear();
+          printing.current = null;
+          queued.current?.();
+          queued.current = null;
+        }
+        wake.current();
+        return p === 1;
+      });
+    };
     const io = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return;
         io.disconnect();
-        scene.load(ready);
-        if (calm() || !worn.current) {
-          worn.current = true;
-          scene.wear();
-          wake.current();
-          return;
-        }
-        printing.current = true;
-        if (fx.hit) fx.to = 0.8;
-        const halt = play(t => {
-          const p = Math.min(1, t / 0.9);
-          if (p > 0.85) fx.to = 0;
-          if (p === 1) {
-            printing.current = null;
-            scene.wear();
-          } else {
-            scene.climb(p);
-          }
-          wake.current();
-          return p === 1;
-        });
-        stop = () => {
-          halt();
-          if (printing.current) scene.wear();
-          printing.current = null;
-          fx.to = 0;
-          wake.current();
-        };
+        if (printing.current) queued.current = print;
+        else print();
       },
       { threshold: 0.35 }
     );
     io.observe(button.current);
     return () => {
       io.disconnect();
-      stop();
+      if (queued.current === print) queued.current = null;
     };
     // `ready` is this design's
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -507,6 +517,9 @@ export default function Shirt({ size, design, hit = null, renderDesignBlob, onCl
     const el = button.current;
     const still = calm();
     const q = { yaw: 0, pitch: 0, vel: 0, look: 0, lookTo: 0, tip: 0, tipTo: 0 };
+    // How fast it is really turning, evened out over a moment: a finger's own speed jumps about from one event to the next
+    let was = 0;
+    let rate = 0;
     let raf = 0;
     let last = 0;
     let press = null;
@@ -526,6 +539,7 @@ export default function Shirt({ size, design, hit = null, renderDesignBlob, onCl
         q.pitch *= Math.exp(-7 * dt);
         busy = true;
         if (Math.abs(q.yaw - spring.to) < 0.001 && Math.abs(q.vel) < 0.01) {
+          was -= q.yaw;
           q.yaw = q.pitch = q.vel = 0;
           spring = null;
         }
@@ -537,8 +551,9 @@ export default function Shirt({ size, design, hit = null, renderDesignBlob, onCl
         busy = true;
       }
       // A hard spin shakes it loose too
-      const held = still || (press?.drag && now - press.at > 80);
-      const spun = held ? 0 : Math.min(0.5, Math.max(0, Math.abs(q.vel) - 7) / 20);
+      if (dt > 0) rate += (Math.abs(q.yaw - was) / dt - rate) * (1 - Math.exp(-dt / 0.12));
+      was = q.yaw;
+      const spun = still ? 0 : Math.min(0.5, Math.max(0, rate - HARD) / 12);
       fx.now += (fx.to - fx.now) * (1 - Math.exp(-14 * dt));
       if (fx.to || fx.now > 0.01) busy = true;
       scene.draw(q.yaw + q.look, q.pitch + q.tip, Math.max(fx.now, spun), dt);

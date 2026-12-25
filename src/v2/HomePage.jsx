@@ -66,8 +66,11 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
   const { design, phase, inks, taken } = site;
   const f = useFacts(site.shown);
   const [guide, setGuide] = useState(null);
+  const lines = useRef(null); // the plate's hold on it
   // The print is down: the line work over it has done its job
-  useEffect(() => setGuide(null), [site.inked]);
+  useEffect(() => {
+    if (phase === 'done' && site.inked === design) setGuide(null);
+  }, [phase, site.inked, design]);
   useEffect(() => onInks(inks), [inks, onInks]);
   useEffect(() => {
     if (phase !== 'done') return;
@@ -148,8 +151,9 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
           isTune={site.isTune}
           isHack={site.isHack}
           onPhase={site.onPhase}
+          over={lines}
         />
-        <Guide guide={guide} />
+        <Guide guide={guide} over={lines} />
         <Takeover phase={phase} taken={taken} />
         <div className="colorbar">
           <Shares palette={inks} shares={inked ? site.shares : null} empty={!inked} />

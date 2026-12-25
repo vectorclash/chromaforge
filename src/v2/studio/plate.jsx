@@ -73,6 +73,7 @@ export async function picture(design, w, h, renderDesignBlob, signal, priority =
   return { img, m };
 }
 
+const NONE = { current: null };
 /**
  * The artwork, printed: old piece cleared, line work plotted, color laid under it, lines cleared.
  * `onPhase(phase, design, shares)`: 'plot' | 'ink' | 'stars' | 'done'.
@@ -81,7 +82,8 @@ export async function picture(design, w, h, renderDesignBlob, signal, priority =
  * new flight (Aaron: "it feels like it's building a 2D artwork and then it just disappears").
  * `fit`: { design, img, m }, a picture already made for the shape the plate takes in this same commit (stage.js), so
  * the two change at once. `waiting`: one is being made, and late.
- * @param {{ fit?: any, waiting?: boolean, design: any, renderDesignBlob: any, isTune: () => boolean, isHack?: () => boolean, onPhase: (phase: string, design: any, shares?: number[]) => void, air?: { on: boolean, ready: (design: any) => Promise<void>, landed: () => void } | null }} props
+ * `over`: the line work above it (Guide), which it waits for and then takes away with the print.
+ * @param {{ over?: { current: any }, fit?: any, waiting?: boolean, design: any, renderDesignBlob: any, isTune: () => boolean, isHack?: () => boolean, onPhase: (phase: string, design: any, shares?: number[]) => void, air?: { on: boolean, ready: (design: any) => Promise<void>, landed: () => void } | null }} props
  */
 export function Plate({
   design,
@@ -91,7 +93,8 @@ export function Plate({
   onPhase,
   air = null,
   fit = null,
-  waiting = false
+  waiting = false,
+  over = NONE
 }) {
   const flying = !!air?.on;
   const box = useRef(null);
@@ -145,6 +148,12 @@ export function Plate({
     // The plate is open, and the flight is what shows through it
     const open = !!s.open;
     const quick = calm() || resized || (isTune() && s.drawn);
+    // Lines of a piece that is not coming, or already half taken away
+    if (!resized) {
+      if (!isTune() || isHack()) over.current?.drop();
+      else if (s.taking) over.current?.drop(s.taking);
+    }
+    s.taking = 0;
     let on = true;
     let stop = () => {};
     const gone = new AbortController();
@@ -173,8 +182,8 @@ export function Plate({
         });
       });
     // Lay an image down block by block, or a flat color, or (`false`) open the plate onto what is
-    // under it
-    const lay = (img, secs) => {
+    // under it. `also` hears of every block, in shares of the picture.
+    const lay = (img, secs, also = null) => {
       const cells = blocks(w, h).sort((a, b) => a.t - b.t);
       const still = calm();
       let from = 0; // every block before this one is down
@@ -185,6 +194,8 @@ export function Plate({
           const was = b.p ?? 0;
           if (p <= was) continue;
           b.p = p;
+          also?.(b.x / w, b.y / h, b.w / w, b.h / h, p);
+          if (img === undefined) continue;
           // The rest of the way from what is already there
           g.globalAlpha = p === 1 ? 1 : (p - was) / (1 - was);
           if (img) g.drawImage(img, b.x, b.y, b.w, b.h, b.x, b.y, b.w, b.h);
@@ -201,6 +212,20 @@ export function Plate({
         return from === cells.length;
       });
     };
+    // The line work of a change: plotted to its end first, then taken off with the print that goes down under it
+    const lined = async () => {
+      await run(() => !over.current || over.current.plotted());
+      s.taking = over.current?.take() ?? 0;
+      return s.taking;
+    };
+    const unline = async () => {
+      if (!s.taking) return;
+      await run(t => t > 0.08);
+      await lay(undefined, 0.2, (...b) => over.current?.wipe(s.taking, ...b));
+      over.current?.gone(s.taking);
+      s.taking = 0;
+    };
+    const lift = (...b) => over.current?.lift(s.taking, ...b);
     // The one picture everything below is played from. It is asked for before anything moves, and
     // nothing else is made until the reveal is over (usePiece `rest`): on a phone the renders share
     // the graphics chip with the page, and six of them during the reveal made every step drag.
@@ -268,10 +293,17 @@ export function Plate({
       if (!cover && open) {
         s.drawn = design;
         if (!fresh) return;
+        let up = false;
+        air.ready(design).then(() => (up = true));
         const shares = await weigh();
+        // The flight changes under the lines, and they come away from it
+        await run(t => up || t > 2);
+        const under = await lined();
         if (!on) return;
         onPhase('ink', design, shares);
-        onPhase('done', design, shares);
+        if (under) await lay(undefined, 0.3, lift);
+        await unline();
+        if (on) onPhase('done', design, shares);
         return;
       }
       const shares = fresh ? weigh() : null;
@@ -320,12 +352,14 @@ export function Plate({
       if (quick) {
         const hacked = isHack() && !calm() && !resized && s.drawn;
         const began = performance.now();
-        if (!resized && !calm()) expect(hacked ? 0.5 : 0.25);
+        if (!resized && !calm()) expect(hacked || over.current?.up() ? 0.5 : 0.25);
         const { img, m } = await job;
         full = img;
         if (on) landed();
         // It goes down unseen, once the takeover (shuffle.jsx) has covered the plate
         if (hacked) await run(() => performance.now() - began > 420 * tempo());
+        if (!on) return;
+        const under = !resized && !hacked && (await lined());
         if (!on) return;
         // A new shape (a ratio picked for a download) starts from the old picture, cropped to it as the page
         // already shows it, and the new one lands over that. A window being resized only wants the picture.
@@ -343,8 +377,9 @@ export function Plate({
         }
         onPhase('ink', design, m.shares);
         if (calm() || hacked || (resized && !reshaped)) g.drawImage(full, 0, 0);
-        else await lay(full, 0.22);
-        settle(m);
+        else await lay(full, under ? 0.3 : 0.22, under ? lift : null);
+        await unline();
+        if (on) settle(m);
         return;
       }
       if (c.width !== w || c.height !== h) {
@@ -376,26 +411,27 @@ export function Plate({
       full = img;
 
       // Color goes down under the line work, then the lines come away and leave the print
-      const lined = document.createElement('canvas');
-      [lined.width, lined.height] = [w, h];
-      const q = lined.getContext('2d');
+      const inked = document.createElement('canvas');
+      [inked.width, inked.height] = [w, h];
+      const q = inked.getContext('2d');
       q.drawImage(full, 0, 0);
       q.strokeStyle = color.fg[0];
       q.lineWidth = dpr;
       shapes.forEach(sh => trace(q, sh));
       onPhase('ink', design, m.shares);
       await run(t => t > 0);
-      await lay(lined, 0.24);
+      await lay(inked, 0.24);
       await run(t => t > 0.08);
       onPhase('stars', design, m.shares);
       await lay(full, 0.28);
-      lined.width = 0;
+      inked.width = 0;
       settle(m);
     })()
       .catch(e => {
         if (!on) return;
         console.warn('Artwork render failed:', e);
         landed();
+        over.current?.drop();
         onPhase('done', design);
       })
       .finally(() => full?.close());
@@ -473,55 +509,207 @@ export function Plate({
 
 /* ---------- line work before the print is ready ---------- */
 
-// Over the plate while a control is dragged, and from the press of a reroll until its ink lands.
-// `guide`: { layer: 'shapes' | 'stars', seed, colors, settings }
-export function Guide({ guide }) {
+const VEIL = 0.86; // how much of the old picture it covers
+const COVER = 0.16;
+const PLOT = 0.3;
+
+// The lines of one layer, each a function that adds it to the path
+function linesOf({ layer, seed, colors, settings }, w, h) {
+  const cfg = generateArtwork(seed, w, h, colors, settings);
+  if (layer === 'shapes')
+    return (cfg.geometryConfig?.shapes ?? []).slice(0, 1200).map(sh => g => {
+      (sh.path ? shapeOutline(sh) : sh.points.slice(0, 3)).forEach(([x, y], i) =>
+        g[i ? 'lineTo' : 'moveTo'](w / 2 - y, h / 2 + x)
+      );
+      g.closePath();
+    });
+  const geo = cfg.settings.geometry;
+  const arms = geo.starType === 'hubble' ? 4 : 6;
+  return [...cfg.starFieldConfig.stars]
+    .sort((a, b) => b.size - a.size)
+    .slice(0, 90)
+    .map(st => g => {
+      const r = st.size / 2;
+      const [x, y] = [st.x + r, st.y + r];
+      g.moveTo(x + r * 0.35, y);
+      g.arc(x, y, r * 0.35, 0, Math.PI * 2);
+      for (let k = 0; k < arms; k++) {
+        const a = (k * 2 * Math.PI) / arms + (arms === 6 ? Math.PI / 6 : 0);
+        g.moveTo(x + Math.cos(a) * r * 0.35, y + Math.sin(a) * r * 0.35);
+        g.lineTo(x + Math.cos(a) * r * geo.starLength, y + Math.sin(a) * r * geo.starLength);
+      }
+    });
+}
+
+const sheetLike = c => {
+  const to = document.createElement('canvas');
+  [to.width, to.height] = [c.width, c.height];
+  return to;
+};
+
+// Over the plate while a control is dragged, and from the press of a reroll until its print is down. It goes the way
+// a new piece does: the old picture is covered in blocks, the lines plot, color goes down under them, the lines come
+// away. The last two belong to the plate, which lays the print and lifts this off with it, block for block (`over`).
+// Switched on and off whole, it flashed, with the old picture back for a moment in between (Aaron, 2026-12-24).
+// `guide`: { layer: 'shapes' | 'stars', seed, colors, settings, dragged }
+/** @param {{ guide: any, over: { current: any } }} props */
+export function Guide({ guide, over }) {
   const ref = useRef(null);
+  const my = useRef({
+    on: false,
+    plotted: true,
+    lifting: false,
+    lines: null,
+    key: '',
+    turn: 1,
+    stop: () => {}
+  });
+
+  // What the plate does with it. `take` gives it hold of the lines that are up, which ends when newer ones come: a
+  // slider picked up again keeps its own. Rectangles are in shares of the picture.
   useEffect(() => {
-    if (!guide) return undefined;
+    const s = my.current;
+    const held = id => s.on && s.turn === id;
+    const clear = () => {
+      s.stop();
+      Object.assign(s, { on: false, plotted: true, lifting: false, lines: null, key: '' });
+      const c = ref.current;
+      c?.getContext('2d').clearRect(0, 0, c.width, c.height);
+      c?.removeAttribute('data-on');
+    };
+    const place = (x, y, w, h) => {
+      const c = ref.current;
+      const [l, t] = [Math.round(x * c.width), Math.round(y * c.height)];
+      return [l, t, Math.round((x + w) * c.width) - l, Math.round((y + h) * c.height) - t];
+    };
+    over.current = {
+      up: () => s.on,
+      plotted: () => s.plotted,
+      take: () => (s.on ? s.turn : 0),
+      // One block of the print is `p` of the way there: the cover over it is as far gone, and its lines stay
+      lift(id, x, y, w, h, p) {
+        if (!held(id)) return;
+        s.lifting = true;
+        const g = ref.current.getContext('2d');
+        const at = place(x, y, w, h);
+        g.clearRect(...at);
+        g.globalAlpha = VEIL * (1 - p);
+        g.fillStyle = color.bg[0];
+        g.fillRect(...at);
+        g.globalAlpha = 1;
+        g.drawImage(s.lines, ...at, ...at);
+      },
+      // ...and then the lines go too
+      wipe(id, x, y, w, h, p) {
+        if (!held(id)) return;
+        const g = ref.current.getContext('2d');
+        const at = place(x, y, w, h);
+        g.clearRect(...at);
+        g.globalAlpha = 1 - p;
+        g.drawImage(s.lines, ...at, ...at);
+        g.globalAlpha = 1;
+      },
+      gone: id => held(id) && clear(),
+      // Not wanted after all
+      drop(id = s.turn) {
+        if (!held(id)) return;
+        s.stop();
+        if (calm()) return clear();
+        const c = ref.current;
+        const g = c.getContext('2d');
+        const old = sheetLike(c);
+        old.getContext('2d').drawImage(c, 0, 0);
+        s.lifting = true;
+        s.plotted = true;
+        s.stop = play(t => {
+          const p = clamp01(t / time.appear[0]);
+          g.clearRect(0, 0, c.width, c.height);
+          g.globalAlpha = 1 - p;
+          g.drawImage(old, 0, 0);
+          g.globalAlpha = 1;
+          if (p === 1) clear();
+          return p === 1;
+        });
+      }
+    };
+    return () => {
+      clear();
+      over.current = null;
+    };
+  }, [over]);
+
+  useEffect(() => {
+    const s = my.current;
+    if (!guide) return over.current?.drop();
+    const { dragged, ...what } = guide;
+    const key = JSON.stringify(what);
+    // Let go of a slider: its lines are up already
+    if (s.on && !s.lifting && s.key === key) return undefined;
+    s.plotted = false;
     const raf = requestAnimationFrame(() => {
       const c = ref.current;
       if (!c) return;
       const dpr = Math.min(2, devicePixelRatio);
       const [cw, ch] = [Math.round(c.clientWidth * dpr), Math.round(c.clientHeight * dpr)];
-      if (c.width !== cw || c.height !== ch) [c.width, c.height] = [cw, ch];
       const w = 1600;
-      const h = Math.round((w * ch) / cw);
-      const cfg = generateArtwork(guide.seed, w, h, guide.colors, guide.settings);
-      const g = c.getContext('2d');
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.clearRect(0, 0, cw, ch);
-      g.setTransform(cw / w, 0, 0, ch / h, 0, 0);
-      g.strokeStyle = color.fg[0];
-      g.lineWidth = (dpr * w) / cw;
-      g.beginPath();
-      if (guide.layer === 'shapes')
-        for (const sh of (cfg.geometryConfig?.shapes ?? []).slice(0, 1200)) {
-          (sh.path ? shapeOutline(sh) : sh.points.slice(0, 3)).forEach(([x, y], i) =>
-            g[i ? 'lineTo' : 'moveTo'](w / 2 - y, h / 2 + x)
-          );
-          g.closePath();
-        }
-      else {
-        const geo = cfg.settings.geometry;
-        const arms = geo.starType === 'hubble' ? 4 : 6;
-        for (const st of [...cfg.starFieldConfig.stars]
-          .sort((a, b) => b.size - a.size)
-          .slice(0, 90)) {
-          const r = st.size / 2;
-          const [x, y] = [st.x + r, st.y + r];
-          g.moveTo(x + r * 0.35, y);
-          g.arc(x, y, r * 0.35, 0, Math.PI * 2);
-          for (let k = 0; k < arms; k++) {
-            const a = (k * 2 * Math.PI) / arms + (arms === 6 ? Math.PI / 6 : 0);
-            g.moveTo(x + Math.cos(a) * r * 0.35, y + Math.sin(a) * r * 0.35);
-            g.lineTo(x + Math.cos(a) * r * geo.starLength, y + Math.sin(a) * r * geo.starLength);
-          }
-        }
+      const lines = linesOf(what, w, Math.round((w * ch) / cw));
+      s.stop();
+      const covered = s.on && !s.lifting && c.width === cw && c.height === ch;
+      // What was up when this was asked for goes as this comes
+      let old = null;
+      if (s.on && !(covered && dragged)) {
+        old = covered ? s.lines : sheetLike(c);
+        if (!covered) old.getContext('2d').drawImage(c, 0, 0);
       }
-      g.stroke();
+      if (c.width !== cw || c.height !== ch) [c.width, c.height] = [cw, ch];
+      const g = c.getContext('2d');
+      const sheet = sheetLike(c);
+      const q = sheet.getContext('2d');
+      q.setTransform(cw / w, 0, 0, cw / w, 0, 0);
+      q.strokeStyle = color.fg[0];
+      q.lineWidth = (dpr * w) / cw;
+      Object.assign(s, { on: true, lifting: false, lines: sheet, key, turn: s.turn + 1 });
+      c.setAttribute('data-on', '');
+      const cells = covered ? [] : blocks(cw, ch);
+      const still = calm();
+      let n = 0;
+      const frame = t => {
+        const upTo = still || dragged ? lines.length : Math.ceil(clamp01(t / PLOT) * lines.length);
+        if (upTo > n) {
+          q.beginPath();
+          for (; n < upTo; n++) lines[n](q);
+          q.stroke();
+        }
+        g.clearRect(0, 0, cw, ch);
+        const leaving = 1 - clamp01(t / time.appear[0]);
+        if (old && leaving && !still) {
+          g.globalAlpha = leaving;
+          g.drawImage(old, 0, 0, cw, ch);
+        }
+        g.fillStyle = color.bg[0];
+        const end = still || t >= Math.max(dragged ? 0 : PLOT, covered ? 0 : COVER + FADE);
+        if (covered || end) {
+          g.globalAlpha = VEIL;
+          g.fillRect(0, 0, cw, ch);
+        } else
+          for (const b of cells) {
+            g.globalAlpha = VEIL * clamp01((t - b.t * COVER) / FADE);
+            g.fillRect(b.x, b.y, b.w, b.h);
+          }
+        // Lines on their way out stay readable over a cover that was there already
+        if (covered && old && leaving && !still) {
+          g.globalAlpha = leaving;
+          g.drawImage(old, 0, 0, cw, ch);
+        }
+        g.globalAlpha = 1;
+        g.drawImage(sheet, 0, 0);
+        if (end) s.plotted = true;
+        return end;
+      };
+      // The first frame of a drag is there with the finger
+      if (!((still || dragged) && frame(0))) s.stop = play(frame);
     });
     return () => cancelAnimationFrame(raf);
-  }, [guide]);
-  return <canvas ref={ref} className="guide" data-on={guide ? '' : undefined} aria-hidden="true" />;
+  }, [guide, over]);
+  return <canvas ref={ref} className="guide" aria-hidden="true" />;
 }

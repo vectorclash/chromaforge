@@ -118,9 +118,6 @@
   object-fit: cover;
 }
 /* a piece on its way: bars of its own colors, standing up one tile after another, then off its picture */
-.pic {
-  position: relative;
-}
 .bars {
   position: absolute;
   z-index: 1;
@@ -321,35 +318,35 @@
 .opened-pic {
   -webkit-tap-highlight-color: transparent;
 }
-.sheets,
-.sheet {
+.leaves,
+.leaf {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.sheet {
+.leaf {
   z-index: 2;
   visibility: hidden;
   background: var(--bg);
 }
-.sheet-stars {
+.leaf-stars {
   background: var(--black);
 }
-.sheet > .plot {
+.leaf > .plot {
   position: absolute;
   width: 100%;
   height: 100%;
 }
-.sheet[data-is] {
+.leaf[data-is] {
   visibility: visible;
 }
-.sheet[data-is='on'] {
-  animation: sheet-in var(--d-open) var(--glide);
+.leaf[data-is='on'] {
+  animation: leaf-in var(--d-open) var(--glide);
 }
-.sheet[data-is='was'] {
-  animation: sheet-out var(--d-open) var(--glide) forwards;
+.leaf[data-is='was'] {
+  animation: leaf-out var(--d-open) var(--glide) forwards;
 }
-@keyframes sheet-in {
+@keyframes leaf-in {
   from {
     clip-path: inset(100% 0 0);
   }
@@ -357,7 +354,7 @@
     clip-path: inset(0);
   }
 }
-@keyframes sheet-out {
+@keyframes leaf-out {
   from {
     clip-path: inset(0);
   }
@@ -377,7 +374,7 @@
 .apart[data-up] {
   transform: none;
 }
-.opened[data-move] :is(.apart, .sheets) {
+.opened[data-move] :is(.apart, .leaves) {
   opacity: 0;
 }
 /* its handle: the three of them, line, ink and color. It rides up with them. */

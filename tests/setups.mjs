@@ -504,13 +504,13 @@ for (const w of [390, 1440])
       const phone = w < 900;
       const up = () =>
         p.evaluate(() =>
-          [...document.querySelectorAll('.sheet[data-is="on"]')]
-            .map(s => s.className.replace(/.*sheet-/, ''))
+          [...document.querySelectorAll('.leaf[data-is="on"]')]
+            .map(s => s.className.replace(/.*leaf-/, ''))
             .join()
         );
       const drawn = id =>
         p.evaluate(i => {
-          const el = document.querySelector(`.sheet-${i} .plot`);
+          const el = document.querySelector(`.leaf-${i} .plot`);
           if (el.tagName !== 'CANVAS')
             return el.querySelector('path').getAttribute('d').length > 20;
           const g = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
@@ -541,7 +541,7 @@ for (const w of [390, 1440])
       }
       for (const [n, id] of ['shapes', 'stars', 'nebula'].entries()) {
         await block(n).click();
-        await p.waitForFunction(i => document.querySelector(`.sheet-${i}[data-is="on"]`), id);
+        await p.waitForFunction(i => document.querySelector(`.leaf-${i}[data-is="on"]`), id);
         await p.waitForTimeout(400);
         say(`${id} alone`, (await up()) === id && (await drawn(id)), await up());
       }
@@ -556,7 +556,7 @@ for (const w of [390, 1440])
       say('the next piece is whole', (await up()) === '' && !(await bar()));
       if (phone) await touch();
       await block(0).click(); // before anything of it is drawn
-      await p.waitForFunction(() => document.querySelector('.sheet-shapes[data-is="on"]'));
+      await p.waitForFunction(() => document.querySelector('.leaf-shapes[data-is="on"]'));
       say('its own shapes', await drawn('shapes'));
       await touch();
       await p.waitForTimeout(400);

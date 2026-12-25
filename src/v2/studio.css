@@ -127,7 +127,6 @@
 }
 .guide {
   z-index: 3;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
   visibility: hidden;
   pointer-events: none;
 }

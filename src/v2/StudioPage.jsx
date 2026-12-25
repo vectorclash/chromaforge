@@ -209,6 +209,7 @@ function Studio({ first }) {
   const say = (text, action = '', onAction = null) =>
     setNote({ id: ++notes, text, action, onAction });
   const [guide, setGuide] = useState(null);
+  const lines = useRef(null); // the plate's hold on it
   // On a phone: the settings are out, or the whole panel is put away
   const [open, setOpen] = useState(false);
   const [tucked, setTucked] = useState(false);
@@ -297,7 +298,8 @@ function Studio({ first }) {
           layer,
           seed: design.seed,
           colors: design.colors,
-          settings: { geometry: geometryOf({ ...panel, geo }) }
+          settings: { geometry: geometryOf({ ...panel, geo }) },
+          dragged: true
         });
     },
     // Let go where it started: no change event comes, so take the line work down here
@@ -324,7 +326,9 @@ function Studio({ first }) {
     }
   };
   // The print is down: the line work over it has done its job
-  useEffect(() => setGuide(null), [site.inked]);
+  useEffect(() => {
+    if (phase === 'done' && site.inked === design && committed.current) setGuide(null);
+  }, [phase, site.inked, design]);
   useEffect(() => {
     if (phase === 'done' && !flying) recordRecentDesign(design);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -565,11 +569,12 @@ function Studio({ first }) {
           isTune={site.isTune}
           isHack={site.isHack}
           onPhase={site.onPhase}
+          over={lines}
           air={air}
           fit={stage.fit}
           waiting={stage.late}
         />
-        <Guide guide={guide} />
+        <Guide guide={guide} over={lines} />
         {stage.svg && (
           <div className="shapes-file">
             <img src={stage.svg} alt="The shapes, on their own" />

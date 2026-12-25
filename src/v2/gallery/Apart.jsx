@@ -78,11 +78,11 @@ export function Sheets({ design, layer: wanted }) {
     nebula: <canvas ref={gas} className="plot" />
   };
   return (
-    <div className="sheets" ref={box} aria-hidden="true">
+    <div className="leaves" ref={box} aria-hidden="true">
       {LAYERS.map(id => (
         <div
           key={id}
-          className={`sheet sheet-${id}`}
+          className={`leaf leaf-${id}`}
           data-is={id === layer ? 'on' : id === last.was ? 'was' : undefined}
         >
           {what[id]}
