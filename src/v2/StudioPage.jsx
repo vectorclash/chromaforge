@@ -215,7 +215,6 @@ function Studio({ first }) {
   const [open, setOpen] = useState(false);
   const [tucked, setTucked] = useState(false);
   const [paused, setPaused] = useState(false); // the animation
-  useEffect(() => setPaused(false), [design.seed, flying]);
   const card = useRef(null);
   const palette = useMemo(() => resolveDesignPalette(design).map(toHex), [design]);
 
@@ -495,7 +494,7 @@ function Studio({ first }) {
   /* ---------- the plate ---------- */
 
   // The flight under it: which piece is up and playing, and who is waiting for one
-  const aloft = useRef({ design: null, wait: [] }).current;
+  const aloft = useRef({ design: null, seed: '', wait: [] }).current;
   const [mounted, setMounted] = useState(flying);
   if (flying && !mounted) setMounted(true);
   const air = {
@@ -506,9 +505,13 @@ function Studio({ first }) {
     landed: () => {
       aloft.design = null;
       setMounted(false);
+      setPaused(false);
     }
   };
+  // Stopped, it stays so until it is out of sight, under the still or another piece's flight
   const onUp = d => {
+    if (d.seed !== aloft.seed) setPaused(false);
+    aloft.seed = d.seed;
     aloft.design = d;
     aloft.wait = aloft.wait.filter(([want, go]) => want !== d || go());
   };

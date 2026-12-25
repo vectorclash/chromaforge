@@ -25,7 +25,7 @@ export function Flight({ design, flight, paused, onPause, frozen = false, onUp }
   }, [design, flight.logo, flight.seconds]);
   if (broken) return <p className="flight-note flight-broken shutter">{broken}</p>;
   return (
-    <div className="flight">
+    <div className="flight" data-paused={paused}>
       <Animation3DPreview
         design={design}
         cycleDuration={flight.seconds}

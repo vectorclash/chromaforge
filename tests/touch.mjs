@@ -49,6 +49,31 @@ try {
   await p.locator('.away .pause').tap();
   await p.waitForTimeout(500);
   ok('and plays from there', await moves());
+  // Paused, then Still: the flight must not set off again before it is covered
+  await tap();
+  await p.locator('.mode .pause').tap();
+  await p.waitForTimeout(500);
+  const began = await p.evaluate(async () => {
+    const words = new Set();
+    const t0 = performance.now();
+    [...document.querySelectorAll('.mode button')].find(b => b.textContent === 'Still').click();
+    while (performance.now() - t0 < 4000 && document.querySelector('.flight')) {
+      words.add(document.querySelector('.flight').dataset.paused);
+      await new Promise(r => requestAnimationFrame(r));
+    }
+    return [...words].join();
+  });
+  ok('going back to the still, it stays stopped', began === 'true', began);
+  await p.waitForTimeout(1500);
+  await p.getByRole('button', { name: 'Animation', exact: true }).tap();
+  await p.waitForTimeout(5000);
+  ok('and it plays the next time', await moves());
+  // A new piece, asked for while it is stopped, plays
+  await p.locator('.mode .pause').tap();
+  await p.waitForTimeout(400);
+  await p.locator('.actions .btn-main').tap();
+  await p.waitForTimeout(6000);
+  ok('a new piece plays', await moves());
   ok('no errors', !db.errors.length, db.errors.slice(0, 2).join(' | '));
 } catch (e) {
   ok('ran', false, e.message.split('\n')[0]);
