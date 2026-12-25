@@ -31,7 +31,7 @@ import { resolveDesignPalette } from '../render/resolvedPalette';
 import Footer from './Footer';
 import Header from './Header';
 import { Set } from './motion';
-import { Button, Check, Choice, Emblem, Fold, Note, V2Root, useSheet } from './parts';
+import { Button, Check, Choice, Emblem, Fold, Note, Shutter, V2Root, useSheet } from './parts';
 import { time } from './tokens';
 import { usePhone } from './phone';
 import { useOpened, useWorn } from './piece';
@@ -492,16 +492,18 @@ function Product({ id }) {
               )}
               {measuring && <Dims id={id} guide={guide} size={variant.size} key={variant.size} />}
             </div>
-            {unseen && (
-              <div className="unseen" role="status">
-                <span>{unseen.say}</span>
-                {unseen.to && (
-                  <Button kind="link" onClick={() => turn(unseen.to)}>
-                    Show it
-                  </Button>
-                )}
-              </div>
-            )}
+            <Shutter>
+              {unseen && (
+                <div className="unseen shutter" role="status">
+                  <span>{unseen.say}</span>
+                  {unseen.to && (
+                    <Button kind="link" onClick={() => turn(unseen.to)}>
+                      Show it
+                    </Button>
+                  )}
+                </div>
+              )}
+            </Shutter>
             <span className="data shot-note">
               {config
                 ? views.length > 1 && <Set text={`${views[at].name} ${at + 1}/${views.length}`} />
@@ -815,16 +817,18 @@ function Product({ id }) {
           />
         </div>
       )}
-      {note && (
-        <Note
-          key={note.id}
-          action={note.action}
-          onAction={note.onAction}
-          onDone={() => setNote(null)}
-        >
-          {note.text}
-        </Note>
-      )}
+      <Shutter>
+        {note && (
+          <Note
+            key={note.id}
+            action={note.action}
+            onAction={note.onAction}
+            onDone={() => setNote(null)}
+          >
+            {note.text}
+          </Note>
+        )}
+      </Shutter>
     </V2Root>
   );
 }

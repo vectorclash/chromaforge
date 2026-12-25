@@ -24,7 +24,7 @@ import Spectrum from './gallery/Spectrum';
 import Tile, { savedOn } from './gallery/Tile';
 import { forget, last, load, nearest, read } from './gallery/pieces';
 import { Set as Words } from './motion';
-import { Button, Note, Tabs } from './parts';
+import { Button, Note, Shutter, Tabs } from './parts';
 import { useWorn } from './piece';
 import './studio.css';
 import './home.css';
@@ -422,19 +422,21 @@ export default function GalleryPage() {
           }
         />
       )}
-      {note && (
-        <Note
-          key={note.id}
-          action={note.action}
-          onAction={note.onAction}
-          onDone={() => {
-            finish();
-            setNote(null);
-          }}
-        >
-          <Words text={note.text} />
-        </Note>
-      )}
+      <Shutter>
+        {note && (
+          <Note
+            key={note.id}
+            action={note.action}
+            onAction={note.onAction}
+            onDone={() => {
+              finish();
+              setNote(null);
+            }}
+          >
+            <Words text={note.text} />
+          </Note>
+        )}
+      </Shutter>
     </Shell>
   );
 }

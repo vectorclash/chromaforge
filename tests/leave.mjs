@@ -117,6 +117,22 @@ try {
         .catch(() => '')
     )
   );
+  // A black box of words closes into a line; it is not just gone (Aaron, 2026-12-25)
+  const least = await p.evaluate(
+    () =>
+      new Promise(done => {
+        let closed = 0;
+        const until = performance.now() + 9000;
+        (function look() {
+          const note = document.querySelector('.note');
+          if (!note || performance.now() > until) return done(note ? -1 : closed);
+          const clip = getComputedStyle(note).clipPath.match(/inset\(([\d.]+)%/);
+          closed = Math.max(closed, clip ? +clip[1] : 0);
+          return requestAnimationFrame(look);
+        })();
+      })
+  );
+  ok('its box closes before it goes', least > 40, least);
   slow.gone = false;
 
   // Signing out elsewhere while a page of yours is open

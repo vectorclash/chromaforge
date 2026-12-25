@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import SettingsRange from '../components/ui/SettingsRange';
 import { inkOn, inksOf } from './ink';
-import { Blocks, Set, animate, calm, clamp01, play } from './motion';
+import { Blocks, Set, animate, calm, clamp01, play, tempo } from './motion';
 import { cssVars, curve, glide, time } from './tokens';
 import './v2.css';
 
@@ -452,8 +452,30 @@ export function Menu({ open, places, current, palette, piece = null, onGo, onClo
   );
 }
 
+// The small black boxes of words: each opens out of a line and closes back into one, wherever it is (Shuffle's were
+// first). Wrap what is shown or not in this, and give the box itself the class `shutter`. What it held is kept until
+// it has closed.
+/** @param {{ children?: any }} props */
+export function Shutter({ children }) {
+  const on = !!children;
+  const held = useRef(null);
+  if (on) held.current = children;
+  const [shut, setShut] = useState(true);
+  useEffect(() => {
+    if (on) return setShut(false);
+    const t = setTimeout(() => setShut(true), calm() ? 0 : time.glide[0] * 1000 * tempo());
+    return () => clearTimeout(t);
+  }, [on]);
+  if (!on && shut) return null;
+  return (
+    <span className="shutter-of" data-out={!on || undefined}>
+      {held.current}
+    </span>
+  );
+}
+
 // A line that says what was just done, with one thing to do about it: take it back (in place of asking first),
-// or carry on from it. Give each its own `key`.
+// or carry on from it. Give each its own `key`, and put it in a Shutter.
 /** @param {{ children: any, action?: string, onAction?: (() => void) | null, onDone: () => void }} props */
 export function Note({ children, action = 'Undo', onAction = null, onDone }) {
   const end = useRef(onDone);
@@ -463,7 +485,7 @@ export function Note({ children, action = 'Undo', onAction = null, onDone }) {
     return () => clearTimeout(t);
   }, []);
   return (
-    <div className="note" role="status">
+    <div className="note shutter" role="status">
       <span>{children}</span>
       {onAction && (
         <Button kind="link" onClick={onAction}>

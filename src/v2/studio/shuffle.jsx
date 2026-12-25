@@ -108,10 +108,10 @@ function Words({ phase, taken }) {
   const all = Object.values(taken).filter(v => v === true).length;
   return (
     <div className="takeover-words data" data-out={on === 'out' || undefined} aria-hidden="true">
-      <span>
+      <span className="shutter">
         <Set text={landed ? 'Shuffle' : 'Ignoring'} />
       </span>
-      <span>
+      <span className="shutter">
         <Set text={landed ? `${all} of 4 overridden` : 'your settings'} />
       </span>
     </div>

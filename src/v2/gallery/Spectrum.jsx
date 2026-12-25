@@ -4,6 +4,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import SettingsRange from '../../components/ui/SettingsRange';
 import { calm, play } from '../motion';
 import { glide, time } from '../tokens';
+import { Shutter } from '../parts';
 
 // Its stripes rise from the first hue to the last, once in a visit: after that it is just there
 let grown = false;
@@ -84,14 +85,16 @@ export default function Spectrum({ pieces, picked, over, onPick }) {
           onPick(i);
         }}
       />
-      {p && (
-        <div className="spec-mark" style={{ left: `${x}%` }} aria-hidden="true">
-          <span className="data" style={{ translate: `-${x}%` }}>
-            <i style={{ background: p.main }} />
-            {p.name}
-          </span>
-        </div>
-      )}
+      <Shutter>
+        {p && (
+          <div className="spec-mark" style={{ left: `${x}%` }} aria-hidden="true">
+            <span className="data shutter" style={{ translate: `-${x}%` }}>
+              <i style={{ background: p.main }} />
+              {p.name}
+            </span>
+          </div>
+        )}
+      </Shutter>
     </div>
   );
 }

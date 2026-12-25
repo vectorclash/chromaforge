@@ -538,6 +538,23 @@ body:has(.v2) {
   background: var(--ink);
 }
 
+/* a small black box of words (Shutter): out of a line, and back into one */
+.shutter-of {
+  display: contents;
+}
+.shutter {
+  clip-path: inset(0);
+  animation: snap var(--d-glide) var(--glide) backwards;
+}
+[data-out] > .shutter,
+.shutter-of[data-out] .shutter {
+  clip-path: inset(50% 0);
+  transition: clip-path var(--d-glide) var(--glide);
+}
+.shutter-of[data-out] * {
+  pointer-events: none;
+}
+
 /* what was just done, and a way back */
 .note {
   position: fixed;
@@ -553,7 +570,6 @@ body:has(.v2) {
   padding: 0 var(--s4) 0 var(--s5);
   background: var(--fg);
   color: var(--bg);
-  animation: snap var(--d-open) var(--glide);
 }
 .note::after {
   content: '';

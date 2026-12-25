@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Animation3DPreview from '../../components/Animation3DPreview';
 import { RAMP_FLOOR_3D, rampTime } from '../../utils/speedRamp';
 import { logoFor } from './files';
+import { Shutter } from '../parts';
 
 /** @param {{ design: any, flight: any, frozen?: boolean, onUp: (design: any) => void }} props */
 export function Flight({ design, flight, frozen = false, onUp }) {
@@ -24,7 +25,7 @@ export function Flight({ design, flight, frozen = false, onUp }) {
       on = false;
     };
   }, [design, flight.logo, flight.seconds]);
-  if (broken) return <p className="flight-note">{broken}</p>;
+  if (broken) return <p className="flight-note shutter">{broken}</p>;
   return (
     <div className="flight">
       <Animation3DPreview
@@ -44,7 +45,7 @@ export function Flight({ design, flight, frozen = false, onUp }) {
         }}
         onSceneReady={() => onUp(design)}
       />
-      {paused && <span className="data flight-note">Paused</span>}
+      <Shutter>{paused && <span className="data flight-note shutter">Paused</span>}</Shutter>
     </div>
   );
 }

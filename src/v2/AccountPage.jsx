@@ -17,7 +17,7 @@ import SignIn from './account/SignIn';
 import Work from './account/Work';
 import { read } from './gallery/pieces';
 import { Set } from './motion';
-import { Button, Note } from './parts';
+import { Button, Note, Shutter } from './parts';
 import { useWorn } from './piece';
 import './product.css';
 import './gallery.css';
@@ -143,11 +143,13 @@ export default function AccountPage() {
   return (
     <Shell page="account" worn={worn}>
       {page}
-      {note && (
-        <Note key={note.id} onDone={() => setNote(null)}>
-          <Set text={note.text} />
-        </Note>
-      )}
+      <Shutter>
+        {note && (
+          <Note key={note.id} onDone={() => setNote(null)}>
+            <Set text={note.text} />
+          </Note>
+        )}
+      </Shutter>
     </Shell>
   );
 }

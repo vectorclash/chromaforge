@@ -82,7 +82,6 @@ html:has(.v2 .product) {
   background: var(--fg);
   color: var(--bg);
   font: var(--t-label);
-  animation: appear var(--d-appear) linear;
 }
 /* the photos that do show it */
 .shot-strip [data-shows]::before {

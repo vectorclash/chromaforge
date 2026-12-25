@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useScrollLock } from '../hooks/useScrollLock';
 import Person from './Person';
 import { Set } from './motion';
-import { Emblem, Menu, Note } from './parts';
+import { Emblem, Menu, Note, Shutter } from './parts';
 
 const PLACES = [
   { id: '/', name: 'Create', note: 'Make a piece' },
@@ -86,11 +86,13 @@ export default function Header({ phone, palette, piece }) {
         </div>
       )}
       {/* From signing in, wherever that landed them */}
-      {notice && (
-        <Note key={notice.message} onDone={() => showNotice(null)}>
-          <Set text={notice.message} />
-        </Note>
-      )}
+      <Shutter>
+        {notice && (
+          <Note key={notice.message} onDone={() => showNotice(null)}>
+            <Set text={notice.message} />
+          </Note>
+        )}
+      </Shutter>
     </>
   );
 }

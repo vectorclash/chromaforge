@@ -19,7 +19,7 @@ import Favorite from './Favorite';
 import Shirt from './Shirt';
 import { inkOn, inksOf } from './ink';
 import { Set as Words } from './motion';
-import { Button, Emblem, Ink, Marks, Note, Shares, V2Root, useTurns } from './parts';
+import { Button, Emblem, Ink, Marks, Note, Shares, Shutter, V2Root, useTurns } from './parts';
 import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
 import { usePhone } from './phone';
 import Card from './product/Card';
@@ -518,16 +518,18 @@ function Home() {
         <Favorites onLeave={site.leaveFor} />
       </main>
       <Footer palette={inks} />
-      {note && (
-        <Note
-          key={note.id}
-          action={note.action}
-          onAction={note.onAction}
-          onDone={() => setNote(null)}
-        >
-          {note.text}
-        </Note>
-      )}
+      <Shutter>
+        {note && (
+          <Note
+            key={note.id}
+            action={note.action}
+            onAction={note.onAction}
+            onDone={() => setNote(null)}
+          >
+            {note.text}
+          </Note>
+        )}
+      </Shutter>
     </V2Root>
   );
 }

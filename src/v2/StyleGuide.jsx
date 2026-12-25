@@ -24,6 +24,7 @@ import {
   Tabs,
   TitleBar,
   Note,
+  Shutter,
   V2Root
 } from './parts';
 import Person from './Person';
@@ -513,18 +514,20 @@ function Parts({ palette }) {
           </div>
         </Part>
       </div>
-      {undo && (
-        <Note
-          key={undo.n}
-          onDone={() => setUndo(null)}
-          onAction={() => {
-            setV(undo.was);
-            setUndo(null);
-          }}
-        >
-          Settings are back to their defaults.
-        </Note>
-      )}
+      <Shutter>
+        {undo && (
+          <Note
+            key={undo.n}
+            onDone={() => setUndo(null)}
+            onAction={() => {
+              setV(undo.was);
+              setUndo(null);
+            }}
+          >
+            Settings are back to their defaults.
+          </Note>
+        )}
+      </Shutter>
     </div>
   );
 }

@@ -60,7 +60,7 @@ import { buildStudioShareUrl, getDesignIdFromUrl } from '../utils/urlConfig';
 import Header from './Header';
 import { Count, Set } from './motion';
 import { useOver, usePhone } from './phone';
-import { Button, Emblem, Marks, Note, Shares, V2Root, useSheet } from './parts';
+import { Button, Emblem, Marks, Note, Shares, Shutter, V2Root, useSheet } from './parts';
 import { flightFile, saveFile, shapesFile, stillFile } from './studio/files';
 import { Flight, RampPlot } from './studio/flight';
 import {
@@ -762,10 +762,19 @@ function Studio({ first }) {
   );
   const saveWord = busy?.what === 'save' ? 'Saving' : isSaved ? 'Copy link' : 'Save';
 
-  const said = note && (
-    <Note key={note.id} action={note.action} onAction={note.onAction} onDone={() => setNote(null)}>
-      {note.text}
-    </Note>
+  const said = (
+    <Shutter>
+      {note && (
+        <Note
+          key={note.id}
+          action={note.action}
+          onAction={note.onAction}
+          onDone={() => setNote(null)}
+        >
+          {note.text}
+        </Note>
+      )}
+    </Shutter>
   );
   // While a slider is dragged the panel clears away around it, so what it does can be seen
   const clear = e => {

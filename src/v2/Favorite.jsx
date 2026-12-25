@@ -5,7 +5,7 @@ import { useInstantMockup } from '../hooks/useInstantMockup';
 import { stableDefaultMockupOptions } from '../lib/mockupDefaults';
 import SavedPic from './SavedPic';
 import { calm, clamp01, play } from './motion';
-import { Marks } from './parts';
+import { Marks, Shutter } from './parts';
 import { FADE, blocks } from './studio/plate';
 import { time } from './tokens';
 
@@ -96,7 +96,7 @@ export default function Favorite({ row, name, ahead, onMade, onPick }) {
       <span className="picked">
         <SavedPic row={row} />
         <canvas ref={canvas} aria-hidden="true" />
-        {worn && <span className="data wear-it">Wear it</span>}
+        <Shutter>{worn && <span className="data wear-it shutter">Wear it</span>}</Shutter>
       </span>
       <Marks open={!over} />
       <span className="card-name">{name}</span>

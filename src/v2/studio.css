@@ -147,6 +147,10 @@
   mix-blend-mode: difference;
   opacity: 0.6;
 }
+[data-out] .probe :is(.px, .py) {
+  opacity: 0;
+  transition: opacity var(--d-appear) linear;
+}
 .probe .px {
   top: 0;
   bottom: 0;
@@ -210,12 +214,6 @@
   background: var(--black);
   color: var(--white);
   white-space: nowrap;
-  clip-path: inset(0);
-  animation: snap var(--d-glide) var(--glide) backwards;
-}
-.takeover-words[data-out] > span {
-  clip-path: inset(50% 0);
-  transition: clip-path var(--d-glide) var(--glide);
 }
 /* ---------- the piece, and the last nine ---------- */
 

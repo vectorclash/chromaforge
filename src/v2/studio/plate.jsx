@@ -10,7 +10,7 @@ import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { shapeOutline } from '../../render/shapePath';
 import { inksOf } from '../ink';
 import { calm, clamp01, play, tempo } from '../motion';
-import { Making } from '../parts';
+import { Making, Shutter } from '../parts';
 import { color, time } from '../tokens';
 import { DRAWN, measure, nameOf } from './pictures';
 import { PRIORITY_PLATE } from './seeds';
@@ -488,22 +488,24 @@ export function Plate({
     >
       <canvas ref={canvas} role="img" aria-label={`${nameOf(design.seed)}, the current artwork`} />
       <Making on={held || waiting} palette={palette} />
-      {probe && (
-        <div className={`probe ${probe.auto ? 'auto' : ''}`} aria-hidden="true">
-          <i className="px" style={{ left: `${probe.x * 100}%` }} />
-          <i className="py" style={{ top: `${probe.y * 100}%` }} />
-          <span
-            className={`${probe.x > 0.75 ? 'flip' : ''} ${probe.y > 0.85 ? 'up' : ''}`}
-            style={{ left: `${probe.x * 100}%`, top: `${probe.y * 100}%` }}
-          >
-            <b style={{ background: probe.c }} />
-            {probe.c}
-            <em>
-              {Math.round(probe.x * 1600)}, {Math.round(probe.y * 900)}
-            </em>
-          </span>
-        </div>
-      )}
+      <Shutter>
+        {probe && (
+          <div className={`probe ${probe.auto ? 'auto' : ''}`} aria-hidden="true">
+            <i className="px" style={{ left: `${probe.x * 100}%` }} />
+            <i className="py" style={{ top: `${probe.y * 100}%` }} />
+            <span
+              className={`shutter ${probe.x > 0.75 ? 'flip' : ''} ${probe.y > 0.85 ? 'up' : ''}`}
+              style={{ left: `${probe.x * 100}%`, top: `${probe.y * 100}%` }}
+            >
+              <b style={{ background: probe.c }} />
+              {probe.c}
+              <em>
+                {Math.round(probe.x * 1600)}, {Math.round(probe.y * 900)}
+              </em>
+            </span>
+          </div>
+        )}
+      </Shutter>
     </div>
   );
 }

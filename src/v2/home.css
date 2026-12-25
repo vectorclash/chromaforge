@@ -248,7 +248,6 @@
   padding: 2px var(--s2);
   background: var(--black);
   color: var(--white);
-  animation: appear var(--d-appear) linear;
 }
 
 @media (min-width: 760px) and (max-width: 1240px) {
