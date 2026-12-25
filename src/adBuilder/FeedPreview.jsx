@@ -115,10 +115,18 @@ export function FlightPlayer({
   );
 }
 
-export default function FeedPreview({ slides, design, images, index, onIndex, showIg }) {
+export default function FeedPreview({
+  slides,
+  design,
+  title = null,
+  images,
+  index,
+  onIndex,
+  showIg
+}) {
   // url of each rendered still, by slide content; cleared when the design changes.
   const cache = useRef(new Map());
-  const designKey = design ? JSON.stringify(design) : '';
+  const designKey = design ? JSON.stringify([design, title]) : '';
   const [, bump] = useState(0);
   const [failed, setFailed] = useState(null);
 
@@ -152,7 +160,7 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
         if (s.type === 'photo' && !images.get(s.url)) continue;
         cache.current.set(key, { url: null });
         try {
-          const c = await renderStillSlide(s, design, images.get(s.url) ?? null);
+          const c = await renderStillSlide(s, design, images.get(s.url) ?? null, { title });
           const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
           c.width = 0;
           if (!blob) throw new Error('The slide could not be encoded.');
@@ -187,8 +195,8 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
         style={{ maxWidth: 600 }}
       >
         {showIg && (
-          <div className="flex items-center gap-2.5 px-3 py-2.5 text-sm font-bold text-(--fg)">
-            <span className="h-7 w-7  bg-gradient-to-br from-fuchsia-500 to-amber-300" />
+          <div className="flex items-center gap-2.5 px-3 py-2.5 text-sm font-bold text-white">
+            <span className="h-7 w-7 rounded-full bg-gradient-to-br from-fuchsia-500 to-amber-300" />
             chromaforge.app
             <span className="ml-auto text-(--dim)">···</span>
           </div>
@@ -220,14 +228,14 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
             />
           )}
           {design && slide && slide.type !== 'flight' && !shown && (
-            <p className="absolute left-3 top-3  bg-black/60 text-white px-2 py-1 text-xs text-(--dim)">
+            <p className="absolute left-3 top-3  bg-black/60 px-2 py-1 text-xs text-white">
               {slide.type === 'photo' && !images.get(slide.url)
                 ? 'Loading the photo…'
                 : 'Rendering…'}
             </p>
           )}
           {n > 1 && (
-            <span className="absolute right-3 top-3  bg-black/60 text-white px-2.5 py-0.5 text-xs font-bold tabular-nums text-(--fg)">
+            <span className="absolute right-3 top-3  bg-black/60 px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
               {index + 1}/{n}
             </span>
           )}
@@ -236,7 +244,7 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
               type="button"
               onClick={() => onIndex(index - 1)}
               aria-label="Previous slide"
-              className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center bg-(--raise) font-black text-(--bg)!"
+              className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center bg-(--bg) font-black text-(--fg)!"
             >
               ‹
             </button>
@@ -246,7 +254,7 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
               type="button"
               onClick={() => onIndex(index + 1)}
               aria-label="Next slide"
-              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center bg-(--raise) font-black text-(--bg)!"
+              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center bg-(--bg) font-black text-(--fg)!"
             >
               ›
             </button>
@@ -270,7 +278,7 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
                 type="button"
                 aria-label={`Slide ${i + 1}`}
                 onClick={() => onIndex(i)}
-                className={`h-1.5 w-1.5  ${i === index ? 'bg-(--fg)' : 'bg-(--line)'}`}
+                className={`h-1.5 w-1.5 rounded-full ${i === index ? 'bg-white' : 'bg-white/35'}`}
               />
             ))}
         </div>

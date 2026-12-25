@@ -36,6 +36,7 @@ import {
 } from './feedPost';
 import { DEFAULT_POST, fullCaption } from './postText';
 import { createProofExplainer, proofExplainTimeline } from './proof/explainer';
+import { nameFor } from './proof/names';
 import { createProofReel } from './proof/reel';
 import { adTimeline, AD_FPS, DEFAULT_TEMPO, AD_SIZES, adSize } from './adTimeline';
 import { planFromLink, renderMusic, encodeWav, loadWav } from './orrery';
@@ -622,7 +623,7 @@ export default function AdBuilder() {
       const row = await getDesign(id);
       const data = designOfRow(row);
       if (!data?.seed) throw new Error('That piece has no artwork to use.');
-      chooseDesign({ id: row.id, title: row.title || 'Shared design', data });
+      chooseDesign({ id: row.id, title: row.title || nameFor(data.seed), data });
     } catch (e) {
       setDesignError(e.message);
     }
@@ -983,7 +984,8 @@ export default function AdBuilder() {
         flightDesign,
         feedImages,
         setExportState,
-        clipQuality(flightQuality)
+        clipQuality(flightQuality),
+        design?.title ?? null
       );
     } finally {
       setExportState(null);
@@ -1257,7 +1259,7 @@ export default function AdBuilder() {
               onClick={() =>
                 chooseDesign({
                   id: null,
-                  title: 'Studio piece',
+                  title: nameFor(currentDesign.seed),
                   data: toCompactDesign(currentDesign)
                 })
               }
@@ -1796,6 +1798,7 @@ export default function AdBuilder() {
           <FeedPreview
             slides={feedSlides}
             design={flightDesign}
+            title={design?.title ?? null}
             images={feedImages}
             index={feedIndex}
             onIndex={setSlideIndex}

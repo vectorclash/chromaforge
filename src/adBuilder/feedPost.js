@@ -1,5 +1,6 @@
 import { generateArtwork } from '../render/generateArtwork';
 import { createFlightText } from './proof/flightText';
+import { drawSeedCard } from './proof/seedCard';
 import renderArtwork from '../render/renderArtwork';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { getGeometrySettings, getGeometryPresence } from '../render/designSettings';
@@ -208,143 +209,21 @@ function drawMacroSlide(ctx, design, w, h) {
   big.height = 0;
 }
 
-// The seed and palette, over the artwork darkened almost to black. Laid out from the INK of each
-// line (measureText's actual bounding boxes), not from hand-picked baselines, so every gap is the
-// gap the eye sees: a label sits the same distance above whatever it names, the three sections are
-// spaced on one rhythm, and every line's left edge of ink lines up with the swatches. The seed is
-// measured from its own ink: a box reserved for descenders left a seed with no p or q floating
-// 25px further from the palette than one with them. The block is centred, a little above true centre, in the space
-// above the URL, which sits on the bottom margin.
-const SEED_CARD = {
-  margin: 120,
-  labelGap: 26, // label ink to the ink of what it names
-  sectionGap: 100, // between seed, palette and the line about it
-  swatchH: 128,
-  swatchGap: 12,
-  hexGap: 20, // swatch to its hex code
-  bodyLeading: 54,
-  opticalLift: 0.06 // of the free space, moved from below the block to above it
-};
-
-async function drawSeedSlide(ctx, design, w, h) {
-  const u = w / 1080;
-  const L = Object.fromEntries(
-    Object.entries(SEED_CARD).map(([k, v]) => [k, k === 'opticalLift' ? v : v * u])
-  );
-  const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-  const F = {
-    label: `700 ${28 * u}px Quicksand, sans-serif`,
-    seed: `500 ${128 * u}px ${MONO}`,
-    hex: `500 ${26 * u}px ${MONO}`,
-    body: `400 ${38 * u}px Quicksand, sans-serif`,
-    url: `400 ${46 * u}px Exo, sans-serif`
-  };
-  await Promise.all([
-    document.fonts.load(`700 ${28 * u}px Quicksand`),
-    document.fonts.load(`400 ${38 * u}px Quicksand`),
-    document.fonts.load(`400 ${46 * u}px Exo`)
-  ]);
-  ctx.drawImage(renderArt(design, w, h), 0, 0);
-  ctx.fillStyle = 'rgba(14, 11, 22, 0.86)';
-  ctx.fillRect(0, 0, w, h);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-
-  const ink = (font, text, spacing = 0) => {
-    ctx.font = font;
-    ctx.letterSpacing = `${spacing}px`;
-    const m = ctx.measureText(text);
-    ctx.letterSpacing = '0px';
-    return {
-      asc: m.actualBoundingBoxAscent,
-      desc: m.actualBoundingBoxDescent,
-      left: m.actualBoundingBoxLeft
-    };
-  };
-  // Draws `text` with the top of `box` at y and its ink starting exactly at the margin.
-  const put = (font, text, y, box, color, spacing = 0) => {
-    const own = ink(font, text, spacing);
-    ctx.font = font;
-    ctx.letterSpacing = `${spacing}px`;
-    ctx.fillStyle = color;
-    ctx.fillText(text, L.margin + own.left, y + box.asc);
-    ctx.letterSpacing = '0px';
-  };
-
-  const tracking = 0.18 * 28 * u;
-  // The seed spans the same width as the swatch row, so the two edges line up. Every seed is
-  // eight monospace characters, so this is one size for every design.
-  {
-    ctx.font = F.seed;
-    const m = ctx.measureText(design.seed);
-    const inkW = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
-    F.seed = `500 ${Math.min(200 * u, (128 * u * (w - 2 * L.margin)) / inkW)}px ${MONO}`;
-  }
-  const pal = resolveDesignPalette(design);
-  const hexes = pal.map(c => c.replace(/^#/, '').toUpperCase().slice(0, 6));
-  const box = {
-    seedLabel: ink(F.label, 'SEED', tracking),
-    paletteLabel: ink(F.label, 'PALETTE', tracking),
-    seed: ink(F.seed, design.seed),
-    hex: ink(F.hex, '0123456789ABCDEF'),
-    body: ink(F.body, 'Ebdhkpqy,'),
-    url: ink(F.url, 'chromaforge.app')
-  };
-  const hgt = b => b.asc + b.desc;
-
-  // Heights of the three sections, then the block they make.
-  const seedH = hgt(box.seedLabel) + L.labelGap + hgt(box.seed);
-  const paletteH = hgt(box.paletteLabel) + L.labelGap + L.swatchH + L.hexGap + hgt(box.hex);
-  const bodyH = box.body.asc + L.bodyLeading + box.body.desc;
-  const blockH = seedH + L.sectionGap + paletteH + L.sectionGap + bodyH;
-  const urlTop = h - L.margin - hgt(box.url);
-  const free = urlTop - L.margin - blockH;
-  let y = L.margin + free / 2 - free * L.opticalLift;
-
-  const LABEL = 'rgba(255, 255, 255, 0.55)';
-  put(F.label, 'SEED', y, box.seedLabel, LABEL, tracking);
-  y += hgt(box.seedLabel) + L.labelGap;
-  put(F.seed, design.seed, y, box.seed, '#ffffff');
-  y += hgt(box.seed) + L.sectionGap;
-
-  put(F.label, 'PALETTE', y, box.paletteLabel, LABEL, tracking);
-  y += hgt(box.paletteLabel) + L.labelGap;
-  const inner = w - 2 * L.margin;
-  const sw = (inner - L.swatchGap * (pal.length - 1)) / pal.length;
-  pal.forEach((c, i) => {
-    const x = L.margin + i * (sw + L.swatchGap);
-    ctx.fillStyle = c;
-    ctx.beginPath();
-    ctx.roundRect(x, y, sw, L.swatchH, 6 * u);
-    ctx.fill();
-    // A hairline, so a swatch as dark as the card (a #202020 stop) still reads as a swatch.
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.lineWidth = 1.5 * u;
-    ctx.stroke();
-    ctx.font = F.hex;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-    const own = ink(F.hex, hexes[i]);
-    ctx.font = F.hex;
-    ctx.fillText(hexes[i], x + own.left, y + L.swatchH + L.hexGap + box.hex.asc);
-  });
-  y += L.swatchH + L.hexGap + hgt(box.hex) + L.sectionGap;
-
-  const BODY = 'rgba(255, 255, 255, 0.82)';
-  put(F.body, 'Eight characters rebuild this piece', y, box.body, BODY);
-  put(F.body, 'at any size, on anything.', y + L.bodyLeading, box.body, BODY);
-
-  put(F.url, 'chromaforge.app', urlTop, box.url, '#ffffff');
-}
-
 // A still slide as a canvas. `img` is the photo slide's decoded image. The flight is a video and
 // is drawn by its own player (FeedPreview) or renderFlightClip.
-export async function renderStillSlide(slide, design, img, w = FEED_W, h = FEED_H) {
+// `title`: the piece's own name, for the seed card.
+export async function renderStillSlide(
+  slide,
+  design,
+  img,
+  { w = FEED_W, h = FEED_H, title = null } = {}
+) {
   const c = canvas(w, h);
   const ctx = c.getContext('2d');
   if (slide.type === 'art') ctx.drawImage(renderArt(design, w, h), 0, 0);
   else if (slide.type === 'photo') drawPhotoSlide(ctx, design, img, w, h);
   else if (slide.type === 'macro') drawMacroSlide(ctx, design, w, h);
-  else if (slide.type === 'seed') await drawSeedSlide(ctx, design, w, h);
+  else if (slide.type === 'seed') await drawSeedCard(ctx, design, w, h, title);
   else throw new Error(`Not a still slide: ${slide.type}`);
   return c;
 }
@@ -576,7 +455,8 @@ export async function renderSlideFiles(
   design,
   images,
   onProgress = () => {},
-  quality = null
+  quality = null,
+  title = null
 ) {
   const out = [];
   for (let i = 0; i < slides.length; i++) {
@@ -593,7 +473,7 @@ export async function renderSlideFiles(
         blob: await renderFlightClip(design, { onProgress: report, slide: s, quality })
       });
     } else {
-      const c = await renderStillSlide(s, design, images.get(s.url) ?? null);
+      const c = await renderStillSlide(s, design, images.get(s.url) ?? null, { title });
       out.push({ type: 'image', blob: await canvasToJpeg(c) });
       c.width = 0;
       c.height = 0;

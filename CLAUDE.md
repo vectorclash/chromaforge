@@ -2621,7 +2621,7 @@ inputs and the frame). DELETED: `adComposer`, `blockType`, `captions`, `cutShade
 `logoPanels`, `rippleLens`, `shutter`; with them the Look switch, caption and text styles, Framing, text position and
 Explainer motion blur. So (6b), (6c), (6e)'s layered preview, (12)'s captions and (15) below are HISTORY (still on
 master and at the `v1` tag). Every saved ad, however old, opens in Proof. Flight mode's Seed and name is
-`proof/flightText.js`; `photos.js` measures a photo's alpha; `productNames.js` holds the short product names a new
+`proof/flightText.js`; the feed's seed card is `proof/seedCard.js` (Home's "8 characters" columns); `photos.js` measures a photo's alpha; `productNames.js` holds the short product names a new
 product needs. `.v2 button { color: inherit }` is unlayered and beats Tailwind's text colors: use `text-(--bg)!` on
 buttons. The v2 worktree's `.ads` is a symlink to the main folder's (`.gitignore` says `/.ads`, no slash).
 Instagram Reels for the brand: the design's 3D flight as the hook, slowing toward its loop seam,
