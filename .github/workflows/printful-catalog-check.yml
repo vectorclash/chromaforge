@@ -28,3 +28,10 @@ jobs:
         env:
           PRINTFUL_API_KEY: ${{ secrets.PRINTFUL_API_KEY }}
         run: node scripts/check-printful-catalog.mjs
+      # Every option Printful sells must have instant mockup photos. A failure here usually means
+      # Printful added one: calibrate it (scripts/calibrate-instant-mockup.mjs), see CLAUDE.md.
+      - name: Check every option has instant mockups
+        if: ${{ !cancelled() }}
+        env:
+          PRINTFUL_API_KEY: ${{ secrets.PRINTFUL_API_KEY }}
+        run: node scripts/check-instant-coverage.mjs

@@ -691,7 +691,8 @@ export const PRODUCT_MOCKUP_CONFIG = {
     // returns null, ProductPage shows no stitching row, and every mockup and order is sent with no
     // product options, which is what Printful expects for it.
     technique: 'sublimation',
-    // ONE printfile (331, 1392x2220 at 300 DPI) for every phone model -- Printful fits it to each
+    // ONE printfile (331, 1392x2220 at 300 DPI) for every phone model but the iPhone Duo, which has
+    // its own wider one (3581, 1712x2220) -- Printful fits it to each
     // model's back and camera cut-out itself, so the artwork is one composition whatever is ordered.
     placements: ['default'],
     // The variant "color" is the case's surface finish: Glossy or Matte, same case, same price on

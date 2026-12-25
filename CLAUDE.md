@@ -4012,7 +4012,7 @@ back_forward) and `restore` (restored / empty / unreadable / fresh-path / no-sto
 one says which. Privacy now mentions session storage holding the active design (it had not since
 11/27).
 (9) **Known gaps**: none -- since 2026-11-16 every product, variant and stitch colour Printful offers
-has a photo set, all 36 MagSafe options included (each Matte is shading-only off its Glossy; the
+has a photo set, all 38 MagSafe options included (the iPhone Duo's two, added 2026-12-25, have their own wider print file, 3581; a new option now fails the daily Printful workflow, which runs `check-instant-coverage.mjs`, and scheduled workflows only run from `master`) (each Matte is shading-only off its Glossy; the
 mappings measured identical) (checked against the live catalog
 2026-11-15, after capturing the last ten: the pillow's other sizes in black, the bandana's M and L in
 black and clear, the red and yellow totes in clear). A selection with no photo set falls back to the

@@ -3167,6 +3167,28 @@ export const INSTANT_MOCKUPS = {
         ]
       },
       {
+        "id": "v53192",
+        "default": false,
+        "variants": [
+          53192
+        ],
+        "stitch": null,
+        "placements": [
+          "default"
+        ],
+        "card": "104248",
+        "views": [
+          {
+            "id": "104248",
+            "name": "default",
+            "group": null,
+            "shows": [
+              "default"
+            ]
+          }
+        ]
+      },
+      {
         "id": "v20318",
         "default": false,
         "variants": [
@@ -3486,6 +3508,28 @@ export const INSTANT_MOCKUPS = {
             "id": "100951",
             "name": "default",
             "group": null
+          }
+        ]
+      },
+      {
+        "id": "v53193",
+        "default": false,
+        "variants": [
+          53193
+        ],
+        "stitch": null,
+        "placements": [
+          "default"
+        ],
+        "card": "104248",
+        "views": [
+          {
+            "id": "104248",
+            "name": "default",
+            "group": null,
+            "shows": [
+              "default"
+            ]
           }
         ]
       }

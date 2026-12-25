@@ -138,6 +138,8 @@ function sizeRank(size) {
     const tier = ['', 'AIR', 'PLUS', 'PRO', 'PRO MAX'].indexOf(phone[2].trim());
     return 10000 - Number(phone[1]) * 10 + (tier === -1 ? 9 : tier);
   }
+  // A phone with a name instead of a number: the Duo came out alongside the 18s, so it follows them.
+  if (name === 'IPHONE DUO') return 10000 - 18 * 10 + 5;
   // Non-letter sizes (e.g. pillow dimensions like '18"×18"', waist measurements) -- sort by
   // their leading number, after all named sizes.
   const num = parseFloat(size);
