@@ -11,8 +11,10 @@ tracks what's true now, not history.
       `supabase/templates/confirmation.html` and `recovery.html` into Supabase > Authentication > Emails >
       Templates ("Confirm signup", subject "Confirm your email"; "Reset password", subject "Reset your
       password"). Check the sender name reads "Chromaforge". Send yourself one of each.
-- [ ] Stripe > Settings > Branding: logo and colors to match v2 (receipts and the checkout page).
-- [ ] Printful > store settings: are customer shipping emails on? The API cannot say.
+- [ ] Stripe > Settings > Branding (receipts and the checkout page): the logo is the same one, so only check it is the
+      current icon. Colors from v1's dark look become paper `#f4f4f1` and ink `#131313`, corners square.
+- [ ] Printful > store settings: are customer shipping emails on, and is any logo there the current one? The API
+      cannot say. The packing slip needs nothing: the code sends it, in black and white.
 
 ## v2 — where it stands (2026-12-24)
 
