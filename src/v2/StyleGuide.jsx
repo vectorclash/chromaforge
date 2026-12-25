@@ -16,6 +16,7 @@ import {
   Choice,
   Emblem,
   Fold,
+  Making as Squares,
   Marks,
   Menu,
   Shares,
@@ -28,7 +29,16 @@ import {
   V2Root
 } from './parts';
 import Person from './Person';
+import confirmation from '../../supabase/templates/confirmation.html?raw';
+import recovery from '../../supabase/templates/recovery.html?raw';
+import { nameOf } from './studio/pictures';
+import { Guide, Plate } from './studio/plate';
+import { REROLL, rollColors } from './studio/reroll';
+import { readySeed } from './studio/seeds';
+import { Takeover } from './studio/shuffle';
+import { build, newWork, shuffled, usePiece } from './studio/usePiece';
 import { color, curve, data, space, time, type } from './tokens';
+import './studio.css';
 import './guide.css';
 
 const RULES = [
@@ -72,11 +82,11 @@ const SAY = [
 ];
 
 const PLACES = [
-  { id: 'create', name: 'Create', note: 'Make a piece' },
-  { id: 'studio', name: 'Studio', note: 'Every setting' },
-  { id: 'shop', name: 'Shop', note: '20 products' },
-  { id: 'gallery', name: 'Gallery', note: 'By everyone' },
-  { id: 'account', name: 'Account', note: 'Orders' }
+  { id: '/', name: 'Create', note: 'Make a piece' },
+  { id: '/studio', name: 'Studio', note: 'Every setting' },
+  { id: '/shop', name: 'Shop', note: '20 products' },
+  { id: '/gallery', name: 'Gallery', note: 'By everyone' },
+  { id: '/account', name: 'Account', note: 'Orders' }
 ];
 
 /** @param {any} v */
@@ -190,7 +200,7 @@ function Prints({ art, inks }) {
 
 /* ---------- motion ---------- */
 
-function Demo({ name, use, token, children }) {
+function Demo({ name, use, token = '', children }) {
   const [run, setRun] = useState(0);
   return (
     <button
@@ -202,7 +212,7 @@ function Demo({ name, use, token, children }) {
       <span className="g-stage">{children(run)}</span>
       <span className="g-demo-name">
         {name}
-        <span className="data">{time[token][0]}s</span>
+        {token && <span className="data">{time[token][0]}s</span>}
       </span>
       <span className="dim">{use}</span>
     </button>
@@ -318,6 +328,21 @@ function Motion({ design, palette, art }) {
       >
         {run => <Plotted run={run} seed={design.seed} palette={palette} />}
       </Demo>
+      <Demo
+        name="Small black boxes"
+        token="glide"
+        use="Out of a line, and back into one. Every message and tag that comes and goes."
+      >
+        {run => (
+          <Shutter>{run % 2 === 0 && <span className="data g-tag shutter">Paused</span>}</Shutter>
+        )}
+      </Demo>
+      <Demo
+        name="Waiting"
+        use="A picture is on its way: squares of its colors, for as long as it takes."
+      >
+        {run => <Waiting run={run} art={art} palette={palette} />}
+      </Demo>
       <Demo name="Open" token="open" use={time.open[1]}>
         {run => (
           <TitleBar key={run} ink="var(--accent)" on="var(--on-accent)">
@@ -329,12 +354,160 @@ function Motion({ design, palette, art }) {
   );
 }
 
+function Waiting({ run, art, palette }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!run) return undefined;
+    setOn(true);
+    const t = setTimeout(() => setOn(false), 2000);
+    return () => clearTimeout(t);
+  }, [run]);
+  return (
+    <span className="g-fill">
+      <Crop art={art} />
+      <Squares on={on} palette={palette} />
+    </span>
+  );
+}
+
 function Crop({ art }) {
   const ref = useRef(null);
   useEffect(() => {
     if (art) ref.current.getContext('2d').drawImage(art.img, 400, 200, 800, 400, 0, 0, 800, 400);
   }, [art]);
   return <canvas ref={ref} width={800} height={400} aria-hidden="true" />;
+}
+
+/* ---------- making a piece, as the first page does it ---------- */
+
+const SHOWS = [
+  [
+    'Generate',
+    'A new piece. The old one is covered, the lines plot, color lands under them, and the lines clear.',
+    [['new', 'Generate']]
+  ],
+  [
+    'Reroll',
+    'One layer again, and the rest of the piece stays put. Shapes and stars draw their lines first.',
+    [
+      ['shapes', 'Shapes'],
+      ['stars', 'Stars'],
+      ['nebula', 'Nebula'],
+      ['color', 'Color']
+    ]
+  ],
+  [
+    'Shuffle',
+    'It ignores your settings and says so. The new piece breaks through the old one in squares.',
+    [['hack', 'Shuffle']]
+  ]
+];
+const PHASES = { plot: 'Plotting', hack: 'Overriding', ink: 'Printing', stars: 'Printing' };
+
+function Maker({ design: shared }) {
+  const { chosenSettings } = useStudio();
+  const site = usePiece(shared);
+  const { design, phase } = site;
+  const [guide, setGuide] = useState(null);
+  const lines = useRef(null);
+  useEffect(() => {
+    if (phase === 'done' && site.inked === design) setGuide(null);
+  }, [phase, site.inked, design]);
+  // The piece was changed at the top of the page
+  const last = useRef(shared);
+  useEffect(() => {
+    if (last.current === shared) return;
+    last.current = shared;
+    if (shared !== design) site.make('new', shared);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shared]);
+  const go = what => {
+    const mine = { colors: chosenSettings.colors, geometry: chosenSettings.geometry };
+    if (what === 'new') {
+      const own = { geo: { ...mine.geometry }, colors: mine.colors };
+      return site.make('new', () => newWork(readySeed(own.geo), own));
+    }
+    if (what === 'hack') return site.make('hack', () => shuffled(mine));
+    const colors = what === 'color' ? rollColors(site.inks.length) : design.colors;
+    const patch = what === 'color' ? null : REROLL[what]();
+    const geometry = {
+      ...design.settings.geometry,
+      ...patch,
+      ...(what === 'shapes' ? { present: true, model: 'lattice' } : null)
+    };
+    if (what === 'shapes' || what === 'stars')
+      setGuide({ layer: what, seed: design.seed, colors, settings: { geometry } });
+    return site.make('tune', build(design.seed, colors, { geometry }));
+  };
+  return (
+    <div className="g-maker" data-phase={phase}>
+      <div className="plate">
+        <Marks open={phase !== 'done'} />
+        <Plate
+          design={design}
+          renderDesignBlob={site.renderDesignBlob}
+          isTune={site.isTune}
+          isHack={site.isHack}
+          onPhase={site.onPhase}
+          over={lines}
+        />
+        <Guide guide={guide} over={lines} />
+        <Takeover phase={phase} taken={site.taken} />
+      </div>
+      <div className="g-shows">
+        {SHOWS.map(([name, use, list]) => (
+          <div key={String(name)}>
+            <h3>{String(name)}</h3>
+            <p className="dim">{String(use)}</p>
+            <div className="g-row">
+              {
+                /** @type {string[][]} */ (list).map(([id, word]) => (
+                  <Button key={id} onClick={() => go(id)}>
+                    {word}
+                  </Button>
+                ))
+              }
+            </div>
+          </div>
+        ))}
+        <p className="data dim">
+          <Set text={PHASES[phase] ?? 'Done'} />
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- the account emails: the files that are sent ---------- */
+
+function Email({ name, use, html }) {
+  const [tall, setTall] = useState(700);
+  const page = useMemo(
+    () => html.replaceAll('https://chromaforge.app/email/', `${window.location.origin}/email/`),
+    [html]
+  );
+  return (
+    <figure>
+      <iframe
+        title={name}
+        srcDoc={page}
+        sandbox="allow-same-origin"
+        tabIndex={-1}
+        style={{ height: tall }}
+        onLoad={e => {
+          const doc = e.currentTarget.contentDocument;
+          // Only to look at
+          doc.querySelectorAll('a').forEach(a => a.removeAttribute('href'));
+          // As tall as what is in it, which wraps differently at every width
+          new ResizeObserver(() => setTall(Math.ceil(doc.body.offsetHeight) + 2)).observe(doc.body);
+        }}
+      />
+      <figcaption>
+        <h3>{name}</h3>
+        <p className="dim">{use}</p>
+      </figcaption>
+    </figure>
+  );
 }
 
 /* ---------- the parts, live ---------- */
@@ -351,10 +524,10 @@ const START = {
   stitch: 'white'
 };
 
-function Parts({ palette }) {
+function Parts({ palette, seed }) {
   const [v, setV] = useState(START);
   const [undo, setUndo] = useState(null);
-  const [phone, setPhone] = useState({ open: true, page: 'create' });
+  const [phone, setPhone] = useState({ open: true, page: '/' });
   const set = patch => setV(now => ({ ...now, ...patch }));
   const close = useCallback(() => setPhone(p => ({ ...p, open: false })), []);
   const pct = n => `${Math.round(n * 100)}%`;
@@ -486,7 +659,7 @@ function Parts({ palette }) {
         </Part>
         <Part
           name="The menu, on phones"
-          use="Each page is a title bar. They open in the artwork’s inks, which draw back to a strip. Pick one and its color grows into the page."
+          use="Each page is a title bar. They open in the artwork’s inks, which draw back to a strip. Pick one and its color grows into the page. At the foot is the piece the inks are from."
         >
           <div className="g-phone">
             <div className="g-phone-top">
@@ -507,6 +680,7 @@ function Parts({ palette }) {
                 places={PLACES}
                 current={phone.page}
                 palette={palette}
+                piece={{ seed, name: nameOf(seed), palette }}
                 onGo={page => setPhone({ open: false, page })}
                 onClose={close}
               />
@@ -539,8 +713,10 @@ const PARTS = [
   ['color', 'Color'],
   ['type', 'Type'],
   ['motion', 'Motion'],
+  ['making', 'Making'],
   ['parts', 'Parts'],
   ['data', 'Artwork data'],
+  ['emails', 'Emails'],
   ['words', 'Words']
 ];
 
@@ -720,9 +896,15 @@ export default function StyleGuide() {
           </div>
         </section>
 
+        <section id="making">
+          <h2>Making</h2>
+          <p className="g-note dim">The one real show. Slow motion makes each step easy to see.</p>
+          <Maker design={design} />
+        </section>
+
         <section id="parts">
           <h2>Parts</h2>
-          <Parts palette={palette} />
+          <Parts palette={palette} seed={design.seed} />
         </section>
 
         <section id="data">
@@ -781,6 +963,26 @@ export default function StyleGuide() {
             product, or over anything people need to read.
           </p>
           {art && <Prints art={art} inks={inks} />}
+        </section>
+
+        <section id="emails">
+          <h2>Emails</h2>
+          <p className="g-note dim">
+            The same paper, ink and type, made to survive any mail app. Their color bar and button
+            are not pictures, so they show even when pictures are blocked.
+          </p>
+          <div className="g-emails">
+            <Email
+              name="Confirm your email"
+              use="Sent when someone signs up with a password."
+              html={confirmation}
+            />
+            <Email
+              name="Reset your password"
+              use="Short and plain: people are wary of this one."
+              html={recovery}
+            />
+          </div>
         </section>
 
         <section id="words">

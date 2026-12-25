@@ -59,6 +59,7 @@ const CASES = [
     null,
     /Generate/
   ],
+  ['the style guide', '/style', /^$/, null, /Reset your password/],
   ['a bad address', '/studio?id=%27%22%3E%3Cb%3E', /^$/, null, /Generate/],
   ['a product that isn’t', '/shop/999999', /^$/, null, /isn’t here|couldn’t/],
   ['a product that isn’t a number', '/shop/../../x', /^$/, null, /./],
@@ -95,6 +96,8 @@ async function one([name, path, match, what, want]) {
       said = await p.locator('.v2').innerText();
     }
     ok(`${name}: says it`, want.test(said), said.replace(/\s+/g, ' ').slice(0, 300));
+    // The guide quotes one, as what not to say
+    if (path === '/style') said = said.replace('Error: failed to fetch', '');
     await p.waitForTimeout(700);
     let wrong = await health(p);
     // A picture that never came is drawn from its seed, which takes a moment

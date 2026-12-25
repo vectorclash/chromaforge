@@ -176,7 +176,7 @@
 
 .g-demos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s6) var(--s5);
 }
 .g-demo {
@@ -197,6 +197,7 @@
 }
 .g-demo-name {
   display: flex;
+  gap: var(--s2);
   justify-content: space-between;
   margin-top: var(--s3);
   font: var(--t-part);
@@ -231,6 +232,44 @@
 .g-word {
   font: var(--t-title);
   font-stretch: var(--w-title);
+}
+.g-tag {
+  padding: 3px var(--s2);
+  background: var(--black);
+  color: var(--white);
+}
+.g-maker {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(260px, 4fr);
+  align-items: center;
+  gap: var(--s7);
+}
+.g-maker > .plate {
+  width: auto;
+  margin: 14px;
+  aspect-ratio: 16 / 9;
+}
+.g-shows {
+  display: grid;
+  gap: var(--s5);
+}
+.g-shows > div {
+  display: grid;
+  gap: var(--s2);
+}
+.g-emails {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--s6);
+}
+.g-emails iframe {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+}
+.g-emails figcaption {
+  margin-top: var(--s3);
 }
 .g-curve {
   display: grid;
@@ -364,6 +403,7 @@
   }
   .v2 main > .g-cover,
   .g-parts,
+  .g-maker,
   .g-data {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -377,6 +417,7 @@
 }
 @media (max-width: 600px) {
   .v2 .g-rules,
+  .g-emails,
   .g-prints {
     grid-template-columns: minmax(0, 1fr);
   }
