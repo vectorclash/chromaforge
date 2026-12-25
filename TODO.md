@@ -5,41 +5,25 @@ Working list for Aaron + Claude, written after the full pre-launch review on 202
 hardening"). Check items off / delete sections as they land — like CLAUDE.md, this file
 tracks what's true now, not history.
 
-## Proof — the new style: where it stands (2026-12-23)
+## v2 — where it stands (2026-12-24)
 
-One style for the site, the ads and the film: a printer's proof sheet, plus Marathon's sense of pace.
-Everything not on `master` is on the branch **`proof-redesign`**, dev-server pages only.
+Every page is rebuilt in the Proof style on branch `v2` and up at https://v2.chromaforge.app
+(`scripts/deploy-v2-test.sh`). `master` is the live v1, tagged `v1`. Aaron and a friend have used it on desktop and
+phone: hoodie, hat, sign-in, studio, animation and download all good. The control pass and the full suite
+(`npm run test:v2`) are clean. The ad builder is restyled too, with Proof as its only motion style.
 
-**Done**
-- **Ad builder**: the Proof look for the Reel and the Explainer (CLAUDE.md, ad builder (16)).
-- **Site mockup** (`site-proof.html`): Home, Studio, Shop, Product, Gallery, phone menu.
-- **Film experiments** (`explainer-film.html`): the assembly shot (shapes, stars and nebula lining up
-  into the artwork) and three settings-menu looks. From before the current style.
-- **Aurora** palette, live.
+**Before launch**
+- [ ] Aaron: read Terms and Privacy (both dated December 24, 2026).
+- [ ] One real order, his choice of product: really made, or stopped at the draft with `PRINTFUL_SKIP_CONFIRM=true`,
+  which also holds any real customer's order while it is on.
+- [ ] Merge `v2` to `master`, which deploys it. No live deploy before then: `upload.yml` on master would delete the
+  test address's folder (Aaron: no need to change that for now).
 
-**Next: the YouTube film** (16:9, about 2 minutes, text only, in the Proof look; Aaron, 2026-12-23: "the
-way to go"). Parts: a seed types on; the build (shapes, stars, nebula lock into place, each in its own
-ink); the settings played like an instrument; the wall, one is kept; the shirt in its four panels with
-geometry switched per panel, wrapping onto a turning tee; the product range, cut like the Reel; back to
-the seed, then the logo. Two minutes needs quiet parts, where the ads cut nonstop.
-- [ ] Aaron: an Orrery track, on Song, about 2 minutes, with clear plucks or keys. Vaporwave was the idea.
-- [ ] Claude: parts 1 and 2 first (about 30s) to a stand-in beat, reusing the assembly shot's idea and
-  `src/adBuilder/proof`. Retime to the track later.
-- [ ] Run the flash check on it.
+**After launch**
+- [ ] Clear out v1's code, the test address and `tests/orders.mjs` (it compares against v1).
+- [ ] Aaron's ideas for later: a dark mode.
 
-**The site: Aaron is thinking it over. Do not build on it unprompted.** To settle before any real build:
-- [ ] Commit to Proof for the site at all? The bar: as fun to play with as today's, "fun but not silly".
-- [ ] The phone studio (full-screen artwork, one panel that tucks away): "feels better", no final word.
-- [ ] Phone navigation: links across the top felt crowded; the menu that replaced them is undecided.
-- Missing from the mockup: Account, likes, sign-in, real Save and Buy, custom sizes, 8K, SVG and MP4
-  downloads. Every page needs its real behavior carried over.
-- Ideas not built: a hard flick of the shirt printing a new piece; "everything else disappears while you
-  drag a slider" on the desktop studio.
-
-**Ad builder leftovers**
-- [ ] Post one Proof ad to Instagram and look at it on a phone (none posted yet).
-- [ ] Flight mode and feed posts in Proof, if wanted.
-
+**Ad builder:** not yet tried since the restyle: making new mockups (needs sign-in) and a real post.
 
 ### At the v2 launch: deploy `create-checkout-session`
 Its one line on Stripe's page changed on branch v2 ("Your piece is printed just for you, once you order."). The
