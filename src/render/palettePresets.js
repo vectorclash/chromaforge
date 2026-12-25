@@ -37,6 +37,13 @@ export const PALETTE_PRESETS = [
   { name: 'Diamonds', colors: ['#FFFFFF', '#F9FF00', '#00CDFF', '#FF00D6', '#000000'] },
   { name: 'Solar', colors: ['#320806', '#E2494F', '#D02A9E', '#E23A6B', '#FFE522'] },
   { name: 'Glacial', colors: ['#752DFF', '#001784', '#0DD0FF', '#D3F292', '#CEE9FF'] },
+  // 2026-12-25, the six that follow
+  { name: 'Eclipse', colors: ['#0D0B1F', '#4A1FA8', '#FF5A1F', '#FFC53D', '#FFF1DC', '#1C2350'] },
+  { name: 'Lagoon', colors: ['#043B4A', '#00B38A', '#D4F25A', '#FF7A59', '#FFF0D2', '#0A7FB5'] },
+  { name: 'Carina', colors: ['#4A0D4F', '#FF4D6D', '#FFA45C', '#2EC4B6', '#C6F5E6', '#23407A'] },
+  { name: 'Comet', colors: ['#0A1045', '#00B7FF', '#F5F9FF', '#FF7B00', '#FFD21F', '#046C8A'] },
+  { name: 'Flora', colors: ['#02302B', '#00C46A', '#E8FF52', '#FF2E88', '#8AF5DC', '#0E5E7A'] },
+  { name: 'Jovian', colors: ['#6E1A2B', '#E8743B', '#F7C78F', '#FFF6E6', '#4A8FC7', '#1B2A5A'] },
 ];
 
 // Deliberately stricter than studioPrefs' HEX: that one is lenient because it reads values the

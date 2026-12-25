@@ -38,7 +38,7 @@ phone: hoodie, hat, sign-in, studio, animation and download all good. The contro
   YouTube" link under the one on the home page (`src/v2/Film.jsx`).
 - Home page: its files are NOT in git. **At launch, before the merge**: copy `public/film/` (from this checkout, or
   made again with `scripts/film-web.sh`) to `public_html/film/` on the live server, and check
-  `https://chromaforge.app/film/2026-12/720.mp4` answers `video/mp4`. `upload.yml` already leaves that folder alone.
+  `https://chromaforge.app/film/2026-12b/720.mp4` answers `video/mp4`. `upload.yml` already leaves that folder alone.
 
 **Ad builder:** not yet tried since the restyle: making new mockups (needs sign-in) and a real post.
 

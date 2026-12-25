@@ -10,7 +10,7 @@ import { Button, Making, Marks } from './parts';
 import { time } from './tokens';
 
 // scripts/film-web.sh made these
-const FILES = '/film/2026-12';
+const FILES = '/film/2026-12b';
 const LENGTH = 116.6;
 const INKS = ['#ff2d6f', '#1fd8a4', '#9b5cff', '#ffb20f']; // the film's own  style-ok
 const pick = () => {

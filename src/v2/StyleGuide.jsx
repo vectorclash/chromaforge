@@ -784,7 +784,7 @@ export default function StyleGuide() {
               New piece
             </Button>
             <div className="g-palettes" role="group" aria-label="Palettes">
-              {PALETTE_PRESETS.slice(0, 8).map(p => (
+              {PALETTE_PRESETS.map(p => (
                 <button type="button" key={p.name} onClick={() => wear(p.colors)}>
                   <Shares palette={p.colors} />
                   {p.name}
