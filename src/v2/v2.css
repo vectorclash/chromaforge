@@ -445,27 +445,81 @@ body:has(.v2) {
   inset: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: hidden auto;
+  -webkit-touch-callout: none;
 }
 .v2 .menu > button {
-  flex: 1;
-  min-height: 60px;
+  --strip: 20px;
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 49px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s4);
-  padding: 0 var(--s5);
-  background: var(--ink);
-  color: var(--on);
+  padding: 0 var(--s5) 0 44px;
+  background: var(--bg);
+  box-shadow: inset 0 -1px var(--line);
+  color: var(--fg);
   font: var(--t-title);
   font-stretch: var(--w-title);
   font-size: clamp(28px, 10.5cqw, 48px);
   letter-spacing: -0.02em;
+  user-select: none;
+  touch-action: manipulation;
   animation: snap var(--d-open) var(--glide) backwards;
   animation-delay: calc(var(--n) * var(--d-step));
 }
+/* its color: the whole bar as it opens, then a strip, wider where you are and wider still under a finger */
+.menu > button > i {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  clip-path: inset(0 calc(100% - var(--strip)) 0 0);
+  transition: clip-path var(--d-glide) var(--glide);
+  animation: draw-back var(--d-travel) var(--glide) backwards;
+  animation-delay: calc(var(--d-open) / 2 + var(--n) * var(--d-step));
+}
+@keyframes draw-back {
+  from {
+    clip-path: inset(0);
+  }
+}
+.menu > button > span {
+  position: relative;
+  transition:
+    translate var(--d-glide) var(--glide),
+    opacity var(--d-appear) linear;
+}
+.v2 .menu > [aria-current] {
+  --strip: 32px;
+}
+.v2 .menu > [data-held] {
+  --strip: 64px;
+}
+.menu > [data-held] > .set {
+  translate: 36px 0;
+}
+.menu > [data-held] > .data {
+  opacity: 0;
+}
+/* the piece they are the colors of */
+.v2 .menu > .menu-piece {
+  flex: none;
+  min-height: 64px;
+  justify-content: flex-start;
+  gap: var(--s3);
+  padding: 0 var(--s5) max(0px, env(safe-area-inset-bottom)) var(--s4);
+  font: var(--t-label);
+  font-size: 15px;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+.menu-piece .data {
+  margin-left: auto;
+}
 .menu > button:focus-visible {
-  outline-color: var(--on);
   outline-offset: -8px;
 }
 .menu .data {

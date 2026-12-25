@@ -76,6 +76,7 @@ export default function Header({ phone, palette, piece }) {
             // This very page, not the part of the site it is in: from a product, Shop goes to the shop
             current={pathname}
             palette={palette}
+            piece={piece}
             onClose={shut}
             onGo={to => {
               setOpen(false);

@@ -485,7 +485,7 @@ function Parts({ palette }) {
         </Part>
         <Part
           name="The menu, on phones"
-          use="Each page is a title bar in the artwork’s inks. Pick one and it grows into the page."
+          use="Each page is a title bar. They open in the artwork’s inks, which draw back to a strip. Pick one and its color grows into the page."
         >
           <div className="g-phone">
             <div className="g-phone-top">

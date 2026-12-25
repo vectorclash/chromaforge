@@ -323,13 +323,18 @@ export function TitleBar({ children, ink = 'var(--fg)', on = 'var(--bg)' }) {
   );
 }
 
-// The phone's menu, over whatever box it is in. A title bar for each page in the piece's inks; the one you
-// pick grows until it is the whole screen, the page changes behind it (`onGo`), and it lifts away.
+// The phone's menu, over whatever box it is in. A title bar for each page. They open in the piece's inks, which then
+// draw back to a strip at the edge (Aaron: filled, the colors "take it over fully"); under a finger the strip widens,
+// and the one you pick crosses its bar and fills the screen, the page changes behind it (`onGo`), and it lifts away.
+// Last comes the piece the colors are from, which opens in the studio.
 // places: { id, name, note }[]
-/** @param {{ open: boolean, places: any[], current: string, palette: string[], onGo: (id: string) => void, onClose: () => void }} props */
-export function Menu({ open, places, current, palette, onGo, onClose }) {
+const HELD = 64; // the strip under a finger, in pixels. The others are in v2.css.
+const STRIP = 20;
+/** @param {{ open: boolean, places: any[], current: string, palette: string[], piece?: { seed: string, name: string, palette: string[] } | null, onGo: (id: string) => void, onClose: () => void }} props */
+export function Menu({ open, places, current, palette, piece = null, onGo, onClose }) {
   const [shown, setShown] = useState(open);
   const [flood, setFlood] = useState(null);
+  const [held, setHeld] = useState(null); // the bar under a finger
   const list = useRef(null);
   const sheet = useRef(null);
   const inks = useMemo(() => inksOf(palette), [palette]);
@@ -362,8 +367,14 @@ export function Menu({ open, places, current, palette, onGo, onClose }) {
     (async () => {
       await animate(
         el,
-        [{ clipPath: `inset(${flood.top}px 0 ${flood.bottom}px)` }, { clipPath: 'inset(0)' }],
-        time.open[0],
+        [
+          {
+            clipPath: `inset(${flood.top}px calc(100% - ${flood.from}px) ${flood.bottom}px 0px)`
+          },
+          { clipPath: `inset(${flood.top}px 0% ${flood.bottom}px 0px)`, offset: 0.35 },
+          { clipPath: 'inset(0px 0% 0px 0px)' }
+        ],
+        time.open[0] * 1.4,
         ease
       ).finished;
       if (!on) return;
@@ -385,10 +396,10 @@ export function Menu({ open, places, current, palette, onGo, onClose }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flood]);
-  const pick = (e, id, ink) => {
+  const pick = (e, id, ink, from) => {
     if (id === current) return onClose();
     const [r, o] = [e.currentTarget.getBoundingClientRect(), list.current.getBoundingClientRect()];
-    return setFlood({ id, ink, top: r.top - o.top, bottom: o.bottom - r.bottom });
+    return setFlood({ id, ink, from, top: r.top - o.top, bottom: o.bottom - r.bottom });
   };
   return (
     <>
@@ -397,6 +408,9 @@ export function Menu({ open, places, current, palette, onGo, onClose }) {
           className="menu"
           aria-label="Menu"
           ref={list}
+          onPointerUp={() => setHeld(null)}
+          onPointerLeave={() => setHeld(null)}
+          onPointerCancel={() => setHeld(null)}
           data-leaving={(!open && !flood) || undefined}
         >
           {places.map((p, i) => {
@@ -406,14 +420,30 @@ export function Menu({ open, places, current, palette, onGo, onClose }) {
                 type="button"
                 key={p.id}
                 aria-current={p.id === current ? 'page' : undefined}
-                style={vars({ '--ink': ink, '--on': inkOn(ink), '--n': i })}
-                onClick={e => pick(e, p.id, ink)}
+                data-held={held === p.id || flood?.id === p.id || undefined}
+                style={vars({ '--ink': ink, '--n': i })}
+                onPointerDown={() => setHeld(p.id)}
+                // Pressed with a key, its strip never widened
+                onClick={e => pick(e, p.id, ink, e.detail ? HELD : STRIP)}
               >
+                <i aria-hidden="true" />
                 <Set text={p.name} delay={i * time.step[0] + time.appear[0]} />
                 <span className="data">{p.id === current ? 'You’re here' : p.note}</span>
               </button>
             );
           })}
+          {piece && (
+            <button
+              type="button"
+              className="menu-piece"
+              style={vars({ '--n': places.length })}
+              onClick={e => pick(e, '/studio', inks[0], 0)}
+            >
+              <Emblem seed={piece.seed} palette={piece.palette} size={36} />
+              <span>{piece.name}</span>
+              {current !== '/studio' && <span className="data">Open in studio</span>}
+            </button>
+          )}
         </nav>
       )}
       {flood && <div className="menu-flood" ref={sheet} style={vars({ '--ink': flood.ink })} />}

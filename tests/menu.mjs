@@ -31,7 +31,7 @@ try {
       await travel(p, from);
       await p.waitForTimeout(160);
       await p.locator('.menu-key').click({ timeout: 4000 });
-      await p.locator('.menu button', { hasText: name }).click({ timeout: 4000 });
+      await p.locator('.menu button:not(.menu-piece)', { hasText: name }).click({ timeout: 4000 });
       const there = await p
         .waitForFunction(want => location.pathname === want, to, { timeout: 2500 })
         .then(
@@ -49,6 +49,17 @@ try {
         );
       ok(`${from} to ${name}`, there && clear, `at ${p.url()}${clear ? '' : ', menu still up'}`);
     }
+  // The piece it is colored by, at its foot, opens in the studio, and is the same one there
+  await travel(p, '/shop');
+  await p.waitForTimeout(300);
+  await p.locator('.menu-key').click({ timeout: 4000 });
+  const row = p.locator('.menu-piece');
+  const piece = await row.locator('span').first().textContent();
+  await row.click({ timeout: 4000 });
+  await p.waitForFunction(() => location.pathname === '/studio', null, { timeout: 2500 });
+  await p.waitForTimeout(1500);
+  const said = await p.evaluate(() => document.querySelector('main').textContent);
+  ok('the piece opens in the studio', said.includes(piece), piece);
   // and the quick way back, without the menu
   await travel(p, '/shop/388');
   await p.getByRole('link', { name: 'All products' }).click({ timeout: 4000 });
