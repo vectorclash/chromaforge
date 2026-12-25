@@ -47,3 +47,6 @@ render-service/spike-*.png
 
 # Instant-mockup calibration captures (scripts/calibrate-instant-mockup.mjs)
 /.calib/
+
+# The home page's film (scripts/film-web.sh): too large for the repo, uploaded by hand
+/public/film/

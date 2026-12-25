@@ -21,6 +21,7 @@ import { inkOn, inksOf } from './ink';
 import { Set as Words } from './motion';
 import { Button, Emblem, Ink, Marks, Note, Shares, Shutter, V2Root, useTurns } from './parts';
 import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
+import Film from './Film';
 import { usePhone } from './phone';
 import Card from './product/Card';
 import {
@@ -417,6 +418,7 @@ function Wear({ design }) {
 function useSections() {
   useEffect(() => {
     const left = new Map([
+      ['film', '#film'],
       ['about', '#about'],
       ['gallery', '#gallery'],
       ['shop', '#shop'],
@@ -513,6 +515,7 @@ function Home() {
           saveWord={saving ? 'Saving' : isSaved ? 'Copy link' : 'Save'}
           onInks={setInks}
         />
+        <Film />
         <Wear design={last.current ?? currentDesign} />
         <About seed={inked.seed} palette={inks} />
         <Favorites onLeave={site.leaveFor} />

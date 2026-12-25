@@ -32,11 +32,13 @@ phone: hoodie, hat, sign-in, studio, animation and download all good. The contro
 - [ ] Clear out v1's code, the test address and `tests/orders.mjs` (it compares against v1).
 - [ ] Aaron's ideas for later: a dark mode.
 
-**The YouTube film: one title to change, then export again** (Aaron, 2026-12-24: agreed)
-- [ ] "ONE PIECE, 20 PRODUCTS" becomes "ONE PIECE, EVERY PRODUCT", since the number changes often. It is in
-  `src/film/wear.js` (branch `proof-redesign`; also in the main folder, uncommitted there). Check it fits its bar,
-  export to `.ads/film/` as draft 3, and look at that shot. The YouTube text in `.ads/film/youtube/` needs no change.
-  YouTube cannot swap a file, so do this before uploading.
+**The film** (final cut exported 2026-12-25: `.ads/film/chromaforge-film-final.mp4` in the main folder; source on
+  `proof-redesign`)
+- YouTube: Aaron uploads it, with the text and thumbnails in `.ads/film/youtube/`. Then add a small "Watch on
+  YouTube" link under the one on the home page (`src/v2/Film.jsx`).
+- Home page: its files are NOT in git. **At launch, before the merge**: copy `public/film/` (from this checkout, or
+  made again with `scripts/film-web.sh`) to `public_html/film/` on the live server, and check
+  `https://chromaforge.app/film/2026-12/720.mp4` answers `video/mp4`. `upload.yml` already leaves that folder alone.
 
 **Ad builder:** not yet tried since the restyle: making new mockups (needs sign-in) and a real post.
 

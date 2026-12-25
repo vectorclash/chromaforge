@@ -65,9 +65,11 @@ function overlaps() {
     for (let j = i + 1; j < all.length; j++) {
       const [[a, A], [c, C]] = [all[i], all[j]];
       if (a.contains(c) || c.contains(a) || stuck(a) !== stuck(c)) continue;
-      // Meant: a piece's layers on its picture, the studio's controls on its artwork, a slider with two ends
+      // Meant: a piece's layers on its picture, the studio's controls on its artwork, a slider with two ends,
+      // Play on the film's still
       if (!a.closest('.apart') !== !c.closest('.apart')) continue;
       if (!a.closest('.slip, .away') !== !c.closest('.slip, .away')) continue;
+      if (!a.closest('.start') !== !c.closest('.start')) continue;
       if (a.tagName === 'INPUT' && a.parentElement === c.parentElement) continue;
       // A picture is often two, one laid over the other
       if (a.parentElement === c.parentElement && /CANVAS|IMG/.test(a.tagName)) continue;
