@@ -251,14 +251,14 @@ port = 465
 user = "support@chromaforge.app"
 pass = "env(HOSTINGER_SMTP_PASSWORD)"
 admin_email = "support@chromaforge.app"
-sender_name = "ChromaForge"
+sender_name = "Chromaforge"
 
 # Applies to local dev only (`supabase start`) -- for the hosted project, this HTML must
 # also be pasted into the Dashboard's Authentication -> Email Templates -> "Confirm signup"
 # (the CLI doesn't push email templates to hosted projects, see
 # supabase/templates/confirmation.html's own header comment).
 [auth.email.template.confirmation]
-subject = "Confirm your email address"
+subject = "Confirm your email"
 content_path = "./supabase/templates/confirmation.html"
 
 # Same hosted-project caveat as the confirmation template above -- this HTML must also be

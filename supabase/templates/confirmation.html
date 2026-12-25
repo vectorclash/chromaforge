@@ -3,78 +3,88 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
     <title>Confirm your email</title>
+    <!-- Mail apps that load no fonts use Arial -->
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=JetBrains+Mono:wght@500&display=swap');
+      :root { color-scheme: light; }
+      @media (max-width: 480px) {
+        .title { font-size: 28px !important; }
+        .button a { display: block !important; }
+        .button { width: 100% !important; }
+      }
+    </style>
   </head>
-  <body style="margin:0; padding:0; background-color:#141018;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#141018;">
+  <body style="margin:0; padding:0; background-color:#f4f4f1;">
+    <div style="display:none; max-height:0; overflow:hidden; font-size:1px; line-height:1px; color:#f4f4f1;">One press and your account is ready.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f4f1" style="background-color:#f4f4f1;">
       <tr>
-        <td align="center" style="padding:40px 16px;">
-          <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px; width:100%; background-color:#1d1928; border:1px solid #2a2436; border-radius:16px; overflow:hidden;">
-            <!-- spectrum accent bar -->
+        <td align="center" style="padding:32px 20px 40px 20px;">
+          <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:560px; text-align:left;">
             <tr>
-              <td style="height:4px; line-height:4px; font-size:0; background-color:#ff0059; background-image:linear-gradient(90deg,#4c00ff,#ff0059,#ffbb00,#eaff00,#00e5ff,#4c00ff);">&nbsp;</td>
-            </tr>
-            <tr>
-              <td style="padding:40px 40px 8px 40px;" align="center">
-                <span style="font-family:'Exo','Segoe UI',Helvetica,Arial,sans-serif; font-size:18px; letter-spacing:-0.025em; color:#fafafa;">
-                  CHROMA<b style="color:#cdf29c; font-weight:900;">FORGE</b>
-                </span>
+              <td style="padding:0 0 24px 0;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td width="36" style="padding:0 10px 0 0;"><img src="https://chromaforge.app/email/logo.png" width="36" height="36" alt="" style="display:block; border:0;" /></td>
+                    <td style="font-family:Archivo,'Arial Black',Arial,Helvetica,sans-serif; font-size:19px; font-weight:800; font-stretch:122%; line-height:1; color:#131313;">Chromaforge</td>
+                  </tr>
+                </table>
               </td>
             </tr>
             <tr>
-              <td style="padding:24px 40px 0 40px;" align="center">
-                <h1 style="margin:0; font-family:'Exo','Segoe UI',Helvetica,Arial,sans-serif; font-weight:700; font-size:24px; line-height:1.3; color:#fafafa;">
-                  Confirm your email address
-                </h1>
+              <td style="padding:0;">
+                <img src="https://chromaforge.app/email/thermal-quark.jpg" width="560" alt="Thermal Quark, an artwork made on Chromaforge" style="display:block; width:100%; max-width:560px; height:auto; border:0; background-color:#CEE9FF; color:#131313; font-family:Archivo,Arial,Helvetica,sans-serif; font-size:13px;" />
               </td>
             </tr>
             <tr>
-              <td style="padding:16px 40px 0 40px;" align="center">
-                <p style="margin:0; font-family:'Quicksand','Segoe UI',Helvetica,Arial,sans-serif; font-size:15px; line-height:1.6; color:#b7b2c1;">
-                  You're one click away from generating and printing your first piece.
-                  Confirm this email address to finish setting up your Chromaforge&nbsp;account.
-                </p>
+              <td style="padding:0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" aria-hidden="true"><tr><td width="34%" height="10" bgcolor="#0DD0FF" style="height:10px; line-height:10px; font-size:0; background-color:#0DD0FF;">&nbsp;</td><td width="22%" height="10" bgcolor="#752DFF" style="height:10px; line-height:10px; font-size:0; background-color:#752DFF;">&nbsp;</td><td width="18%" height="10" bgcolor="#CEE9FF" style="height:10px; line-height:10px; font-size:0; background-color:#CEE9FF;">&nbsp;</td><td width="14%" height="10" bgcolor="#001784" style="height:10px; line-height:10px; font-size:0; background-color:#001784;">&nbsp;</td><td width="12%" height="10" bgcolor="#D3F292" style="height:10px; line-height:10px; font-size:0; background-color:#D3F292;">&nbsp;</td></tr></table>
               </td>
             </tr>
             <tr>
-              <td style="padding:32px 40px 0 40px;" align="center">
-                <!--[if mso]>
-                <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ .ConfirmationURL }}" style="height:52px;v-text-anchor:middle;width:280px;" arcsize="15%" strokecolor="#e6008c" fillcolor="#e6008c">
-                <w:anchorlock/>
-                <center style="color:#ffffff;font-family:sans-serif;font-size:13px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">Confirm email address</center>
-                </v:roundrect>
-                <![endif]-->
-                <!--[if !mso]><!-->
-                <a href="{{ .ConfirmationURL }}"
-                  style="display:inline-block; padding:16px 36px; background-color:#e6008c; background-image:linear-gradient(42deg,#2c024d,#e6008c); border-radius:8px; font-family:'Quicksand','Segoe UI',Helvetica,Arial,sans-serif; font-weight:700; font-size:13px; letter-spacing:0.12em; text-transform:uppercase; color:#ffffff; text-decoration:none;">
-                  Confirm email address
-                </a>
-                <!--<![endif]-->
+              <td style="padding:8px 0 0 0; font-family:'JetBrains Mono',Menlo,Consolas,monospace; font-size:12px; line-height:1.4; color:#63635e;">
+                Thermal Quark &nbsp;9d5e5o31
               </td>
             </tr>
             <tr>
-              <td style="padding:28px 40px 0 40px;" align="center">
-                <p style="margin:0; font-family:'Quicksand','Segoe UI',Helvetica,Arial,sans-serif; font-size:12px; line-height:1.6; color:#726d7d;">
-                  Or paste this link into your browser:<br />
-                  <a href="{{ .ConfirmationURL }}" style="color:#2cd8fe; word-break:break-all;">{{ .ConfirmationURL }}</a>
-                </p>
+              <td style="padding:32px 0 0 0;">
+                <h1 class="title" style="margin:0; font-family:Archivo,'Arial Black',Arial,Helvetica,sans-serif; font-size:34px; font-weight:850; font-stretch:122%; line-height:1.08; color:#131313;">Confirm your email</h1>
               </td>
             </tr>
             <tr>
-              <td style="padding:32px 40px 40px 40px;" align="center">
-                <div style="width:100%; height:1px; background-color:#2a2436; margin-bottom:24px;"></div>
-                <p style="margin:0; font-family:'Quicksand','Segoe UI',Helvetica,Arial,sans-serif; font-size:12px; line-height:1.6; color:#726d7d;">
-                  If you didn't create a Chromaforge account, you can safely ignore this&nbsp;email.
-                </p>
+              <td style="padding:14px 0 0 0; font-family:Archivo,Arial,Helvetica,sans-serif; font-size:16px; line-height:1.5; color:#131313;">
+                One press and your account is ready. Everything you save is kept there, and you can print any of it.
               </td>
             </tr>
-          </table>
-          <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px; width:100%;">
             <tr>
-              <td style="padding:20px 40px;" align="center">
-                <p style="margin:0; font-family:'Quicksand','Segoe UI',Helvetica,Arial,sans-serif; font-size:11px; color:#4a4553;">
-                  chromaforge.app
-                </p>
+              <td style="padding:28px 0 0 0;">
+                <table role="presentation" class="button" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td bgcolor="#0DD0FF" style="background-color:#0DD0FF;">
+                      <a href="{{ .ConfirmationURL }}" style="display:inline-block; padding:19px 24px; font-family:Archivo,'Arial Black',Arial,Helvetica,sans-serif; font-size:20px; font-weight:750; font-stretch:118%; line-height:1.1; color:#0c0c0e; text-decoration:none;">Confirm email</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 0 0 0; font-family:Archivo,Arial,Helvetica,sans-serif; font-size:14px; line-height:1.5; color:#63635e;">
+                Button not working? Paste this into your browser:<br />
+                <a href="{{ .ConfirmationURL }}" style="color:#131313; text-decoration:underline; word-break:break-all;">{{ .ConfirmationURL }}</a>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px 0 0 0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="border-top:1px solid #c9c9c2; padding:16px 0 0 0; font-family:Archivo,Arial,Helvetica,sans-serif; font-size:14px; line-height:1.5; color:#63635e;">
+                      Didn&rsquo;t sign up? You can ignore this email.<br />
+                      Questions? Write to <a href="mailto:support@chromaforge.app" style="color:#131313; text-decoration:underline;">support@chromaforge.app</a>.
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
           </table>

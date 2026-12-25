@@ -5,6 +5,15 @@ Working list for Aaron + Claude, written after the full pre-launch review on 202
 hardening"). Check items off / delete sections as they land — like CLAUDE.md, this file
 tracks what's true now, not history.
 
+## At v2 launch: the emails (2026-12-25)
+
+- [ ] AFTER v2 is on chromaforge.app (their pictures are `public/email/`, which only goes live then): paste
+      `supabase/templates/confirmation.html` and `recovery.html` into Supabase > Authentication > Emails >
+      Templates ("Confirm signup", subject "Confirm your email"; "Reset password", subject "Reset your
+      password"). Check the sender name reads "Chromaforge". Send yourself one of each.
+- [ ] Stripe > Settings > Branding: logo and colors to match v2 (receipts and the checkout page).
+- [ ] Printful > store settings: are customer shipping emails on? The API cannot say.
+
 ## v2 — where it stands (2026-12-24)
 
 Every page is rebuilt in the Proof style on branch `v2` and up at https://v2.chromaforge.app
