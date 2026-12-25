@@ -129,6 +129,26 @@ const visit = async (init, answer) => {
   await close();
 }
 {
+  // Safari, some days: it says it plays, and its clock stands still
+  const { p, asked, until, press, close } = await visit(() => {
+    const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+    Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+      set: real.set,
+      get() {
+        return this.currentSrc.startsWith('blob:') ? 0 : real.get.call(this);
+      }
+    });
+  });
+  await press();
+  ok(
+    'a stream that stands still: the plain file takes over',
+    await until(f => f.phase === 'on' && f.at > 0.5)
+  );
+  ok('having tried the stream', asked[0] === 'stream' && asked.includes('plain'), asked);
+  ok('and it can be paused', (await p.locator('.player .btn').first().innerText()) === 'Pause');
+  await close();
+}
+{
   // An iPhone
   const { asked, until, press, close } = await visit(() => delete window.MediaSource);
   await press();

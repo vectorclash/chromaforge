@@ -25,6 +25,10 @@ const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 const loadedTo = v => (v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0);
 // A seek stops this short of what has come down: the frames after the one shown have to be there too
 const EDGE = 0.6;
+// Safari can say a stream plays while its clock stands still, sound and picture together, whatever the film
+// (2026-12-25, its reason unknown). Stood still this long, in ms, it gets the plain file, for the rest of the visit.
+const STUCK = 700;
+let noStream = false;
 const [COLS, ROWS] = [32, 18];
 
 export default function Film() {
@@ -48,24 +52,29 @@ export default function Film() {
     live.detach?.();
     live.detach = null;
     live.streamed = false;
+    const at = video.current.currentTime;
     video.current.src = `${FILES}/${pick().name}.mp4`;
+    // From where it was
+    if (at) video.current.currentTime = at;
     go();
   };
   const load = () => {
     const v = video.current;
     const { name, type } = pick();
     live.detach?.();
-    if (!canStream(type)) return plain();
+    if (noStream || !canStream(type)) return plain();
     live.streamed = true;
     live.detach = streamInto(v, `${FILES}/${name}-stream.mp4`, type, { onFail: plain });
     return go();
   };
-  const go = () => video.current.play().catch(() => {});
+  // Refused, it is there to be pressed again
+  const go = () => video.current.play().catch(e => e.name === 'NotAllowedError' && moving());
   const start = () => {
     track('home_section', { section: 'film_play' }, { once: 'home_section:film_play' });
     setFailed(false);
     setWaiting(true);
     setPhase('opening');
+    live.moved = false;
     live.covered = performance.now() + (calm() ? 0 : COVER * tempo());
     // Within the press: that is what lets it have sound
     if (failed || !video.current.currentSrc) load();
@@ -80,8 +89,9 @@ export default function Film() {
 
   // It moves. The still goes once all of it is covered.
   const moving = () => {
+    if (live.moved) return;
+    live.moved = true;
     setWaiting(false);
-    if (phase !== 'opening') return;
     clearTimeout(live.timer);
     live.timer = setTimeout(() => setPhase('on'), Math.max(0, live.covered - performance.now()));
   };
@@ -152,6 +162,17 @@ export default function Film() {
     const tick = () => {
       const v = video.current;
       if (!live.held) show(live.next ?? v.currentTime);
+      const now = performance.now();
+      if (v.currentTime !== live.at || v.paused || v.seeking || v.readyState < 3) {
+        if (!v.paused && !v.seeking && v.currentTime > live.at && v.currentTime < LENGTH - 1)
+          moving();
+        live.at = v.currentTime;
+        live.since = now;
+      } else if (live.streamed && now - live.since > STUCK) {
+        noStream = true;
+        setWaiting(true);
+        plain();
+      }
       rule.current?.style.setProperty(
         '--loaded',
         `${live.streamed ? clamp01(loadedTo(v) / LENGTH) * 100 : 0}%`
@@ -223,7 +244,7 @@ export default function Film() {
             onClick={() => phase === 'on' && toggle()}
             onPlay={heard}
             onPause={heard}
-            onPlaying={moving}
+            onPlaying={() => setWaiting(false)}
             onWaiting={() => setWaiting(true)}
             onCanPlay={() => setWaiting(false)}
             onSeeked={seeked}
