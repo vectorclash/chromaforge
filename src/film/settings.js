@@ -5,7 +5,7 @@
 // the camera knocked back a hit at a time until everything just made is hanging in a wall.
 import { generateArtwork } from '../render/generateArtwork';
 import { drawNebula, prepareNebula } from '../render/nebula';
-import { PALETTE_PRESETS } from './palettes';
+import { PALETTE_PRESETS, YOURS as YOUR_COLORS } from './palettes';
 import { drawLayeredStar } from '../render/starLayers';
 import {
   H,
@@ -85,7 +85,7 @@ export async function createSettings({ design, press, bpm, opening }) {
   for (const { name, colors } of PALETTE_PRESETS)
     palettes.push({ ...(await makePiece(vary({}, colors), W, H)), name, colors });
   const named = n => palettes.find(p => p.name === n);
-  const turns = ['Aurora', 'Plasma', 'Solar', 'Glacial', 'Spectrum'].map(named);
+  const turns = ['Aurora', 'Plasma', 'Lagoon', 'Eclipse', 'Glacial'].map(named);
   const drawn = [];
   for (const [at, nebulaStyle, label] of [
     [78, 'contours', 'CONTOURS'],
@@ -121,7 +121,7 @@ export async function createSettings({ design, press, bpm, opening }) {
   const mine = await makePiece(
     vary(
       { style: 'golden', coherence: 0.75, nebulaStyle: 'halftone', nebulaFront: true },
-      named('Plasma').colors
+      YOUR_COLORS
     ),
     W,
     H
@@ -451,7 +451,7 @@ export async function createSettings({ design, press, bpm, opening }) {
   const pool = [...styles, ...steps, ...palettes, ...drawn].map(p => small(p.art));
   const mineSmall = small(mine.art);
   const first = small(opening.piece.art);
-  const [key] = inksOf(named('Plasma').colors);
+  const [key] = inksOf(YOUR_COLORS);
   const GAP = 60;
   const wall = (g, b, t, at) => {
     flood(g, BLACK);
