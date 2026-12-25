@@ -18,6 +18,9 @@
 //     changes invalidate pocketCrop math and print-render sizing, so they must be
 //     reviewed by a human, then the baseline regenerated deliberately:
 //       node scripts/check-printful-catalog.mjs --write-baseline
+//     A print file missing from the baseline fails too: it belongs to a new option.
+// New variants that share an old print file are caught by scripts/check-instant-coverage.mjs,
+// which the same workflow runs.
 // Checks 5 and 6 are GONE as of 2026-08-21, and nothing replaces them. They asserted that
 // every configured mockup style id still existed, and that the pair a given variant resolved
 // to was not restricted away from it -- the pillow failure mode. The move to the v1 mockup
@@ -125,6 +128,11 @@ for (const [idStr, cfg] of Object.entries(PRODUCT_MOCKUP_CONFIG)) {
         if (dims[pfId] !== size) {
           fail(`product ${id}: printfile ${pfId} dimensions changed ${size} -> ${dims[pfId] ?? 'GONE'}`);
         }
+      }
+      // The other direction: a print file we have never seen means a new option with its own shape
+      // (the iPhone Duo case, 2026-12-25, which went unnoticed because only the loop above existed).
+      for (const [pfId, size] of Object.entries(dims)) {
+        if (!(pfId in expected)) fail(`product ${id}: new printfile ${pfId} (${size}), not in the baseline`);
       }
     }
   }

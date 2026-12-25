@@ -858,6 +858,51 @@
         }
       }
     },
+    "v53192": {
+      "variantId": 53192,
+      "variants": [
+        53192
+      ],
+      "stitch": null,
+      "default": false,
+      "placements": [
+        {
+          "key": "default",
+          "printfileId": 3581,
+          "width": 1712,
+          "height": 2220
+        }
+      ],
+      "views": {
+        "104248": {
+          "name": "default",
+          "group": null,
+          "width": 1000,
+          "height": 1000,
+          "crop": [
+            80,
+            191,
+            417,
+            621
+          ],
+          "half": [
+            209,
+            311
+          ],
+          "shown": [
+            0
+          ],
+          "files": {
+            "place": "v53192-104248-place-680c0e3a52.png",
+            "uvplace": "v53192-104248-uvplace-35f0432a76.png",
+            "uv": "v53192-104248-uv-88946886cd.png",
+            "base": "v53192-104248-base-41e9831917.webp",
+            "gain": "v53192-104248-gain-c0652dee8f.webp",
+            "gamma": "v53192-104248-gamma-a6659941ea.webp"
+          }
+        }
+      }
+    },
     "v20318": {
       "variantId": 20318,
       "variants": [
@@ -1621,6 +1666,51 @@
             "base": "v53191-100951-base-1cfa70a328.webp",
             "gain": "v53191-100951-gain-48bc665eb5.webp",
             "gamma": "v53191-100951-gamma-d95d7dd6ff.webp"
+          }
+        }
+      }
+    },
+    "v53193": {
+      "variantId": 53193,
+      "variants": [
+        53193
+      ],
+      "stitch": null,
+      "default": false,
+      "placements": [
+        {
+          "key": "default",
+          "printfileId": 3581,
+          "width": 1712,
+          "height": 2220
+        }
+      ],
+      "views": {
+        "104248": {
+          "name": "default",
+          "group": null,
+          "width": 1000,
+          "height": 1000,
+          "crop": [
+            80,
+            191,
+            417,
+            621
+          ],
+          "half": [
+            209,
+            311
+          ],
+          "shown": [
+            0
+          ],
+          "files": {
+            "place": "v53192-104248-place-680c0e3a52.png",
+            "uv": "v53192-104248-uv-88946886cd.png",
+            "uvplace": "v53192-104248-uvplace-35f0432a76.png",
+            "base": "v53193-104248-base-a00aec9c69.webp",
+            "gain": "v53193-104248-gain-18b72475fa.webp",
+            "gamma": "v53193-104248-gamma-ab9f0127c4.webp"
           }
         }
       }

@@ -3,12 +3,16 @@
 // Printful), matched with the app's own instantConfigFor rule against src/lib/instantMockupIndex.js.
 // A captured set not yet decoded counts as "in flight". Exits 1 if anything is missing.
 //
-//   node scripts/check-instant-coverage.mjs        # needs PRINTFUL_API_KEY in .env.local
+// Runs daily in .github/workflows/printful-catalog-check.yml, so a new option at Printful (a phone
+// model, a size, a colour) sends an email instead of waiting for someone to spot it in the shop.
+//
+//   node scripts/check-instant-coverage.mjs        # needs PRINTFUL_API_KEY (env or .env.local)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-for (const line of fs.readFileSync(`${ROOT}/.env.local`, 'utf8').split('\n')) {
+const envFile = `${ROOT}/.env.local`; // absent in GitHub Actions, where the key is a secret
+for (const line of fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8').split('\n') : []) {
   const m = line.match(/^([A-Z_]+)=(.*)$/);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim();
 }
@@ -17,7 +21,9 @@ const src = fs.readFileSync(`${ROOT}/src/lib/printful.js`, 'utf8');
 const ids = [...src.slice(src.indexOf('STARTER_PRODUCT_IDS = ['), src.indexOf('];', src.indexOf('STARTER_PRODUCT_IDS = ['))).matchAll(/\n\s*(\d+),/g)].map(m => Number(m[1]));
 const rows = [];
 for (const pid of ids) {
-  const r = (await (await fetch(`https://api.printful.com/products/${pid}`, { headers: { Authorization: `Bearer ${process.env.PRINTFUL_API_KEY}` } })).json()).result;
+  const res = await fetch(`https://api.printful.com/products/${pid}`, { headers: { Authorization: `Bearer ${process.env.PRINTFUL_API_KEY}` } });
+  if (!res.ok) throw new Error(`product ${pid}: Printful answered ${res.status}`);
+  const r = (await res.json()).result;
   const stitchOpt = (r.product.options || []).find(o => o.id === 'stitch_color');
   const stitches = stitchOpt ? Object.keys(stitchOpt.values || {}) : [null];
   const configs = INSTANT_MOCKUPS[String(pid)]?.configs || [];
