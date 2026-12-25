@@ -21,8 +21,16 @@ import {
 // idle preview still redrew the whole flight every animation frame).
 // Draws of one unchanged moment before a still preview stops redrawing (see the tick below).
 const SETTLE_FRAMES = 8;
-// `text`: the Flight mode's Blocks text ({ title }), drawn on a full-size layer over the flight.
-export function FlightPlayer({ design, options, width, height, clock = null, frozen = false, text = null }) {
+// `text`: the Flight mode's words ({ title }), drawn on a full-size layer over the flight.
+export function FlightPlayer({
+  design,
+  options,
+  width,
+  height,
+  clock = null,
+  frozen = false,
+  text = null
+}) {
   const host = useRef(null);
   const [error, setError] = useState(null);
   const clockRef = useRef(clock);
@@ -50,7 +58,13 @@ export function FlightPlayer({ design, options, width, height, clock = null, fro
           layer = document.createElement('canvas');
           layer.width = width;
           layer.height = height;
-          Object.assign(layer.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
+          Object.assign(layer.style, {
+            position: 'absolute',
+            inset: '0',
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none'
+          });
           host.current?.appendChild(layer);
         }
         const drawFrame = t => {
@@ -93,7 +107,7 @@ export function FlightPlayer({ design, options, width, height, clock = null, fro
   return (
     <div ref={host} className="absolute inset-0">
       {error && (
-        <p className="flex h-full items-center justify-center p-6 text-center text-sm text-red-300">
+        <p className="flex h-full items-center justify-center p-6 text-center text-sm ad-wrong">
           {error}
         </p>
       )}
@@ -169,24 +183,24 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
   return (
     <div className="flex w-full flex-col items-center gap-3">
       <div
-        className="w-[min(100%,calc(70dvh*0.8))] overflow-hidden rounded-xl bg-black shadow-2xl"
+        className="w-[min(100%,calc(70dvh*0.8))] overflow-hidden bg-black "
         style={{ maxWidth: 600 }}
       >
         {showIg && (
-          <div className="flex items-center gap-2.5 px-3 py-2.5 text-sm font-bold text-white">
-            <span className="h-7 w-7 rounded-full bg-gradient-to-br from-fuchsia-500 to-amber-300" />
+          <div className="flex items-center gap-2.5 px-3 py-2.5 text-sm font-bold text-(--fg)">
+            <span className="h-7 w-7  bg-gradient-to-br from-fuchsia-500 to-amber-300" />
             chromaforge.app
-            <span className="ml-auto tracking-widest text-neutral-500">···</span>
+            <span className="ml-auto text-(--dim)">···</span>
           </div>
         )}
         <div className="relative isolate" style={{ aspectRatio: `${FEED_W} / ${FEED_H}` }}>
           {!design && (
-            <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-neutral-400">
-              Choose a design to start.
+            <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-(--dim)">
+              Choose a piece to start.
             </p>
           )}
           {design && !slide && (
-            <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-neutral-400">
+            <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-(--dim)">
               Add a slide.
             </p>
           )}
@@ -206,14 +220,14 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
             />
           )}
           {design && slide && slide.type !== 'flight' && !shown && (
-            <p className="absolute left-3 top-3 rounded bg-black/60 px-2 py-1 text-xs text-neutral-300">
+            <p className="absolute left-3 top-3  bg-black/60 text-white px-2 py-1 text-xs text-(--dim)">
               {slide.type === 'photo' && !images.get(slide.url)
                 ? 'Loading the photo…'
                 : 'Rendering…'}
             </p>
           )}
           {n > 1 && (
-            <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-bold tabular-nums text-white">
+            <span className="absolute right-3 top-3  bg-black/60 text-white px-2.5 py-0.5 text-xs font-bold tabular-nums text-(--fg)">
               {index + 1}/{n}
             </span>
           )}
@@ -222,7 +236,7 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
               type="button"
               onClick={() => onIndex(index - 1)}
               aria-label="Previous slide"
-              className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 font-black text-black"
+              className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center bg-(--raise) font-black text-(--bg)!"
             >
               ‹
             </button>
@@ -232,7 +246,7 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
               type="button"
               onClick={() => onIndex(index + 1)}
               aria-label="Next slide"
-              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 font-black text-black"
+              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center bg-(--raise) font-black text-(--bg)!"
             >
               ›
             </button>
@@ -256,19 +270,19 @@ export default function FeedPreview({ slides, design, images, index, onIndex, sh
                 type="button"
                 aria-label={`Slide ${i + 1}`}
                 onClick={() => onIndex(i)}
-                className={`h-1.5 w-1.5 rounded-full ${i === index ? 'bg-sky-400' : 'bg-neutral-600'}`}
+                className={`h-1.5 w-1.5  ${i === index ? 'bg-(--fg)' : 'bg-(--line)'}`}
               />
             ))}
         </div>
       </div>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-(--dim)">
         {slide?.type === 'flight'
           ? `Flight clip: a ${flightOptions(slide, design).seconds}s loop, rendered in full when you export or post.`
           : showIg
             ? 'The dashed lines show the 3:4 crop the profile grid uses.'
             : ' '}
       </p>
-      {failed && <p className="text-xs text-red-300">A slide failed to render: {failed}</p>}
+      {failed && <p className="text-xs ad-wrong">A slide failed to render: {failed}</p>}
     </div>
   );
 }

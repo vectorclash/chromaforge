@@ -2,7 +2,6 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import '../tailwind.css';
-import '../styles/components.css';
 import './adBuilder.css';
 import { AuthProvider } from '../context/AuthContext';
 import { StudioProvider } from '../context/StudioContext';

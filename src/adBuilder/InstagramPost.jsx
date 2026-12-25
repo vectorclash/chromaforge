@@ -1,8 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import Button from '../components/ui/Button';
-import Toggle from '../components/ui/Toggle';
-import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { Button, Confirm, Toggle } from './ui';
 
 // Posts to @chromaforge.app through the dev server (scripts/ad-builder-instagram.mjs), which holds
 // the token and does the uploading: a Reel (whose cover is the frame under the playhead, as with
@@ -35,7 +32,7 @@ const DashboardLink = () => (
     href={DEVELOPER_DASHBOARD}
     target="_blank"
     rel="noreferrer"
-    className="underline underline-offset-2 hover:text-white"
+    className="underline underline-offset-2 hover:text-(--fg)"
   >
     Open the Meta developer dashboard
   </a>
@@ -52,17 +49,14 @@ const when = iso =>
 const NOUN = { reel: 'Reel', image: 'image', carousel: 'carousel' };
 
 const TONES = {
-  neutral: 'border-white/15 bg-white/5',
-  success: 'border-[#d1ff1a]/50 bg-[#d1ff1a]/10',
-  error: 'border-red-400/40 bg-red-500/10 text-red-200'
+  neutral: 'border-(--line) bg-(--raise)',
+  success: 'border-(--fg)/50 bg-(--fg)/10',
+  error: 'border-(--line) bg-(--raise) ad-wrong'
 };
 
 function Card({ tone = 'neutral', children, cardRef = undefined }) {
   return (
-    <div
-      ref={cardRef}
-      className={`mt-4 animate-fade-in rounded-lg border p-3 text-sm ${TONES[tone]}`}
-    >
+    <div ref={cardRef} className={`mt-4 animate-fade-in border p-3 text-sm ${TONES[tone]}`}>
       {children}
     </div>
   );
@@ -73,7 +67,7 @@ function Row({ label, hint, on, onToggle, disabled }) {
     <div className="flex items-start justify-between gap-3">
       <div>
         <p className="text-sm">{label}</p>
-        <p className="text-xs text-neutral-500">{hint}</p>
+        <p className="text-xs text-(--dim)">{hint}</p>
       </div>
       <Toggle
         className="shrink-0"
@@ -183,16 +177,16 @@ export default function InstagramPost({
   };
 
   return (
-    <div className="mt-5 border-t border-white/10 pt-4">
+    <div className="mt-5 border-t border-(--line) pt-4">
       <div className="flex items-baseline justify-between">
-        <h3 className="text-sm font-semibold text-white">Post to Instagram</h3>
-        <button type="button" onClick={check} className="text-xs text-neutral-500 hover:text-white">
+        <h3 className="text-sm font-semibold text-(--fg)">Post to Instagram</h3>
+        <button type="button" onClick={check} className="text-xs text-(--dim) hover:text-(--fg)">
           {setup ? 'Check again' : 'Checking…'}
         </button>
       </div>
 
       {setup && !ready && (
-        <ul className="mt-2 list-disc pl-4 text-xs text-amber-300/90">
+        <ul className="mt-2 list-disc pl-4 text-xs ad-wrong/90">
           {!setup.token && <li>Add INSTAGRAM_ACCESS_TOKEN to .env.local, then Check again.</li>}
           {setup.token && !setup.account && (
             <li>
@@ -204,7 +198,7 @@ export default function InstagramPost({
         </ul>
       )}
       {ready && (
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-(--dim)">
           As @{setup.account}
           {setup.quota &&
             ` · ${setup.quota.used} of ${setup.quota.total} API posts used in the last 24h`}
@@ -238,9 +232,7 @@ export default function InstagramPost({
         >
           {stage ? 'Posting…' : `Post ${NOUN[kind]}`}
         </Button>
-        {kind === 'reel' && (
-          <p className="mt-2 text-center text-xs text-neutral-500">{coverNote}</p>
-        )}
+        {kind === 'reel' && <p className="mt-2 text-center text-xs text-(--dim)">{coverNote}</p>}
       </div>
       {blocked && <Card tone="error">{blocked}</Card>}
       {tooShort && (
@@ -254,18 +246,18 @@ export default function InstagramPost({
 
       {stage && (
         <Card cardRef={stageCard}>
-          <p className="text-sm text-white">{progress ? progress.label : stage}</p>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
+          <p className="text-sm text-(--fg)">{progress ? progress.label : stage}</p>
+          <div className="mt-2 h-1 overflow-hidden bg-(--raise)">
             {progress && progress.progress > 0 ? (
               <div
-                className="h-full rounded-full bg-[#d1ff1a] transition-[width] duration-300"
+                className="h-full bg-(--fg) transition-[width] duration-300"
                 style={{ width: `${Math.round(progress.progress * 100)}%` }}
               />
             ) : (
-              <div className="h-full w-full animate-pulse rounded-full bg-[#d1ff1a]/50" />
+              <div className="h-full w-full animate-pulse bg-(--fg)/50" />
             )}
           </div>
-          <p className="mt-2 text-xs text-neutral-500">
+          <p className="mt-2 text-xs text-(--dim)">
             Usually 1&ndash;3 minutes. Keep this tab open.
           </p>
         </Card>
@@ -283,10 +275,10 @@ export default function InstagramPost({
       )}
       {result && !result.error && (
         <Card tone="success" cardRef={resultCard}>
-          <p className="flex items-center gap-2 text-sm font-semibold text-white">
+          <p className="flex items-center gap-2 text-sm font-semibold text-(--fg)">
             <span
               aria-hidden="true"
-              className="flex h-5 w-5 items-center justify-center rounded-full bg-[#d1ff1a] text-xs text-black"
+              className="flex h-5 w-5 items-center justify-center bg-(--fg) text-xs text-(--bg)!"
             >
               ✓
             </span>
@@ -297,36 +289,32 @@ export default function InstagramPost({
               href={result.permalink}
               target="_blank"
               rel="noreferrer"
-              className="mt-3 inline-block rounded-md bg-[#d1ff1a] px-3 py-1.5 text-sm font-semibold text-black hover:bg-white"
+              className="mt-3 inline-block bg-(--fg) px-3 py-1.5 text-sm font-semibold text-(--bg)! hover:bg-(--fg)"
             >
               Open on Instagram ↗
             </a>
           )}
-          {result.note && <p className="mt-2 text-xs text-amber-300/90">{result.note}</p>}
+          {result.note && <p className="mt-2 text-xs ad-wrong/90">{result.note}</p>}
         </Card>
       )}
 
       {posted.length > 0 && (
         <div className="mt-5">
-          <p className="text-xs font-semibold tracking-wide text-neutral-400 uppercase">
-            Posted from this ad
-          </p>
+          <p className="text-xs font-semibold text-(--dim) ">Posted from this ad</p>
           <ul className="mt-2 flex flex-col gap-1.5">
             {[...posted].reverse().map(p => (
               <li key={p.at} className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-neutral-300">
+                <span className="text-(--dim)">
                   {when(p.at)}
-                  {p.kind && p.kind !== 'reel' && (
-                    <span className="text-neutral-500"> · {p.kind}</span>
-                  )}
-                  {p.trial && <span className="text-neutral-500"> · trial</span>}
+                  {p.kind && p.kind !== 'reel' && <span className="text-(--dim)"> · {p.kind}</span>}
+                  {p.trial && <span className="text-(--dim)"> · trial</span>}
                 </span>
                 {p.permalink && (
                   <a
                     href={p.permalink}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-neutral-400 underline hover:text-white"
+                    className="text-xs text-(--dim) underline hover:text-(--fg)"
                   >
                     View ↗
                   </a>
@@ -341,20 +329,17 @@ export default function InstagramPost({
           AdBuilder), which makes it the containing block of anything fixed inside it. In place,
           the "full-screen" dialog sat at the top of the panel's scrolled content, and its
           autofocused button scrolled the panel up to it -- the jump back to the top on Post. */}
-      {createPortal(
-        <ConfirmDialog
-          open={confirming}
+      {confirming && (
+        <Confirm
           title={`Post this ${NOUN[kind]}?`}
-          message={
-            posted.length
-              ? 'This has been posted before. It goes out publicly to @chromaforge.app again, and can only be deleted from the app.'
-              : 'It goes out publicly to @chromaforge.app, and can only be deleted from the app.'
-          }
           confirmLabel="Post"
           onConfirm={post}
           onCancel={() => setConfirming(false)}
-        />,
-        document.body
+        >
+          {posted.length
+            ? 'This has been posted before. It goes out publicly to @chromaforge.app again, and can only be deleted from the app.'
+            : 'It goes out publicly to @chromaforge.app, and can only be deleted from the app.'}
+        </Confirm>
       )}
     </div>
   );

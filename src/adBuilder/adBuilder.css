@@ -1,49 +1,284 @@
-/* The ad builder's scroll areas show their scrollbar all the time, so a list says how far it goes.
-   macOS hides scrollbars until something scrolls, which left the saved-designs grid with no sign
-   that dozens of designs sat below the first three rows. Styled like ScrollStrip's bar (a faint 4px-ish
-   track, the interactive colour for the thumb) so the vertical and horizontal ones read as one.
+/* The ad builder, on the site's paper: its colors, type and parts come from src/v2 (V2Root, parts.jsx). */
+.v2[data-page='ads'] {
+  --panel: 440px;
+  display: grid;
+  grid-template-columns: var(--panel) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+#ad-top {
+  position: absolute;
+}
+.v2[data-page='ads'] > main {
+  grid-area: 2 / 2;
+  min-height: 0;
+  overflow: auto;
+}
+.ad-top-bar {
+  grid-area: 1 / 1 / 2 / -1;
+  display: grid;
+  grid-template-columns: calc(var(--panel) - var(--s5)) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--s5);
+  min-height: 60px;
+  padding: 0 var(--s5);
+  border-bottom: 1px solid var(--line);
+}
+.ad-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ad-brand img {
+  width: 28px;
+}
+.v2 .ad-brand h1 {
+  font: var(--t-part);
+  font-stretch: var(--w-part);
+  font-size: 18px;
+}
+.ad-top-bar .tabs {
+  justify-self: center;
+  border: 0;
+}
+.v2 .ad-top-bar .tabs button {
+  min-height: 59px;
+  font-size: 15px;
+}
+.ad-file {
+  display: flex;
+  gap: var(--s2);
+}
+.ad-file input {
+  width: 200px;
+}
+.ad-file select {
+  width: 130px;
+}
+.ad-notice {
+  position: fixed;
+  z-index: 60;
+  left: var(--s5);
+  bottom: var(--s5);
+  max-width: 460px;
+  padding: var(--s3) var(--s4);
+  background: var(--fg);
+  color: var(--bg);
+  font: var(--t-label);
+}
 
-   A styled ::-webkit-scrollbar is never an overlay scrollbar, which is what keeps it visible in
-   Chrome and Safari. Firefox has no such selector and takes the standard properties instead --
-   behind @supports, because Chrome IGNORES its ::-webkit-scrollbar styles once scrollbar-color is
-   set on the same element. */
-.ad-scroll::-webkit-scrollbar {
-  width: 6px;
+/* what is typed in, and what is picked from */
+.v2[data-page='ads'] :is(input:not([type='range'], [type='checkbox']), select, textarea) {
+  min-height: 38px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--fg);
+  font: var(--t-label);
 }
-.ad-scroll::-webkit-scrollbar-track {
-  background: rgba(250, 250, 250, 0.1);
-  border-radius: 3px;
+.v2[data-page='ads'] textarea:not([type='range'], [type='checkbox']) {
+  min-height: 104px;
+  padding: var(--s2) var(--s3);
+  font: var(--t-body);
 }
-.ad-scroll::-webkit-scrollbar-thumb {
-  background: var(--color-interactive, #2cd8fe);
-  border-radius: 3px;
+.v2[data-page='ads'] select:not([type='range'], [type='checkbox']) {
+  appearance: none;
+  padding-right: 28px;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  background-position:
+    calc(100% - 17px) 54%,
+    calc(100% - 12px) 54%;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--fg) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--fg) 50%);
+  text-overflow: ellipsis;
 }
-.ad-scroll::-webkit-scrollbar-thumb:hover {
-  background: #7fe8ff;
+.v2[data-page='ads'] :is(input, select, textarea):is(:hover, :focus) {
+  border-color: var(--fg);
 }
-@supports not selector(::-webkit-scrollbar) {
-  .ad-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-interactive, #2cd8fe) rgba(250, 250, 250, 0.1);
-  }
+.v2[data-page='ads'] ::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+.v2[data-page='ads'] input[type='checkbox'] {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1px solid var(--fg);
+  cursor: pointer;
+}
+.v2[data-page='ads'] input[type='checkbox']:checked {
+  background: linear-gradient(var(--fg), var(--fg)) center / 8px 8px no-repeat;
+}
+.v2[data-page='ads'] input[type='range'] {
+  appearance: none;
+  height: 28px;
+  background: linear-gradient(var(--fg), var(--fg)) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+.v2[data-page='ads'] input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 24px;
+  border: 0;
+  background: var(--fg);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.v2[data-page='ads'] input[type='range']::-moz-range-thumb {
+  width: 10px;
+  height: 24px;
+  border: 0;
+  border-radius: 0;
+  background: var(--fg);
+  box-shadow: 0 0 0 3px var(--bg);
 }
 
-/* ExportProgress: centred on the preview column (the window less the 440px panel). The bar takes
-   the wordmark hairline's spectrum (.cf-spectrum-line), drawn at the width of the whole track so it
-   reveals left to right rather than squashing. The phase with no measure (building, finishing the
-   file) runs a segment across instead. */
+.ad-btn {
+  display: inline-flex;
+}
+.ad-btn .btn {
+  flex: 1;
+}
+.v2 .ad-btn.sm .btn {
+  min-height: 38px;
+  padding: 0 var(--s3);
+}
+.v2 .ad-btn .btn-main {
+  min-height: 52px;
+  font-size: 19px;
+}
+.v2 .ad-btn.primary.sm .btn {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ad-check {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+.ad-check i {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--fg);
+  background: linear-gradient(var(--fg), var(--fg)) center / 0 0 no-repeat;
+  transition: background-size var(--d-glide) var(--glide);
+}
+.ad-check[aria-checked='true'] i {
+  background-size: 12px 12px;
+}
+.ad-seg {
+  display: flex;
+}
+.v2 .ad-seg button {
+  min-height: 34px;
+  padding: 0 var(--s2);
+  white-space: nowrap;
+  background: linear-gradient(var(--fg), var(--fg)) 0 0 / 0 100% no-repeat;
+  transition: background-size var(--d-glide) var(--glide);
+}
+.v2 .ad-seg [aria-pressed='true'] {
+  background-size: 100% 100%;
+  color: var(--bg);
+}
+.ad-seg button:not([aria-pressed='true']):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ad-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 42px;
+}
+.ad-row > span {
+  color: var(--dim);
+}
+.ad-wrong {
+  color: #b3180f;
+}
+
+/* the panel */
+.ad-panel {
+  grid-area: 2 / 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--line);
+}
+.ad-section {
+  padding: var(--s4) var(--s5) var(--s5);
+  border-bottom: 1px solid var(--line);
+}
+.ad-section > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 38px;
+  margin-bottom: var(--s2);
+}
+.v2 .ad-section h2 {
+  font: var(--t-part);
+  font-stretch: var(--w-part);
+}
+.v2[data-page='ads'] p {
+  line-height: 1.45;
+}
+.ad-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--fg) transparent;
+}
+
+/* the preview: laid on the paper with its crop marks and its colors, as in the studio */
+.ad-stage {
+  position: relative;
+}
+.ad-stage > .shares {
+  position: absolute;
+  inset: calc(100% + 12px) 0 auto;
+  height: 12px;
+}
+.ad-confirm {
+  width: min(420px, 100vw - 32px);
+  margin: auto;
+  padding: var(--s5);
+  border: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+.ad-confirm::backdrop {
+  background: rgb(19 19 19 / 0.6);
+}
+.ad-confirm > div {
+  margin: var(--s3) 0 var(--s5);
+}
+.ad-confirm footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+}
+.v2 .ad-confirm .btn {
+  min-height: 52px;
+}
+
+/* ExportProgress: over the top of the preview, in the piece's own accent */
 .export-progress {
   --export-progress-w: min(28rem, calc(100vw - 440px - 2rem));
   left: calc(440px + (100vw - 440px) / 2);
   width: var(--export-progress-w);
 }
 .export-progress-fill {
-  background: linear-gradient(90deg, #4c00ff, #ff0059, #ffbb00, #eaff00, #00e5ff);
-  background-size: calc(var(--export-progress-w) - 2rem) 100%; /* the track: the box less its px-4 */
-  background-repeat: no-repeat;
+  background: var(--accent);
 }
 .export-progress-indeterminate {
-  background: linear-gradient(90deg, transparent, #00e5ff, #ff0059, transparent);
+  background: var(--accent);
   animation: export-progress-sweep 1.2s ease-in-out infinite;
 }
 @keyframes export-progress-sweep {
@@ -59,5 +294,83 @@
     animation: none;
     width: 100%;
     opacity: 0.4;
+  }
+}
+
+/* ScrollStrip (components/ui), which is styled by whoever shows it */
+.scroll-strip-viewport {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 var(--fade-l, 0px),
+    #000 calc(100% - var(--fade-r, 0px)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 var(--fade-l, 0px),
+    #000 calc(100% - var(--fade-r, 0px)),
+    transparent 100%
+  );
+}
+.scroll-strip-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: none;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.scroll-strip-rail::-webkit-scrollbar {
+  display: none;
+}
+.scroll-strip-rail.is-draggable {
+  cursor: grab;
+}
+.scroll-strip-rail.is-dragging {
+  cursor: grabbing;
+  scroll-behavior: auto;
+}
+.scroll-strip-rail > * {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+}
+.scroll-strip-track {
+  position: relative;
+  margin-top: 2px;
+  padding: 11px 0;
+  cursor: grab;
+  touch-action: none;
+}
+.scroll-strip-track:active {
+  cursor: grabbing;
+}
+.scroll-strip-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 4px;
+  background: var(--line);
+}
+.scroll-strip-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 4px;
+  background: var(--fg);
+  transition: height 0.12s ease;
+}
+.scroll-strip-track:hover .scroll-strip-thumb,
+.scroll-strip-track:active .scroll-strip-thumb {
+  height: 7px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-strip-thumb {
+    transition: none;
   }
 }

@@ -28,15 +28,15 @@ export const SCENE_DURATION = 10;
 // ending the flight right on it left a long, dead stretch before the first product (Aaron,
 // 2026-10-06). Arriving this far ahead, the product lands while the flight is still visibly
 // slowing (~0.35x), and the flight carries on slowing behind it. Raise it to cut in sooner. It
-// also sets where a flight may START (the same distance after the seam -- see adComposer's
-// drawFlight), so raising it shortens the stretch a long flight can play at full speed.
+// also sets where a flight may START (the same distance after the seam, which the Reel's
+// composer reads), so raising it shortens the stretch a long flight can play at full speed.
 export const SEAM_LEAD = 1.5;
 
 // Used when an ad has no music to take a tempo from.
 export const DEFAULT_TEMPO = 110;
 const BEATS_PER_BAR = 4;
 
-// A cut between products (cutShader.js): long enough to follow as one motion, but never more than
+// A cut between products: long enough to follow as one motion, but never more than
 // most of a short product's time on screen.
 const CUT_SECONDS = 0.72;
 const CUT_MAX_SHARE = 0.85;
@@ -110,12 +110,19 @@ export function adLayout(width, height, position = 'bottom', showText = true) {
     const unit = (0.95 * height) / 1080;
     const band = LOCKUP_BAND * 1920 * unit;
     const split = 0.46 * width;
-    const product = { x0: split, x1: width * (1 - MARGIN / 2), y0: height * MARGIN, y1: height * (1 - MARGIN) };
+    const product = {
+      x0: split,
+      x1: width * (1 - MARGIN / 2),
+      y0: height * MARGIN,
+      y1: height * (1 - MARGIN)
+    };
     return {
       unit,
       landscape: true,
       lockup: { cx: split / 2 + (width * MARGIN) / 2, top: (height - band) / 2 },
-      product: showText ? product : { x0: width * MARGIN, x1: width * (1 - MARGIN), y0: product.y0, y1: product.y1 },
+      product: showText
+        ? product
+        : { x0: width * MARGIN, x1: width * (1 - MARGIN), y0: product.y0, y1: product.y1 },
       facets: showText ? [(product.x0 + product.x1) / 2, height / 2] : [width / 2, height / 2]
     };
   }

@@ -7,8 +7,10 @@ import { listCatalogProducts, STARTER_PRODUCT_IDS } from '../lib/printful';
 import { toCompactDesign, withCurrentGeneratorVersion } from '../render/compactDesign';
 import { isSameDesign } from '../render/designSettings';
 import { encodeMp4, exportBitrate } from '../lib/videoEncode';
-import Button from '../components/ui/Button';
-import Toggle from '../components/ui/Toggle';
+import { resolveDesignPalette } from '../render/resolvedPalette';
+import { Marks, Shares, Tabs, V2Root } from '../v2/parts';
+import logoUrl from '../assets/images/logo.svg';
+import { Button, Row, Section, Segmented, Toggle } from './ui';
 import ProductSlot, { slotPhotos } from './ProductSlot';
 import InstagramOverlay from './InstagramOverlay';
 import DesignThumb from './DesignThumb';
@@ -33,24 +35,16 @@ import {
   loadImage
 } from './feedPost';
 import { DEFAULT_POST, fullCaption } from './postText';
-import { createAdComposer } from './adComposer';
-import { createExplainComposer, explainTimeline, MOTION_BLUR } from './explainComposer';
 import { createProofExplainer, proofExplainTimeline } from './proof/explainer';
 import { createProofReel } from './proof/reel';
-import { CAPTION_STYLES } from './captions';
 import { adTimeline, AD_FPS, DEFAULT_TEMPO, AD_SIZES, adSize } from './adTimeline';
 import { planFromLink, renderMusic, encodeWav, loadWav } from './orrery';
 import { keepFile, listSavedAds, loadAd, saveAd, adSlug } from './devApi';
 
-// The explainer's tapped pieces are fresh designs (`salt` picks a different set), and the
-// garment it ends on: the homepage's tee or the hoodie. Tee and heavy blur since the first post
-// (Aaron, 2026-10-26); a saved ad keeps the choices it was saved with.
-const DEFAULT_EXPLAIN = {
-  salt: 0,
-  garment: 'tee',
-  captionStyle: 'blocks',
-  motionBlur: 'heavy'
-};
+// The explainer's tapped pieces are fresh designs (`salt` picks a different set), and the garment it ends on.
+const DEFAULT_EXPLAIN = { salt: 0, garment: 'tee' };
+// Before there is a design to take them from
+const HOUSE = ['#ff003d', '#0088ff', '#ffffff', '#59ff00', '#1f1f1f'];
 
 // The local ad builder: an Instagram Reel of a design flying through 3D and landing on the
 // products, cut to music from Orrery -- or a feed post of the same design and photos, as one image
@@ -58,12 +52,14 @@ const DEFAULT_EXPLAIN = {
 
 // The preview is drawn at half the export size, in a frame of the export's shape: as tall as the
 // window allows for 9:16, 4:5 and 1:1, as wide as it allows for 16:9.
-const PREVIEW_HEIGHT = 'min(80dvh, 960px)';
+const PREVIEW_HEIGHT = 'min(100dvh - 250px, 960px)';
 const PREVIEW_WIDTH = 'min(100%, 1120px)';
 const previewFrame = sz =>
   sz.width > sz.height
-    ? { width: PREVIEW_WIDTH, aspectRatio: `${sz.width} / ${sz.height}` }
+    ? { width: '100%', aspectRatio: `${sz.width} / ${sz.height}` }
     : { height: PREVIEW_HEIGHT, aspectRatio: `${sz.width} / ${sz.height}` };
+// A wide frame takes its width from the stage around it, which takes it from the column.
+const previewStage = sz => (sz.width > sz.height ? { width: PREVIEW_WIDTH } : undefined);
 // The transport row under it, as wide as the frame (at least 360px).
 const previewRow = sz =>
   sz.width > sz.height
@@ -86,46 +82,12 @@ const fmt = t => `${t.toFixed(2)}s`;
 // on screen keep their old ids, so the next slot added took the first one's id and every edit then
 // changed both (Aaron, 2026-12-19, after this file was edited mid-session).
 const slotId = () => crypto.randomUUID();
-const newSlot = productId => ({ uid: slotId(), productId, photos: [], fit: 'full' });
+const newSlot = productId => ({ uid: slotId(), productId, photos: [] });
 
 // The design a saved row prints: the row's own design for an image, an animation's one design.
 function designOfRow(row) {
   if (row.kind === 'image') return row.data;
   return row.data?.design ?? null;
-}
-
-function Section({ title, children, aside = null }) {
-  return (
-    <section className="border-b border-white/10 px-5 py-5">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-neutral-400">{title}</h2>
-        {aside}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Segmented({ value, options, onChange, label }) {
-  return (
-    <div className="flex gap-1" role="group" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button
-          key={String(v)}
-          type="button"
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-          className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm ${
-            value === v
-              ? 'bg-white/15 text-white'
-              : 'text-neutral-400 hover:bg-white/5 hover:text-white'
-          }`}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 export default function AdBuilder() {
@@ -138,36 +100,22 @@ export default function AdBuilder() {
   const [music, setMusic] = useState({ link: '', plan: null, audioUrl: null, duration: null });
   const [musicBuffer, setMusicBuffer] = useState(null);
   const [timing, setTiming] = useState({ flightBars: 1, productBars: 1 });
-  // style: 'blocks' (blockType.js, the text system since 2026-12-19) or 'line' (lockup.js). An ad
-  // saved before it existed opens as 'line', as it was made.
-  const [overlay, setOverlay] = useState({
-    show: true,
-    text: 'chromaforge.app',
-    position: 'bottom',
-    style: 'blocks'
-  });
+  const [overlay, setOverlay] = useState({ show: true, text: 'chromaforge.app' });
   const [name, setName] = useState('');
   const [post, setPost] = useState(DEFAULT_POST);
   // 'reel' (the music ad), 'feed' (an image or carousel), 'flight': the flight on its own,
   // posted as a 9:16 Reel with its own length, ramp and objects (`flight`, flightOptions' shape),
-  // or 'explain': a Reel showing how the site works -- tap, keep, wear (see explainComposer).
+  // or 'explain': a Reel showing how the site works -- tap, keep, wear (see proof/explainer.js).
   const [format, setFormat] = useState('reel');
   // The size the Reel, Flight and Explainer export at (AD_SIZES). Feed posts keep their own 4:5. An
   // ad saved before sizes has none, and is 9:16.
   const [size, setSize] = useState(AD_SIZES[0].id);
-  // How the Reel and the Explainer look: 'proof' (proof/, an edit of flat inks, halftone and line work
-  // cut on the beat, since 2026-12-22) or 'glass' (adComposer / explainComposer). An ad saved before
-  // there was a choice has none, and opens as 'glass', the way it was made.
-  const [look, setLook] = useState('proof');
-  const isProof = look === 'proof';
   const sz = adSize(size);
-  const previewW = sz.width / 2;
-  const previewH = sz.height / 2;
   // Instagram's UI overlay and posting are for Reels, which are 9:16.
   const isReelSize = sz.id === '9:16';
   const [explain, setExplain] = useState(DEFAULT_EXPLAIN);
-  // `text`: the Blocks text over the flight (the DNA block and the name). On for new work; an ad
-  // saved before it existed has none, so it stays as it was made.
+  // `text`: the piece's name, seed and colors over the flight (proof/flightText.js). An ad saved before there
+  // was any has none.
   const [flight, setFlight] = useState({ text: true });
   // The flight's quality in every export (flightQuality.js), remembered on this machine.
   const [flightQuality, setFlightQuality] = useState(readFlightQuality);
@@ -221,7 +169,6 @@ export default function AdBuilder() {
           .filter(p => p.url)
           .map(p => ({
             url: p.url,
-            fit: s.fit || 'cutout',
             productId: s.productId,
             source: p.source
           }))
@@ -269,10 +216,7 @@ export default function AdBuilder() {
   const flightPlay = flightBars ? { ...flight, seconds: flightBars * barSec } : flight;
   const flightSeconds = flightOptions(flightPlay).seconds;
   const flightTextOn = flight.text ? { title: design?.title ?? null } : null;
-  const explainTL = useMemo(
-    () => (isProof ? proofExplainTimeline(tempo) : explainTimeline(tempo)),
-    [tempo, isProof]
-  );
+  const explainTL = useMemo(() => proofExplainTimeline(tempo), [tempo]);
   // The timeline the preview, export and music follow: the Reel's or the explainer's.
   const activeTimeline = format === 'explain' ? explainTL : timeline;
   // How long the music must be: the timeline, or the flight's loop.
@@ -323,21 +267,18 @@ export default function AdBuilder() {
 
   // ── Preview ─────────────────────────────────────────────────────────────────
   const canvasRef = useRef(null);
-  const flightHostRef = useRef(null);
-  const lockupHostRef = useRef(null);
   const composerRef = useRef(null);
   const scrubRef = useRef(null);
+  const segsRef = useRef(null);
   const timeRef = useRef(null);
   const drawState = useRef({ timeline: activeTimeline, overlay, explain });
   drawState.current = { timeline: activeTimeline, overlay, explain };
   // What playback loops over: the Reel's timeline, or the Flight mode's loop.
   const lengthRef = useRef(adLength);
   lengthRef.current = adLength;
-  // Products are placed clear of the lockup, so where the text sits is part of their layout.
-  const photoLayout = { position: overlay.position, showText: overlay.show, style: overlay.style ?? 'line' };
-  const photosKey = JSON.stringify([photos, photoLayout]);
-  const photosRef = useRef({ photos, photoLayout, key: photosKey });
-  photosRef.current = { photos, photoLayout, key: photosKey };
+  const photosKey = JSON.stringify(photos);
+  const photosRef = useRef({ photos, key: photosKey });
+  photosRef.current = { photos, key: photosKey };
   const musicRef = useRef(musicBuffer);
   musicRef.current = musicBuffer;
   const play = useRef({
@@ -353,6 +294,8 @@ export default function AdBuilder() {
   const showTime = t => {
     if (scrubRef.current) scrubRef.current.value = String(t);
     if (timeRef.current) timeRef.current.textContent = `${fmt(t)} / ${fmt(lengthRef.current)}`;
+    for (const el of segsRef.current?.children ?? [])
+      el.toggleAttribute('data-on', t >= Number(el.dataset.start) && t < Number(el.dataset.end));
   };
 
   // `readout: false` is for playback, which updates the time and scrubber on its own schedule.
@@ -368,34 +311,21 @@ export default function AdBuilder() {
     if (readout) showTime(t);
   };
 
-  const flightKey = reelDesign ? JSON.stringify([reelDesign, design?.title, size, look]) : '';
+  const flightKey = reelDesign ? JSON.stringify([reelDesign, design?.title, size]) : '';
   useEffect(() => {
     if (!reelDesign) return;
     let cancelled = false;
     let built = null;
     setPreviewState('building');
     setPreviewError(null);
-    // Layered: the flight shows on its own canvas under the frame canvas -- see createAdComposer.
-    (isProof
-      ? // Drawn at its full size into the one canvas: it is nearly all flat color and cheap copies
-        createProofReel({
-          design: reelDesign,
-          title: design?.title,
-          width: sz.width,
-          height: sz.height,
-          exact: false
-        })
-      : createAdComposer({
-          design: reelDesign,
-          title: design?.title,
-          width: previewW,
-          height: previewH,
-          exact: false,
-          layered: true,
-          exportWidth: sz.width,
-          exportHeight: sz.height
-        })
-    )
+    // Drawn at its full size into the one canvas: it is nearly all flat color and cheap copies
+    createProofReel({
+      design: reelDesign,
+      title: design?.title,
+      width: sz.width,
+      height: sz.height,
+      exact: false
+    })
       .then(async c => {
         built = c;
         if (cancelled) return c.dispose();
@@ -404,14 +334,9 @@ export default function AdBuilder() {
         let placed;
         do {
           placed = photosRef.current;
-          await c.setPhotos(placed.photos, placed.photoLayout);
+          await c.setPhotos(placed.photos);
           if (cancelled) return;
         } while (placed.key !== photosRef.current.key);
-        if (c.flightCanvas) flightHostRef.current?.appendChild(c.flightCanvas);
-        // The Blocks name ticker sits just over the flight (a cut's layer goes over it).
-        if (c.tickerCanvas) flightHostRef.current?.appendChild(c.tickerCanvas);
-        if (c.lockupCanvas) lockupHostRef.current?.appendChild(c.lockupCanvas);
-        if (c.blocksCanvas) lockupHostRef.current?.appendChild(c.blocksCanvas);
         composerRef.current = c;
         setPreviewState('ready');
         drawAt(play.current.t);
@@ -432,17 +357,15 @@ export default function AdBuilder() {
   useEffect(() => {
     const c = composerRef.current;
     if (!c) return;
-    c.setPhotos(photos, photoLayout)
+    c.setPhotos(photos)
       .then(() => composerRef.current === c && drawAt(play.current.t))
       .catch(e => setNotice(`A photo failed to load: ${e.message}`));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [photosKey]);
 
-  // The explainer draws every layer into the one preview canvas (its shirt is a small WebGL canvas
-  // copied in), so it needs none of the Reel's layering.
   const explainKey =
     format === 'explain' && flightDesign
-      ? JSON.stringify([flightDesign, design?.title, explain.salt, explain.garment, size, look])
+      ? JSON.stringify([flightDesign, design?.title, explain.salt, explain.garment, size])
       : '';
   useEffect(() => {
     if (!explainKey) return;
@@ -450,17 +373,13 @@ export default function AdBuilder() {
     let built = null;
     setPreviewState('building');
     setPreviewError(null);
-    const build = isProof ? createProofExplainer : createExplainComposer;
-    build({
+    createProofExplainer({
       design: flightDesign,
       title: design?.title,
-      width: isProof ? sz.width : previewW,
-      height: isProof ? sz.height : previewH,
+      width: sz.width,
+      height: sz.height,
       salt: explain.salt,
       garment: explain.garment,
-      // Fewer moments per frame live than in the file, so the preview keeps its frame rate; and the
-      // flight's cached path rather than its exact one, as the Reel's preview does.
-      blurSamples: 4,
       exact: false
     })
       .then(c => {
@@ -492,7 +411,7 @@ export default function AdBuilder() {
   }, [adLength, format]);
 
   // Timing, text or tempo changed while paused: redraw where the playhead is.
-  const drawKey = JSON.stringify([activeTimeline.total, timing, overlay, format, explain, look]);
+  const drawKey = JSON.stringify([activeTimeline.total, timing, overlay, format, explain]);
   useEffect(() => {
     if (play.current.t > activeTimeline.total) play.current.t = 0;
     if (!play.current.playing) drawAt(play.current.t);
@@ -638,7 +557,6 @@ export default function AdBuilder() {
       shut();
       setPlaying(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ── Feed post ───────────────────────────────────────────────────────────────
@@ -703,7 +621,7 @@ export default function AdBuilder() {
     try {
       const row = await getDesign(id);
       const data = designOfRow(row);
-      if (!data?.seed) throw new Error('That design has no artwork to use.');
+      if (!data?.seed) throw new Error('That piece has no artwork to use.');
       chooseDesign({ id: row.id, title: row.title || 'Shared design', data });
     } catch (e) {
       setDesignError(e.message);
@@ -835,7 +753,6 @@ export default function AdBuilder() {
     name: adName,
     format,
     size,
-    look,
     design,
     slots,
     music,
@@ -880,14 +797,16 @@ export default function AdBuilder() {
       // and replace the one that was saved.
       renderToken.current++;
       setTiming(ad.timing);
-      setOverlay({ style: 'line', ...ad.overlay });
+      setOverlay({ show: ad.overlay?.show !== false, text: ad.overlay?.text ?? 'chromaforge.app' });
       setPost(ad.post ?? DEFAULT_POST);
       setFormat(ad.format ?? 'reel');
       setSize(adSize(ad.size).id);
-      setLook(ad.look ?? 'glass');
       setFeed(ad.feed ?? { slides: [] });
       setFlight(ad.flight ?? {});
-      setExplain({ ...DEFAULT_EXPLAIN, ...ad.explain });
+      setExplain({
+        salt: ad.explain?.salt ?? 0,
+        garment: ad.explain?.garment ?? DEFAULT_EXPLAIN.garment
+      });
       setSlideIndex(0);
       takes.current.clear();
       if (savedTake && ad.music?.duration)
@@ -908,7 +827,7 @@ export default function AdBuilder() {
   // A full-size composer for the file: the Reel's (with its photos placed) or the explainer's.
   const fullComposer = async () => {
     if (format === 'explain')
-      return (isProof ? createProofExplainer : createExplainComposer)({
+      return createProofExplainer({
         design: flightDesign,
         title: design?.title,
         width: sz.width,
@@ -917,17 +836,16 @@ export default function AdBuilder() {
         garment: explain.garment,
         quality: sceneQuality(flightQuality)
       });
-    const comp = await (isProof ? createProofReel : createAdComposer)({
+    const comp = await createProofReel({
       design: flightDesign,
       title: design?.title,
       width: sz.width,
       height: sz.height,
       exact: true,
-      quality: sceneQuality(flightQuality),
-      flightBlur: flightQuality.blur
+      quality: sceneQuality(flightQuality)
     });
     try {
-      await comp.setPhotos(photos, photoLayout);
+      await comp.setPhotos(photos);
     } catch (e) {
       comp.dispose();
       throw e;
@@ -1100,7 +1018,6 @@ export default function AdBuilder() {
           { label: 'Flight', start: 0, end: timeline.flight },
           ...timeline.products.map((p, i) => ({ label: String(i + 1), start: p.start, end: p.end }))
         ];
-  const seg = segments.findIndex(s => play.current.t >= s.start && play.current.t < s.end);
   const productNames = photos.map(p =>
     catalog.find(c => c.id === p.productId)?.title?.replace(/^All-Over Print\s*/, '')
   );
@@ -1205,125 +1122,98 @@ export default function AdBuilder() {
     )
   ];
 
+  const palette = useMemo(
+    () => (flightDesign ? resolveDesignPalette(flightDesign) : HOUSE),
+    [flightDesign]
+  );
+  const making = isFeed
+    ? `${FEED_W} × ${FEED_H}, ${feedSlides.length === 1 ? 'one image' : `${feedSlides.length} slides`}`
+    : `${sz.width} × ${sz.height}, ${fmt(adLength)}${music.plan ? `, ${Math.round(tempo)} bpm` : ', silent'}`;
+
   // ── Layout ──────────────────────────────────────────────────────────────────
   return (
-    <div className="flex min-h-dvh bg-[#0c0b12] text-neutral-200">
+    <V2Root palette={palette} data-page="ads">
+      <header className="ad-top-bar">
+        <span className="ad-brand">
+          <img src={logoUrl} alt="" />
+          <h1>Ad builder</h1>
+        </span>
+        <Tabs
+          label="What to make"
+          tabs={[
+            ['reel', 'Reel'],
+            ['feed', 'Feed post'],
+            ['flight', 'Flight'],
+            ['explain', 'Explainer']
+          ]}
+          value={format}
+          onPick={switchFormat}
+        />
+        <div className="ad-file">
+          <input
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="Name this ad"
+            aria-label="Ad name"
+          />
+          <Button size="sm" variant="ghost" disabled={!design} onClick={saveCurrent}>
+            Save
+          </Button>
+          <select value="" onChange={e => openSaved(e.target.value)} aria-label="Open a saved ad">
+            <option value="">Open…</option>
+            {savedAds.map(a => (
+              <option key={a.name} value={a.name}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </header>
+      {notice && (
+        <p className="ad-notice" role="status">
+          {notice}
+        </p>
+      )}
+      <div id="ad-top" />
       <aside
         // Its own compositing layer, as are the thumbnail grid and the preview: in Safari the
         // preview animating repainted this whole panel every frame -- 20fps with the thumbnails in
         // view, 60 with them scrolled away -- and separate layers keep each one's repaints its own.
-        className="ad-scroll w-[440px] shrink-0 overflow-y-auto border-r border-white/10 will-change-transform"
-        style={{ maxHeight: '100dvh' }}
+        className="ad-scroll ad-panel will-change-transform"
       >
-        {/* Sticky: what is being made, which saved ad it is, and any message stay in view however
-            far down the panel you are. */}
-        <header className="sticky top-0 z-10 border-b border-white/10 bg-[#0c0b12] px-5 py-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="font-[Exo] text-lg font-bold tracking-wide text-white">Ad builder</h1>
-              <span className="block truncate text-xs text-neutral-500">
-                {isFeed
-                  ? `${FEED_W}×${FEED_H} · ${feedSlides.length === 1 ? 'image' : `${feedSlides.length} slides`}`
-                  : isFlight
-                    ? `${isReelSize ? 'Reel' : 'Flight'} · ${sz.width}×${sz.height} · ${Number(flightSeconds.toFixed(2))}s${music.plan ? '' : ', silent'}`
-                    : isExplain
-                      ? `${isReelSize ? 'Reel' : 'Explainer'} · how it works · ${sz.width}×${sz.height} · ${fmt(explainTL.total)}`
-                      : `${isReelSize ? 'Reel' : 'Ad'} · ${sz.width}×${sz.height} · ${AD_FPS}fps`}
-              </span>
-            </div>
-            <Segmented
-              label="What to make"
-              value={format}
-              options={[
-                ['reel', 'Reel'],
-                ['feed', 'Feed post'],
-                ['flight', 'Flight'],
-                ['explain', 'Explainer']
-              ]}
-              onChange={switchFormat}
-            />
-          </div>
+        <section className="ad-section">
+          <p className="data dim">{making}</p>
           {!isFeed && (
-            <div className="mt-2 flex items-center justify-end gap-2">
-              <span className="text-xs text-neutral-500">Size</span>
+            <Row name="Size">
               <Segmented
                 label="Size"
                 value={size}
-                options={AD_SIZES.map(s => [s.id, s.label])}
+                options={AD_SIZES.map(x => [x.id, x.label])}
                 onChange={v => {
                   pause();
                   setSize(v);
                 }}
               />
-            </div>
+            </Row>
           )}
-          {(format === 'reel' || isExplain) && (
-            <div className="mt-2 flex items-center justify-end gap-2">
-              <span className="text-xs text-neutral-500">Look</span>
-              <Segmented
-                label="Look"
-                value={look}
-                options={[
-                  ['proof', 'Proof'],
-                  ['glass', 'Glass']
-                ]}
-                onChange={v => {
-                  pause();
-                  setLook(v);
-                }}
-              />
-            </div>
-          )}
-          <div className="mt-3 flex gap-2">
-            <input
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Name this ad"
-              aria-label="Ad name"
-              className="min-w-0 flex-1 rounded-md border border-white/15 bg-neutral-900 px-2 py-1.5 text-sm"
-            />
-            <Button size="sm" variant="ghost" disabled={!design} onClick={saveCurrent}>
-              Save
-            </Button>
-            <select
-              className="w-28 rounded-md border border-white/15 bg-neutral-900 px-2 py-1.5 text-sm"
-              value=""
-              onChange={e => openSaved(e.target.value)}
-              aria-label="Open a saved ad"
-            >
-              <option value="">Open…</option>
-              {savedAds.map(a => (
-                <option key={a.name} value={a.name}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          {notice && <p className="mt-2 text-xs text-neutral-300">{notice}</p>}
-        </header>
-
-        <Section title="1 · Design">
+        </section>
+        <Section title="Piece">
           {authResolved && !user && (
-            <p className="mb-3 text-sm text-neutral-400">
-              <a
-                href="/account"
-                target="_blank"
-                rel="noreferrer"
-                className="text-[#d1ff1a] underline"
-              >
+            <p className="mb-3 text-sm text-(--dim)">
+              <a href="/account" target="_blank" rel="noreferrer" className="text-(--fg) underline">
                 Sign in on this server
               </a>{' '}
-              to use your saved designs and generate mockups, then reload.
+              to use your saved pieces and generate mockups, then reload.
             </p>
           )}
           {design && (
             <p className="mb-3 truncate text-sm">
-              <span className="text-neutral-500">Using</span> {design.title}{' '}
-              <span className="text-neutral-500">· seed {design.data.seed}</span>
+              <span className="text-(--dim)">Using</span> {design.title}{' '}
+              <span className="text-(--dim)">· seed {design.data.seed}</span>
             </p>
           )}
           {myDesigns && (
-            <p className="mb-1.5 text-xs text-neutral-500">
+            <p className="mb-1.5 text-xs text-(--dim)">
               {myDesigns.length} saved design{myDesigns.length === 1 ? '' : 's'}
             </p>
           )}
@@ -1339,10 +1229,8 @@ export default function AdBuilder() {
                     onClick={() =>
                       chooseDesign({ id: row.id, title: row.title || 'Untitled', data: row.data })
                     }
-                    className={`aspect-square overflow-hidden rounded ring-2 ${
-                      design?.id === row.id
-                        ? 'ring-[#d1ff1a]'
-                        : 'ring-transparent hover:ring-white/30'
+                    className={`aspect-square overflow-hidden ring-2 ${
+                      design?.id === row.id ? 'ring-(--fg)' : 'ring-transparent hover:ring-(--line)'
                     }`}
                     title={row.title || ''}
                   >
@@ -1356,8 +1244,8 @@ export default function AdBuilder() {
             <input
               value={linkInput}
               onChange={e => setLinkInput(e.target.value)}
-              placeholder="Share link or design id"
-              className="min-w-0 flex-1 rounded-md border border-white/15 bg-neutral-900 px-2 py-1.5 text-sm"
+              placeholder="Share link or piece id"
+              className="min-w-0 flex-1  border border-(--line) bg-(--raise) px-2 py-1.5 text-sm"
             />
             <Button size="sm" variant="ghost" onClick={useLink}>
               Use
@@ -1369,16 +1257,16 @@ export default function AdBuilder() {
               onClick={() =>
                 chooseDesign({
                   id: null,
-                  title: 'Studio design',
+                  title: 'Studio piece',
                   data: toCompactDesign(currentDesign)
                 })
               }
-              title="The design the studio last showed in this browser"
+              title="The piece the studio last showed in this browser"
             >
               Studio
             </Button>
           </div>
-          {designError && <p className="mt-2 text-xs text-red-300">{designError}</p>}
+          {designError && <p className="mt-2 text-xs ad-wrong">{designError}</p>}
           <ShopLink
             design={design}
             post={post}
@@ -1392,7 +1280,7 @@ export default function AdBuilder() {
 
         {isExplain && (
           <Section
-            title="2 · How it works"
+            title="How it works"
             aside={
               <Toggle
                 on={overlay.show}
@@ -1401,14 +1289,14 @@ export default function AdBuilder() {
               />
             }
           >
-            <p className="text-sm text-neutral-400">
-              Tap, keep, wear: three fresh pieces are tapped up, then your design, which is kept
-              into a grid of saved pieces and put on the{' '}
+            <p className="text-sm text-(--dim)">
+              Tap, keep, wear: three fresh pieces are tapped up, then your piece, which is kept into
+              a grid of saved pieces and put on the{' '}
               {explain.garment === 'hoodie' ? 'hoodie' : 'shirt'}. {Math.round(tempo)} bpm,{' '}
               {fmt(explainTL.total)}.
             </p>
             <div className="mt-3 flex items-center justify-between gap-3 text-sm">
-              <span className="text-neutral-400">Wears it on</span>
+              <span className="text-(--dim)">Wears it on</span>
               <Segmented
                 label="Garment"
                 value={explain.garment}
@@ -1419,28 +1307,6 @@ export default function AdBuilder() {
                 onChange={v => setExplain(x => ({ ...x, garment: v }))}
               />
             </div>
-            {!isProof && (
-              <>
-            <div className="mt-2 flex items-center justify-between gap-3 text-sm">
-              <span className="text-neutral-400">Captions</span>
-              <Segmented
-                label="Caption style"
-                value={explain.captionStyle}
-                options={CAPTION_STYLES}
-                onChange={v => setExplain(x => ({ ...x, captionStyle: v }))}
-              />
-            </div>
-            <div className="mt-2 flex items-center justify-between gap-3 text-sm">
-              <span className="text-neutral-400">Motion blur</span>
-              <Segmented
-                label="Motion blur"
-                value={explain.motionBlur}
-                options={MOTION_BLUR}
-                onChange={v => setExplain(x => ({ ...x, motionBlur: v }))}
-              />
-            </div>
-              </>
-            )}
             <div className="mt-3 flex items-center gap-3">
               <Button
                 size="sm"
@@ -1455,7 +1321,7 @@ export default function AdBuilder() {
                 value={overlay.text}
                 onChange={e => setOverlay(o => ({ ...o, text: e.target.value }))}
                 aria-label="Line under the wordmark"
-                className="min-w-0 flex-1 rounded-md border border-white/15 bg-neutral-900 px-2 py-1.5 text-sm"
+                className="min-w-0 flex-1  border border-(--line) bg-(--raise) px-2 py-1.5 text-sm"
               />
             </div>
           </Section>
@@ -1463,7 +1329,7 @@ export default function AdBuilder() {
 
         {!isFlight && !isExplain && (
           <Section
-            title="2 · Products"
+            title="Products"
             aside={
               <Button
                 size="sm"
@@ -1494,20 +1360,19 @@ export default function AdBuilder() {
                   }
                   onRemove={() => setSlots(s => s.filter(x => x.uid !== slot.uid))}
                   reel={!isFeed}
-                  framing={!isProof} // the Proof look frames each photo by what is in it
                 />
               ))}
             </div>
             {!design && (
-              <p className="mt-2 text-xs text-neutral-500">
-                Choose a design first: mockups are made of it.
+              <p className="mt-2 text-xs text-(--dim)">
+                Choose a piece first: mockups are made from it.
               </p>
             )}
           </Section>
         )}
 
         {isFlight && (
-          <Section title="2 · Flight">
+          <Section title="Flight">
             <FlightOptions
               slide={flightPlay}
               design={flightDesign}
@@ -1533,20 +1398,20 @@ export default function AdBuilder() {
               <Toggle
                 on={!!flight.text}
                 onClick={() => setFlight(f => ({ ...f, text: !f.text }))}
-                aria-label="Show the design's seed and name over the flight"
+                aria-label="Show the piece's seed and name over the flight"
               />
             </div>
-            <p className="mt-1 text-xs text-neutral-500">
-              The design&rsquo;s seed and palette as a block, and its name sliding up the right edge
-              (saved designs only). Both wipe on at the start of the loop and off at its end.
+            <p className="mt-1 text-xs text-(--dim)">
+              The piece&rsquo;s name, seed and colors. They come on after the loop starts and are
+              gone before it ends.
             </p>
           </Section>
         )}
 
         {isFeed && (
           <Section
-            title="3 · Slides"
-            aside={<span className="text-xs text-neutral-500">{feedSlides.length} of 10</span>}
+            title="Slides"
+            aside={<span className="text-xs text-(--dim)">{feedSlides.length} of 10</span>}
           >
             <FeedSlides
               slides={feedSlides}
@@ -1562,12 +1427,12 @@ export default function AdBuilder() {
 
         {format !== 'feed' && (
           <Section
-            title="3 · Music"
+            title="Music"
             aside={
               music.plan && (
                 <button
                   type="button"
-                  className="text-xs text-neutral-500 hover:text-white"
+                  className="text-xs text-(--dim) hover:text-(--fg)"
                   onClick={clearMusic}
                 >
                   Remove
@@ -1609,7 +1474,7 @@ export default function AdBuilder() {
                     ? 'Paste a new link to replace (Esc keeps the current one)'
                     : 'Orrery share link (SHARE in Edit mode)'
                 }
-                className="min-w-0 flex-1 rounded-md border border-white/15 bg-neutral-900 px-2 py-1.5 text-sm"
+                className="min-w-0 flex-1  border border-(--line) bg-(--raise) px-2 py-1.5 text-sm"
               />
               <Button
                 size="sm"
@@ -1625,14 +1490,14 @@ export default function AdBuilder() {
                 <p>
                   {Math.round(music.plan.state.tempo)} bpm ·{' '}
                   {ROOT_NAMES[music.plan.state.rootMidi % 12]} ·{' '}
-                  <span className="text-neutral-400">
+                  <span className="text-(--dim)">
                     {music.plan.voices.join(', ') || 'no voices'}
                   </span>
                   {music.plan.bassStyle && (
-                    <span className="text-neutral-400">, bass ({music.plan.bassStyle})</span>
+                    <span className="text-(--dim)">, bass ({music.plan.bassStyle})</span>
                   )}
                   {music.plan.song && (
-                    <span className="text-neutral-400">
+                    <span className="text-(--dim)">
                       {' '}
                       · song,{' '}
                       {format === 'reel'
@@ -1657,7 +1522,7 @@ export default function AdBuilder() {
                   >
                     Re-roll
                   </Button>
-                  <span className="text-xs text-neutral-400">
+                  <span className="text-xs text-(--dim)">
                     {typeof musicBusy === 'number'
                       ? `Rendering ${Math.round(musicBusy * 100)}%`
                       : musicBuffer && !musicStale
@@ -1668,24 +1533,24 @@ export default function AdBuilder() {
               </div>
             )}
             {musicBusy === 'loading' && (
-              <p className="mt-2 text-xs text-neutral-400">Reading the link…</p>
+              <p className="mt-2 text-xs text-(--dim)">Reading the link…</p>
             )}
-            {musicError && <p className="mt-2 text-xs text-red-300">{musicError}</p>}
+            {musicError && <p className="mt-2 text-xs ad-wrong">{musicError}</p>}
           </Section>
         )}
 
         {format === 'reel' && (
           <>
             <Section
-              title="4 · Timing"
+              title="Timing"
               aside={
-                <span className="text-xs text-neutral-500">
+                <span className="text-xs text-(--dim)">
                   {fmt(timeline.total)} · {Math.round(tempo)} bpm
                 </span>
               }
             >
               <div className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-neutral-400">Flight</span>
+                <span className="text-(--dim)">Flight</span>
                 <Segmented
                   label="Flight length"
                   value={timing.flightBars}
@@ -1694,7 +1559,7 @@ export default function AdBuilder() {
                 />
               </div>
               <div className="mt-2 flex items-center justify-between gap-3 text-sm">
-                <span className="text-neutral-400">Each product</span>
+                <span className="text-(--dim)">Each product</span>
                 <Segmented
                   label="Bars per product"
                   value={timing.productBars}
@@ -1708,7 +1573,7 @@ export default function AdBuilder() {
             </Section>
 
             <Section
-              title="5 · Brand"
+              title="Brand"
               aside={
                 <Toggle
                   on={overlay.show}
@@ -1721,54 +1586,13 @@ export default function AdBuilder() {
                 <input
                   value={overlay.text}
                   onChange={e => setOverlay(o => ({ ...o, text: e.target.value }))}
-                  className="min-w-0 flex-1 rounded-md border border-white/15 bg-neutral-900 px-2 py-1.5 text-sm"
-                />
-                {!isProof && (
-                <Segmented
-                  label="Text position"
-                  value={overlay.position}
-                  options={[
-                    ['top', 'Top'],
-                    ['bottom', 'Bottom']
-                  ]}
-                  onChange={v => setOverlay(o => ({ ...o, position: v }))}
-                />
-                )}
-              </div>
-              {isProof ? (
-                <p className="mt-2 text-xs text-neutral-500">
-                  The wordmark and this line go up a beat after the first product and stay. The
-                  opening shows the design&rsquo;s name.
-                </p>
-              ) : (
-                <>
-              <div className="mt-3">
-                <Segmented
-                  label="Text style"
-                  value={overlay.style ?? 'line'}
-                  options={[
-                    ['blocks', 'Blocks'],
-                    ['line', 'Line']
-                  ]}
-                  onChange={v => setOverlay(o => ({ ...o, style: v }))}
+                  className="min-w-0 flex-1  border border-(--line) bg-(--raise) px-2 py-1.5 text-sm"
                 />
               </div>
-              {(overlay.style ?? 'line') === 'blocks' ? (
-                <p className="mt-2 text-xs text-neutral-500">
-                  The design&rsquo;s seed and palette over the flight, a block naming each product as
-                  it arrives, and the wordmark and this line as blocks a beat after the first
-                  product. The design&rsquo;s name slides up the right edge behind it all (saved
-                  designs only).
-                </p>
-              ) : (
-                <p className="mt-2 text-xs text-neutral-500">
-                  The Chromaforge wordmark, with this line under it, arrives a beat after the first
-                  product. CHROMA&rsquo;s color wave marks new products, at most once every 2 bars.
-                  Products are placed clear of it.
-                </p>
-              )}
-                </>
-              )}
+              <p className="mt-2 text-xs text-(--dim)">
+                The wordmark and this line go up a beat after the first product and stay. The
+                opening shows the piece&rsquo;s name.
+              </p>
             </Section>
           </>
         )}
@@ -1794,7 +1618,7 @@ export default function AdBuilder() {
           </Section>
         )}
 
-        <Section title={format === 'reel' ? '6 · Export' : '4 · Export'}>
+        <Section title="Export">
           {isFlight ? (
             <div className="flex items-center gap-3">
               <Button className="shrink-0" disabled={!canExportFlight} onClick={downloadFlight}>
@@ -1809,7 +1633,7 @@ export default function AdBuilder() {
               >
                 Cover
               </Button>
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-(--dim)">
                 {sz.width}×{sz.height} · {fmt(flightSeconds)} ·{' '}
                 {music.plan ? 'with music' : 'silent'}
               </span>
@@ -1820,7 +1644,7 @@ export default function AdBuilder() {
                 Download{' '}
                 {isFlightOnly(feedSlides) ? 'clip' : feedSlides.length === 1 ? 'image' : 'slides'}
               </Button>
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-(--dim)">
                 JPGs{feedSlides.some(s => s.type === 'flight') ? ' and a silent MP4' : ''}, in order
               </span>
             </div>
@@ -1840,7 +1664,7 @@ export default function AdBuilder() {
             </div>
           )}
           {exportState && (
-            <p className="mt-2 text-xs text-neutral-400">
+            <p className="mt-2 text-xs text-(--dim)">
               {exportState.label}{' '}
               {exportState.progress > 0 && `${Math.round(exportState.progress * 100)}%`}
             </p>
@@ -1848,15 +1672,17 @@ export default function AdBuilder() {
           {exportState && (
             <ExportProgress
               label={exportState.label}
-              progress={exportState.progress > 0 && exportState.progress < 1 ? exportState.progress : null}
+              progress={
+                exportState.progress > 0 && exportState.progress < 1 ? exportState.progress : null
+              }
             />
           )}
           {!isFeed && !music.plan && design && (
-            <p className="mt-2 text-xs text-neutral-500">No music: the file will be silent.</p>
+            <p className="mt-2 text-xs text-(--dim)">No music: the file will be silent.</p>
           )}
         </Section>
 
-        <Section title={format === 'reel' ? '7 · Post' : '5 · Post'}>
+        <Section title="Post">
           <PostCopy
             design={design}
             productNames={captionNames}
@@ -1894,31 +1720,35 @@ export default function AdBuilder() {
       </aside>
 
       {isFlight ? (
-        <main className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 p-6">
-          <div
-            className="relative isolate overflow-hidden rounded-xl bg-black shadow-2xl will-change-transform"
-            style={previewFrame(sz)}
-          >
-            {flightDesign ? (
-              <FlightPlayer
-                design={flightDesign}
-                options={flightOptions(flightPlay, flightDesign)}
-                width={sz.width}
-                height={sz.height}
-                // The flight follows the transport -- the take's clock with music, the wall clock
-                // without -- so it can be scrubbed, and paused on the frame the cover is taken from.
-                clock={() =>
-                  play.current.playing ? Math.min(clockNow(), lengthRef.current) : play.current.t
-                }
-                frozen={busy || stockBusy}
-                text={flightTextOn}
-              />
-            ) : (
-              <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-neutral-400">
-                Choose a design to start.
-              </p>
-            )}
-            {showIg && isReelSize && <InstagramOverlay />}
+        <main className="flex min-w-0 flex-1 flex-col items-center justify-center gap-10 p-6">
+          <div className="ad-stage" style={previewStage(sz)}>
+            <Marks open={playing} />
+            <div
+              className="ad-frame relative isolate overflow-hidden bg-black will-change-transform"
+              style={previewFrame(sz)}
+            >
+              {flightDesign ? (
+                <FlightPlayer
+                  design={flightDesign}
+                  options={flightOptions(flightPlay, flightDesign)}
+                  width={sz.width}
+                  height={sz.height}
+                  // The flight follows the transport -- the take's clock with music, the wall clock
+                  // without -- so it can be scrubbed, and paused on the frame the cover is taken from.
+                  clock={() =>
+                    play.current.playing ? Math.min(clockNow(), lengthRef.current) : play.current.t
+                  }
+                  frozen={busy || stockBusy}
+                  text={flightTextOn}
+                />
+              ) : (
+                <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-(--dim)">
+                  Choose a piece to start.
+                </p>
+              )}
+              {showIg && isReelSize && <InstagramOverlay />}
+            </div>
+            <Shares palette={palette} />
           </div>
           <div className="flex flex-col gap-2" style={previewRow(sz)}>
             <input
@@ -1944,9 +1774,9 @@ export default function AdBuilder() {
               >
                 {playing ? 'Pause' : 'Play'}
               </Button>
-              <span ref={timeRef} className="text-xs tabular-nums text-neutral-400" />
+              <span ref={timeRef} className="text-xs tabular-nums text-(--dim)" />
               {isReelSize && (
-                <label className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-neutral-400">
+                <label className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-(--dim)">
                   <Toggle
                     on={showIg}
                     onClick={() => setShowIg(v => !v)}
@@ -1956,13 +1786,13 @@ export default function AdBuilder() {
                 </label>
               )}
             </div>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-(--dim)">
               The cover is the frame under the playhead. Rendered in full when you download or post.
             </p>
           </div>
         </main>
       ) : isFeed ? (
-        <main className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 p-6">
+        <main className="flex min-w-0 flex-1 flex-col items-center justify-center gap-10 p-6">
           <FeedPreview
             slides={feedSlides}
             design={flightDesign}
@@ -1971,7 +1801,7 @@ export default function AdBuilder() {
             onIndex={setSlideIndex}
             showIg={showIg}
           />
-          <label className="flex items-center gap-2 text-xs text-neutral-400">
+          <label className="flex items-center gap-2 text-xs text-(--dim)">
             <Toggle
               on={showIg}
               onClick={() => setShowIg(v => !v)}
@@ -1981,47 +1811,55 @@ export default function AdBuilder() {
           </label>
         </main>
       ) : (
-        <main className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 p-6">
-          <div
-            className="relative isolate overflow-hidden rounded-xl bg-black shadow-2xl will-change-transform"
-            style={previewFrame(sz)}
-          >
-            <div ref={flightHostRef} className="absolute inset-0" />
-            <canvas
-              ref={canvasRef}
-              width={isProof && !isFlight ? sz.width : previewW}
-              height={isProof && !isFlight ? sz.height : previewH}
-              className="absolute inset-0 h-full w-full"
-            />
-            <div ref={lockupHostRef} className="pointer-events-none absolute inset-0" />
-            {showIg && isReelSize && <InstagramOverlay />}
-            {!flightDesign && (
-              <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-neutral-400">
-                Choose a design to start.
-              </p>
-            )}
-            {previewState === 'building' && (
-              <p className="absolute left-3 top-3 rounded bg-black/60 px-2 py-1 text-xs text-neutral-300">
-                {isExplain ? 'Rendering the pieces and the shirt…' : 'Building the flight…'}
-              </p>
-            )}
-            {previewState === 'error' && (
-              <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-red-300">
-                {previewError}
-              </p>
-            )}
+        <main className="flex min-w-0 flex-1 flex-col items-center justify-center gap-10 p-6">
+          <div className="ad-stage" style={previewStage(sz)}>
+            <Marks open={playing} />
+            <div
+              className="ad-frame relative isolate overflow-hidden bg-black will-change-transform"
+              style={previewFrame(sz)}
+            >
+              <canvas
+                ref={canvasRef}
+                width={sz.width}
+                height={sz.height}
+                className="absolute inset-0 h-full w-full"
+              />
+              {showIg && isReelSize && <InstagramOverlay />}
+              {!flightDesign && (
+                <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-(--dim)">
+                  Choose a piece to start.
+                </p>
+              )}
+              {previewState === 'building' && (
+                <p className="absolute left-3 top-3  bg-(--bg) px-2 py-1 text-xs">
+                  {isExplain ? 'Rendering the pieces and the shirt…' : 'Building the flight…'}
+                </p>
+              )}
+              {previewState === 'error' && (
+                <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm ad-wrong">
+                  {previewError}
+                </p>
+              )}
+            </div>
+            <Shares palette={palette} />
           </div>
 
           {/* As wide as the preview: the scrubber on its own row, so it is never squeezed by the
               readouts, and the segments numbered like the photos in the products list. */}
           <div className="flex flex-col gap-2" style={previewRow(sz)}>
             <div className="relative pt-4">
-              <div className="pointer-events-none absolute inset-x-0 top-0 flex text-[10px] text-neutral-500">
+              <div
+                ref={segsRef}
+                className="pointer-events-none absolute inset-x-0 top-0 flex text-[10px] text-(--dim)"
+              >
                 {segments.map((s, i) => (
                   <span
                     key={i}
                     style={{ width: `${((s.end - s.start) / activeTimeline.total) * 100}%` }}
-                    className={`truncate pl-1 first:pl-0 ${i ? 'border-l border-white/20' : ''} ${seg === i ? 'text-white' : ''}`}
+                    className={`truncate pl-1 first:pl-0 data-on:text-(--fg) ${i ? 'border-l border-(--line)' : ''}`}
+                    data-start={s.start}
+                    data-end={s.end}
+                    data-on={play.current.t >= s.start && play.current.t < s.end ? '' : undefined}
                   >
                     {s.label}
                   </span>
@@ -2051,14 +1889,14 @@ export default function AdBuilder() {
               >
                 {playing ? 'Pause' : 'Play'}
               </Button>
-              <span ref={timeRef} className="text-xs tabular-nums text-neutral-400" />
+              <span ref={timeRef} className="text-xs tabular-nums text-(--dim)" />
               <span
                 ref={fpsRef}
-                className="ml-auto text-xs tabular-nums text-neutral-500"
+                className="ml-auto text-xs tabular-nums text-(--dim)"
                 title="Preview frame rate, and what drawing a frame costs"
               />
               {isReelSize && (
-                <label className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-neutral-400">
+                <label className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-(--dim)">
                   <Toggle
                     on={showIg}
                     onClick={() => setShowIg(v => !v)}
@@ -2071,6 +1909,6 @@ export default function AdBuilder() {
           </div>
         </main>
       )}
-    </div>
+    </V2Root>
   );
 }

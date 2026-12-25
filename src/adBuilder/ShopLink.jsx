@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Button from '../components/ui/Button';
+import { Button } from './ui';
 import { copyText } from '../utils/clipboard';
 import { shopLink, tagSlug } from './postText';
 
@@ -11,7 +11,15 @@ import { shopLink, tagSlug } from './postText';
 // utm_content), so the visits an ad sends are recorded as its own: `post.linkTag` false turns that
 // off, `post.linkCampaign` names the campaign (default: the format and month, e.g.
 // explainer-2026-12).
-export default function ShopLink({ design, post, onChange, catalog = [], adProductIds = [], format = 'reel', adName = '' }) {
+export default function ShopLink({
+  design,
+  post,
+  onChange,
+  catalog = [],
+  adProductIds = [],
+  format = 'reel',
+  adName = ''
+}) {
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -35,7 +43,7 @@ export default function ShopLink({ design, post, onChange, catalog = [], adProdu
 
   return (
     <div className="mt-4">
-      <p className="mb-1.5 text-xs text-neutral-500">Link · opens on this design</p>
+      <p className="mb-1.5 text-xs text-(--dim)">Link · opens on this piece</p>
       <div className="flex items-center gap-2">
         <select
           value={String(target)}
@@ -44,7 +52,7 @@ export default function ShopLink({ design, post, onChange, catalog = [], adProdu
             onChange({ ...post, linkTarget: v === 'shop' || v === 'home' ? v : Number(v) });
           }}
           aria-label="Link goes to"
-          className="min-w-0 flex-1 rounded-md border border-white/15 bg-neutral-900 px-2 py-1.5 text-sm"
+          className="min-w-0 flex-1  border border-(--line) bg-(--raise) px-2 py-1.5 text-sm"
         >
           <option value="home">The homepage</option>
           <option value="shop">The shop (every product)</option>
@@ -72,13 +80,13 @@ export default function ShopLink({ design, post, onChange, catalog = [], adProdu
       <input
         readOnly
         value={linkable ? url : ''}
-        placeholder="Pick a saved design above"
+        placeholder="Pick a saved piece above"
         onFocus={e => e.target.select()}
-        aria-label="Design link"
-        className="mt-1.5 w-full rounded-md border border-white/10 bg-neutral-950 px-2 py-1 font-mono text-xs text-neutral-300"
+        aria-label="Piece link"
+        className="mt-1.5 w-full border border-(--line) bg-(--raise) px-2 py-1 font-mono text-xs text-(--dim)"
       />
       <div className="mt-2 flex items-center gap-2 text-xs">
-        <label className="flex shrink-0 items-center gap-1.5 text-neutral-400">
+        <label className="flex shrink-0 items-center gap-1.5 text-(--dim)">
           <input
             type="checkbox"
             checked={tagged}
@@ -93,17 +101,19 @@ export default function ShopLink({ design, post, onChange, catalog = [], adProdu
           onChange={e => onChange({ ...post, linkCampaign: e.target.value })}
           onBlur={e => onChange({ ...post, linkCampaign: tagSlug(e.target.value) })}
           aria-label="Campaign name"
-          className="min-w-0 flex-1 rounded-md border border-white/10 bg-neutral-950 px-2 py-1 font-mono text-neutral-300 disabled:opacity-40"
+          className="min-w-0 flex-1  border border-(--line) bg-(--raise) px-2 py-1 font-mono text-(--dim) disabled:opacity-40"
         />
       </div>
       {tagged && (
-        <p className="mt-1 text-xs text-neutral-500">
-          Visits from this link are recorded under this campaign{adName ? ' and the ad’s name' : ''}.
+        <p className="mt-1 text-xs text-(--dim)">
+          Visits from this link are recorded under this campaign{adName ? ' and the ad’s name' : ''}
+          .
         </p>
       )}
       {design && !linkable && (
-        <p className="mt-1 text-xs text-amber-400">
-          This design isn&rsquo;t saved, so it can&rsquo;t be linked. Pick one of your saved designs, or save it in the studio first.
+        <p className="mt-1 text-xs ad-wrong">
+          This piece isn&rsquo;t saved, so it can&rsquo;t be linked. Pick one of your saved pieces,
+          or save it in the studio first.
         </p>
       )}
     </div>

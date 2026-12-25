@@ -3,9 +3,9 @@
 // beat. The photos are on screen for real most of the time. Takes adComposer.js's place, with the same
 // draw / setPhotos / dispose, when an ad's look is 'proof'.
 import logoUrl from '../../assets/images/logo.svg';
-import { analyseAlpha } from '../adComposer';
+import { analyseAlpha } from '../photos';
 import { SCENE_DURATION, SEAM_LEAD } from '../adTimeline';
-import { PRODUCT_SHORT_NAMES } from '../blockType';
+import { PRODUCT_SHORT_NAMES } from '../productNames';
 import { createFlightLoop } from '../feedPost';
 import {
   H,
@@ -351,7 +351,7 @@ export async function createProofReel({
     });
   };
 
-  // `state`: the builder's { timeline, overlay }, as adComposer takes
+  // `state`: the builder's { timeline, overlay }
   function draw(ctx, t, { timeline, overlay }) {
     setFrame(width, height);
     beat = timeline.beat;

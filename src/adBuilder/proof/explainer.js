@@ -2,7 +2,7 @@
 // more interesting movement, just a lot more happening"). Every step or two is a different full-frame
 // idea -- flat inks, line work, halftone, grids, macros -- cut on the music, with the same few words
 // carrying it: TAP / TO MAKE / ART, KEEP / THE ONES / YOU LOVE, THEN / WEAR IT.
-// Drawn from its time alone, like explainComposer.js, whose place it takes when an ad's look is 'proof'.
+// Drawn from its time alone.
 import logoUrl from '../../assets/images/logo.svg';
 import { GEOMETRY_STYLES, STUDIO_DEFAULT_GEOMETRY_SETTINGS } from '../../render/designSettings';
 import { generateArtwork } from '../../render/generateArtwork';
@@ -11,7 +11,6 @@ import { PALETTE_PRESETS } from '../../render/palettePresets';
 import { makeRng } from '../../render/prng';
 import renderArtwork from '../../render/renderArtwork';
 import { SCENE_DURATION } from '../adTimeline';
-import { wallStyle } from '../explainComposer';
 import { createExplainShirt } from '../explainShirt';
 import { createFlightLoop } from '../feedPost';
 import {
@@ -35,6 +34,7 @@ import {
 } from './kit';
 import { plainName } from './names';
 import { createPress, tonesOf } from './press';
+import { wallStyle } from './wall';
 import {
   BLACK,
   burst,
@@ -785,7 +785,7 @@ export async function createProofExplainer({
     const TAPS = [1, 5, 6, 7];
     let step = 1;
 
-    // `state`: the builder's { timeline, overlay }, as explainComposer takes
+    // `state`: the builder's { timeline, overlay }
     function draw(ctx, t, { timeline, overlay }) {
       setFrame(width, height);
       step = timeline.step;

@@ -70,5 +70,5 @@ export default function DesignThumb({ src, size }) {
     };
   }, [near, src, size]);
 
-  return <canvas ref={ref} width={1} height={1} className="h-full w-full bg-neutral-800" />;
+  return <canvas ref={ref} width={1} height={1} className="h-full w-full bg-(--raise)" />;
 }

@@ -2,7 +2,11 @@
 // layers ticked under Vary changed as well. Each thing varied is dealt like a deck of cards, every
 // one used before any repeats, so a small pack still shows the range.
 import { randomSeed } from '../render/prng';
-import { GEOMETRY_STYLES, resolveGeometryStyle, getGeometrySettings } from '../render/designSettings';
+import {
+  GEOMETRY_STYLES,
+  resolveGeometryStyle,
+  getGeometrySettings
+} from '../render/designSettings';
 import { NEBULA_LOOKS, STAR_LOOKS } from '../render/shuffleDesign';
 import { PALETTE_PRESETS } from '../render/palettePresets';
 
@@ -78,7 +82,9 @@ export function makeVariations(design, count, vary = VARY_DEFAULTS, rng = Math.r
     return {
       seed: randomSeed(),
       colors: (vary.colors ? palette() : design.colors || []).slice(),
-      settings: Object.keys(geometry).length ? { ...settings, geometry: { ...settings?.geometry, ...geometry } } : settings
+      settings: Object.keys(geometry).length
+        ? { ...settings, geometry: { ...settings?.geometry, ...geometry } }
+        : settings
     };
   });
 }
@@ -87,8 +93,12 @@ export function makeVariations(design, count, vary = VARY_DEFAULTS, rng = Math.r
 export function describeLook(design) {
   const g = getGeometrySettings(resolveGeometryStyle(design.seed, design.settings));
   const parts = [/** @type {string} */ (g.style)];
-  if (g.starType !== 'classic') parts.push(`${g.starType}${g.starStyle === 'photo' ? '' : ` ${g.starStyle}`} stars`);
-  const nebula = [g.nebulaShape !== 'cloud' && g.nebulaShape, g.nebulaStyle !== 'photo' && g.nebulaStyle].filter(Boolean);
+  if (g.starType !== 'classic')
+    parts.push(`${g.starType}${g.starStyle === 'photo' ? '' : ` ${g.starStyle}`} stars`);
+  const nebula = [
+    g.nebulaShape !== 'cloud' && g.nebulaShape,
+    g.nebulaStyle !== 'photo' && g.nebulaStyle
+  ].filter(Boolean);
   if (g.nebulaAmount === 'none') parts.push('no nebula');
   else if (nebula.length) parts.push(`${nebula.join(' ')} nebula`);
   return parts.join(' · ');

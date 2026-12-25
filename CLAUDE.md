@@ -2615,6 +2615,15 @@ Also verified in the flows test: 3D toggled on mid-2D-build and back, exports 3D
 2D 1:1 (2160x2160) with the logo on, and the phone-sized studio (3D default, Generate, no overflow).
 
 ### Local ad builder (`ad-builder.html`, `src/adBuilder/`, 2026-10-06)
+**On v2 the builder wears the site's look and Proof is the only motion style (2026-12-24, Aaron: "remove the old
+motion styles too").** Its page is `V2Root` + the parts in `src/v2/parts` (`ui.jsx` wraps them, `adBuilder.css` styles
+inputs and the frame). DELETED: `adComposer`, `blockType`, `captions`, `cutShader`, `explainComposer`, `lockup`,
+`logoPanels`, `rippleLens`, `shutter`; with them the Look switch, caption and text styles, Framing, text position and
+Explainer motion blur. So (6b), (6c), (6e)'s layered preview, (12)'s captions and (15) below are HISTORY (still on
+master and at the `v1` tag). Every saved ad, however old, opens in Proof. Flight mode's Seed and name is
+`proof/flightText.js`; `photos.js` measures a photo's alpha; `productNames.js` holds the short product names a new
+product needs. `.v2 button { color: inherit }` is unlayered and beats Tailwind's text colors: use `text-(--bg)!` on
+buttons. The v2 worktree's `.ads` is a symlink to the main folder's (`.gitignore` says `/.ads`, no slash).
 Instagram Reels for the brand: the design's 3D flight as the hook, slowing toward its loop seam,
 then each product photo assembling out of FacetSwap's facets on a bar line of the music, with
 `chromaforge.app` over the products. `npm run ads` starts the dev server and opens it (with

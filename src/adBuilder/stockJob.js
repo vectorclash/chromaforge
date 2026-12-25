@@ -23,7 +23,16 @@ export class StockCancelled extends Error {
  *   `opts`: createStockRenderer's options. `dir`: a folder under .ads/stock (a pack).
  * @returns {Promise<{ file: string, bytes: number, frames: number, took: number, resets: number }>}
  */
-export async function renderStockJob({ design, objects, opts, name, dir, format, onProgress = () => {}, cancelled = () => false }) {
+export async function renderStockJob({
+  design,
+  objects,
+  opts,
+  name,
+  dir,
+  format,
+  onProgress = () => {},
+  cancelled = () => false
+}) {
   const { createStockRenderer, StockContextLost } = await import('../animation3d/stockRender');
   const sceneDesign = flightSceneDesign(design, objects);
   let r = null;
@@ -45,11 +54,18 @@ export async function renderStockJob({ design, objects, opts, name, dir, format,
   };
   try {
     r = await build();
-    ({ id } = await stockStart({ name, dir, width: opts.width, height: opts.height, fps: opts.fps, format }));
+    ({ id } = await stockStart({
+      name,
+      dir,
+      width: opts.width,
+      height: opts.height,
+      fps: opts.fps,
+      format
+    }));
     const started = performance.now();
     let drawn = 0; // frames drawn since `started`, for the rate (a reset's rebuild is not a frame)
     let drawTime = 0;
-    for (let f = 0; f < r.frames; ) {
+    for (let f = 0; f < r.frames;) {
       if (cancelled()) throw new StockCancelled();
       const t0 = performance.now();
       let buf;
@@ -72,7 +88,15 @@ export async function renderStockJob({ design, objects, opts, name, dir, format,
       if (pending) await pending;
       pending = stockFrame(id, buf);
       f++;
-      onProgress({ phase: 'rendering', frame: f, total: r.frames, started, drawn, drawTime, resets });
+      onProgress({
+        phase: 'rendering',
+        frame: f,
+        total: r.frames,
+        started,
+        drawn,
+        drawTime,
+        resets
+      });
       // let the page paint (and a cancel land) before the next frame's synchronous draw
       await new Promise(res => setTimeout(res, 0));
     }
@@ -83,12 +107,21 @@ export async function renderStockJob({ design, objects, opts, name, dir, format,
     onProgress({ phase: 'encoding', frame: total, total, resets });
     const done = await stockFinish(id);
     id = null;
-    return { file: done.file, bytes: done.bytes, frames: done.frames, took: (performance.now() - started) / 1000, resets };
+    return {
+      file: done.file,
+      bytes: done.bytes,
+      frames: done.frames,
+      took: (performance.now() - started) / 1000,
+      resets
+    };
   } catch (e) {
     await pending?.catch(() => {});
     if (id) await stockCancel(id).catch(() => {});
     if (e instanceof StockContextLost) {
-      throw new Error(`the GPU reset ${resets} times, so the render stopped. Close other GPU-heavy tabs and try again.`, { cause: e });
+      throw new Error(
+        `the GPU reset ${resets} times, so the render stopped. Close other GPU-heavy tabs and try again.`,
+        { cause: e }
+      );
     }
     throw e;
   } finally {

@@ -1,6 +1,5 @@
 import React from 'react';
-import Button from '../components/ui/Button';
-import Toggle from '../components/ui/Toggle';
+import { Button, Toggle } from './ui';
 import {
   MAX_SLIDES,
   SLIDE_LABELS,
@@ -21,10 +20,10 @@ function Choice({ value, options, onChange, label }) {
           type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
-          className={`rounded-md px-2 py-1 text-sm tabular-nums ${
+          className={` px-2 py-1 text-sm tabular-nums ${
             value === v
-              ? 'bg-white/15 text-white'
-              : 'text-neutral-400 hover:bg-white/5 hover:text-white'
+              ? 'bg-(--fg) text-(--bg)!'
+              : 'text-(--dim) hover:bg-(--raise) hover:text-(--fg)'
           }`}
         >
           {text}
@@ -49,11 +48,11 @@ export function FlightOptions({
   const o = flightOptions(slide, design);
   const set = patch => onChange({ ...slide, ...patch });
   return (
-    <div className={`flex flex-col gap-3 text-sm ${boxed ? 'mt-3 rounded-lg bg-white/5 p-3' : ''}`}>
-      {title && <p className="text-xs text-neutral-500">{title}</p>}
+    <div className={`flex flex-col gap-3 text-sm ${boxed ? 'mt-3  bg-(--raise) p-3' : ''}`}>
+      {title && <p className="text-xs text-(--dim)">{title}</p>}
       <div>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-neutral-400">{length?.label ?? 'Length'}</span>
+          <span className="text-(--dim)">{length?.label ?? 'Length'}</span>
           <Choice
             label="Flight clip length"
             value={length ? length.value : o.seconds}
@@ -61,12 +60,12 @@ export function FlightOptions({
             onChange={length ? length.onChange : seconds => set({ seconds })}
           />
         </div>
-        {length?.note && <p className="mt-1 text-xs text-neutral-500">{length.note}</p>}
+        {length?.note && <p className="mt-1 text-xs text-(--dim)">{length.note}</p>}
       </div>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-neutral-400">Speed ramp</p>
-          <p className="text-xs text-neutral-500">
+          <p className="text-(--dim)">Speed ramp</p>
+          <p className="text-xs text-(--dim)">
             {o.ramp ? 'Slows to a near stop at the loop seam.' : 'Constant speed.'}
           </p>
         </div>
@@ -79,7 +78,7 @@ export function FlightOptions({
       </div>
       <div>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-neutral-400">Objects</span>
+          <span className="text-(--dim)">Objects</span>
           <Choice
             label="Share of plates carrying geometry"
             value={o.objects}
@@ -87,7 +86,7 @@ export function FlightOptions({
             onChange={objects => set({ objects })}
           />
         </div>
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-(--dim)">
           How many of the flight&rsquo;s plates carry geometry; more also fills out the cage.
         </p>
       </div>
@@ -118,7 +117,7 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
 
   return (
     <>
-      <p className="mb-1.5 text-xs text-neutral-500">Start from</p>
+      <p className="mb-1.5 text-xs text-(--dim)">Start from</p>
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
@@ -141,8 +140,8 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
         {slides.map((s, i) => (
           <li
             key={s.id}
-            className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm ${
-              i === index ? 'bg-white/10 text-white' : 'text-neutral-300 hover:bg-white/5'
+            className={`flex items-center gap-2  px-2 py-1.5 text-sm ${
+              i === index ? 'bg-(--fg) text-(--bg)!' : 'text-(--dim) hover:bg-(--raise)'
             }`}
           >
             <button
@@ -150,18 +149,18 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
               className="min-w-0 flex-1 truncate text-left"
               onClick={() => onSelect(i)}
             >
-              <span className="mr-2 inline-block w-4 text-right tabular-nums text-neutral-500">
+              <span className="mr-2 inline-block w-4 text-right tabular-nums text-(--dim)">
                 {i + 1}
               </span>
               {s.type === 'photo' ? labelOf(s.url) : SLIDE_LABELS[s.type]}
-              {s.type === 'flight' && <span className="text-neutral-500"> · video</span>}
+              {s.type === 'flight' && <span className="text-(--dim)"> · video</span>}
             </button>
             <button
               type="button"
               aria-label="Move up"
               disabled={i === 0}
               onClick={() => move(i, -1)}
-              className="px-1 text-neutral-500 hover:text-white disabled:opacity-30"
+              className="px-1 text-(--dim) hover:text-(--fg) disabled:opacity-30"
             >
               ↑
             </button>
@@ -170,7 +169,7 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
               aria-label="Move down"
               disabled={i === slides.length - 1}
               onClick={() => move(i, 1)}
-              className="px-1 text-neutral-500 hover:text-white disabled:opacity-30"
+              className="px-1 text-(--dim) hover:text-(--fg) disabled:opacity-30"
             >
               ↓
             </button>
@@ -178,14 +177,14 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
               type="button"
               aria-label="Remove slide"
               onClick={() => remove(i)}
-              className="px-1 text-neutral-500 hover:text-red-300"
+              className="px-1 text-(--dim) hover:underline"
             >
               ×
             </button>
           </li>
         ))}
       </ol>
-      {!slides.length && <p className="text-xs text-neutral-500">No slides yet.</p>}
+      {!slides.length && <p className="text-xs text-(--dim)">No slides yet.</p>}
       {slides[index]?.type === 'flight' && (
         <FlightOptions
           slide={slides[index]}
@@ -194,9 +193,9 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
         />
       )}
 
-      <p className="mb-1.5 mt-4 text-xs text-neutral-500">
+      <p className="mb-1.5 mt-4 text-xs text-(--dim)">
         Add a slide{' '}
-        {full && <span className="text-amber-300/90">· Instagram takes at most {MAX_SLIDES}</span>}
+        {full && <span className="ad-wrong/90">· Instagram takes at most {MAX_SLIDES}</span>}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {['art', 'macro', 'flight', 'seed'].map(type => (
@@ -205,7 +204,7 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
             type="button"
             disabled={full}
             onClick={() => add(makeSlide(type))}
-            className="rounded-md bg-white/5 px-2.5 py-1 text-sm text-neutral-300 hover:bg-white/10 hover:text-white disabled:opacity-40"
+            className=" bg-(--raise) px-2.5 py-1 text-sm text-(--dim) hover:bg-(--raise) hover:text-(--fg) disabled:opacity-40"
           >
             + {SLIDE_LABELS[type]}
           </button>
@@ -220,7 +219,7 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
               disabled={full}
               onClick={() => add(makeSlide('photo', p.url))}
               title={`Add ${labelOf(p.url)}`}
-              className="h-14 w-14 overflow-hidden rounded bg-neutral-800 ring-1 ring-white/10 hover:ring-white/40 disabled:opacity-40"
+              className="h-14 w-14 overflow-hidden bg-(--raise) ring-1 ring-(--line) hover:ring-(--line) disabled:opacity-40"
             >
               <img src={p.url} alt="" className="h-full w-full object-contain" />
             </button>
@@ -228,7 +227,7 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
         </div>
       )}
       {!photos.length && (
-        <p className="mt-2 text-xs text-neutral-500">
+        <p className="mt-2 text-xs text-(--dim)">
           Product photos chosen above can be added as slides.
         </p>
       )}

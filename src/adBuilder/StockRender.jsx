@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import saveAs from 'file-saver';
-import Button from '../components/ui/Button';
+import { Button } from './ui';
 import { flightSceneDesign, renderFlightFrame } from './feedPost';
 import ExportProgress from './ExportProgress';
 import { renderStockJob, StockCancelled, MAX_RESETS } from './stockJob';
@@ -14,7 +14,15 @@ import { sceneQuality } from './flightQuality';
 // these settings beside the site's own render of it, so a setting can be judged before a long render.
 
 const PREFS_KEY = 'cf-ads:stock';
-const DEFAULTS = { res: '4k', fps: 30, trail: 'sharp', samples: 16, ss: 1, format: 'prores', nebulaPasses: 4 };
+const DEFAULTS = {
+  res: '4k',
+  fps: 30,
+  trail: 'sharp',
+  samples: 16,
+  ss: 1,
+  format: 'prores',
+  nebulaPasses: 4
+};
 const TRAIL = { sharp: 3, even: 0 };
 const MAX_BLUR = 1 / 90; // scene seconds: the longest exposure any frame gets (see stockRender)
 
@@ -36,8 +44,10 @@ function Choice({ value, options, onChange, label, disabled }) {
           disabled={disabled}
           aria-pressed={value === v}
           onClick={() => onChange(v)}
-          className={`rounded-md px-2 py-1 text-sm tabular-nums disabled:opacity-40 ${
-            value === v ? 'bg-white/15 text-white' : 'text-neutral-400 hover:bg-white/5 hover:text-white'
+          className={` px-2 py-1 text-sm tabular-nums disabled:opacity-40 ${
+            value === v
+              ? 'bg-(--fg) text-(--bg)!'
+              : 'text-(--dim) hover:bg-(--raise) hover:text-(--fg)'
           }`}
         >
           {text}
@@ -50,7 +60,7 @@ function Choice({ value, options, onChange, label, disabled }) {
 function Row({ label, children }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-neutral-400">{label}</span>
+      <span className="text-(--dim)">{label}</span>
       {children}
     </div>
   );
@@ -116,13 +126,15 @@ export default function StockRender({
   const long = Math.round((short * ratio) / 2) * 2;
   const width = landscape ? long : short;
   const height = landscape ? short : long;
-  const busy = !!job && ['building', 'rendering', 'recovering', 'encoding', 'preview'].includes(job.phase);
+  const busy =
+    !!job && ['building', 'rendering', 'recovering', 'encoding', 'preview'].includes(job.phase);
   const busyRef = useRef(onBusyChange);
   busyRef.current = onBusyChange;
   useEffect(() => busyRef.current?.(busy), [busy]);
   useEffect(() => () => busyRef.current?.(false), []);
   // Leaving the page mid-render loses it (the frames live in this tab until ffmpeg has them)
-  const rendering = !!job && ['building', 'rendering', 'recovering', 'encoding'].includes(job.phase);
+  const rendering =
+    !!job && ['building', 'rendering', 'recovering', 'encoding'].includes(job.phase);
   useEffect(() => {
     if (!rendering) return;
     const warn = e => {
@@ -191,7 +203,14 @@ export default function StockRender({
         cancelled: () => cancelRef.current,
         onProgress: p => setJob(j => ({ ...j, ...p }))
       });
-      setJob({ phase: 'done', file: done.file, bytes: done.bytes, total: done.frames, took: done.took, resets: done.resets });
+      setJob({
+        phase: 'done',
+        file: done.file,
+        bytes: done.bytes,
+        total: done.frames,
+        took: done.took,
+        resets: done.resets
+      });
     } catch (e) {
       if (e instanceof StockCancelled) setJob(null);
       else {
@@ -203,14 +222,20 @@ export default function StockRender({
 
   const eta =
     job?.phase === 'rendering' && job.frame > 0
-      ? ((performance.now() - job.started) / job.frame) * (job.total - job.frame) / 1000
+      ? (((performance.now() - job.started) / job.frame) * (job.total - job.frame)) / 1000
       : null;
   const progressProps = () => {
     if (!job) return null;
-    const resetNote = job.resets ? ` · recovered from ${job.resets} GPU reset${job.resets > 1 ? 's' : ''}` : '';
+    const resetNote = job.resets
+      ? ` · recovered from ${job.resets} GPU reset${job.resets > 1 ? 's' : ''}`
+      : '';
     switch (job.phase) {
       case 'building':
-        return { label: 'Stock master · building the scene', progress: null, onAction: () => (cancelRef.current = true) };
+        return {
+          label: 'Stock master · building the scene',
+          progress: null,
+          onAction: () => (cancelRef.current = true)
+        };
       case 'rendering':
         return {
           label: `Stock master · ${width}×${height} ${prefs.fps}fps`,
@@ -247,16 +272,32 @@ export default function StockRender({
 
   return (
     <div className="flex flex-col gap-2.5 text-sm">
-      <p className="text-xs text-neutral-500">
-        The flight with the Flight quality above, at stock size and frame rate, as a 10-bit master. Silent.
-        Written by ffmpeg into .ads/stock. Nebula passes: how many of a frame&rsquo;s moments march the
-        nebula, the slowest part; 4 is about three times faster than every moment and looks the same.
+      <p className="text-xs text-(--dim)">
+        The flight with the Flight quality above, at stock size and frame rate, as a 10-bit master.
+        Silent. Written by ffmpeg into .ads/stock. Nebula passes: how many of a frame&rsquo;s
+        moments march the nebula, the slowest part; 4 is about three times faster than every moment
+        and looks the same.
       </p>
       <Row label="Size">
-        <Choice label="Size" value={prefs.res} disabled={busy} onChange={res => set({ res })} options={[['hd', 'HD'], ['4k', '4K']]} />
+        <Choice
+          label="Size"
+          value={prefs.res}
+          disabled={busy}
+          onChange={res => set({ res })}
+          options={[
+            ['hd', 'HD'],
+            ['4k', '4K']
+          ]}
+        />
       </Row>
       <Row label="Frame rate">
-        <Choice label="Frame rate" value={prefs.fps} disabled={busy} onChange={fps => set({ fps })} options={[24, 25, 30, 60].map(n => [n, String(n)])} />
+        <Choice
+          label="Frame rate"
+          value={prefs.fps}
+          disabled={busy}
+          onChange={fps => set({ fps })}
+          options={[24, 25, 30, 60].map(n => [n, String(n)])}
+        />
       </Row>
       <Row label="Shutter">
         <Choice
@@ -264,7 +305,10 @@ export default function StockRender({
           value={prefs.trail}
           disabled={busy || !Number(quality.blur)}
           onChange={trail => set({ trail })}
-          options={[['sharp', 'Sharp + trail'], ['even', 'Even']]}
+          options={[
+            ['sharp', 'Sharp + trail'],
+            ['even', 'Even']
+          ]}
         />
       </Row>
       <Row label="Samples">
@@ -282,7 +326,10 @@ export default function StockRender({
           value={prefs.nebulaPasses}
           disabled={busy || !Number(quality.blur)}
           onChange={nebulaPasses => set({ nebulaPasses })}
-          options={[[4, '4'], ['all', 'Every moment']]}
+          options={[
+            [4, '4'],
+            ['all', 'Every moment']
+          ]}
         />
       </Row>
       <Row label="Supersample">
@@ -291,7 +338,10 @@ export default function StockRender({
           value={prefs.ss}
           disabled={busy}
           onChange={ss => set({ ss })}
-          options={[[1, '1×'], [2, '2×']]}
+          options={[
+            [1, '1×'],
+            [2, '2×']
+          ]}
         />
       </Row>
       <Row label="Format">
@@ -300,7 +350,11 @@ export default function StockRender({
           value={prefs.format}
           disabled={busy}
           onChange={format => set({ format })}
-          options={[['prores', 'ProRes 422 HQ'], ['hevc', 'HEVC 10-bit'], ['dxv', 'DXV (Resolume)']]}
+          options={[
+            ['prores', 'ProRes 422 HQ'],
+            ['hevc', 'HEVC 10-bit'],
+            ['dxv', 'DXV (Resolume)']
+          ]}
         />
       </Row>
       <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -316,12 +370,12 @@ export default function StockRender({
             Render master
           </Button>
         )}
-        <span className="text-xs tabular-nums text-neutral-500">
+        <span className="text-xs tabular-nums text-(--dim)">
           {width}×{height} · {frames} frames
         </span>
       </div>
       {job && (
-        <p className="text-xs tabular-nums text-neutral-400">
+        <p className="text-xs tabular-nums text-(--dim)">
           {job.phase === 'preview' && 'Rendering the frame under the playhead…'}
           {job.phase === 'building' && 'Building the scene…'}
           {job.phase === 'recovering' && 'The GPU reset; rebuilding and redrawing…'}
@@ -334,7 +388,9 @@ export default function StockRender({
         </p>
       )}
       {progress && <ExportProgress {...progress} />}
-      <h3 className="mt-3 border-t border-white/10 pt-3 text-xs font-semibold uppercase tracking-[0.15em] text-neutral-400">Queue</h3>
+      <h3 className="mt-3 border-t border-(--line) pt-3 text-xs font-semibold text-(--dim)">
+        Queue
+      </h3>
       <StockQueue
         design={design}
         designTitle={designTitle}
@@ -347,7 +403,11 @@ export default function StockRender({
       />
       {preview &&
         createPortal(
-          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/90 p-6" role="dialog" aria-label="Stock frame preview">
+          <div
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/90 p-6"
+            role="dialog"
+            aria-label="Stock frame preview"
+          >
             <img
               src={preview.show === 'stock' ? preview.stock : preview.site}
               alt=""
@@ -358,12 +418,24 @@ export default function StockRender({
                 label="Which render"
                 value={preview.show}
                 onChange={show => setPreview(p => ({ ...p, show }))}
-                options={[['stock', 'Stock'], ['site', 'Site']]}
+                options={[
+                  ['stock', 'Stock'],
+                  ['site', 'Site']
+                ]}
               />
-              <span className="text-xs tabular-nums text-neutral-500">
+              <span className="text-xs tabular-nums text-(--dim)">
                 {width}×{height} at {preview.t.toFixed(2)}s
               </span>
-              <Button size="sm" variant="ghost" onClick={() => saveAs(preview.show === 'stock' ? preview.stock : preview.site, `${baseName()}-${preview.show}-${preview.t.toFixed(2)}s.${preview.show === 'stock' ? 'png' : 'jpg'}`)}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  saveAs(
+                    preview.show === 'stock' ? preview.stock : preview.site,
+                    `${baseName()}-${preview.show}-${preview.t.toFixed(2)}s.${preview.show === 'stock' ? 'png' : 'jpg'}`
+                  )
+                }
+              >
                 Save
               </Button>
               <Button size="sm" onClick={closePreview}>

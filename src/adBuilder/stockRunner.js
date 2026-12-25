@@ -32,7 +32,10 @@ async function run() {
       await queuePost('finished', { id: job.id, ...done });
     } catch (e) {
       console.error('[stock runner]', e);
-      await queuePost('failed', { id: job.id, error: e instanceof StockCancelled ? 'cancelled' : e.message });
+      await queuePost('failed', {
+        id: job.id,
+        error: e instanceof StockCancelled ? 'cancelled' : e.message
+      });
     }
   }
 }

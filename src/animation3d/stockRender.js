@@ -31,7 +31,8 @@ export { NEBULA_PROFILES, STAR_PROFILES };
 // The nebula overrides for a render: a profile by name (or an object), with `dustMode` -- how the
 // Blender recipe's dust darkens: 3 the backdrop's hue, 1 the nebula's gradient, 0 black -- on top.
 function nebulaProfile(opts) {
-  const base = typeof opts.nebula === 'object' ? opts.nebula : NEBULA_PROFILES[opts.nebula] ?? null;
+  const base =
+    typeof opts.nebula === 'object' ? opts.nebula : (NEBULA_PROFILES[opts.nebula] ?? null);
   return base && opts.dustMode != null ? { ...base, dustMode: opts.dustMode } : base;
 }
 
@@ -60,7 +61,8 @@ const SRGB_GLSL = /* glsl */ `
   vec3 toLinear(vec3 c) { c = clamp(c, 0.0, 1.0); return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
   vec3 toSrgb(vec3 c) { c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 `;
-const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const VERT =
+  'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 // Adds one moment into the accumulator, in linear light, weighted.
 const ACC_FRAG = /* glsl */ `
   varying vec2 vUv;
@@ -108,7 +110,8 @@ export class StockContextLost extends Error {
 export async function createStockRenderer(design, o) {
   const opts = { ...STOCK_DEFAULTS, ...o };
   const ss = Math.max(1, Math.min(4, Math.round(opts.ss)));
-  const W = opts.width * ss, H = opts.height * ss;
+  const W = opts.width * ss,
+    H = opts.height * ss;
   const { createTunnelScene, warmTunnelStars } = await import('./tunnelScene');
   await warmTunnelStars(opts.seconds);
   const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: false });
@@ -123,10 +126,13 @@ export async function createStockRenderer(design, o) {
   if (!gl.getExtension('EXT_color_buffer_float')) {
     renderer.dispose();
     renderer.forceContextLoss();
-    throw new Error('Stock renders need float render targets (EXT_color_buffer_float), which this browser lacks.');
+    throw new Error(
+      'Stock renders need float render targets (EXT_color_buffer_float), which this browser lacks.'
+    );
   }
   const max = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
-  if (W > max || H > max) throw new Error(`${W}x${H} is past this GPU's ${max}px limit: lower the supersampling.`);
+  if (W > max || H > max)
+    throw new Error(`${W}x${H} is past this GPU's ${max}px limit: lower the supersampling.`);
 
   let world = null;
   const disposables = [];
@@ -150,7 +156,7 @@ export async function createStockRenderer(design, o) {
       quality: {
         float: true,
         nebula: nebulaProfile(opts),
-        stars: typeof opts.stars === 'object' ? opts.stars : STAR_PROFILES[opts.stars] ?? null
+        stars: typeof opts.stars === 'object' ? opts.stars : (STAR_PROFILES[opts.stars] ?? null)
       }
     });
     await world.ready;
@@ -164,7 +170,14 @@ export async function createStockRenderer(design, o) {
   const sceneTime = x => (ramp ? rampTime(x, seconds, RAMP_FLOOR_3D) : x);
   const open = Math.max(0, Math.min(360, opts.shutter)) / 360 / fps;
   const n = open > 0 ? Math.max(1, Math.round(opts.samples)) : 1;
-  const shutter = createShutter(renderer, { width: W, height: H, ss, samples: n, trail: opts.trail, nebulaPasses: opts.nebulaPasses });
+  const shutter = createShutter(renderer, {
+    width: W,
+    height: H,
+    ss,
+    samples: n,
+    trail: opts.trail,
+    nebulaPasses: opts.nebulaPasses
+  });
   const out = new THREE.WebGLRenderTarget(opts.width, opts.height, { type: THREE.FloatType });
   out.texture.minFilter = out.texture.magFilter = THREE.NearestFilter;
   disposables.push(shutter, out);
@@ -197,13 +210,15 @@ export async function createStockRenderer(design, o) {
     frameRgb48(f) {
       draw(f / fps, f);
       const px = read();
-      const w = opts.width, h = opts.height;
+      const w = opts.width,
+        h = opts.height;
       const outBuf = new Uint16Array(w * h * 3);
       for (let y = 0; y < h; y++) {
         const src = (h - 1 - y) * w * 4;
         const dst = y * w * 3;
         for (let x = 0; x < w; x++) {
-          const s = src + x * 4, d = dst + x * 3;
+          const s = src + x * 4,
+            d = dst + x * 3;
           outBuf[d] = Math.max(0, Math.min(65535, Math.round(px[s] * 65535)));
           outBuf[d + 1] = Math.max(0, Math.min(65535, Math.round(px[s + 1] * 65535)));
           outBuf[d + 2] = Math.max(0, Math.min(65535, Math.round(px[s + 2] * 65535)));
@@ -216,7 +231,8 @@ export async function createStockRenderer(design, o) {
     frameCanvas(t, into = null) {
       draw(t, Math.round(t * fps));
       const px = read();
-      const w = opts.width, h = opts.height;
+      const w = opts.width,
+        h = opts.height;
       const c = into || document.createElement('canvas');
       if (c.width !== w) c.width = w;
       if (c.height !== h) c.height = h;
@@ -244,7 +260,7 @@ export async function createStockRenderer(design, o) {
 // The shutter, on its own (2026-11-21): averages `samples` moments of a flight scene across an
 // exposure, in linear light, weighted toward the stamped moment (trail), box-filtered down by `ss`,
 // and resolves into `target` (a render target, or null for the renderer's own canvas). The stock
-// renderer uses it, and so does the ad builder's Reel for its flight (adComposer), so both blur
+// renderer uses it, and so does the ad builder's Reel for its flight (proof/reel.js), so both blur
 // identically. `span` is the exposure in scene seconds, ending at `head`; the caller caps it.
 //
 // `nebulaPasses` (2026-11-22): how many of the moments march the nebula; the rest composite the
@@ -257,19 +273,31 @@ export async function createStockRenderer(design, o) {
  * @param {any} renderer a three WebGLRenderer, drawing at width x height
  * @param {{ width: number, height: number, ss?: number, samples: number, trail?: number, nebulaPasses?: number }} o
  */
-export function createShutter(renderer, { width, height, ss = 1, samples, trail = 3, nebulaPasses = Infinity }) {
+export function createShutter(
+  renderer,
+  { width, height, ss = 1, samples, trail = 3, nebulaPasses = Infinity }
+) {
   const gl = renderer.getContext();
   gl.getExtension('EXT_color_buffer_float');
   const floatBlend = !!gl.getExtension('EXT_float_blend');
   const n = Math.max(1, Math.round(samples));
   const sub = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType });
-  const acc = new THREE.WebGLRenderTarget(width, height, { type: floatBlend ? THREE.FloatType : THREE.HalfFloatType });
+  const acc = new THREE.WebGLRenderTarget(width, height, {
+    type: floatBlend ? THREE.FloatType : THREE.HalfFloatType
+  });
   for (const t of [sub, acc]) t.texture.minFilter = t.texture.magFilter = THREE.NearestFilter;
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const quadGeo = new THREE.PlaneGeometry(2, 2);
   const mats = [];
   const pass = (frag, uniforms, extra = {}) => {
-    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, ...extra });
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: frag,
+      uniforms,
+      depthTest: false,
+      depthWrite: false,
+      ...extra
+    });
     mats.push(mat);
     const scene = new THREE.Scene();
     const mesh = new THREE.Mesh(quadGeo, mat);
@@ -296,7 +324,8 @@ export function createShutter(renderer, { width, height, ss = 1, samples, trail 
   const passes = Math.max(1, Math.min(n, Math.round(nebulaPasses) || n));
   const order = [];
   for (let g = 0; g < passes; g++) {
-    const a = Math.floor((g * n) / passes), b = Math.floor(((g + 1) * n) / passes);
+    const a = Math.floor((g * n) / passes),
+      b = Math.floor(((g + 1) * n) / passes);
     const mid = Math.floor((a + b) / 2);
     order.push([mid, true]);
     for (let i = a; i < b; i++) if (i !== mid) order.push([i, false]);
@@ -347,4 +376,3 @@ export function createShutter(renderer, { width, height, ss = 1, samples, trail 
     }
   };
 }
-

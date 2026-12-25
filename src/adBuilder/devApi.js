@@ -19,7 +19,11 @@ export async function keepPrintfulImage(url) {
 // Your own photo or a rendered track, stored in .ads/media. Returns its local URL.
 /** @param {Blob} blob */
 export async function keepFile(blob) {
-  const res = await fetch('/__ads/upload', { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
+  const res = await fetch('/__ads/upload', {
+    method: 'POST',
+    headers: { 'Content-Type': blob.type },
+    body: blob
+  });
   return (await json(res)).url;
 }
 
@@ -65,7 +69,8 @@ export const stockStart = o => stockPost('start', JSON.stringify(o), 'applicatio
 /** @param {string} id @param {Uint16Array<ArrayBuffer>} rgb48 */
 // Sent as a Blob, not the typed array itself: Chromium uploads a large ArrayBuffer body very slowly
 // (a 50 MB 4K frame took 1.85s; the same bytes as a Blob ~35ms -- WebKit is fast either way).
-export const stockFrame = (id, rgb48) => stockPost('frame', new Blob([rgb48]), 'application/octet-stream', id);
+export const stockFrame = (id, rgb48) =>
+  stockPost('frame', new Blob([rgb48]), 'application/octet-stream', id);
 export const stockFinish = id => stockPost('finish', '{}', 'application/json', id);
 export const stockCancel = id => stockPost('cancel', '{}', 'application/json', id);
 
@@ -73,4 +78,10 @@ export const stockCancel = id => stockPost('cancel', '{}', 'application/json', i
 export const queueGet = async () => json(await fetch('/__ads/queue', { cache: 'no-store' }));
 /** @param {string} action @param {object} [body] */
 export const queuePost = async (action, body = {}) =>
-  json(await fetch(`/__ads/queue/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+  json(
+    await fetch(`/__ads/queue/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+  );

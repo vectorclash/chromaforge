@@ -2,7 +2,11 @@ import { generateArtwork } from '../render/generateArtwork';
 import renderArtwork from '../render/renderArtwork';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { createTshirtSwirl } from '../components/tshirtSwirl';
-import { addStudioLighting, makeFabricTexture, applyFabricToShells } from '../components/shirtStudio';
+import {
+  addStudioLighting,
+  makeFabricTexture,
+  applyFabricToShells
+} from '../components/shirtStudio';
 import {
   composeShirtSheet,
   AberrationShader,

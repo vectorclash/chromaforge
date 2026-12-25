@@ -1,12 +1,12 @@
 import { generateArtwork } from '../render/generateArtwork';
-import { createFlightText } from './blockType';
+import { createFlightText } from './proof/flightText';
 import renderArtwork from '../render/renderArtwork';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { getGeometrySettings, getGeometryPresence } from '../render/designSettings';
 import { coverCanvas } from '../components/ui/facetMosaic';
 import { rampTime, rampRush, RAMP_FLOOR_3D } from '../utils/speedRamp';
 import { encodeMp4 } from '../lib/videoEncode';
-import { analyseAlpha } from './adComposer';
+import { analyseAlpha } from './photos';
 
 // Feed posts: a single image, or a carousel of up to 10 slides, at Instagram's tallest feed shape.
 // Each slide is a pure function of the design (and, for a photo slide, its photo), so the preview
@@ -365,7 +365,13 @@ export async function createFlightLoop(
   design,
   width,
   height,
-  { exact = false, seconds = DEFAULT_CLIP_SECONDS, ramp = true, objects = undefined, quality = null } = {}
+  {
+    exact = false,
+    seconds = DEFAULT_CLIP_SECONDS,
+    ramp = true,
+    objects = undefined,
+    quality = null
+  } = {}
 ) {
   const sceneDesign = objects === undefined ? design : flightSceneDesign(design, objects);
   const [{ WebGLRenderer }, { createTunnelScene, warmTunnelStars }] = await Promise.all([
@@ -434,7 +440,7 @@ async function stockFlight(design, slide, width, height, quality) {
   });
 }
 
-// The Flight mode's Blocks text (the DNA block and the name ticker) for this flight. `text` is
+// The Flight mode's words (proof/flightText.js) for this flight. `text` is
 // { title }, the design's name.
 export async function flightText(design, slide, width, height, text) {
   return createFlightText({
@@ -449,9 +455,17 @@ export async function flightText(design, slide, width, height, text) {
 
 // One frame of the flight at `t` seconds into its loop, exact, as a JPEG: the Flight mode's cover.
 // Copied out of WebGL in the same task it was drawn, before the browser can clear the buffer.
-export async function renderFlightFrame(design, slide, t, width, height, quality = null, text = null) {
+export async function renderFlightFrame(
+  design,
+  slide,
+  t,
+  width,
+  height,
+  quality = null,
+  text = null
+) {
   const overlay = text ? await flightText(design, slide, width, height, text) : null;
-  // The frame with the Blocks text over it, when the Flight mode has it on.
+  // The frame with the words over it, when the Flight mode has it on.
   const withText = c => {
     if (!overlay) return c;
     const out = canvas(width, height);
@@ -492,7 +506,7 @@ export async function renderFlightFrame(design, slide, t, width, height, quality
  * @param {{ seed: string, colors?: string[], settings?: any }} design
  * @param {{ onProgress?: (f: number) => void, slide?: any, width?: number, height?: number,
  *   audio?: AudioBuffer | null, audioMaxBitrate?: number, quality?: any, text?: { title?: string | null } | null }} [opts]
- *   `text`: the Flight mode's Blocks text over the flight (flightText).
+ *   `text`: the Flight mode's words over the flight (flightText).
  */
 export async function renderFlightClip(design, opts = {}) {
   const {
@@ -557,7 +571,13 @@ export async function renderFlightClip(design, opts = {}) {
  * @param {(p: { label: string, progress: number }) => void} [onProgress]
  * @returns {Promise<Array<{ type: string, blob: Blob }>>}
  */
-export async function renderSlideFiles(slides, design, images, onProgress = () => {}, quality = null) {
+export async function renderSlideFiles(
+  slides,
+  design,
+  images,
+  onProgress = () => {},
+  quality = null
+) {
   const out = [];
   for (let i = 0; i < slides.length; i++) {
     const s = slides[i];

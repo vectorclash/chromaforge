@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import Button from '../components/ui/Button';
+import { Button } from './ui';
 import { useStudio } from '../context/StudioContext';
 import { makeVariations, describeLook, VARY_DEFAULTS } from './variations';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
@@ -25,8 +25,13 @@ const readPrefs = () => {
 
 const fmtTime = s => {
   s = Math.max(0, Math.round(s));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-  return h ? `${h}h ${String(m).padStart(2, '0')}m` : m ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`;
+  const h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60);
+  return h
+    ? `${h}h ${String(m).padStart(2, '0')}m`
+    : m
+      ? `${m}m ${String(s % 60).padStart(2, '0')}s`
+      : `${s}s`;
 };
 const blobToDataUrl = blob =>
   new Promise((res, rej) => {
@@ -50,7 +55,16 @@ const STATUS = {
  *   `stockOpts`: the Stock master's renderer options as the panel stands (StockRender).
  *   `otherProgress`: another progress bar is showing, so this one stacks under it.
  */
-export default function StockQueue({ design, designTitle, options, width, height, stockOpts, otherProgress = false, disabled = false }) {
+export default function StockQueue({
+  design,
+  designTitle,
+  options,
+  width,
+  height,
+  stockOpts,
+  otherProgress = false,
+  disabled = false
+}) {
   const { renderDesignBlob } = useStudio();
   const [prefs, setPrefs] = useState(readPrefs);
   const [q, setQ] = useState({ running: false, jobs: [], runner: null, runnerError: null });
@@ -67,7 +81,13 @@ export default function StockQueue({ design, designTitle, options, width, height
 
   // Polled: fast while something is under way, slowly otherwise (another tab may add jobs)
   const busy = q.running || q.jobs.some(j => j.status === 'rendering' || j.status === 'converting');
-  const refresh = useCallback(() => queueGet().then(setQ).catch(() => {}), []);
+  const refresh = useCallback(
+    () =>
+      queueGet()
+        .then(setQ)
+        .catch(() => {}),
+    []
+  );
   useEffect(() => {
     refresh();
     const t = setInterval(refresh, busy ? 1000 : 5000);
@@ -157,11 +177,15 @@ export default function StockQueue({ design, designTitle, options, width, height
   const pending = q.jobs.filter(j => j.status === 'waiting' || j.status === 'rendering');
   const finished = q.jobs.filter(j => j.status === 'done' || j.status === 'converting');
   const rate = (() => {
-    if (current?.renderStartedAt && current.frame > 1) return (Date.now() - current.renderStartedAt) / 1000 / current.frame;
+    if (current?.renderStartedAt && current.frame > 1)
+      return (Date.now() - current.renderStartedAt) / 1000 / current.frame;
     const last = [...finished].reverse().find(j => j.took);
     return last ? last.took / last.total : null;
   })();
-  const framesLeft = pending.reduce((a, j) => a + (j.total - (j.status === 'rendering' ? j.frame : 0)), 0);
+  const framesLeft = pending.reduce(
+    (a, j) => a + (j.total - (j.status === 'rendering' ? j.frame : 0)),
+    0
+  );
   const runTotal = pending.length + finished.length;
   const loopNo = finished.length + (current ? 1 : 0);
   const showBar = q.running || !!current;
@@ -169,29 +193,34 @@ export default function StockQueue({ design, designTitle, options, width, height
 
   return (
     <div className="flex flex-col gap-2.5 text-sm">
-      <p className="text-xs text-neutral-500">
-        Loops rendered one after another by the dev server, so this tab can close. Each loop is a ProRes master in
-        .ads/stock/&lt;pack&gt;/, plus the outputs below. A loop is everything above as it stands when it is added.
+      <p className="text-xs text-(--dim)">
+        Loops rendered one after another by the dev server, so this tab can close. Each loop is a
+        ProRes master in .ads/stock/&lt;pack&gt;/, plus the outputs below. A loop is everything
+        above as it stands when it is added.
       </p>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-neutral-400">Pack</span>
+        <span className="text-(--dim)">Pack</span>
         <input
           type="text"
           value={prefs.pack}
           onChange={e => set({ pack: e.target.value })}
-          className="min-w-0 flex-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-sm text-white"
+          className="min-w-0 flex-1  border border-(--line) bg-(--raise) px-2 py-1 text-sm text-(--fg)"
           aria-label="Pack name"
         />
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-neutral-400">Also make</span>
+        <span className="text-(--dim)">Also make</span>
         <div className="flex gap-3">
           {[
             ['mp4', 'MP4 (H.264)'],
             ['dxv', 'DXV']
           ].map(([k, label]) => (
-            <label key={k} className="flex items-center gap-1.5 text-neutral-300">
-              <input type="checkbox" checked={prefs[k]} onChange={e => set({ [k]: e.target.checked })} />
+            <label key={k} className="flex items-center gap-1.5 text-(--dim)">
+              <input
+                type="checkbox"
+                checked={prefs[k]}
+                onChange={e => set({ [k]: e.target.checked })}
+              />
               {label}
             </label>
           ))}
@@ -210,12 +239,15 @@ export default function StockQueue({ design, designTitle, options, width, height
           max="100"
           value={prefs.count}
           onChange={e => set({ count: Number(e.target.value) })}
-          className="w-14 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-sm tabular-nums text-white"
+          className="w-14  border border-(--line) bg-(--raise) px-2 py-1 text-sm tabular-nums text-(--fg)"
           aria-label="How many variations"
         />
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-neutral-400" title="What each variation changes besides its seed. Everything else is this flight's.">
+        <span
+          className="text-(--dim)"
+          title="What each variation changes besides its seed. Everything else is this flight's."
+        >
           Vary
         </span>
         <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
@@ -225,15 +257,19 @@ export default function StockQueue({ design, designTitle, options, width, height
             ['nebula', 'Nebula', 'Nebula shape and style'],
             ['colors', 'Colors', 'A palette of its own']
           ].map(([k, label, title]) => (
-            <label key={k} className="flex items-center gap-1.5 text-neutral-300" title={title}>
-              <input type="checkbox" checked={vary[k]} onChange={e => set({ vary: { ...vary, [k]: e.target.checked } })} />
+            <label key={k} className="flex items-center gap-1.5 text-(--dim)" title={title}>
+              <input
+                type="checkbox"
+                checked={vary[k]}
+                onChange={e => set({ vary: { ...vary, [k]: e.target.checked } })}
+              />
               {label}
             </label>
           ))}
         </div>
       </div>
       {adding && (
-        <p className="text-xs tabular-nums text-neutral-400">
+        <p className="text-xs tabular-nums text-(--dim)">
           Adding {adding.done} of {adding.total}…
         </p>
       )}
@@ -241,15 +277,24 @@ export default function StockQueue({ design, designTitle, options, width, height
       {packs.map(p => {
         const done = p.jobs.filter(j => j.status === 'done').length;
         return (
-          <div key={p.slug} className="mt-1 rounded-lg border border-white/10">
-            <div className="flex items-center justify-between gap-2 border-b border-white/10 px-2.5 py-1.5">
-              <span className="min-w-0 truncate text-white">{p.name}</span>
-              <span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-neutral-500">
+          <div key={p.slug} className="mt-1  border border-(--line)">
+            <div className="flex items-center justify-between gap-2 border-b border-(--line) px-2.5 py-1.5">
+              <span className="min-w-0 truncate text-(--fg)">{p.name}</span>
+              <span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-(--dim)">
                 {done}/{p.jobs.length}
-                <button type="button" className="rounded px-1.5 py-0.5 hover:bg-white/10 hover:text-white disabled:opacity-40" disabled={!done} onClick={() => preview(p.slug)}>
+                <button
+                  type="button"
+                  className=" px-1.5 py-0.5 hover:bg-(--raise) hover:text-(--fg) disabled:opacity-40"
+                  disabled={!done}
+                  onClick={() => preview(p.slug)}
+                >
                   Preview reel
                 </button>
-                <button type="button" className="rounded px-1.5 py-0.5 hover:bg-white/10 hover:text-white" onClick={() => act('reveal', { pack: p.slug })}>
+                <button
+                  type="button"
+                  className=" px-1.5 py-0.5 hover:bg-(--raise) hover:text-(--fg)"
+                  onClick={() => act('reveal', { pack: p.slug })}
+                >
                   Open folder
                 </button>
               </span>
@@ -258,21 +303,25 @@ export default function StockQueue({ design, designTitle, options, width, height
               {p.jobs.map(j => (
                 <li key={j.id} className="flex items-center gap-2 px-2.5 py-1.5">
                   {j.thumb ? (
-                    <img src={j.thumb} alt="" className="h-8 w-14 shrink-0 rounded object-cover" />
+                    <img src={j.thumb} alt="" className="h-8 w-14 shrink-0  object-cover" />
                   ) : (
-                    <span className="h-8 w-14 shrink-0 rounded bg-white/5" />
+                    <span className="h-8 w-14 shrink-0  bg-(--raise)" />
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-neutral-200">
-                      <span className="tabular-nums text-neutral-500">{String(j.index).padStart(2, '0')}</span> {j.title}
+                    <span className="block truncate ">
+                      <span className="tabular-nums text-(--dim)">
+                        {String(j.index).padStart(2, '0')}
+                      </span>{' '}
+                      {j.title}
                     </span>
-                    <span className="block text-xs tabular-nums text-neutral-500">
+                    <span className="block text-xs tabular-nums text-(--dim)">
                       {describeLook(j.design)} · {Number(j.options.seconds.toFixed(2))}s ·{' '}
-                      {j.opts.width}×{j.opts.height} {j.opts.fps}fps{j.options.ramp ? '' : ' · ramp off'}
+                      {j.opts.width}×{j.opts.height} {j.opts.fps}fps
+                      {j.options.ramp ? '' : ' · ramp off'}
                     </span>
                   </span>
                   <span
-                    className={`shrink-0 text-xs tabular-nums ${j.status === 'failed' ? 'text-red-300' : j.status === 'done' ? 'text-neutral-300' : 'text-neutral-500'}`}
+                    className={`shrink-0 text-xs tabular-nums ${j.status === 'failed' ? 'ad-wrong' : j.status === 'done' ? 'text-(--dim)' : 'text-(--dim)'}`}
                     title={j.error || undefined}
                   >
                     {j.status === 'rendering' && j.phase === 'rendering'
@@ -281,18 +330,33 @@ export default function StockQueue({ design, designTitle, options, width, height
                         ? 'GPU reset…'
                         : STATUS[j.status]}
                   </span>
-                  <span className="flex shrink-0 text-neutral-500">
+                  <span className="flex shrink-0 text-(--dim)">
                     {j.status === 'failed' && (
-                      <button type="button" className="rounded px-1 hover:text-white" title="Try again" onClick={() => act('retry', { id: j.id })}>
+                      <button
+                        type="button"
+                        className=" px-1 hover:text-(--fg)"
+                        title="Try again"
+                        onClick={() => act('retry', { id: j.id })}
+                      >
                         ↻
                       </button>
                     )}
                     {j.status === 'waiting' && (
                       <>
-                        <button type="button" className="rounded px-1 hover:text-white" title="Earlier" onClick={() => act('move', { id: j.id, by: -1 })}>
+                        <button
+                          type="button"
+                          className=" px-1 hover:text-(--fg)"
+                          title="Earlier"
+                          onClick={() => act('move', { id: j.id, by: -1 })}
+                        >
                           ↑
                         </button>
-                        <button type="button" className="rounded px-1 hover:text-white" title="Later" onClick={() => act('move', { id: j.id, by: 1 })}>
+                        <button
+                          type="button"
+                          className=" px-1 hover:text-(--fg)"
+                          title="Later"
+                          onClick={() => act('move', { id: j.id, by: 1 })}
+                        >
                           ↓
                         </button>
                       </>
@@ -300,8 +364,14 @@ export default function StockQueue({ design, designTitle, options, width, height
                     {j.status !== 'converting' && (
                       <button
                         type="button"
-                        className="rounded px-1 hover:text-white"
-                        title={j.status === 'rendering' ? 'Stop and remove' : j.status === 'done' ? 'Remove from the list (the files stay)' : 'Remove'}
+                        className=" px-1 hover:text-(--fg)"
+                        title={
+                          j.status === 'rendering'
+                            ? 'Stop and remove'
+                            : j.status === 'done'
+                              ? 'Remove from the list (the files stay)'
+                              : 'Remove'
+                        }
                         onClick={() => act('remove', { id: j.id })}
                       >
                         ✕
@@ -322,7 +392,11 @@ export default function StockQueue({ design, designTitle, options, width, height
               Pause after this loop
             </Button>
           ) : (
-            <Button size="sm" disabled={!q.jobs.some(j => j.status === 'waiting')} onClick={() => act('start')}>
+            <Button
+              size="sm"
+              disabled={!q.jobs.some(j => j.status === 'waiting')}
+              onClick={() => act('start')}
+            >
               Start
             </Button>
           )}
@@ -331,13 +405,18 @@ export default function StockQueue({ design, designTitle, options, width, height
               Clear finished
             </Button>
           )}
-          <span className="text-xs tabular-nums text-neutral-500">
-            {pending.length} to render{eta !== null && pending.length ? ` · about ${fmtTime(eta)}` : ''}
+          <span className="text-xs tabular-nums text-(--dim)">
+            {pending.length} to render
+            {eta !== null && pending.length ? ` · about ${fmtTime(eta)}` : ''}
             {!q.running && current ? ' · pausing after this loop' : ''}
           </span>
         </div>
       )}
-      {(note || q.runnerError) && <p className="text-xs text-neutral-400">{q.runnerError ? `The runner could not start: ${q.runnerError}` : note}</p>}
+      {(note || q.runnerError) && (
+        <p className="text-xs text-(--dim)">
+          {q.runnerError ? `The runner could not start: ${q.runnerError}` : note}
+        </p>
+      )}
 
       {showBar && (
         <ExportProgress
@@ -352,7 +431,8 @@ export default function StockQueue({ design, designTitle, options, width, height
           tone={current?.phase === 'recovering' ? 'warn' : 'busy'}
           progress={
             current && runTotal
-              ? (finished.reduce((a, j) => a + j.total, 0) + current.frame) / q.jobs.filter(j => j.status !== 'failed').reduce((a, j) => a + j.total, 0)
+              ? (finished.reduce((a, j) => a + j.total, 0) + current.frame) /
+                q.jobs.filter(j => j.status !== 'failed').reduce((a, j) => a + j.total, 0)
               : null
           }
           detail={

@@ -73,8 +73,7 @@ const listOf = names =>
 // and a post cannot go out without it. Words from each model's license.txt
 // (public/models/tshirt, public/models/hoodie).
 const GARMENT_CREDITS = {
-  tee:
-    '3D shirt: "Tshirt" by khalilchahi99 (sketchfab.com/3d-models/tshirt-a88d6e25d67c4b0c91b9ea013e679870), CC BY 4.0',
+  tee: '3D shirt: "Tshirt" by khalilchahi99 (sketchfab.com/3d-models/tshirt-a88d6e25d67c4b0c91b9ea013e679870), CC BY 4.0',
   hoodie:
     '3D hoodie: "Apricot printed hooded casual Hoodie" by Style3D CG (sketchfab.com/3d-models/apricot-printed-hooded-casual-hoodie-211f12b2949346e9ab24a20bf15528c8), CC BY 4.0'
 };

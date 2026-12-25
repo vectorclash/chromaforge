@@ -66,15 +66,18 @@ export async function renderMusic(plan, durationSec, onProgress, hookAtSec = 0) 
       const p = w.songPlanFor(plan, durationSec, hookAtSec);
       // Its level, and how far to turn its build down so the drop lands louder than it
       // (songLevels); an older Orrery measures the level alone.
-      const levels = typeof w.songLevels === 'function'
-        ? await w.songLevels(p, MUSIC_SAMPLE_RATE)
-        : { levelMs: await w.levelOfSong(p, MUSIC_SAMPLE_RATE) };
+      const levels =
+        typeof w.songLevels === 'function'
+          ? await w.songLevels(p, MUSIC_SAMPLE_RATE)
+          : { levelMs: await w.levelOfSong(p, MUSIC_SAMPLE_RATE) };
       return JSON.parse(JSON.stringify({ ...p, song: { ...p.song, ...levels } }));
     });
   }
   return withRenderer(async w => {
     const lead = Number(w.exportBeatZero) || 0;
-    const rendered = await w.renderExport(plan, durationSec + lead, MUSIC_SAMPLE_RATE, f => onProgress?.(f));
+    const rendered = await w.renderExport(plan, durationSec + lead, MUSIC_SAMPLE_RATE, f =>
+      onProgress?.(f)
+    );
     const skip = Math.round(lead * MUSIC_SAMPLE_RATE);
     const length = Math.round(durationSec * MUSIC_SAMPLE_RATE);
     // Copied into a buffer of this page's own, so it stays valid once the iframe is gone.

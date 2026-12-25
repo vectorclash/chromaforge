@@ -13,8 +13,10 @@ function Choice({ value, options, onChange, label }) {
           type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
-          className={`rounded-md px-2 py-1 text-sm tabular-nums ${
-            value === v ? 'bg-white/15 text-white' : 'text-neutral-400 hover:bg-white/5 hover:text-white'
+          className={` px-2 py-1 text-sm tabular-nums ${
+            value === v
+              ? 'bg-(--fg) text-(--bg)!'
+              : 'text-(--dim) hover:bg-(--raise) hover:text-(--fg)'
           }`}
         >
           {text}
@@ -27,7 +29,7 @@ function Choice({ value, options, onChange, label }) {
 function Row({ label, children }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-neutral-400">{label}</span>
+      <span className="text-(--dim)">{label}</span>
       {children}
     </div>
   );
@@ -38,16 +40,21 @@ export default function FlightQualityPanel({ value, onChange }) {
   const set = patch => onChange({ ...value, ...patch });
   return (
     <div className="flex flex-col gap-2.5 text-sm">
-      <p className="text-xs text-neutral-500">
-        How the flight renders in every exported file and post. The preview keeps the site&rsquo;s flight so it
-        plays in real time.
+      <p className="text-xs text-(--dim)">
+        How the flight renders in every exported file and post. The preview keeps the site&rsquo;s
+        flight so it plays in real time.
       </p>
       <Row label="Nebula">
         <Choice
           label="Nebula"
           value={value.nebula}
           onChange={nebula => set({ nebula })}
-          options={[['site', 'Site'], ['high', 'High'], ['ultra', 'Ultra'], ['blender', 'New']]}
+          options={[
+            ['site', 'Site'],
+            ['high', 'High'],
+            ['ultra', 'Ultra'],
+            ['blender', 'New']
+          ]}
         />
       </Row>
       <div>
@@ -56,12 +63,15 @@ export default function FlightQualityPanel({ value, onChange }) {
             label="Nebula style detail"
             value={value.detail ?? 'standard'}
             onChange={detail => set({ detail })}
-            options={[['standard', 'Standard'], ['fine', 'Fine']]}
+            options={[
+              ['standard', 'Standard'],
+              ['fine', 'Fine']
+            ]}
           />
         </Row>
-        <p className="mt-1 text-xs text-neutral-500">
-          For a drawn nebula (Contours, Lines, Halftone, Columns, Cut paper): Fine follows more of the cloud and
-          draws smaller.
+        <p className="mt-1 text-xs text-(--dim)">
+          For a drawn nebula (Contours, Lines, Halftone, Columns, Cut paper): Fine follows more of
+          the cloud and draws smaller.
         </p>
       </div>
       <Row label="Stars">
@@ -69,7 +79,11 @@ export default function FlightQualityPanel({ value, onChange }) {
           label="Stars"
           value={value.stars}
           onChange={stars => set({ stars })}
-          options={[['site', 'Site'], ['more', 'More'], ['deep', 'More + deep']]}
+          options={[
+            ['site', 'Site'],
+            ['more', 'More'],
+            ['deep', 'More + deep']
+          ]}
         />
       </Row>
       <div>
@@ -78,12 +92,16 @@ export default function FlightQualityPanel({ value, onChange }) {
             label="Flight motion blur"
             value={value.blur}
             onChange={blur => set({ blur })}
-            options={[[0, 'Off'], [90, '90°'], [180, '180°']]}
+            options={[
+              [0, 'Off'],
+              [90, '90°'],
+              [180, '180°']
+            ]}
           />
         </Row>
-        <p className="mt-1 text-xs text-neutral-500">
-          For the Reel, the Flight mode, feed flight clips and the stock master. The Explainer has its own
-          motion blur.
+        <p className="mt-1 text-xs text-(--dim)">
+          For the Reel, the Flight mode, feed flight clips and the stock master. The Explainer has
+          its own motion blur.
         </p>
       </div>
     </div>
