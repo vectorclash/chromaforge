@@ -571,6 +571,12 @@ body:has(.v2) {
   background: var(--fg);
   color: var(--bg);
 }
+.note > span {
+  padding-block: 11px;
+}
+.note > .link {
+  flex: none;
+}
 .note::after {
   content: '';
   position: absolute;

@@ -22,13 +22,12 @@ export default function OrderPage() {
   usePageMeta({ title: 'Order confirmation', path: '/checkout/success', noindex: true });
   const navigate = useNavigate();
   const worn = useWorn('order');
-  // Read here and taken away below: React may run this twice in development
+  // Kept for the tab's life: a phone may reload this page by itself, and it has to show the order again
   const [id] = useState(() => sessionStorage.getItem(KEY));
   const [order, setOrder] = useState(null);
   const [slow, setSlow] = useState(false); // long enough to say that it is being confirmed
   const [late, setLate] = useState(false);
   useEffect(() => {
-    sessionStorage.removeItem(KEY);
     if (!id) return undefined;
     let on = true;
     let tries = 0;
@@ -58,10 +57,7 @@ export default function OrderPage() {
   const failed = order?.status === 'failed';
   const good = paid || (order && SETTLED.includes(order.status) && !failed);
   const [title, text] = !id
-    ? [
-        'No order here',
-        'This page shows an order once, right after it’s placed. Yours are all in your account.'
-      ]
+    ? ['No order here', 'This page shows an order you just placed. Yours are all in your account.']
     : failed
       ? [
           'We hit a snag',

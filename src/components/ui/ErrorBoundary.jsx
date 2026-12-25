@@ -6,7 +6,12 @@ import { color, cssVars } from '../../v2/tokens';
 // act on. Class component because error boundaries have no hook equivalent. Deliberately
 // uses no router/context/shared components and no stylesheet: it has to render even when those
 // are what broke, so it is plain elements styled from v2's values alone.
-const link = { color: 'inherit', textUnderlineOffset: 4, lineHeight: '44px' };
+const link = {
+  color: 'inherit',
+  textDecoration: 'underline',
+  textUnderlineOffset: 4,
+  lineHeight: '44px'
+};
 
 export default class ErrorBoundary extends React.Component {
   state = { hasError: false };

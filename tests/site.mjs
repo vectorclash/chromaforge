@@ -362,6 +362,7 @@ export const health = p =>
     const open = document.querySelector('dialog[open], .menu, [aria-modal="true"]');
     if (!open && document.body.style.position === 'fixed') out.push('left scroll-locked');
     if (document.querySelectorAll('.note').length > 1) out.push('two notes');
+    if (document.querySelector('.note')?.offsetHeight < 44) out.push('a squashed note');
     if (/undefined|NaN|\[object|null null/.test(document.querySelector('.v2')?.innerText ?? ''))
       out.push(
         `says ${document.querySelector('.v2').innerText.match(/.{0,20}(undefined|NaN|\[object|null null).{0,20}/)?.[0]}`

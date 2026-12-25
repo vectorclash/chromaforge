@@ -126,6 +126,34 @@ await Promise.all(
     while (next < CASES.length) await one(CASES[next++]);
   })
 );
+// A reload right after paying, which a phone may do by itself, still shows the order
+{
+  const site = await open({
+    engine,
+    w: Number(w),
+    user: true,
+    orders: [order(1, 'submitted')]
+  });
+  const { p } = site;
+  await p.goto(BASE + '/checkout/success');
+  await p.getByText('No order here').first().waitFor({ timeout: 15000 });
+  await p.evaluate(() =>
+    sessionStorage.setItem('chromaforge:lastOrderId', '99999999-9999-4999-8999-000000000001')
+  );
+  for (const time of ['first', 'second']) {
+    await p.reload();
+    const seen = await p
+      .getByText('on its way to production')
+      .waitFor({ timeout: 15000 })
+      .then(() => true)
+      .catch(() => false);
+    ok(`an order just placed: there on the ${time} load`, seen);
+  }
+  await p.goto(BASE + '/shop/257?checkout=canceled');
+  const tall = await p.locator('.note').evaluate(e => e.offsetHeight);
+  ok('a message with no button has room around it', tall >= 44, `${tall}px`);
+  await site.close();
+}
 // The names the cards know by heart are still the catalog's
 {
   const { NAMES } = await import('../src/v2/product/names.js');
