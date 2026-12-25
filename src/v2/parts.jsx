@@ -156,7 +156,8 @@ export function Slide({
 }) {
   const list = [].concat(value);
   const two = list.length > 1;
-  const at = v => clamp01((v - min) / (max - min)) * 100;
+  // On the slider's own steps: a reroll deals values between them, and the run went on past the cursor
+  const at = v => clamp01((Math.round(v * steps) / steps - min) / (max - min)) * 100;
   const put = (i, raw) => {
     const v = raw / steps;
     if (!two) return v;

@@ -10,7 +10,7 @@ import { shapeOutline } from '../../render/shapePath';
 import { drawLayeredStar, drawStarLinks } from '../../render/starLayers';
 import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { animate } from '../motion';
-import { color, curve, time } from '../tokens';
+import { color, far, time } from '../tokens';
 
 // The smallest pictures are drawn with this long edge and shrunk: drawn at their own size, every one of a piece's
 // fine stars fills a pixel, and a starry one turns to static (Aaron, 2026-12-25)
@@ -82,23 +82,24 @@ export function measure(img, palette) {
 }
 
 // The geometry layer as line work, from the same points the artwork fills
+function linesOf(cfg) {
+  const { shapes = [], width = 1600, height = 900 } = cfg.geometryConfig ?? {};
+  return shapes
+    .slice(0, 1200)
+    .map(
+      s =>
+        (s.path ? shapeOutline(s) : s.points.slice(0, 3))
+          .map(
+            ([x, y], i) =>
+              `${i ? 'L' : 'M'}${(width / 2 - y).toFixed(0)} ${(height / 2 + x).toFixed(0)}`
+          )
+          .join('') + 'Z'
+    )
+    .join('');
+}
 export const Blueprint = React.memo(function Blueprint({ cfg }) {
   const { width = 1600, height = 900 } = cfg.geometryConfig ?? {};
-  const d = useMemo(() => {
-    const { shapes } = cfg.geometryConfig ?? { shapes: [] };
-    return shapes
-      .slice(0, 1200)
-      .map(
-        s =>
-          (s.path ? shapeOutline(s) : s.points.slice(0, 3))
-            .map(
-              ([x, y], i) =>
-                `${i ? 'L' : 'M'}${(width / 2 - y).toFixed(0)} ${(height / 2 + x).toFixed(0)}`
-            )
-            .join('') + 'Z'
-      )
-      .join('');
-  }, [cfg, width, height]);
+  const d = useMemo(() => linesOf(cfg), [cfg]);
   return (
     <svg
       className="plot"
@@ -128,7 +129,8 @@ export function useKept(site, facts) {
   return kept.current;
 }
 
-// A picture that changes the way the piece's colors do: the new one rises and the old one
+// A picture that changes the way the piece's colors do, only slower, and setting off gently: at their pace it was
+// most of the way in four frames, and just popped in (Aaron, 2026-12-25). The new one rises and the old one
 // goes from under it, since a star is see-through and would show the last one behind it. `draw` returns what to show,
 // or a promise of it, for the picture `key` names; no key drains it.
 function useRising(key, draw) {
@@ -142,7 +144,7 @@ function useRising(key, draw) {
     const [full, none] = [{ clipPath: 'inset(0)' }, { clipPath: 'inset(100% 0 0)' }];
     const gone = { clipPath: 'inset(0 0 100%)' };
     const move = (c, from, to) =>
-      animate(c, [from, to], time.open[0], `cubic-bezier(${curve.join()})`);
+      animate(c, [from, to], time.travel[0], `cubic-bezier(${far.join()})`);
     if (!key) {
       if (dry.current) return undefined;
       dry.current = true;
@@ -171,6 +173,26 @@ function useRising(key, draw) {
   return [under, top];
 }
 const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+// The same line work as a small picture that changes when the shapes do
+export const ShapePlot = React.memo(function ShapePlot(/** @type {{ cfg: any }} */ { cfg }) {
+  const lines = useMemo(() => linesOf(cfg), [cfg]);
+  const refs = useRising(lines, into => {
+    const { width = 1600, height = 900 } = cfg.geometryConfig ?? {};
+    const c = sheet(640, 360);
+    const g = c.getContext('2d');
+    // A hairline as shown, however small that is
+    const k = Math.max(into.clientWidth / c.width, into.clientHeight / c.height) || 0.4;
+    g.scale(c.width / width, c.height / height);
+    g.lineWidth = width / c.width / k;
+    g.strokeStyle = color.fg[0];
+    g.stroke(new Path2D(lines));
+    return c;
+  });
+  return refs.map((r, i) => (
+    <canvas key={i} ref={r} width={640} height={360} className="plot" aria-hidden="true" />
+  ));
+});
 
 // The piece's largest star, close up and in ink, with the lines that join it to others: what a new star look
 // changes (where the stars sit belongs to the seed, so a map of them stays the same)
@@ -222,7 +244,11 @@ export const StarClose = React.memo(function StarClose({ kept }) {
 export function GasPlot({ kept }) {
   const design = kept?.design;
   const refs = useRising(
-    design && `${design.seed}${design.colors.join()}${JSON.stringify(design.settings)}`,
+    // Not for new shapes or stars, which are not in it
+    design &&
+      `${design.seed}${design.colors.join()}${JSON.stringify(
+        Object.entries(design.settings?.geometry ?? {}).filter(([k]) => /^nebula|^finish/.test(k))
+      )}`,
     async () => {
       const cfg = generateArtwork(design.seed, 640, 360, design.colors, design.settings, {
         nebulaPixels: NEBULA_PIXELS_LITE

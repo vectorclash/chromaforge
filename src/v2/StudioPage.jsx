@@ -74,8 +74,8 @@ import {
   StarPanel
 } from './studio/panels';
 import {
-  Blueprint,
   GasPlot,
+  ShapePlot,
   StarClose,
   giveTitle,
   nameOf,
@@ -610,7 +610,7 @@ function Studio({ first }) {
       ) : (
         'None'
       ),
-      <Blueprint key={f.seed} cfg={f.cfg} />
+      <ShapePlot key="p" cfg={f.cfg} />
     ],
     ['stars', 'Stars', `${f.starStyle} by ${f.scope}`, <StarClose key="p" kept={kept} />],
     [

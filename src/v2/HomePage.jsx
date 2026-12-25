@@ -24,8 +24,8 @@ import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
 import { usePhone } from './phone';
 import Card from './product/Card';
 import {
-  Blueprint,
   GasPlot,
+  ShapePlot,
   StarClose,
   giveTitle,
   useKept,
@@ -93,11 +93,8 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
     track('generate', { surface: 'hero_shuffle' });
     site.make('hack', () => shuffled(mine));
   };
-  // How often the shapes were made again: their line work is drawn afresh when they are, and only then
-  const [rolls, setRolls] = useState(0);
   const tune = (layer, colors, patch) => {
     const geometry = { ...design.settings.geometry, ...patch };
-    if (layer === 'shapes') setRolls(n => n + 1);
     if (layer === 'shapes' || layer === 'stars')
       setGuide({ layer, seed: design.seed, colors, settings: { geometry } });
     const made = build(design.seed, colors, { geometry });
@@ -127,7 +124,7 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
       'shapes',
       'Shapes',
       f.shapes ? `${f.shapes} in ${f.style}` : 'None',
-      <Blueprint key={`${f.seed}-${rolls}`} cfg={f.cfg} />
+      <ShapePlot key="p" cfg={f.cfg} />
     ],
     ['stars', 'Stars', inked && `${f.starStyle} by ${f.scope}`, <StarClose key="p" kept={kept} />],
     [
