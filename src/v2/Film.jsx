@@ -6,7 +6,7 @@ import still from '../assets/images/film-still.webp';
 import { track } from '../lib/track';
 import { canStream, streamInto } from './filmStream';
 import { calm, clamp01, tempo } from './motion';
-import { Button, Making, Marks } from './parts';
+import { Button, Grow, Making, Marks } from './parts';
 import { time } from './tokens';
 
 // scripts/film-web.sh made these
@@ -74,6 +74,8 @@ export default function Film() {
       go();
     }
   };
+  // What the button says. Dragging the timeline pauses the film, but not what was asked for
+  const heard = () => setPlaying(live.held ? live.resume : !video.current.paused);
   const toggle = () => (video.current.paused ? go() : video.current.pause());
 
   // It moves. The still goes once all of it is covered.
@@ -111,15 +113,19 @@ export default function Film() {
   };
   const show = at => {
     const el = rule.current;
+    if (!el) return;
     el.querySelector('input').value = at;
     el.style.setProperty('--hi', `${clamp01(at / LENGTH) * 100}%`);
     setSecs(Math.floor(at));
   };
   // Paused while it is dragged: seeking is then all there is to decode. The plain file (an iPhone) is asked for
   // one place only, where the finger lets go. Listened for on the window: capturing the pointer stops Safari's slider.
-  const hold = () => {
+  const hold = e => {
+    // A right click may never be heard to end
+    if (live.held || e.button !== 0 || e.ctrlKey) return;
     const v = video.current;
     const resume = !v.paused;
+    live.resume = resume;
     live.held = true;
     v.pause();
     const end = () => {
@@ -129,6 +135,7 @@ export default function Film() {
       if (input && !live.streamed) seek(Number(input.value));
       live.held = false;
       if (resume && input) go();
+      if (input) heard();
     };
     addEventListener('pointerup', end);
     addEventListener('pointercancel', end);
@@ -145,7 +152,7 @@ export default function Film() {
     const tick = () => {
       const v = video.current;
       if (!live.held) show(live.next ?? v.currentTime);
-      rule.current.style.setProperty(
+      rule.current?.style.setProperty(
         '--loaded',
         `${live.streamed ? clamp01(loadedTo(v) / LENGTH) * 100 : 0}%`
       );
@@ -214,8 +221,8 @@ export default function Film() {
             tabIndex={-1}
             aria-label="Eight characters become shapes, stars and a nebula, then an artwork, then a shirt."
             onClick={() => phase === 'on' && toggle()}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
+            onPlay={heard}
+            onPause={heard}
             onPlaying={moving}
             onWaiting={() => setWaiting(true)}
             onCanPlay={() => setWaiting(false)}
@@ -254,34 +261,38 @@ export default function Film() {
         </div>
         <Marks open={open} />
       </div>
-      <div className="player" inert={!open} data-on={open || undefined}>
-        <Button onClick={toggle}>{playing || live.held ? 'Pause' : 'Play'}</Button>
-        <div className="rule" ref={rule}>
-          <input
-            type="range"
-            min="0"
-            max={LENGTH}
-            step="0.1"
-            defaultValue="0"
-            aria-label="Place in the film"
-            aria-valuetext={`${clock(secs)} of ${clock(LENGTH)}`}
-            onPointerDown={hold}
-            onChange={drag}
-          />
-        </div>
-        <span className="data">
-          {clock(secs)} / {clock(LENGTH)}
-        </span>
-        <Button
-          aria-pressed={muted}
-          onClick={() => {
-            video.current.muted = !video.current.muted;
-          }}
-        >
-          Mute
-        </Button>
-        <Button onClick={fill}>Full screen</Button>
-      </div>
+      <Grow>
+        {open && (
+          <div className="player">
+            <Button onClick={toggle}>{playing ? 'Pause' : 'Play'}</Button>
+            <div className="rule" ref={rule}>
+              <input
+                type="range"
+                min="0"
+                max={LENGTH}
+                step="0.1"
+                defaultValue="0"
+                aria-label="Place in the film"
+                aria-valuetext={`${clock(secs)} of ${clock(LENGTH)}`}
+                onPointerDown={hold}
+                onChange={drag}
+              />
+            </div>
+            <span className="data">
+              {clock(secs)} / {clock(LENGTH)}
+            </span>
+            <Button
+              aria-pressed={muted}
+              onClick={() => {
+                video.current.muted = !video.current.muted;
+              }}
+            >
+              Mute
+            </Button>
+            <Button onClick={fill}>Full screen</Button>
+          </div>
+        )}
+      </Grow>
     </section>
   );
 }

@@ -62,10 +62,11 @@ const visit = async (init, answer) => {
   const { p, db, asked, film, until, height, press, close } = await visit();
   ok('nothing is asked for before Play', !asked.length, asked);
   const tall = await height();
+  const says = () => p.locator('.player .btn').first().innerText();
   await press();
   ok('it plays, and the still goes', await until(f => f.phase === 'on' && f.at > 0.5));
   ok('from one request', asked.join() === 'stream', asked);
-  ok('nothing under it moves', (await height()) === tall);
+  ok('its controls open under it', (await height()) > tall + 40);
   // Dragged, a mouse move at a time
   const r = await p.locator('.player .rule').boundingBox();
   const y = r.y + r.height / 2;
@@ -78,6 +79,7 @@ const visit = async (init, answer) => {
     await p.mouse.move(x(5) + (i % 3), y);
     await p.waitForTimeout(16);
   }
+  ok('the button still offers Pause meanwhile', (await says()) === 'Pause', await says());
   await p.mouse.up();
   ok(
     'it goes on from there',
@@ -87,10 +89,38 @@ const visit = async (init, answer) => {
   ok('still from one request', asked.join() === 'stream', asked);
   await p.getByRole('button', { name: 'Pause', exact: true }).click();
   ok('Pause', (await film()).paused);
+  // Pressed and let go at once, moved, and pressed with the other button: it says what it would do, every time
+  const wrong = [];
+  const agrees = async what => {
+    await p.waitForTimeout(350);
+    const { paused } = await film();
+    if ((await says()) !== (paused ? 'Play' : 'Pause'))
+      wrong.push(`${what}: ${await says()}, ${paused}`);
+  };
+  for (const playing of [false, true]) {
+    if (playing) await p.locator('.player .btn').first().click();
+    await agrees(`playing ${playing}`);
+    for (const s of [2, 1, 3, 1]) {
+      await p.mouse.move(x(s), y);
+      await p.mouse.down();
+      if (s > 1) await p.mouse.move(x(s) + 3, y, { steps: 4 });
+      await p.mouse.up();
+      await agrees(`scrubbed to ${s}, playing ${playing}`);
+      if ((await film()).paused === playing) wrong.push(`${s}: changed by the scrub`);
+    }
+    await p.mouse.move(x(1), y);
+    await p.mouse.click(x(1), y, { button: 'right' });
+    await p.keyboard.press('Escape');
+    await agrees('right click');
+  }
+  ok('Play and Pause are never the wrong way round', !wrong.length, wrong.join(', '));
+  if (!(await film()).paused) await p.locator('.player .btn').first().click();
   await p.getByRole('button', { name: 'Mute', exact: true }).click();
   ok('Mute', await p.evaluate(() => document.querySelector('video').muted));
   await p.locator('.player').getByRole('button', { name: 'Play', exact: true }).click();
   ok('at the end the still is back', await until(f => f.phase === 'rest'));
+  await p.waitForTimeout(500);
+  ok('and the space it had closes', (await height()) === tall);
   await p.getByRole('button', { name: 'Play again' }).click();
   ok('and it starts over', await until(f => f.phase === 'on' && f.at < 3));
   await p.locator('.foot').scrollIntoViewIfNeeded();

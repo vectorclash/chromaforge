@@ -231,12 +231,8 @@
   gap: var(--s3);
   width: min(100% - 28px, (100dvh - 60px - 216px) * 16 / 9);
   min-width: min(100%, 480px);
-  margin: var(--s5) auto 0;
-  opacity: 0;
-  transition: opacity var(--d-appear) linear;
-}
-.player[data-on] {
-  opacity: 1;
+  margin: 0 auto;
+  padding-top: var(--s5);
 }
 .player .rule {
   grid-column: auto;
@@ -447,7 +443,7 @@
     row-gap: var(--s3);
     gap: var(--s2);
     width: 100%;
-    margin-top: var(--s3);
+    padding-top: var(--s3);
   }
   .player .rule {
     grid-column: 1 / 4;
