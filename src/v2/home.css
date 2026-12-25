@@ -223,7 +223,6 @@
 .picks .pic {
   display: block;
   aspect-ratio: 1;
-  margin-bottom: var(--s2);
   background: var(--raise);
 }
 .picks .pic img {
@@ -231,9 +230,25 @@
   height: 100%;
   object-fit: cover;
 }
-.picks button:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+/* worn: a tee in the piece, over its picture */
+.picked {
+  display: block;
+  position: relative;
+}
+.picked canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.picked .wear-it {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 2px var(--s2);
+  background: var(--black);
+  color: var(--white);
+  animation: appear var(--d-appear) linear;
 }
 
 @media (min-width: 760px) and (max-width: 1240px) {

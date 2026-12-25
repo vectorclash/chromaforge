@@ -7929,3 +7929,6 @@ pressed, shows that layer alone in place of the piece, drawn at the picture's ow
 where it does in the piece. A tab in the corner is the lasting sign that they are there; the first two pieces opened
 on a visit also show them for a moment. Beside the picture on a computer, the same blocks do the same. An opened
 piece names its maker in words only: their round emblem next to the piece's own read as two of the same thing.
+**Home's favorites are worn when pointed at (`src/v2/Favorite.jsx`, 2026-12-24).** The picture turns in blocks to a tee
+in that piece, which is what pressing it does to the whole shop. Tees are made one at a time behind everything else
+once the section is near, only where there is a pointer; phones make none.

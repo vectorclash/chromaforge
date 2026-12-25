@@ -707,6 +707,43 @@ add('products come in one way', {}, async (p, say) => {
   say('and is done with it after', !(await p.locator('.card-photo .making').count()));
 });
 
+// A favorite pointed at turns to a tee in that piece and back, however quickly it is left, and pressing it wears it
+add('favorites are worn', {}, async (p, say) => {
+  const shown = () =>
+    p.locator('.picks canvas').evaluateAll(all =>
+      all.map(c => {
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        let [seen, n] = [0, 0];
+        for (let i = 3; i < d.length; i += 388) {
+          n++;
+          if (d[i]) seen++;
+        }
+        return seen / n;
+      })
+    );
+  await p.goto(BASE);
+  await p.waitForSelector('.hero[data-phase=done]');
+  await p.locator('.picks').evaluate(el => el.scrollIntoView());
+  const cards = p.locator('.picks .card:has(canvas)');
+  await cards.first().hover();
+  await p.waitForSelector('.picks .wear-it', { timeout: 15000 });
+  await p.waitForTimeout(700);
+  const on = await shown();
+  say('the tee is up, and only there', on[0] === 1 && on.slice(1).every(v => !v), on.join(' '));
+  for (let i = 0; i < 10; i++) await cards.nth(i % 3).hover({ force: true });
+  await p.mouse.move(3, 300);
+  await p.waitForTimeout(900);
+  const off = await shown();
+  say(
+    'left in a hurry, every piece is back',
+    off.every(v => !v),
+    off.join(' ')
+  );
+  await cards.nth(1).click();
+  await p.waitForURL('**/shop');
+  say('pressed, it goes to the shop', true);
+});
+
 let next = 0;
 void row;
 await Promise.all(

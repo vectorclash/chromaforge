@@ -15,7 +15,7 @@ import { copyText } from '../utils/clipboard';
 import { buildStudioShareUrl, getDesignIdFromUrl } from '../utils/urlConfig';
 import Footer from './Footer';
 import Header from './Header';
-import SavedPic from './SavedPic';
+import Favorite from './Favorite';
 import Shirt from './Shirt';
 import { inkOn, inksOf } from './ink';
 import { Set as Words } from './motion';
@@ -345,6 +345,18 @@ function Favorites({ onLeave }) {
       on = false;
     };
   }, []);
+  // Where there is a pointer, each is made as a tee once the section is near, one at a time and behind everything else
+  const grid = useRef(null);
+  const [near, setNear] = useState(false);
+  const [made, setMade] = useState(0);
+  useEffect(() => {
+    if (!rows?.length || !matchMedia('(hover: hover)').matches) return undefined;
+    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), {
+      rootMargin: '300px'
+    });
+    io.observe(grid.current);
+    return () => io.disconnect();
+  }, [rows]);
   if (rows && !rows.length) return null;
   const wear = row => {
     if (!activateSavedDesign(row)) return;
@@ -358,17 +370,21 @@ function Favorites({ onLeave }) {
         <h2>A few of my favorites</h2>
         <p className="dim">Pick one to see it on everything in the shop.</p>
       </header>
-      <div>
+      <div ref={grid}>
         {(rows ?? Array.from({ length: MAX_FEATURED }, () => null)).map((row, i) =>
           row ? (
-            <button type="button" key={row.id} onClick={() => wear(row)}>
-              <SavedPic row={row} />
-              {titled(row)}
-            </button>
+            <Favorite
+              key={row.id}
+              row={row}
+              name={titled(row)}
+              ahead={near && i <= made}
+              onMade={() => setMade(n => Math.max(n, i + 1))}
+              onPick={() => wear(row)}
+            />
           ) : (
-            <span key={i}>
+            <span key={i} className="card">
               <span className="pic" />
-              {'\u00a0'}
+              <span className="card-name" />
             </span>
           )
         )}
