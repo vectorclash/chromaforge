@@ -214,6 +214,8 @@ function Studio({ first }) {
   // On a phone: the settings are out, or the whole panel is put away
   const [open, setOpen] = useState(false);
   const [tucked, setTucked] = useState(false);
+  const [paused, setPaused] = useState(false); // the animation
+  useEffect(() => setPaused(false), [design.seed, flying]);
   const card = useRef(null);
   const palette = useMemo(() => resolveDesignPalette(design).map(toHex), [design]);
 
@@ -583,7 +585,14 @@ function Studio({ first }) {
         )}
         <Takeover phase={phase} taken={site.taken} air={flying} />
         {mounted && (
-          <Flight design={design} flight={flight} frozen={busy?.what === 'file'} onUp={onUp} />
+          <Flight
+            design={design}
+            flight={flight}
+            paused={paused}
+            onPause={setPaused}
+            frozen={busy?.what === 'file'}
+            onUp={onUp}
+          />
         )}
         <div className="colorbar">
           <Shares palette={inks} shares={inked ? site.shares : null} empty={!inked} />
@@ -644,6 +653,16 @@ function Studio({ first }) {
       </div>
     </div>
   );
+  // Pressing the animation does it too, but on a phone that puts the controls away
+  const pause = (
+    <Shutter>
+      {flying && (
+        <button type="button" className="pause shutter" onClick={() => setPaused(v => !v)}>
+          <Set text={paused ? 'Play' : 'Pause'} />
+        </button>
+      )}
+    </Shutter>
+  );
   const modes = (
     <div className="mode" role="group" aria-label="Still or animation">
       <button type="button" aria-pressed={!flying} onClick={() => mode(false)}>
@@ -652,6 +671,7 @@ function Studio({ first }) {
       <button type="button" aria-pressed={flying} onClick={() => mode(true)}>
         Animation
       </button>
+      {pause}
     </div>
   );
   const tabs = (
@@ -813,6 +833,7 @@ function Studio({ first }) {
               <Emblem seed={f.seed} palette={f.palette} size={22} />
               <Set text={f.name} />
             </span>
+            {pause}
             {makes}
           </div>
           <div

@@ -463,7 +463,9 @@ export function Plate({
     return () => clearTimeout(timer);
   }, [rest]);
 
+  // A finger is there to press or to scroll, and covers what it points at: the inspector goes on by itself under it
   const point = e => {
+    if (e.pointerType === 'touch') return;
     const s = live.current;
     const r = box.current.getBoundingClientRect();
     s.user = true;
@@ -472,7 +474,8 @@ export function Plate({
     const y = clamp01((e.clientY - r.top) / r.height);
     setProbe({ x, y, c: hexAt(s.px, x, y) });
   };
-  const leave = () => {
+  const leave = e => {
+    if (e.pointerType === 'touch') return;
     live.current.user = false;
     setProbe(null);
   };

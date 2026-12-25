@@ -5,12 +5,10 @@ import { RAMP_FLOOR_3D, rampTime } from '../../utils/speedRamp';
 import { logoFor } from './files';
 import { Shutter } from '../parts';
 
-/** @param {{ design: any, flight: any, frozen?: boolean, onUp: (design: any) => void }} props */
-export function Flight({ design, flight, frozen = false, onUp }) {
-  const [paused, setPaused] = useState(false);
+/** @param {{ design: any, flight: any, paused: boolean, onPause: (on: boolean) => void, frozen?: boolean, onUp: (design: any) => void }} props */
+export function Flight({ design, flight, paused, onPause, frozen = false, onUp }) {
   const [broken, setBroken] = useState('');
   const [mark, setMark] = useState(null);
-  useEffect(() => setPaused(false), [design.seed]);
   useEffect(() => {
     if (!flight.logo) {
       setMark(null);
@@ -25,7 +23,7 @@ export function Flight({ design, flight, frozen = false, onUp }) {
       on = false;
     };
   }, [design, flight.logo, flight.seconds]);
-  if (broken) return <p className="flight-note shutter">{broken}</p>;
+  if (broken) return <p className="flight-note flight-broken shutter">{broken}</p>;
   return (
     <div className="flight">
       <Animation3DPreview
@@ -34,7 +32,7 @@ export function Flight({ design, flight, frozen = false, onUp }) {
         speedRamp={flight.ramp}
         logoMark={mark}
         paused={paused || frozen}
-        onClick={() => setPaused(p => !p)}
+        onClick={() => onPause(!paused)}
         onInitError={err => {
           setBroken(
             err?.webglUnavailable

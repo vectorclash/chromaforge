@@ -293,6 +293,10 @@
   background: linear-gradient(var(--fg), var(--fg)) 0 100% / 0 2px no-repeat;
   transition: background-size var(--d-glide) var(--glide);
 }
+.mode .pause {
+  margin-left: auto;
+  color: var(--fg);
+}
 .mode [aria-pressed='true'] {
   color: var(--fg);
   background-size: 100% 2px;
@@ -621,8 +625,11 @@
   display: none;
 }
 /* the inspector reads the artwork once nothing is lying on it */
+.over .probe {
+  transition: opacity var(--d-appear) linear;
+}
 .over:not([data-tucked]) .probe {
-  display: none;
+  opacity: 0;
 }
 .slip {
   grid-area: 2 / 1;
@@ -642,10 +649,13 @@
   position: absolute;
   bottom: 100%;
   left: 0;
+  right: 0;
   gap: 0;
   height: auto;
+  pointer-events: none; /* between its buttons is still the artwork */
 }
 .slip .mode button {
+  pointer-events: auto;
   height: 40px;
   padding: 0 14px;
   background: var(--black);
@@ -829,13 +839,31 @@
   left: 10px;
   display: flex;
   justify-content: space-between;
+  gap: var(--s2);
   pointer-events: none;
   transition: translate var(--d-open) var(--glide);
 }
 .over:not([data-tucked]) .away {
   translate: 0 calc(100% + 30px);
 }
-.away > span {
+.v2 .away .pause {
+  flex: none;
+  height: var(--hit);
+  margin-left: auto;
+  padding: 0 14px;
+  background: var(--black);
+  color: var(--white);
+  font: var(--t-label);
+  pointer-events: auto;
+}
+/* its button says so here, and the panel lies over the corner this is in */
+.over:not([data-sheet]) .flight-note:not(.flight-broken) {
+  display: none;
+}
+.away > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -884,7 +912,7 @@
     padding: 40px calc(376px + 2 * var(--s4) + 40px) 40px 56px;
   }
   .over:not([data-sheet]) .probe {
-    display: block;
+    opacity: 1;
   }
   .away {
     right: var(--s4);
