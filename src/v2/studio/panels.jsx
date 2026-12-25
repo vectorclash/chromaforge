@@ -12,13 +12,14 @@ import {
   NEBULA_AMOUNTS,
   isSameDesign
 } from '../../render/designSettings';
+import { NEBULA_PIXELS_LITE } from '../../render/nebula';
 import { NEBULA_SHAPES } from '../../render/nebulaShapes';
 import { NEBULA_STYLES } from '../../render/nebulaStyles';
 import { PALETTE_PRESETS, isPresetPalette } from '../../render/palettePresets';
 import { STAR_STYLES, TELESCOPES } from '../../render/starLayers';
 import { Button, Check, Choice, Fold, Shares, Slide, Stepper } from '../parts';
 import { color } from '../tokens';
-import { giveName, nameOf } from './pictures';
+import { DRAWN, giveName, nameOf } from './pictures';
 import { suggest } from './reroll';
 import { build, toHex } from './usePiece';
 
@@ -466,7 +467,9 @@ export function Contact({ s }) {
         if (thumbs.has(k)) continue;
         const { seed, colors, settings } = recentDesigns[i].design;
         const blob = await s.renderDesignBlob(build(seed, colors, settings), 256, 144, {
-          priority: 0
+          priority: 0,
+          highDensity: DRAWN,
+          nebulaPixels: NEBULA_PIXELS_LITE
         });
         if (!blob || thumbs.has(k)) continue;
         thumbs.set(k, URL.createObjectURL(blob));

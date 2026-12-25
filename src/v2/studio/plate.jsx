@@ -12,7 +12,7 @@ import { inksOf } from '../ink';
 import { calm, clamp01, play, tempo } from '../motion';
 import { Making } from '../parts';
 import { color, time } from '../tokens';
-import { measure, nameOf } from './pictures';
+import { DRAWN, measure, nameOf } from './pictures';
 import { PRIORITY_PLATE } from './seeds';
 
 /* ---------- the plate ---------- */
@@ -255,6 +255,7 @@ export function Plate({
         await renderDesignBlob(design, 320, Math.round((320 * h) / w), {
           priority: PRIORITY_PLATE,
           signal: gone.signal,
+          highDensity: DRAWN,
           nebulaPixels: NEBULA_PIXELS_LITE
         })
       );

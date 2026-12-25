@@ -12,6 +12,10 @@ import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { animate } from '../motion';
 import { color, curve, time } from '../tokens';
 
+// The smallest pictures are drawn with this long edge and shrunk: drawn at their own size, every one of a piece's
+// fine stars fills a pixel, and a starry one turns to static (Aaron, 2026-12-25)
+export const DRAWN = 1200;
+
 const names = new Map();
 export const nameOf = seed => {
   if (!names.has(seed))

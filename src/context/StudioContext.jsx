@@ -9,6 +9,7 @@ import { renderOffThread, renderCancelled, logRender, PRIORITY_AMBIENT, PRIORITY
 import { toCompactDesign } from '../render/compactDesign';
 import { isSameDesign, getStudioGeometrySettings } from '../render/designSettings';
 import { densityFloorSize } from '../render/scale';
+import { shrink } from '../render/shrink';
 import { resolvedPalette } from '../render/resolvedPalette';
 import { saveDesign, uploadDesignThumbnail } from '../lib/designs';
 import { loadLinkedDesign, linkedDesignPending, waitForLinkedDesign, designFromRow } from '../lib/linkedDesign';
@@ -282,7 +283,8 @@ export function StudioProvider({ children }) {
   // TshirtPreview's identical issue was). Opt-in, not the default, specifically so this
   // doesn't add render cost to the hot paths that already call this on every design change
   // (the mini-generator/footer/mobile-nav previews) -- only callers that render once per
-  // save or on-demand (thumbnails, the gallery modal) opt in.
+  // save or on-demand (thumbnails, the gallery modal) opt in. A number is a long edge of its own to
+  // draw at, for pictures so small that the full floor would be wasted on them.
   const renderTurnRef = useRef(Promise.resolve());
   const renderDesignBlob = useCallback(
     async (
@@ -306,7 +308,7 @@ export function StudioProvider({ children }) {
       } = {}
     ) => {
       const { width: genWidth, height: genHeight } = highDensity
-        ? densityFloorSize(width, height)
+        ? densityFloorSize(width, height, highDensity === true ? undefined : highDensity)
         : { width, height };
       const renderContext = { includeGeometry, geometryLayout, mirrorX, sizeFrame, legSymmetry, geometryScale, nebulaPixels };
       // In the render worker (render/renderOffThread.js) when there is one: the page then does
@@ -335,14 +337,9 @@ export function StudioProvider({ children }) {
       const canvas = renderArtwork(built);
       let outputCanvas = canvas;
       if (genWidth !== width || genHeight !== height) {
-        outputCanvas = document.createElement('canvas');
-        outputCanvas.width = width;
-        outputCanvas.height = height;
         // genWidth/genHeight share width/height's exact aspect (densityFloorSize scales
         // uniformly) -- a plain scaled draw is a true downsample, no cropping needed.
-        outputCanvas.getContext('2d').drawImage(canvas, 0, 0, width, height);
-        canvas.width = 0;
-        canvas.height = 0;
+        outputCanvas = shrink(canvas, width, height);
       }
       const pageDrawn = performance.now();
       const blob = await new Promise(resolve => outputCanvas.toBlob(resolve, 'image/jpeg', 0.85));

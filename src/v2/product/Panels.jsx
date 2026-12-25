@@ -2,6 +2,7 @@
 // its own name, as Shuffle covers the studio's layers.
 import React, { useEffect, useState } from 'react';
 import { useStudio } from '../../context/StudioContext';
+import { NEBULA_PIXELS_LITE } from '../../render/nebula';
 import { Set, calm, tempo } from '../motion';
 import { time } from '../tokens';
 
@@ -24,6 +25,9 @@ function Panel({ design, name, file, on, has, mirrored, i, onPress }) {
     renderDesignBlob(design, Math.round(file.width * k), Math.round(file.height * k), {
       includeGeometry: on,
       mirrorX: mirrored,
+      // Drawn large and shrunk: at its own size every fine star fills a pixel, and a starry piece is static
+      highDensity: true,
+      nebulaPixels: NEBULA_PIXELS_LITE,
       priority: 0
     })
       .then(b => {

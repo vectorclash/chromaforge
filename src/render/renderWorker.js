@@ -12,6 +12,8 @@
 // OffscreenCanvas, and createjs (GeometricShape's EaselJS) is loaded from the same
 // public/createjs.min.js the page uses, evaluated as a classic script so its implicit globals land
 // on the worker's global scope.
+import { shrink } from './shrink';
+
 const scope = /** @type {any} */ (self);
 
 function patchCanvas(canvas) {
@@ -118,11 +120,7 @@ async function handle({ id, createjsUrl, args, out, recvAt }) {
     let canvas = renderArtwork(config);
     if (out.width !== canvas.width || out.height !== canvas.height) {
       // a density-floor render, downsampled to the size asked for (same aspect, so no crop)
-      const small = new OffscreenCanvas(out.width, out.height);
-      small.getContext('2d').drawImage(canvas, 0, 0, out.width, out.height);
-      canvas.width = 0;
-      canvas.height = 0;
-      canvas = small;
+      canvas = shrink(canvas, out.width, out.height);
     }
     const t4 = now();
     const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: out.quality });
