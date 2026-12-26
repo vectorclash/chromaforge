@@ -181,6 +181,16 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   starFade: STAR_TUNING.fade,
   starLines: STAR_TUNING.links,
   starRound: false,
+  // How many stars, how large, and how much of the fine dust, against what the seed deals (2026-12-26).
+  // 1 is the seed's own, so a piece saved before these existed is unchanged.
+  starAmount: 1,
+  starSize: 1,
+  starDust: 1,
+  starCluster: 0, // how many of them are gathered into a few groups
+  // A seed for one layer alone, from a reroll in the studio (2026-12-26). Empty is the piece's own.
+  shapeSeed: '',
+  starSeed: '',
+  nebulaSeed: '',
   // How much nebula: 'auto' is what the seed rolls, anything else one of nebula.js's tiers.
   nebulaAmount: 'auto',
   // The rest of the nebula (2026-12-10): over the geometry instead of behind it, where the gas goes
@@ -229,10 +239,11 @@ export const LEGACY_GEOMETRY_CHANCE = 0.4;
 //
 // 0.9 rather than the historical 0.4 (Aaron, 2026-08-26 raised it to 0.7, 2026-09-17 to 0.9):
 // the geometry layer is the most distinctive thing the generator does, and below this a
-// noticeable share of fresh generates still arrived without it. Deliberately not 1 -- an
-// occasional design with no geometry at all is part of the range, and `chance` still means
-// odds, so pinning it would make the slider's top end indistinguishable from "always".
-export const STUDIO_DEFAULT_GEOMETRY_CHANCE = 0.9;
+// noticeable share of fresh generates still arrived without it. 1 since 2026-12-26
+// (Aaron): a piece without shapes is mostly stripes, and almost none were ever saved. The studio's
+// "Pieces with shapes" still turns it down. Browsers that remembered the old default are moved up
+// once: see sanitizeGeometry in lib/studioPrefs.js.
+export const STUDIO_DEFAULT_GEOMETRY_CHANCE = 1;
 
 // The chaotic-shape size the studio's slider starts a fresh session (or a RESET) on. Free to
 // move for exactly the same reason the chance default is: a stored design carries its own
@@ -318,8 +329,9 @@ export const GEOMETRY_STYLES = ['lattice', 'mosaic', 'flower', 'golden'];
 // style; the other three still turn up within a few Generates for someone who never opens the
 // studio (Aaron: "I don't like the idea of people that don't ever go into the studio, never seeing
 // it"). It was an even 25% each until Random became the studio default. Changing these reaches
-// nothing stored: a saved design always states its own style.
-export const GEOMETRY_STYLE_WEIGHTS = { lattice: 0.4, mosaic: 0.2, flower: 0.2, golden: 0.2 };
+// nothing stored: a saved design always states its own style. Mosaic went from 0.2 to even with
+// Lattice on 2026-12-26, being what gets saved most; it must never pass Lattice, the original (Aaron).
+export const GEOMETRY_STYLE_WEIGHTS = { lattice: 0.3, mosaic: 0.3, flower: 0.2, golden: 0.2 };
 
 // Which style, from a variate in [0, 1).
 export function pickStyle(u) {
@@ -460,7 +472,7 @@ export function getGenerationSettings(config) {
   const { chance: _resolved, ...dna } = getGeometrySettings(config?.settings);
   return {
     geometry: {
-      ...dna,
+      ...forNewWork(dna),
       // 'legacy' belongs to a stored design (the old overlay roll); new work finishes at random.
       finish: dna.finish === 'legacy' ? STUDIO_DEFAULT_GEOMETRY_FINISH : dna.finish,
       starColors: true,
@@ -551,6 +563,16 @@ export function isSameDesign(a, b) {
 }
 
 // The nebula amounts the panel offers beside 'auto': nebula.js's AMOUNT_TIERS by name.
+export const LAYER_SEEDS = ['shapeSeed', 'starSeed', 'nebulaSeed'];
+
+// Settings for the next piece, from one on screen: a rerolled layer is that piece's alone, or every new
+// piece would come with the same stars.
+export function forNewWork(geometry) {
+  const out = { ...geometry };
+  for (const key of LAYER_SEEDS) out[key] = '';
+  return out;
+}
+
 export const NEBULA_AMOUNTS = ['none', 'faint', 'medium', 'full'];
 
 /** A design's star settings, as render/starLayers.js's tuning. */

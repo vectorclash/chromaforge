@@ -4,10 +4,9 @@
 // takes is luck. A seed is ours to choose, so its first place is looked at small and rough before it
 // is used. Making the next pieces ahead at rest was tried first and rejected the same day: on the
 // phone the background renders put pauses between every step ("it feels very buggy now").
-import { generateNebula } from '../../render/nebula';
 import { nebula2dRows } from '../../render/nebula2dCpu';
+import { nebulaPlan, newSeed } from '../../render/newSeed';
 import { makeRng, randomSeed } from '../../render/prng';
-import { color } from '../tokens';
 
 export const PRIORITY_PLATE = 4; // ahead of the preview and the shirt, which are seen after it
 
@@ -19,21 +18,15 @@ function miss(seed, cover, w, h, octaves) {
   return Math.abs(gas.reduce((n, v) => n + (v > 0.3 ? 1 : 0), 0) / gas.length - cover);
 }
 
-const planOf = (seed, amount) =>
-  generateNebula(
-    { seed, colors: [color.white[0], color.black[0]], width: 16, height: 9 },
-    { amount }
-  );
-
 // Looks at one seed at a time (`next`), until `seed` is good or it has looked at enough
 function search(amount) {
-  const first = randomSeed();
-  // The first seed settles how much nebula, so none and faint stay as common as they were
-  const { tier, strength } = planOf(first, amount);
+  const first = newSeed(amount);
+  // The first seed settles how much nebula, so faint stays as common as it was
+  const { tier, strength } = nebulaPlan(first, amount);
   const s = { seed: first, off: Infinity, done: !strength, tries: 0 };
   let at = first;
   s.next = () => {
-    const p = planOf(at, amount);
+    const p = nebulaPlan(at, amount);
     if (p.tier === tier && miss(at, p.cover, 16, 9, 3) < 0.1) {
       const off = miss(at, p.cover, 24, 14, 4);
       if (off < s.off) Object.assign(s, { seed: at, off });

@@ -96,7 +96,7 @@ export default function StarField(config) {
         starContext.globalAlpha = 1;
         drawLayeredStar(starContext, star.x + star.size / 2, star.y + star.size / 2, star.size, u, {
           ...look,
-          seed: i
+          seed: star.id ?? i
         });
       }
       continue;

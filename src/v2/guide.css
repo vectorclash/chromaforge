@@ -73,7 +73,7 @@
 }
 .g-plate {
   position: relative;
-  margin: 14px;
+  margin: var(--s4) 0;
 }
 .g-pic {
   position: relative;
@@ -92,7 +92,7 @@
 }
 .g-palettes button {
   display: grid;
-  gap: 6px;
+  gap: var(--s2);
   min-height: var(--hit);
   overflow: hidden;
   white-space: nowrap;
@@ -234,7 +234,7 @@
   font-stretch: var(--w-title);
 }
 .g-tag {
-  padding: 3px var(--s2);
+  padding: var(--s1) var(--s2);
   background: var(--black);
   color: var(--white);
 }
@@ -246,7 +246,7 @@
 }
 .g-maker > .plate {
   width: auto;
-  margin: 14px;
+  margin: var(--s4) 0;
   aspect-ratio: 16 / 9;
 }
 .g-shows {

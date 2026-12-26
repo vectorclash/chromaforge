@@ -5,10 +5,10 @@
   --head: 46px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 376px;
-  gap: 40px;
+  gap: var(--s6);
   height: calc(100dvh - 60px);
   min-height: 600px;
-  padding: 22px var(--s6) var(--s5);
+  padding: var(--s5) var(--s6);
 }
 .opening {
   display: grid;
@@ -19,7 +19,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* never as wide as what is in it asks */
   grid-template-rows: minmax(0, 1fr) auto;
-  gap: 26px;
+  gap: var(--s5);
   min-width: 0;
 }
 
@@ -30,7 +30,7 @@
   container-type: size;
   display: grid;
   place-items: start center;
-  padding: var(--head) 56px 0 0;
+  padding: var(--head) calc(var(--hit) + var(--s3)) 0 0;
 }
 .plate {
   position: relative;
@@ -39,10 +39,10 @@
 }
 .colorbar {
   position: absolute;
-  left: calc(100% + 12px);
+  left: calc(100% + var(--s3));
   top: 0;
   bottom: 0;
-  width: 44px;
+  width: var(--hit);
 }
 .colorbar .shares {
   height: 100%;
@@ -120,7 +120,7 @@
   z-index: 2;
   left: var(--s3);
   bottom: var(--s3);
-  padding: 3px var(--s2);
+  padding: var(--s1) var(--s2);
   background: var(--black);
   color: var(--white);
   pointer-events: none;
@@ -167,7 +167,7 @@
   align-items: center;
   gap: var(--s2);
   margin: var(--s3);
-  padding: 5px 9px 5px 5px;
+  padding: var(--s1) var(--s2) var(--s1) var(--s1);
   background: var(--black);
   color: var(--white);
   font: var(--t-data);
@@ -177,7 +177,7 @@
   translate: calc(-100% - 24px);
 }
 .probe .up {
-  margin-top: -44px;
+  margin-top: calc(-28px - var(--s3)); /* style-ok: its own height, and the gap below it */
 }
 .probe b {
   width: 20px;
@@ -210,7 +210,7 @@
   pointer-events: none;
 }
 .takeover-words > span {
-  padding: 3px 9px;
+  padding: var(--s1) var(--s2);
   background: var(--black);
   color: var(--white);
   white-space: nowrap;
@@ -226,7 +226,7 @@
 .piece {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--s3);
   min-width: 0;
 }
 .v2 .piece h1 {
@@ -268,7 +268,7 @@
   .understrip {
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
+    gap: var(--s4);
   }
   .understrip .contact {
     align-self: flex-start;
@@ -284,7 +284,7 @@
 }
 .mode {
   display: flex;
-  gap: 22px;
+  gap: var(--s5);
   height: var(--head);
 }
 .mode button {
@@ -317,7 +317,7 @@
   display: block;
   position: relative;
   aspect-ratio: 4 / 3;
-  margin-bottom: 6px;
+  margin-bottom: var(--s2);
   overflow: hidden;
   color: var(--fg);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -346,7 +346,7 @@
 .now {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: var(--s4);
   height: var(--hit);
   margin-top: var(--s2);
   border-bottom: 1px solid var(--fg);
@@ -368,8 +368,8 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
-  margin: 0 -12px 0 -8px;
-  padding: 0 12px var(--s4) var(--s2);
+  margin: 0 calc(-1 * var(--s3)) 0 calc(-1 * var(--s2));
+  padding: 0 var(--s3) var(--s4) var(--s2);
 }
 .rail header {
   display: flex;
@@ -396,7 +396,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--s2);
-  padding-top: 14px;
+  padding-top: var(--s4);
   border-top: 1px solid var(--line);
 }
 .actions .btn-main {
@@ -410,7 +410,7 @@
 
 .inks {
   display: flex;
-  gap: 6px;
+  gap: var(--s2);
   padding: var(--s3) 0;
 }
 .inks button {
@@ -433,26 +433,26 @@
   background: var(--raise);
 }
 .tray {
-  padding: 2px 0 var(--s3);
+  padding: var(--s1) 0 var(--s3);
   border-bottom: 1px solid var(--line);
 }
 .tray-top {
   display: flex;
-  gap: 6px;
+  gap: var(--s2);
   margin-bottom: var(--s2);
 }
 :is(.tray-top, .sides) input {
   flex: 1;
   min-width: 0;
   height: var(--hit);
-  padding: 0 10px;
+  padding: 0 var(--s2);
   background: none;
   border: 1px solid var(--fg);
 }
 .tray-top button {
   height: var(--hit);
   min-width: 36px;
-  padding: 0 10px;
+  padding: 0 var(--s2);
   text-align: center;
   background: var(--raise);
 }
@@ -492,7 +492,7 @@
 }
 .offers {
   display: flex;
-  gap: 6px;
+  gap: var(--s2);
   margin-top: var(--s2);
 }
 .offers button {
@@ -514,7 +514,7 @@
 @keyframes snap-x {
   from {
     flex-basis: 0;
-    margin-right: -6px;
+    margin-right: calc(-1 * var(--s2));
   }
 }
 .studio .palettes,
@@ -524,8 +524,8 @@
 .palettes > div {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 14px;
-  padding: 6px 0;
+  gap: var(--s3) var(--s4);
+  padding: var(--s2) 0;
 }
 .palettes button > span {
   display: flex;
@@ -542,7 +542,7 @@
 .empty {
   display: grid;
   justify-items: start;
-  gap: 14px;
+  gap: var(--s4);
   padding: var(--s4) 0;
 }
 
@@ -550,10 +550,10 @@
 .ratios > div {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
-  gap: 6px;
+  gap: var(--s2);
 }
 .ratios button {
-  padding-bottom: 6px;
+  padding-bottom: var(--s2);
   text-align: center;
 }
 .ratios button > span:first-child {
@@ -604,7 +604,7 @@
   height: calc(100svh - 60px);
   min-height: 420px;
   padding: 0;
-  overflow: hidden;
+  overflow: clip; /* hidden can still be scrolled, by whatever goes to a button in the panel as it opens */
 }
 .over .window {
   grid-area: 1 / 1 / -1 / -1;
@@ -613,7 +613,7 @@
 .over[data-sheet] .window {
   grid-area: 1 / 1;
   place-items: center;
-  padding: 26px 34px;
+  padding: var(--s5) var(--s6);
 }
 .plate[data-free] {
   width: 100cqw;
@@ -636,8 +636,8 @@
   position: relative;
   z-index: 6;
   min-width: 0;
-  margin: 0 10px max(10px, env(safe-area-inset-bottom));
-  padding: 0 14px var(--s3);
+  margin: 0 var(--s2) max(var(--s2), env(safe-area-inset-bottom));
+  padding: 0 var(--s4) var(--s3);
   background: var(--bg);
   transition: translate var(--d-open) var(--glide);
 }
@@ -657,7 +657,7 @@
 .slip .mode button {
   pointer-events: auto;
   height: 40px;
-  padding: 0 14px;
+  padding: 0 var(--s4);
   background: var(--black);
   color: var(--white);
 }
@@ -676,8 +676,8 @@
 .drawer > div {
   min-width: 0;
   min-height: 0;
-  margin: 0 -14px;
-  padding: 0 14px;
+  margin: 0 calc(-1 * var(--s4));
+  padding: 0 var(--s4);
   overflow: hidden;
 }
 .about {
@@ -688,7 +688,7 @@
 }
 .about .piece {
   flex: 1;
-  gap: 10px;
+  gap: var(--s3);
 }
 .about .emblem {
   width: 30px;
@@ -708,7 +708,7 @@
   flex: none;
 }
 .over .seps {
-  gap: 6px;
+  gap: var(--s2);
   padding-top: var(--s3);
 }
 .v2 .over .seps button {
@@ -718,15 +718,15 @@
 .over .sep {
   aspect-ratio: auto;
   height: 36px;
-  margin-bottom: 3px;
+  margin-bottom: var(--s1);
 }
 .over .now {
   margin-top: 0;
 }
 .settings {
   height: clamp(120px, 30svh, 280px);
-  margin: 0 -14px;
-  padding: 0 14px 10px;
+  margin: 0 calc(-1 * var(--s4));
+  padding: 0 var(--s4) var(--s2);
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -760,8 +760,8 @@
 }
 .over .rule input {
   /* no wider than the panel's own margin, or it scrolls sideways into nothing */
-  left: -14px;
-  width: calc(100% + 28px);
+  left: calc(-1 * var(--s4));
+  width: calc(100% + 2 * var(--s4));
 }
 .over .rule input::-webkit-slider-thumb {
   width: 28px;
@@ -805,22 +805,22 @@
 .slip[data-clear] [data-held] {
   background: var(--bg);
   border-color: transparent;
-  box-shadow: 0 0 0 14px var(--bg);
-  clip-path: inset(0 -14px);
+  box-shadow: 0 0 0 var(--s4) var(--bg);
+  clip-path: inset(0 calc(-1 * var(--s4)));
 }
 .over .actions {
   grid-template-columns: 1.7fr 1fr 1fr;
-  gap: 6px;
+  gap: var(--s2);
   padding: 0;
   border: 0;
 }
 .over[data-open] .actions {
-  padding-top: 10px;
+  padding-top: var(--s3);
 }
 .v2 .over .btn-main {
   grid-column: 1;
   min-height: 54px;
-  padding: 0 14px;
+  padding: 0 var(--s3);
   font-size: 17px;
 }
 .v2 .over .btn-main:only-child {
@@ -834,9 +834,9 @@
 .away {
   position: absolute;
   z-index: 5;
-  right: 10px;
-  bottom: max(10px, env(safe-area-inset-bottom));
-  left: 10px;
+  right: var(--s2);
+  bottom: max(var(--s2), env(safe-area-inset-bottom));
+  left: var(--s2);
   display: flex;
   justify-content: space-between;
   gap: var(--s2);
@@ -850,7 +850,7 @@
   flex: none;
   height: var(--hit);
   margin-left: auto;
-  padding: 0 14px;
+  padding: 0 var(--s4);
   background: var(--black);
   color: var(--white);
   font: var(--t-label);
@@ -866,9 +866,9 @@
   white-space: nowrap;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--s2);
   height: var(--hit);
-  padding: 0 14px 0 11px;
+  padding: 0 var(--s4) 0 var(--s3);
   background: var(--black);
   color: var(--white);
   font: var(--t-label);
@@ -909,7 +909,7 @@
   }
   .over[data-sheet] .window {
     grid-area: 1 / 1 / -1 / -1;
-    padding: 40px calc(376px + 2 * var(--s4) + 40px) 40px 56px;
+    padding: var(--s6) calc(376px + 2 * var(--s4) + var(--s6)) var(--s6) var(--s6);
   }
   .over:not([data-sheet]) .probe {
     opacity: 1;

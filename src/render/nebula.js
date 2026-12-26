@@ -117,7 +117,8 @@ export function nebulaColour(config, linked) {
 }
 
 /** Pure: the design's nebula plan, for config.nebulaConfig. No shared-rng draws. */
-export function generateNebula(config, { linked = false, amount: want = 'auto', shape = 'cloud', style = 'photo', size = 1, edges = 0 } = {}) {
+export function generateNebula(config, { linked = false, amount: want = 'auto', shape = 'cloud', style = 'photo', size = 1, edges = 0, seed = '' } = {}) {
+  if (seed) config = { ...config, seed }; // the nebula alone rerolled
   const amount = nebulaAmount(config.seed, want);
   /** @type {any} */
   const plan = { ...amount, colour: amount.strength ? nebulaColour(config, linked) : null };
@@ -125,9 +126,13 @@ export function generateNebula(config, { linked = false, amount: want = 'auto', 
   const warp = nebulaWarp(config.seed, shape, size);
   if (warp) plan.warp = warp; // Shape and Size (nebulaShapes.js)
   if (isDrawnStyle(style)) plan.style = style; // nebulaStyles.js
+  if (seed) plan.seed = seed;
   if (edges) plan.edges = edges; // -1 softest .. 1 sharpest
   return plan;
 }
+
+/** The seed a design's nebula is made from. */
+export const nebulaSeedOf = config => config.nebulaConfig?.seed || config.seed;
 
 // ---- rendering ----
 
@@ -197,7 +202,7 @@ export function nebulaRenderSize(width, height, pixels = NEBULA_PIXELS) {
 export function nebulaMask(config, { gpu = true, info = null } = {}) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
-  const loc = placement(config.seed, plan.cover);
+  const loc = placement(nebulaSeedOf(config), plan.cover);
   let field = gpu ? nebulaFieldGpu(loc, w, h, NEBULA_OCTAVES, undefined, undefined, plan.warp) : null;
   if (info) info.gpu = !!field;
   if (!field) field = fieldCpu(loc, w, h, NEBULA_OCTAVES, plan.warp);
@@ -220,7 +225,7 @@ export async function nebulaMaskBanded(config, { gpu = true, info = null } = {})
 async function nebulaMaskWith(config, fieldFn) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
-  const loc = placement(config.seed, plan.cover);
+  const loc = placement(nebulaSeedOf(config), plan.cover);
   const field = (await fieldFn(loc, w, h, NEBULA_OCTAVES, plan.warp || null)) || fieldCpu(loc, w, h, NEBULA_OCTAVES, plan.warp);
   return maskFromField(field, w, h, plan);
 }
@@ -310,7 +315,7 @@ const MASK_DATA = new WeakMap(); // each mask's pixels, for the drawn styles
 function maskKey(config) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
-  return `${config.seed}:${w}x${h}:${plan.cover}:${plan.style ? `drawn:${plan.style === 'hexagons'}` : plan.strength}:${plan.colour.mode}:${plan.warp ? Object.values(plan.warp) : ''}:${plan.edges || 0}`;
+  return `${nebulaSeedOf(config)}:${w}x${h}:${plan.cover}:${plan.style ? `drawn:${plan.style === 'hexagons'}` : plan.strength}:${plan.colour.mode}:${plan.warp ? Object.values(plan.warp) : ''}:${plan.edges || 0}`;
 }
 function storeMask(key, rgba, w, h) {
   const c = document.createElement('canvas');

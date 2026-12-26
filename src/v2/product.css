@@ -1,6 +1,6 @@
 /* A product: its photo on the left, which stays while the column beside it scrolls. */
 html:has(.v2 .product) {
-  scroll-padding: 76px 0 96px;
+  scroll-padding: calc(60px + var(--s4)) 0 calc(60px + var(--s6));
 }
 .product {
   display: grid;
@@ -163,7 +163,7 @@ html:has(.v2 .product) {
 }
 .dim-line b {
   position: relative;
-  padding: 3px var(--s2);
+  padding: var(--s1) var(--s2);
   background: var(--black);
   color: var(--white);
   font-weight: 500;
@@ -183,12 +183,12 @@ html:has(.v2 .product) {
   gap: var(--s2);
 }
 /* a line of text to look at, and a whole finger's worth to press */
-.v2 .buying-head .link {
+.v2 :is(.buying-head, .home > section > header) .link {
   position: relative;
   justify-self: start;
   min-height: 0;
 }
-.buying-head .link::after {
+:is(.buying-head, .home > section > header) .link::after {
   content: '';
   position: absolute;
   inset: calc((100% - var(--hit)) / 2) calc(-1 * var(--s3));
@@ -209,7 +209,7 @@ html:has(.v2 .product) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 0 14px;
+  gap: 0 var(--s3);
   padding: var(--s3) 0 0;
 }
 .worn > div {
@@ -251,7 +251,7 @@ html:has(.v2 .product) {
 .sizes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
-  gap: 6px;
+  gap: var(--s2);
   min-height: 48px;
 }
 .sizes[data-long] {
@@ -273,9 +273,9 @@ html:has(.v2 .product) {
 .v2 .size-facts {
   display: grid;
   align-content: start;
-  gap: 2px;
+  gap: var(--s1);
   min-height: 3em;
-  margin-top: 10px;
+  margin-top: var(--s2);
   font-variant-numeric: tabular-nums;
 }
 .size-facts > div {
@@ -313,7 +313,7 @@ html:has(.v2 .product) {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  margin-bottom: 6px;
+  margin-bottom: var(--s2);
   background: var(--raise);
 }
 .panel-art img {
@@ -340,7 +340,7 @@ html:has(.v2 .product) {
   border-top: 1px solid var(--line);
 }
 .hint {
-  padding: 6px 0;
+  padding: var(--s2) 0;
   color: var(--dim);
 }
 .print-options .ctl:has(+ .hint) {
@@ -515,7 +515,7 @@ html:has(.v2 .product) {
 /* ---------- more in the same piece ---------- */
 
 .also {
-  padding: var(--s7) var(--s6) 0;
+  padding: var(--s8) var(--s6) 0;
 }
 .cards {
   display: grid;
@@ -543,7 +543,7 @@ html:has(.v2 .product) {
   bottom: auto;
 }
 .card .marks i {
-  margin: 4px;
+  margin: var(--s1);
   transition:
     translate var(--d-glide) var(--glide),
     opacity var(--d-appear) linear;
@@ -562,7 +562,7 @@ html:has(.v2 .product) {
 
 @media (max-width: 1100px) {
   .v2 .checkout .btn-main {
-    padding: 0 14px;
+    padding: 0 var(--s3);
     font-size: 18px;
   }
   .product {
@@ -613,7 +613,7 @@ html:has(.v2 .product) {
   }
   .checkout {
     margin: 0 calc(-1 * var(--s4));
-    padding: 10px var(--s4) max(10px, env(safe-area-inset-bottom));
+    padding: var(--s2) var(--s4) max(var(--s2), env(safe-area-inset-bottom));
   }
   .v2 .quantity button {
     width: 36px;

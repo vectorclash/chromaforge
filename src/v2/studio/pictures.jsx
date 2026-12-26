@@ -198,12 +198,13 @@ export const ShapePlot = React.memo(function ShapePlot(/** @type {{ cfg: any }} 
 });
 
 // The piece's largest star, close up and in ink, with the lines that join it to others: what a new star look
-// changes (where the stars sit belongs to the seed, so a map of them stays the same)
+// changes
 /** @param {{ kept: any }} props */
 export const StarClose = React.memo(function StarClose({ kept }) {
   const look = kept?.cfg.starFieldConfig.look;
   const refs = useRising(
-    kept && `${kept.design.seed}${JSON.stringify(look)}${kept.cfg.settings.geometry.starLength}`,
+    kept &&
+      `${kept.design.seed}${JSON.stringify(look)}${['starSeed', 'starLength', 'starAmount', 'starSize', 'starCluster'].map(k => kept.cfg.settings.geometry[k])}`,
     () => {
       const c = sheet(420, 420);
       const g = c.getContext('2d');
@@ -229,7 +230,7 @@ export const StarClose = React.memo(function StarClose({ kept }) {
       }
       drawLayeredStar(g, c.width / 2, c.height / 2, size, stars[at].size / look.scale, {
         ...look,
-        seed: at
+        seed: stars[at].id ?? at
       });
       g.globalCompositeOperation = 'source-in';
       g.fillStyle = color.fg[0];

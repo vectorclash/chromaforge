@@ -339,6 +339,18 @@ export function StarPanel({ s }) {
         options={[...named(STAR_STYLES), RANDOM]}
         onPick={starStyle => s.edit({ starStyle })}
       />
+      <Setting s={s} label="Amount" keys="starAmount" min={0.1} max={3} steps={10} format={times} />
+      <Setting s={s} label="Size" keys="starSize" min={0.5} max={2} steps={10} format={times} />
+      <Setting s={s} label="Stardust" keys="starDust" min={0} max={10} steps={10} format={times} />
+      <Setting
+        s={s}
+        label="Clustering"
+        keys="starCluster"
+        min={0}
+        max={1}
+        steps={100}
+        format={pct}
+      />
       <Setting s={s} label="Spikes" keys="starLength" min={1.3} max={5} steps={10} format={times} />
       {flip('In front of the shapes', 'starsOnTop')}
       {flip('Constellations', 'starLinks')}

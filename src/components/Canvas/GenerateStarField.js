@@ -33,6 +33,7 @@ const MEDIUM_BASE = 200, MEDIUM_TOTAL = 450;
 // costs the shared sequence nothing. Only the per-design offset needs randomness, and it
 // comes from starRng, drawn immediately before the loop so it shifts nothing above it.
 const FINE_SIZE_DIVISOR = 300;
+const DUST_MAX = 105000; // the most a seed can deal
 // Frequencies are cycles across the whole canvas, so they set how big a cluster is relative
 // to the picture rather than in pixels -- which is what keeps the field size-independent.
 // 4.5 was picked by measuring, not by eye: at 2.1 the largest octave fits barely twice across
@@ -113,6 +114,34 @@ function colourfulStops(r, hue) {
   return null;
 }
 
+// THE STUDIO'S CLUSTERING (2026-12-26): three to five groups, and a place in one of them for every star. `cluster`
+// (0..1) is how many go to theirs, so they join one by one as the slider moves and none changes its mind. A
+// stream per tier, whose stars are taken in order, keeps those places through any Amount.
+const CLUSTER_KEEP = [0.35, 0.9, 0.9]; // the largest few mostly stay: bunched, they make one blot
+const CLUSTER_DUST = 0.85;
+function gatherer(seed, width, height, cluster) {
+  const r = makeRng(`${seed}-star-clusters`);
+  const groups = Array.from({ length: 3 + Math.floor(r() * 3) }, () => ({
+    x: (0.1 + 0.8 * r()) * width,
+    y: (0.1 + 0.8 * r()) * height,
+    spread: (0.07 + 0.18 * r() ** 2) * Math.min(width, height),
+    share: 0.4 + r()
+  }));
+  const all = groups.reduce((n, g) => n + g.share, 0);
+  return (list, tier, keep) => {
+    const own = makeRng(`${seed}-star-cluster-${tier}`);
+    return list.map(s => {
+      const goes = own() < cluster * keep;
+      let at = own() * all;
+      const g = groups.find(x => (at -= x.share) < 0) ?? groups[0];
+      const far = Math.sqrt(-2 * Math.log(1 - own())) * g.spread;
+      const turn = own() * Math.PI * 2;
+      if (!goes) return s;
+      return { ...s, x: g.x + Math.cos(turn) * far - s.size / 2, y: g.y + Math.sin(turn) * far - s.size / 2 };
+    });
+  };
+}
+
 export default class GenerateStarField {
   constructor(
     width,
@@ -124,7 +153,8 @@ export default class GenerateStarField {
     backgroundLuminance = 0.5,
     seed = '',
     exact = false,
-    colourful = false
+    colourful = false,
+    { amount = 1, size: grown = 1, dust = 1, cluster = 0 } = {}
   ) {
     let config = {};
 
@@ -336,6 +366,43 @@ export default class GenerateStarField {
     }
     stars.push(...mediumStars);
 
+    // THE STUDIO'S AMOUNT AND SIZE (2026-12-26). Everything above has taken its draws by now, so neither can
+    // move anything else. Fewer is the first so many of each tier, which are in no order of size or place; more
+    // are drawn from a stream per tier, so a star stays where it is as the slider moves. `id` is what a star's
+    // own look is made from (StarField), so the others keep theirs when some go.
+    let byTier = [xlStars, largeStars, mediumStars];
+    if (amount !== 1) {
+      /** @type {[any[], number, number, number][]} */
+      const tiers = [
+        [xlStars, xlStarSizeMin, xlStarSizeMax, 2.4],
+        [largeStars, largeStarSizeMin, largeStarSizeMax, 2],
+        [mediumStars, mediumStarSizeMin, mediumStarSizeMax, 1.7]
+      ];
+      let id = 0;
+      byTier = tiers.map(([tier, min, max, skew], k) => {
+        const n = Math.max(1, Math.round(tier.length * amount));
+        const kept = tier.slice(0, n).map((s, i) => ({ ...s, id: id + i }));
+        id += tier.length;
+        const more = makeRng(`${seed}-star-more-${k}`);
+        for (let i = tier.length; i < n; i++) {
+          const size = whole(min + Math.pow(more(), skew) * max);
+          const x = whole(more() * width);
+          const y = whole(more() * height);
+          kept.push({ x, y, size, image: tier[0].image, id: 1000 * (k + 1) + i });
+        }
+        return kept;
+      });
+    }
+    const gather = cluster > 0 ? gatherer(seed, width, height, cluster) : null;
+    if (gather) byTier = byTier.map((list, k) => gather(list, k, CLUSTER_KEEP[k]));
+    stars = byTier.flat();
+    // Grown about its own centre
+    const sized = s =>
+      grown === 1
+        ? s
+        : { ...s, x: s.x - (s.size * (grown - 1)) / 2, y: s.y - (s.size * (grown - 1)) / 2, size: s.size * grown };
+    stars = stars.map(sized);
+
     let smallStarChance = rng();
     let smallStarAmount;
 
@@ -364,6 +431,25 @@ export default class GenerateStarField {
     // A stream of its own: which specks are bright must move nothing else in the piece.
     const depthRng = makeRng(`${seed}-star-depth`);
 
+    const speck = (sizeRoll, ranX, ranY, roll) => {
+      const field = fineFieldAt(ranX / width, ranY / height, fieldOffset);
+      const t = field * (1 - FIELD_JITTER) + sizeRoll * FIELD_JITTER;
+      let ranSize = smallStarSizeMin + Math.pow(t, FINE_SKEW) * smallStarSizeMax;
+      const grow =
+        roll < BRIGHT[0].chance
+          ? BRIGHT[0].grow
+          : roll < BRIGHT[0].chance + BRIGHT[1].chance
+            ? BRIGHT[1].grow
+            : 1;
+      if (grow > 1) {
+        const size = Math.max(ranSize, Math.min(ranSize * grow, sizeScale / BRIGHT_MAX_DIVISOR));
+        const out = (size - ranSize) / 2; // grown about its own centre
+        return sized({ x: ranX - out, y: ranY - out, size, alpha: 1 });
+      }
+      const alpha = Math.min(1, FAINT + 1.1 * smooth(t, 0.3, 0.95));
+      return sized({ x: ranX, y: ranY, size: ranSize, alpha });
+    };
+
     for (let i = 0; i < smallStarAmount; i++) {
       // EXACTLY three rng() draws per speck, in the original order, with the original value
       // going to the original role. That is the whole constraint here: this loop runs up to
@@ -374,27 +460,21 @@ export default class GenerateStarField {
       let sizeRoll = rng();
       let ranX = -100 + rng() * width + 100;
       let ranY = -100 + rng() * height + 100;
-      const field = fineFieldAt(ranX / width, ranY / height, fieldOffset);
-      const t = field * (1 - FIELD_JITTER) + sizeRoll * FIELD_JITTER;
-      let ranSize = smallStarSizeMin + Math.pow(t, FINE_SKEW) * smallStarSizeMax;
-      const roll = depthRng();
-      const grow =
-        roll < BRIGHT[0].chance
-          ? BRIGHT[0].grow
-          : roll < BRIGHT[0].chance + BRIGHT[1].chance
-            ? BRIGHT[1].grow
-            : 1;
-      if (grow > 1) {
-        const size = Math.max(ranSize, Math.min(ranSize * grow, sizeScale / BRIGHT_MAX_DIVISOR));
-        const out = (size - ranSize) / 2; // grown about its own centre
-        smallStars.push({ x: ranX - out, y: ranY - out, size, alpha: 1 });
-      } else {
-        const alpha = Math.min(1, FAINT + 1.1 * smooth(t, 0.3, 0.95));
-        smallStars.push({ x: ranX, y: ranY, size: ranSize, alpha });
-      }
+      smallStars.push(speck(sizeRoll, ranX, ranY, depthRng()));
     }
 
-    config.smallStars = smallStars.slice(0, config.smallStarAmount);
+    // The studio's Stardust. The loop above always runs as dealt, for the sequence's sake. More is counted
+    // against at least a usual field, or a seed dealt a hundred specks would hardly answer the slider.
+    if (dust < 1) smallStars.length = Math.round(smallStars.length * dust);
+    if (dust > 1) {
+      const want = Math.round(smallStarAmount + (dust - 1) * Math.max(smallStarAmount, 5000));
+      const more = makeRng(`${seed}-star-dust`);
+      for (let i = smallStarAmount; i < Math.min(want, Math.max(smallStarAmount, DUST_MAX)); i++)
+        smallStars.push(speck(more(), more() * width, more() * height, more()));
+    }
+    if (gather) smallStars = gather(smallStars, 'dust', CLUSTER_DUST);
+    config.smallStarAmount = smallStars.length;
+    config.smallStars = smallStars;
 
     config.stars = stars;
 

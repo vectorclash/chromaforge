@@ -48,6 +48,7 @@ import { EncoderUnsupportedError } from '../lib/videoEncode';
 import { colorsForNewWork } from '../render/autoPalette';
 import {
   STUDIO_DEFAULT_GEOMETRY_SETTINGS,
+  forNewWork,
   getGeometrySettings,
   isSameDesign,
   isSameSettings
@@ -107,8 +108,9 @@ const LATTICE = [
 ];
 const KEYS = {
   color: ['finish'],
-  shapes: [...LATTICE, 'chance', 'size', 'spread', 'model', 'outerRing', 'bloom'],
+  shapes: ['shapeSeed', ...LATTICE, 'chance', 'size', 'spread', 'model', 'outerRing', 'bloom'],
   stars: [
+    'starSeed',
     'starType',
     'starStyle',
     'starColors',
@@ -120,9 +122,14 @@ const KEYS = {
     'starRipple',
     'starEffects',
     'starFade',
-    'starRound'
+    'starRound',
+    'starAmount',
+    'starSize',
+    'starDust',
+    'starCluster'
   ],
   nebula: [
+    'nebulaSeed',
     'nebulaAmount',
     'nebulaShape',
     'nebulaStyle',
@@ -245,7 +252,7 @@ function Studio({ first }) {
   });
   const keep = p => {
     setPanel(p);
-    if (!p.loaded) setChosenSettings({ colors: p.colors, geometry: p.geo });
+    if (!p.loaded) setChosenSettings({ colors: p.colors, geometry: forNewWork(p.geo) });
   };
   // A piece states whether it has shapes, and changing it never tosses that coin again. `present` is set when
   // shapes were asked for on a piece that came up without any.
@@ -289,12 +296,11 @@ function Studio({ first }) {
       const geo = patched(panel.geo, patch);
       committed.current = false;
       setPanel({ ...panel, geo });
-      const layer =
-        'starLength' in patch
-          ? 'stars'
-          : tab === 'shapes' && !('chance' in patch)
-            ? 'shapes'
-            : null;
+      const layer = ['starLength', 'starAmount', 'starSize', 'starCluster'].some(k => k in patch)
+        ? 'stars'
+        : tab === 'shapes' && !('chance' in patch)
+          ? 'shapes'
+          : null;
       if (layer)
         setGuide({
           layer,
@@ -350,7 +356,7 @@ function Studio({ first }) {
     unlink();
     const mine = panel.loaded && !panel.edited;
     const own = {
-      geo: mine ? { ...chosenSettings.geometry } : panel.geo,
+      geo: mine ? { ...chosenSettings.geometry } : forNewWork(panel.geo),
       colors: mine ? chosenSettings.colors : panel.colors
     };
     keep({ ...own, loaded: false, edited: false });

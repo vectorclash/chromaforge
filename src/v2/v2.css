@@ -150,7 +150,7 @@ body:has(.v2) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px var(--s3);
+  gap: var(--s1) var(--s3);
   width: 100%;
   min-height: var(--hit);
   padding: var(--s2) 0;
@@ -331,7 +331,7 @@ body:has(.v2) {
 .fold-key i {
   width: 12px;
   height: 12px;
-  margin-right: 5px;
+  margin-right: var(--s1);
   background:
     linear-gradient(var(--fg), var(--fg)) center / 100% 2px no-repeat,
     linear-gradient(var(--fg), var(--fg)) center / 2px 100% no-repeat;
@@ -458,7 +458,7 @@ body:has(.v2) {
   align-items: center;
   justify-content: space-between;
   gap: var(--s4);
-  padding: 0 var(--s5) 0 44px;
+  padding: 0 var(--s5) 0 var(--s7);
   background: var(--bg);
   box-shadow: inset 0 -1px var(--line);
   color: var(--fg);
@@ -510,7 +510,7 @@ body:has(.v2) {
   min-height: 64px;
   justify-content: flex-start;
   gap: var(--s3);
-  padding: 0 var(--s5) max(0px, env(safe-area-inset-bottom)) var(--s4);
+  padding: 0 var(--s5) env(safe-area-inset-bottom) var(--s4);
   font: var(--t-label);
   font-size: 15px;
   font-stretch: 100%;
@@ -577,7 +577,7 @@ body:has(.v2) {
   color: var(--bg);
 }
 .note > span {
-  padding-block: 11px;
+  padding-block: var(--s3);
 }
 .note > .link {
   flex: none;
@@ -716,7 +716,7 @@ body:has(.v2) {
   position: absolute;
   z-index: 1;
   inset: 0;
-  padding: 0 6px;
+  padding: 0 var(--s2);
   overflow: hidden;
   background: var(--accent);
   color: var(--on-accent);
@@ -772,7 +772,7 @@ body:has(.v2) {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s2);
   height: 60px;
   justify-self: start;
   font: var(--t-part);
@@ -824,14 +824,14 @@ body:has(.v2) {
 .top-piece {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s2);
   min-width: 0;
   font: var(--t-label);
   white-space: nowrap;
 }
 /* (a set word is made of boxes, which an underline doesn't reach) */
 .top-piece .set {
-  padding-block: 3px;
+  padding-block: var(--s1);
   background: linear-gradient(var(--fg), var(--fg)) 0 100% / 0 2px no-repeat;
   transition: background-size var(--d-glide) var(--glide);
 }
@@ -874,7 +874,12 @@ body:has(.v2) {
 /* the foot: the space above it is its own, so no page ends in padding
    (the shop does, to hold its last row off the bar) */
 .foot {
-  margin-top: var(--s7);
+  margin-top: auto; /* a short page's is at the bottom of the window */
+  padding-top: var(--s7);
+}
+.v2:has(> .foot) {
+  display: flex;
+  flex-direction: column;
 }
 .foot > div:last-child {
   display: flex;
@@ -888,7 +893,7 @@ body:has(.v2) {
 .foot .insta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s2);
 }
 .foot .insta svg {
   width: 18px;
@@ -944,7 +949,7 @@ body:has(.v2) [data-toast] {
 .by {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s2);
   min-width: 0;
 }
 .by-name {

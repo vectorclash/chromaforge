@@ -411,7 +411,8 @@ export function generateArtwork(
     shape: geometry.nebulaShape,
     style: geometry.nebulaStyle,
     size: geometry.nebulaSize,
-    edges: geometry.nebulaEdges
+    edges: geometry.nebulaEdges,
+    seed: geometry.nebulaSeed
   });
   if (geometry.nebulaFront) config.nebulaFront = true;
   // Never for Contours: its lines follow the gas's fine detail, so a coarser field draws different
@@ -457,18 +458,29 @@ export function generateArtwork(
   // drawn. Every design has them since 2026-12-11; the classic star survives only in code paths
   // nothing reaches (getGeometrySettings reads a stored 'classic' as 'hubble').
   const layeredStars = !!geometry.starType && geometry.starType !== 'classic';
-  config.starFieldConfig = new GenerateStarField(
-    width,
-    height,
-    paletteColors.slice(),
-    rng,
-    backgroundHue,
-    sizeFrame,
-    backgroundLuminance,
-    seed,
-    layeredStars,
-    geometry.starColors === true
-  );
+  const starsFrom = (from, own) =>
+    new GenerateStarField(
+      width,
+      height,
+      paletteColors.slice(),
+      from,
+      backgroundHue,
+      sizeFrame,
+      backgroundLuminance,
+      own,
+      layeredStars,
+      geometry.starColors === true,
+      {
+        amount: geometry.starAmount,
+        size: geometry.starSize,
+        dust: geometry.starDust,
+        cluster: geometry.starCluster
+      }
+    );
+  config.starFieldConfig = starsFrom(rng, seed);
+  // Rerolled alone: the piece's own stars are still dealt, above, since what follows draws after them
+  if (geometry.starSeed)
+    config.starFieldConfig = starsFrom(makeRng(geometry.starSeed), geometry.starSeed);
   if (layeredStars)
     config.starFieldConfig.look = {
       telescope: geometry.starType,
@@ -495,28 +507,34 @@ export function generateArtwork(
   const hasGeometry = stated === null ? geometryDraw >= 1 - geometry.chance : stated;
 
   if (hasGeometry) {
-    config.thirdBlend = randomBlendMode(rng);
-    // Unscaled -- exactly one rng() draw, matching pre-fix behavior. GenerateGeometricShape
-    // itself builds this many shapes (fixed, size-independent rng() consumption) and only
-    // keeps a size-scaled subset -- see its own comment for why the trip count can't vary
-    // by size directly.
-    let shapeNum = 10 + Math.round(rng() * 30);
+    const shapesFrom = (from, own) => {
+      config.thirdBlend = randomBlendMode(from);
+      // Unscaled -- exactly one rng() draw, matching pre-fix behavior. GenerateGeometricShape
+      // itself builds this many shapes (fixed, size-independent rng() consumption) and only
+      // keeps a size-scaled subset -- see its own comment for why the trip count can't vary
+      // by size directly.
+      const shapeNum = 10 + Math.round(from() * 30);
+      return new GenerateGeometricShape(
+        width,
+        height,
+        shapeNum,
+        paletteColors.slice(),
+        from,
+        settings,
+        geometryLayout,
+        sizeFrame,
+        geometryScale,
+        makeRng(`${own}-lattice`)
+      );
+    };
     // Constructed unconditionally (same rng() consumption whether or not it ends up
     // attached below) so a design rendered with includeGeometry=false on one placement
     // stays rng-aligned with its other placements -- same discipline as the geometry draw's
     // unconditional rng() call above.
-    const geometryConfig = new GenerateGeometricShape(
-      width,
-      height,
-      shapeNum,
-      paletteColors.slice(),
-      rng,
-      settings,
-      geometryLayout,
-      sizeFrame,
-      geometryScale,
-      makeRng(`${seed}-lattice`)
-    );
+    let geometryConfig = shapesFrom(rng, seed);
+    // Rerolled alone, as the stars are: the overlay's draw comes after these
+    if (geometry.shapeSeed)
+      geometryConfig = shapesFrom(makeRng(geometry.shapeSeed), geometry.shapeSeed);
     if (includeGeometry) {
       config.geometryConfig = geometryConfig;
     }

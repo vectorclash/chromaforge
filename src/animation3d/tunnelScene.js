@@ -4,6 +4,7 @@ import { nLerp, valueNoise } from '../render/valueNoise';
 import { makeRng, expandMonochromePalette } from '../render/prng';
 import { generateArtwork } from '../render/generateArtwork';
 import { getGeometrySettings, resolveGeometryStyle } from '../render/designSettings';
+import { nebulaSeedOf } from '../render/nebula';
 import { shapeOutline } from '../render/shapePath';
 import GenerateGeometricShape from '../components/Canvas/GenerateGeometricShape';
 import GenerateLargeRadialField from '../components/Canvas/GenerateLargeRadialField';
@@ -2057,7 +2058,29 @@ function flightLayout(duration) {
   return { L, laps, plates: plateCount(L) };
 }
 
+// Stardust fills the flight at 4 times what it starts with, however far up it goes in the still: three more
+// fields' worth to take from, which is as many as can be placed without a wait
+const DUST_MORE = 3;
+
+// The first `n` of a field, whose stars are in no order
+function firstOf(field, n) {
+  if (n >= field.count) return field;
+  const cut = (list, k) => list.subarray(0, n * k);
+  return {
+    ...field,
+    pos: cut(field.pos, 3),
+    colors: cut(field.colors, 3),
+    hue: cut(field.hue, 1),
+    sat: cut(field.sat, 1),
+    lit: cut(field.lit, 1),
+    white: cut(field.white, 1),
+    cyclePhase: cut(field.cyclePhase, 1),
+    count: n
+  };
+}
+
 // The two star fields a scene of this duration uses -- the same derivation as createTunnelScene
+/** @returns {[string, number, number, number, number][]} */
 function starFieldSpecs(duration) {
   const { L } = flightLayout(duration);
   const lenScale = L / REFERENCE_LENGTH;
@@ -2069,8 +2092,11 @@ function starFieldSpecs(duration) {
 
 // Places the star layout for a duration without holding the main thread for more than ~budgetMs
 // at a time, so a createTunnelScene straight after it finds the cache warm.
-export async function warmTunnelStars(duration, budgetMs = 8) {
-  for (const [kind, count, L, rMin, rMax] of starFieldSpecs(duration)) {
+// `dust` is the design's Stardust: over 1 it needs the second pair of fields too.
+export async function warmTunnelStars(duration, dust = 1, budgetMs = 8) {
+  const specs = starFieldSpecs(duration);
+  const more = dust > 1 ? specs.map(([kind, count, ...rest]) => [`${kind}-more`, count * DUST_MORE, ...rest]) : [];
+  for (const [kind, count, L, rMin, rMax] of [...specs, ...more]) {
     const key = starFieldKey(kind, count, L);
     while (!STAR_FIELD_CACHE.has(key)) {
       const gen = starFieldGenerator(kind, count, L, rMin, rMax);
@@ -2292,15 +2318,26 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
       starScene.add(pts);
     }
   };
-  const field = cachedStarField('near', Math.round(SMALL_STAR_COUNT * lenScale), L, TUNNEL_CORE, TUNNEL_RADIUS);
-  pointLayer(field, 0.7, 0.95);
-  const farField = cachedStarField('far', Math.round(FAR_STAR_COUNT * lenScale), L, TUNNEL_RADIUS, FAR_STAR_RADIUS);
-  pointLayer(farField, 1.0, 0.85);
+  // The studio's Amount is the large stars', its Stardust the two fields', its Size everyone's
+  const { starAmount, starSize, starDust } = geometry;
+  const [nearSpec, farSpec] = starFieldSpecs(duration);
+  const dusted = ([kind, count, ...rest]) => firstOf(cachedStarField(kind, count, ...rest), Math.round(count * Math.min(1, starDust)));
+  const field = dusted(nearSpec);
+  pointLayer(field, 0.7 * starSize, 0.95);
+  const farField = dusted(farSpec);
+  pointLayer(farField, 1.0 * starSize, 0.85);
   // A stock render's extra stars (quality.stars): more of the near and far fields, on their own
   // layouts so the site's two stay exactly as they are, and a DEEP shell well off the flight path
   // -- out to quality.stars.deepRadius -- which reads as space beyond the tunnel rather than a tube
   // of stars around it. Placed synchronously: a stock render is offline.
   const extraFields = [];
+  if (starDust > 1)
+    for (const [kind, count, ...rest] of [nearSpec, farSpec]) {
+      const more = firstOf(cachedStarField(`${kind}-more`, count * DUST_MORE, ...rest), Math.round(count * Math.min(DUST_MORE, starDust - 1)));
+      if (kind === 'near') pointLayer(more, 0.7 * starSize, 0.95);
+      else pointLayer(more, 1.0 * starSize, 0.85);
+      extraFields.push(more);
+    }
   if (quality?.stars) {
     const { density = 1, deepRadius = 0, deepCount = 0, deepSize = 1.4 } = quality.stars;
     if (density > 1) {
@@ -2317,8 +2354,9 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
   }
   // Each design turns the shared layout about the flight axis and slides it along the loop,
   // so no two designs' fields line up. Applied to the objects, so it costs nothing per frame.
-  const starTurn = rng() * TWO_PI;
-  const starSlide = rng() * L;
+  const starRng = geometry.starSeed ? makeRng(`${geometry.starSeed}-3d`) : rng;
+  const starTurn = starRng() * TWO_PI;
+  const starSlide = starRng() * L;
 
   const streakLayers = [field, farField, ...extraFields].map(f => makeStarStreaks(f, uStreak));
   for (const layer of streakLayers) {
@@ -2342,11 +2380,29 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
       obj.position.z = obj.userData.zOff + starSlide;
     }
   }
-  const largeField = makeStarField(rng, Math.round(LARGE_STAR_COUNT * spriteScale), L);
+  const largeCount = Math.round(LARGE_STAR_COUNT * spriteScale);
+  const dealtLarge = makeStarField(starRng, largeCount, L);
+  const wantLarge = Math.max(1, Math.round(largeCount * starAmount));
+  let largeField = firstOf(dealtLarge, wantLarge);
+  if (wantLarge > dealtLarge.count) {
+    const more = makeStarField(makeRng(`${geometry.starSeed || seed}-3d-star-more`), wantLarge - dealtLarge.count, L);
+    const both = key => {
+      const a = new dealtLarge[key].constructor(dealtLarge[key].length + more[key].length);
+      a.set(dealtLarge[key]);
+      a.set(more[key], dealtLarge[key].length);
+      return a;
+    };
+    largeField = { count: dealtLarge.count + more.count };
+    for (const key of ['pos', 'colors', 'hue', 'sat', 'lit', 'white', 'cyclePhase']) largeField[key] = both(key);
+  }
+  // The scene's own sequence gives a size to every star it dealt, however many are kept
+  const sizeRng = makeRng(`${geometry.starSeed || seed}-3d-star-more-size`);
+  const dealtSizes = Array.from({ length: dealtLarge.count }, () => 1.2 + starRng() * 4.2);
+  const largeSize = i => (dealtSizes[i] ?? 1.2 + sizeRng() * 4.2) * starSize;
   const largeSprites = [];
   let starQuads = null;
   if (look) {
-    const sizes = Float32Array.from({ length: largeField.count }, () => (1.2 + rng() * 4.2) * LAYERED_STAR_SIZE);
+    const sizes = Float32Array.from({ length: largeField.count }, (_, i) => largeSize(i) * LAYERED_STAR_SIZE);
     starQuads = createStarQuads({
       look,
       L,
@@ -2363,7 +2419,7 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
     const mat = starBlend(new THREE.SpriteMaterial({ fog: false }));
     largeMats.push(mat);
     disposables.push(mat);
-    const baseScale = 1.2 + rng() * 4.2;
+    const baseScale = largeSize(i);
     for (const zOff of [-L, 0, L]) {
       const sprite = new THREE.Sprite(mat);
       sprite.scale.setScalar(baseScale);
@@ -2374,7 +2430,7 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
   }
 
   // ── Geometry plates, drawn as vectors (see "The geometry layer")
-  const { plates, data: plateData } = buildPlates(seed, art.geometryConfig || null, paletteColors, settings, geometry, L);
+  const { plates, data: plateData } = buildPlates(geometry.shapeSeed || seed, art.geometryConfig || null, paletteColors, settings, geometry, L);
   disposables.push(plateData.triTex, plateData.cellTex);
   const plateUniformsState = {
     uTris: { value: plateData.triTex },
@@ -2415,7 +2471,7 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
   // carries hues the sky does not already have.
   const cagePaletteHsl = [...art.gradientBackgroundConfig.colors, ...art.starFieldConfig.gradientConfig.colors].map(toHsl);
   if (cageOn) {
-    cage = buildCage(makeRng(`${seed}-3d-cage`), geometry, L, uViewHalfH, plates);
+    cage = buildCage(makeRng(`${geometry.shapeSeed || seed}-3d-cage`), geometry, L, uViewHalfH, plates);
     cage.group.traverse(obj => {
       if (obj.geometry) disposables.push(obj.geometry);
       if (obj.material) disposables.push(obj.material);
@@ -2504,7 +2560,7 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
     try {
       nebula3d = createNebula3d({
         mode: nebulaLab,
-        seed,
+        seed: nebulaSeedOf(art),
         art,
         L,
         frameH: REF_H * PX,

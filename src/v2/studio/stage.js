@@ -23,7 +23,8 @@ function sizeAt(win, ratio, full) {
   const h = win.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
   over?.toggleAttribute('data-sheet', was);
   if (full) return [w, h];
-  const wide = Math.min(w, h * ratio);
+  // (the smallest phones leave no room above the panel, and nothing can be drawn at no size)
+  const wide = Math.max(32 * Math.max(1, ratio), Math.min(w, h * ratio));
   return [wide, wide / ratio];
 }
 

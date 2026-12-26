@@ -12,7 +12,7 @@
   gap: var(--s7);
 }
 .legal section {
-  scroll-margin-top: 76px;
+  scroll-margin-top: calc(60px + var(--s4));
 }
 /* its sections, beside it all the way down */
 .legal-parts {
@@ -103,8 +103,7 @@
 }
 .lost-piece {
   position: relative;
-  width: calc(100% - 28px);
-  margin: 0 14px;
+  width: 100%;
 }
 .lost-piece .piece-pic {
   height: min(56vw, 100dvh - 380px);

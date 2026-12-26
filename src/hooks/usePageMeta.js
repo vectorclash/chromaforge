@@ -6,10 +6,10 @@ import { useEffect } from 'react';
 // the base values so routes that don't call this (or a page navigating away mid-load)
 // never leave a stale one behind for the next route to inherit.
 const SITE_URL = 'https://chromaforge.app';
-const BASE_TITLE = 'Chromaforge — generative art studio & print shop';
+const BASE_TITLE = 'Chromaforge: Hit Generate. Get art. Wear it.';
 const BASE_DESCRIPTION =
   'An art machine in your browser. Press Generate and eight characters become a piece of art. Take it apart in the studio, then wear it, printed when you order.';
-const BASE_IMAGE = `${SITE_URL}/og-image.jpg`;
+const BASE_IMAGE = `${SITE_URL}/share.jpg`;
 
 function setMetaContent(selector, content) {
   const el = document.head.querySelector(selector);

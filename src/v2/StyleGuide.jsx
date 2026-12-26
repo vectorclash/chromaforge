@@ -876,6 +876,12 @@ export default function StyleGuide() {
             </div>
           </div>
           <h3 className="g-sub">Space</h3>
+          <p className="g-note dim">
+            Every gap is one of these. The page’s edge is 32, and 16 on a phone. A page starts 32
+            under the header, 24 on a phone. Between sections 80, 48 on a phone. Above the foot 48.
+            A heading to what it heads 16, 8 inside a panel, 12 in the small print. A wall of
+            pictures 24 down and 12 across. A picture to its words 8.
+          </p>
           <div className="g-space">
             {Object.entries(space).map(([n, v]) => (
               <span key={n}>

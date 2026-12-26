@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../render/generateArtwork';
-import { randomSeed } from '../render/prng';
+import { newSeed } from '../render/newSeed';
 import renderArtwork from '../render/renderArtwork';
 import { prepareNebula, NEBULA_PIXELS_LITE } from '../render/nebula';
 import { yieldToPaint } from '../utils/yieldToPaint';
@@ -200,7 +200,7 @@ export function StudioProvider({ children }) {
   const [restored] = useState(readActiveDesign);
   const [currentDesign, setCurrentDesign] = useState(() => {
     if (restored) return restored.design;
-    const seed = randomSeed();
+    const seed = newSeed(chosenSettings.geometry.nebulaAmount);
     const picked = colorsForNewWork(seed, chosenSettings.colors);
     const colors = picked.colors.length ? picked.colors : dealColors(seed);
     let first = generateArtwork(seed, 1080, 1080, colors, { geometry: chosenSettings.geometry });
@@ -524,8 +524,8 @@ export function StudioProvider({ children }) {
   // style the next Generate inherits.
   const generateRandom = useCallback(() => {
     setCurrentDesign(() => {
-      const seed = randomSeed();
       const { colors, geometry } = chosenRef.current;
+      const seed = newSeed(geometry.nebulaAmount);
       const picked = colorsForNewWork(seed, colors);
       const next = generateArtwork(seed, 1080, 1080, picked.colors, { geometry });
       if (picked.autoPalette) next.autoPalette = true;

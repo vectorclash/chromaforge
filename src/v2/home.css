@@ -3,17 +3,17 @@
   padding: var(--s8) var(--s6) 0;
 }
 .home > .hero {
-  padding-top: 22px;
+  padding-top: var(--s5);
 }
 .home > section > header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0 var(--s5);
+  gap: var(--s2) var(--s5);
 }
 .hero .plate {
-  width: calc(100% - 56px);
+  width: calc(100% - var(--hit) - var(--s3));
   height: calc(100dvh - 60px - 304px);
   min-height: 340px;
   aspect-ratio: auto;
@@ -22,7 +22,7 @@
   display: grid;
   grid-template-columns: minmax(270px, 1fr) 1.45fr 0.85fr 200px;
   gap: var(--s6);
-  margin-top: 34px;
+  margin-top: var(--s6);
   /* Three lines run through the whole row: every column starts on the first, the pictures end level with
      Generate, and the captions share the row of the buttons under it */
   --art: 182px;
@@ -336,7 +336,7 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  padding: 2px var(--s2);
+  padding: var(--s1) var(--s2);
   background: var(--black);
   color: var(--white);
 }
@@ -360,9 +360,21 @@
     height: 64px;
   }
 }
+/* three pictures and the tee no longer fit beside the name: the pictures have a row of their own */
+@media (min-width: 760px) and (max-width: 900px) {
+  .under {
+    grid-template-columns: minmax(0, 1fr) 190px;
+  }
+  .under > .layers {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .under > .coloring {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+}
 @media (max-width: 759px) {
   .home > section {
-    padding: 64px var(--s4) 0;
+    padding: var(--s7) var(--s4) 0;
   }
   .home > .hero {
     padding-top: var(--s4);
@@ -375,7 +387,7 @@
     width: calc(100% + 2 * var(--s4));
     height: calc(100svh - 60px - 242px);
     min-height: 260px;
-    margin: 0 calc(-1 * var(--s4)) 12px;
+    margin: 0 calc(-1 * var(--s4)) var(--s3);
   }
   .hero .marks {
     display: none;
@@ -402,7 +414,7 @@
   .under {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
-    margin-top: calc(12px + var(--s4));
+    margin-top: calc(var(--s3) + var(--s4));
     --art: 84px;
   }
   .under > * {

@@ -10,6 +10,18 @@ const files = fs
   .readdirSync(ROOT, { recursive: true })
   .map(String)
   .filter(f => /\.(css|jsx?)$/.test(f) && f !== 'tokens.js');
+// Margins, padding and gaps are on the scale. Anything up to 1.5px is an overlap that hides a seam, not a space, and
+// inside a calc() the header (60px) and the studio's panel (376px) may be named
+const offScale = code => {
+  const m = code.match(
+    /(?:^|[\s{;'"])((?:scroll-)?(?:margin|padding)[\w-]*|(?:row-|column-)?gap)\s*:\s*([^;]+)/i
+  );
+  if (!m) return false;
+  const sizes = m[2].matchAll(/(\d*\.?\d+)px/g);
+  return [...sizes].some(
+    ([, n]) => +n > 1.5 && !(/calc\(/.test(m[2]) && ['60', '376'].includes(n))
+  );
+};
 const RULES = [
   [
     /#[0-9a-f]{3,8}\b(?![^'"`\n]*['"`]?\s*\/i)/i,
@@ -21,6 +33,10 @@ const RULES = [
   [
     /(?:transition|animation)[^;{]*\bease(?:-in|-out)?\b/,
     'a curve of its own (use --glide, or linear for a fade)'
+  ],
+  [
+    { test: code => offScale(code) },
+    'a space of its own (use --s1 to --s8, the rules are under Space on /style)'
   ],
   [/font-family\s*:/, 'a typeface of its own (use a --t- variable)'],
   [/border-radius:\s*[1-9]/, 'a rounded corner (v2 has none)'],

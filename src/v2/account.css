@@ -1,7 +1,6 @@
 /* The account and an order: words and lines, with the piece beside them. */
 .account,
 .ordered {
-  min-height: calc(100dvh - 200px);
   padding: var(--s6) var(--s6) 0;
 }
 .account-in {
@@ -12,7 +11,7 @@
   margin-top: var(--s6);
 }
 .account h2 {
-  margin-bottom: var(--s3);
+  margin-bottom: var(--s4);
 }
 .account a,
 .order-next a {
@@ -126,7 +125,7 @@
 .order-row > div {
   display: grid;
   flex: 1;
-  gap: 2px;
+  gap: var(--s1);
 }
 .order-row > .order-end {
   flex: none;
@@ -233,7 +232,7 @@
   grid-template-columns: minmax(0, 380px) minmax(0, 380px);
   align-items: center;
   gap: var(--s7);
-  padding: var(--s3) 14px 0;
+  padding: var(--s3) 0 0;
 }
 .first > div:first-child {
   position: relative;
@@ -313,6 +312,9 @@
   }
 }
 @media (max-width: 759px) {
+  .work + .account-in {
+    margin-top: var(--s7);
+  }
   .work .spec-hold {
     height: 110px;
   }

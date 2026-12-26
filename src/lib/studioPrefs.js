@@ -88,7 +88,7 @@ function clampInt(value, min, max, fallback) {
 // Clamp ranges mirror the sliders in DisplayCanvas's Geometry tab exactly, so a restored
 // value can always be represented by the control that produced it -- a stored value outside
 // a slider's range would show a thumb pinned at an end while rendering something else.
-function sanitizeGeometry(geometry, randomDefaults = true) {
+function sanitizeGeometry(geometry, randomDefaults = true, shapesAlways = true) {
   if (!geometry || typeof geometry !== 'object') return null;
   const d = DEFAULT_GEOMETRY_SETTINGS;
   const pointsMin = clampInt(geometry.pointsMin, 3, 12, d.pointsMin);
@@ -96,7 +96,12 @@ function sanitizeGeometry(geometry, randomDefaults = true) {
   return {
     // The studio's own odds for new work, so its fallback is the studio default rather than
     // the legacy resolution default the rest of these keys use.
-    chance: clampNumber(geometry.chance, 0, 1, STUDIO_DEFAULT_GEOMETRY_CHANCE),
+    // Every entry holds a chance, whether or not anyone moved the slider, so 0.9 (the default until
+    // 2026-12-26) in one written before then is the old default, not a choice.
+    chance:
+      geometry.chance === 0.9 && !shapesAlways
+        ? STUDIO_DEFAULT_GEOMETRY_CHANCE
+        : clampNumber(geometry.chance, 0, 1, STUDIO_DEFAULT_GEOMETRY_CHANCE),
     // The dual slider's own invariant: the two thumbs may meet but never cross.
     pointsMin: Math.min(pointsMin, pointsMax),
     pointsMax: Math.max(pointsMin, pointsMax),
@@ -147,6 +152,10 @@ function sanitizeGeometry(geometry, randomDefaults = true) {
     starFade: clampNumber(geometry.starFade, 0, 1, d.starFade),
     starLines: clampNumber(geometry.starLines, 0.05, 0.6, d.starLines),
     starRound: geometry.starRound === true,
+    starAmount: clampNumber(geometry.starAmount, 0.1, 3, d.starAmount),
+    starSize: clampNumber(geometry.starSize, 0.5, 2, d.starSize),
+    starDust: clampNumber(geometry.starDust, 0, 10, d.starDust),
+    starCluster: clampNumber(geometry.starCluster, 0, 1, d.starCluster),
     nebulaAmount: NEBULA_AMOUNTS.includes(geometry.nebulaAmount) ? geometry.nebulaAmount : d.nebulaAmount,
     nebulaFront: geometry.nebulaFront === true,
     nebulaShape: ['random', ...NEBULA_SHAPES].includes(geometry.nebulaShape) ? geometry.nebulaShape : d.nebulaShape,
@@ -166,7 +175,11 @@ export function readDesignPrefs() {
   const colors = Array.isArray(stored.colors)
     ? stored.colors.filter(c => typeof c === 'string' && HEX.test(c)).slice(0, MAX_COLORS)
     : [];
-  const geometry = sanitizeGeometry(stored.settings?.geometry, stored.randomDefaults === 1);
+  const geometry = sanitizeGeometry(
+    stored.settings?.geometry,
+    stored.randomDefaults === 1,
+    stored.shapesAlways === 1
+  );
   return { colors, settings: geometry ? { geometry } : undefined };
 }
 
@@ -182,7 +195,9 @@ export function writeDesignPrefs({ colors, settings }) {
     colors: Array.isArray(colors) ? colors.slice(0, MAX_COLORS) : [],
     settings: { geometry: getGeometrySettings(settings) },
     // Written since Style defaulted to Random: a 'lattice' here was chosen (see sanitizeGeometry).
-    randomDefaults: 1
+    randomDefaults: 1,
+    // Written since every new piece has shapes: a chance of 0.9 here was chosen.
+    shapesAlways: 1
   });
 }
 

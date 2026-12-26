@@ -27,6 +27,9 @@ phone: hoodie, hat, sign-in, studio, animation and download all good. The contro
 - [x] Aaron: read Terms and Privacy (both dated December 24, 2026). Approved December 26.
 - [ ] One real order, his choice of product: really made, or stopped at the draft with `PRINTFUL_SKIP_CONFIRM=true`,
   which also holds any real customer's order while it is on.
+- [ ] **Deploy render-service BEFORE anything with the star sliders or the new rerolls goes up, the test address included** (`starAmount`,
+  `starSize`, `starDust`, `starCluster`, `shapeSeed`, `starSeed`, `nebulaSeed`, 2026-12-26): it ignores a setting it doesn't know, so an order would print the stars as
+  dealt, and nothing would stop it. Saved pieces are unchanged: no thumbnails to remake, no store pause.
 - [ ] Merge `v2` to `master`, which deploys it. No live deploy before then: `upload.yml` on master would delete the
   test address's folder (Aaron: no need to change that for now).
 
@@ -47,18 +50,6 @@ phone: hoodie, hat, sign-in, studio, animation and download all good. The contro
 ### At the v2 launch: deploy `create-checkout-session`
 Its one line on Stripe's page changed on branch v2 ("Your piece is printed just for you, once you order."). The
 live site and the test address share that function, so it was NOT deployed with the test site.
-
-## After the v2 launch — let a reroll really deal a layer again (Aaron, 2026-12-24)
-
-Not before launch: v2 ships without touching the renderer. Today a reroll in the studio (`src/v2/studio/reroll.js`)
-only changes settings. The nebula keeps its seed's cloud, bent and drawn another way; the stars keep their number,
-places and sizes. Wanted, in this order:
-- An optional seed per layer (`starSeed`, `nebulaSeed`, `shapeSeed`), absent meaning the design's own, so every
-  saved piece is unchanged. The first star tiers draw from the SHARED stream (see v10's note): those draws must
-  still be taken when a star seed replaces them, or the layers after them move.
-- Star Amount and Size sliders. Size-independent, like `density`.
-- Maybe star clustering: look at it before deciding.
-All of it needs render-service deployed first, and `check-render-regression.mjs`.
 
 ## Planned — move the website from Hostinger to Cloudflare (decided 2026-11-21, not started)
 

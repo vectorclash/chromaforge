@@ -8,6 +8,7 @@ import { dealColors } from '../../render/dealColors';
 import { generateArtwork } from '../../render/generateArtwork';
 import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { inksOf } from '../ink';
+import { forNewWork } from '../../render/designSettings';
 import { shuffleDesign } from '../../render/shuffleDesign';
 import { readySeed, stockSeeds } from './seeds';
 import { overrides, settingsOf } from './shuffle';
@@ -31,7 +32,7 @@ export function pinned(seed, colors, settings) {
 // them for the ones to keep (render/autoPalette).
 export function newWork(seed, own) {
   const { colors } = colorsForNewWork(seed, own.colors);
-  const design = pinned(seed, colors, { geometry: own.geo });
+  const design = pinned(seed, colors, { geometry: forNewWork(own.geo) });
   if (!own.colors.length) design.autoPalette = true;
   return design;
 }

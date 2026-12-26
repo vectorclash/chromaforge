@@ -295,7 +295,7 @@ export default function Animation3DPreview({ design, cycleDuration, paused = fal
           await nextFrame();
         }
         // The star layout in slices first, so the build below is a short task, not a ~500ms one
-        await warmTunnelStars(cycleDuration);
+        await warmTunnelStars(cycleDuration, design.settings?.geometry?.starDust);
         if (cancelled || !s.renderer) return;
         built = createTunnelScene({
           seed: design.seed,

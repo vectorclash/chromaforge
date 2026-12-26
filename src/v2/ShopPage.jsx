@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SHOP_CATEGORIES, shopCategoryFromSearch } from '../components/ui/ShopFilter';
 import { useStudio } from '../context/StudioContext';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { STARTER_PRODUCT_IDS } from '../lib/printful';
+import { getCatalogProduct, STARTER_PRODUCT_IDS } from '../lib/printful';
 import Footer from './Footer';
 import Header from './Header';
 import { Set } from './motion';
@@ -21,11 +21,22 @@ function Shop() {
   const phone = usePhone();
   const { design, palette, name, generate, shuffle } = useWorn('shop');
   const { recordRecentDesign } = useStudio();
-  // Names, once the catalog says; the cards need nothing else from it
   useEffect(() => {
     const t = setTimeout(() => recordRecentDesign(design), 800);
     return () => clearTimeout(t);
   }, [design, recordRecentDesign]);
+
+  // Whether orders are being taken comes with any product, and is kept with it for ten minutes
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    let here = true;
+    getCatalogProduct(STARTER_PRODUCT_IDS[0])
+      .then(p => here && setOpen(p.storeEnabled))
+      .catch(() => {}); // not known is open: checkout asks again
+    return () => {
+      here = false;
+    };
+  }, []);
 
   // The filter is in the address, so a link can open on one kind. Back leaves the shop rather than replaying them.
   const [search, setSearch] = useSearchParams();
@@ -53,15 +64,16 @@ function Shop() {
     <V2Root palette={palette} data-page="shop">
       <Header phone={phone} palette={palette} piece={{ seed: design.seed, name, palette }} />
       <main className="shop">
-        <header>
+        <header className="page-head">
           <h1>Shop</h1>
           <p className="dim">
             Everything here is wearing{' '}
             <span className="whole">
               <Set text={name} />.
             </span>{' '}
-            Printed for you when you order.
+            {open && 'Printed for you when you order.'}
           </p>
+          {!open && <p role="status">We’re not taking orders right now. Everything else works.</p>}
         </header>
         <Tabs label="Kind of product" tabs={kinds} value={kind} onPick={pick} wrap />
         <div className="cards">

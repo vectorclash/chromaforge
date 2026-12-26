@@ -3,7 +3,9 @@
 // other layer keeps its place because a design's layers draw from separate random streams.
 import tinycolor from 'tinycolor2';
 import { GEOMETRY_STYLES } from '../../render/designSettings';
+import { randomSeed } from '../../render/prng';
 import { nebulaLook, starLook } from '../../render/shuffleDesign';
+import { readySeed } from './seeds';
 
 export { rollColors } from '../../render/dealColors';
 
@@ -16,6 +18,7 @@ export const REROLL = {
     const ringsMin = 1 + Math.floor(Math.random() * 4);
     const scaleMin = near(0, 0.6);
     return {
+      shapeSeed: randomSeed(),
       style: pickOf(GEOMETRY_STYLES),
       coherence: near(0, 1),
       density: near(0.4, 1),
@@ -27,10 +30,17 @@ export const REROLL = {
       scaleMax: Math.min(1, scaleMin + near(0.1, 0.5))
     };
   },
-  stars: () => starLook(Math.random),
+  stars: () => ({
+    starSeed: randomSeed(),
+    ...starLook(Math.random),
+    starAmount: near(0.5, 2),
+    starSize: near(0.7, 1.5),
+    starDust: near(0, 6),
+    starCluster: Math.random() < 0.3 ? near(0.3, 1) : 0
+  }),
   nebula: () => {
     const { chance: _odds, ...look } = nebulaLook(Math.random);
-    return look;
+    return { ...look, nebulaSeed: readySeed(look) };
   }
 };
 

@@ -246,6 +246,7 @@ var LARGE_TOTAL = 90;
 var MEDIUM_BASE = 200;
 var MEDIUM_TOTAL = 450;
 var FINE_SIZE_DIVISOR = 300;
+var DUST_MAX = 105e3;
 var FINE_FIELD = { freqLarge: 4.5, freqMid: 11.3, freqFine: 29.2, ampLarge: 0.6, ampMid: 0.28, ampFine: 0.12 };
 var FIELD_LO = 0.286;
 var FIELD_SPAN = 0.48;
@@ -283,8 +284,32 @@ function colourfulStops(r, hue) {
   }
   return null;
 }
+var CLUSTER_KEEP = [0.35, 0.9, 0.9];
+var CLUSTER_DUST = 0.85;
+function gatherer(seed, width, height, cluster) {
+  const r = makeRng(`${seed}-star-clusters`);
+  const groups = Array.from({ length: 3 + Math.floor(r() * 3) }, () => ({
+    x: (0.1 + 0.8 * r()) * width,
+    y: (0.1 + 0.8 * r()) * height,
+    spread: (0.07 + 0.18 * r() ** 2) * Math.min(width, height),
+    share: 0.4 + r()
+  }));
+  const all = groups.reduce((n, g) => n + g.share, 0);
+  return (list, tier, keep) => {
+    const own2 = makeRng(`${seed}-star-cluster-${tier}`);
+    return list.map((s) => {
+      const goes = own2() < cluster * keep;
+      let at2 = own2() * all;
+      const g = groups.find((x) => (at2 -= x.share) < 0) ?? groups[0];
+      const far = Math.sqrt(-2 * Math.log(1 - own2())) * g.spread;
+      const turn = own2() * Math.PI * 2;
+      if (!goes) return s;
+      return { ...s, x: g.x + Math.cos(turn) * far - s.size / 2, y: g.y + Math.sin(turn) * far - s.size / 2 };
+    });
+  };
+}
 var GenerateStarField = class {
-  constructor(width, height, colors = [], rng = Math.random, backgroundHue = null, sizeFrame = null, backgroundLuminance = 0.5, seed = "", exact = false, colourful = false) {
+  constructor(width, height, colors = [], rng = Math.random, backgroundHue = null, sizeFrame = null, backgroundLuminance = 0.5, seed = "", exact = false, colourful = false, { amount = 1, size: grown = 1, dust = 1, cluster = 0 } = {}) {
     let config = {};
     const starRng = makeRng(`${seed}-stars`);
     config.width = width;
@@ -352,6 +377,33 @@ var GenerateStarField = class {
       mediumStars.push({ x: ranX, y: ranY, size: ranSize, image: "star-small" });
     }
     stars.push(...mediumStars);
+    let byTier = [xlStars, largeStars, mediumStars];
+    if (amount !== 1) {
+      const tiers = [
+        [xlStars, xlStarSizeMin, xlStarSizeMax, 2.4],
+        [largeStars, largeStarSizeMin, largeStarSizeMax, 2],
+        [mediumStars, mediumStarSizeMin, mediumStarSizeMax, 1.7]
+      ];
+      let id = 0;
+      byTier = tiers.map(([tier, min, max, skew], k) => {
+        const n = Math.max(1, Math.round(tier.length * amount));
+        const kept = tier.slice(0, n).map((s, i) => ({ ...s, id: id + i }));
+        id += tier.length;
+        const more = makeRng(`${seed}-star-more-${k}`);
+        for (let i = tier.length; i < n; i++) {
+          const size = whole(min + Math.pow(more(), skew) * max);
+          const x = whole(more() * width);
+          const y = whole(more() * height);
+          kept.push({ x, y, size, image: tier[0].image, id: 1e3 * (k + 1) + i });
+        }
+        return kept;
+      });
+    }
+    const gather = cluster > 0 ? gatherer(seed, width, height, cluster) : null;
+    if (gather) byTier = byTier.map((list, k) => gather(list, k, CLUSTER_KEEP[k]));
+    stars = byTier.flat();
+    const sized = (s) => grown === 1 ? s : { ...s, x: s.x - s.size * (grown - 1) / 2, y: s.y - s.size * (grown - 1) / 2, size: s.size * grown };
+    stars = stars.map(sized);
     let smallStarChance = rng();
     let smallStarAmount;
     if (smallStarChance < 0.7) {
@@ -367,25 +419,35 @@ var GenerateStarField = class {
     let smallStarSizeMin = sizeScale / 5e3;
     const fieldOffset = starRng() * 1e3;
     const depthRng = makeRng(`${seed}-star-depth`);
-    for (let i = 0; i < smallStarAmount; i++) {
-      let sizeRoll = rng();
-      let ranX = -100 + rng() * width + 100;
-      let ranY = -100 + rng() * height + 100;
+    const speck = (sizeRoll, ranX, ranY, roll) => {
       const field = fineFieldAt(ranX / width, ranY / height, fieldOffset);
       const t = field * (1 - FIELD_JITTER) + sizeRoll * FIELD_JITTER;
       let ranSize = smallStarSizeMin + Math.pow(t, FINE_SKEW) * smallStarSizeMax;
-      const roll = depthRng();
       const grow = roll < BRIGHT[0].chance ? BRIGHT[0].grow : roll < BRIGHT[0].chance + BRIGHT[1].chance ? BRIGHT[1].grow : 1;
       if (grow > 1) {
         const size = Math.max(ranSize, Math.min(ranSize * grow, sizeScale / BRIGHT_MAX_DIVISOR));
         const out = (size - ranSize) / 2;
-        smallStars.push({ x: ranX - out, y: ranY - out, size, alpha: 1 });
-      } else {
-        const alpha = Math.min(1, FAINT + 1.1 * smooth(t, 0.3, 0.95));
-        smallStars.push({ x: ranX, y: ranY, size: ranSize, alpha });
+        return sized({ x: ranX - out, y: ranY - out, size, alpha: 1 });
       }
+      const alpha = Math.min(1, FAINT + 1.1 * smooth(t, 0.3, 0.95));
+      return sized({ x: ranX, y: ranY, size: ranSize, alpha });
+    };
+    for (let i = 0; i < smallStarAmount; i++) {
+      let sizeRoll = rng();
+      let ranX = -100 + rng() * width + 100;
+      let ranY = -100 + rng() * height + 100;
+      smallStars.push(speck(sizeRoll, ranX, ranY, depthRng()));
     }
-    config.smallStars = smallStars.slice(0, config.smallStarAmount);
+    if (dust < 1) smallStars.length = Math.round(smallStars.length * dust);
+    if (dust > 1) {
+      const want = Math.round(smallStarAmount + (dust - 1) * Math.max(smallStarAmount, 5e3));
+      const more = makeRng(`${seed}-star-dust`);
+      for (let i = smallStarAmount; i < Math.min(want, Math.max(smallStarAmount, DUST_MAX)); i++)
+        smallStars.push(speck(more(), more() * width, more() * height, more()));
+    }
+    if (gather) smallStars = gather(smallStars, "dust", CLUSTER_DUST);
+    config.smallStarAmount = smallStars.length;
+    config.smallStars = smallStars;
     config.stars = stars;
     return config;
   }
@@ -1457,6 +1519,17 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   starFade: STAR_TUNING.fade,
   starLines: STAR_TUNING.links,
   starRound: false,
+  // How many stars, how large, and how much of the fine dust, against what the seed deals (2026-12-26).
+  // 1 is the seed's own, so a piece saved before these existed is unchanged.
+  starAmount: 1,
+  starSize: 1,
+  starDust: 1,
+  starCluster: 0,
+  // how many of them are gathered into a few groups
+  // A seed for one layer alone, from a reroll in the studio (2026-12-26). Empty is the piece's own.
+  shapeSeed: "",
+  starSeed: "",
+  nebulaSeed: "",
   // How much nebula: 'auto' is what the seed rolls, anything else one of nebula.js's tiers.
   nebulaAmount: "auto",
   // The rest of the nebula (2026-12-10): over the geometry instead of behind it, where the gas goes
@@ -1478,7 +1551,7 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   // `settings.geometry.frontOnly` key; it's simply never read anymore.
 };
 var LEGACY_GEOMETRY_CHANCE = 0.4;
-var STUDIO_DEFAULT_GEOMETRY_CHANCE = 0.9;
+var STUDIO_DEFAULT_GEOMETRY_CHANCE = 1;
 var STUDIO_DEFAULT_GEOMETRY_SPREAD = 0.7;
 var STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP = true;
 var STUDIO_DEFAULT_GEOMETRY_MODEL = "lattice";
@@ -1501,7 +1574,7 @@ var STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   bloom: STUDIO_DEFAULT_GEOMETRY_BLOOM
 };
 var GEOMETRY_STYLES = ["lattice", "mosaic", "flower", "golden"];
-var GEOMETRY_STYLE_WEIGHTS = { lattice: 0.4, mosaic: 0.2, flower: 0.2, golden: 0.2 };
+var GEOMETRY_STYLE_WEIGHTS = { lattice: 0.3, mosaic: 0.3, flower: 0.2, golden: 0.2 };
 function pickStyle(u) {
   let acc = 0;
   for (const style of GEOMETRY_STYLES) {
@@ -3066,15 +3139,18 @@ function nebulaColour(config, linked) {
     gradient: { width: W, height: H, colors: [...colors, colors[colors.length - 1]], gradientDirection: { x1: W / 2 - dx, y1: H / 2 - dy, x2: W / 2 + dx, y2: H / 2 + dy } }
   };
 }
-function generateNebula(config, { linked = false, amount: want = "auto", shape = "cloud", style = "photo", size = 1, edges = 0 } = {}) {
+function generateNebula(config, { linked = false, amount: want = "auto", shape = "cloud", style = "photo", size = 1, edges = 0, seed = "" } = {}) {
+  if (seed) config = { ...config, seed };
   const amount = nebulaAmount(config.seed, want);
   const plan = { ...amount, colour: amount.strength ? nebulaColour(config, linked) : null };
   const warp2 = nebulaWarp(config.seed, shape, size);
   if (warp2) plan.warp = warp2;
   if (isDrawnStyle(style)) plan.style = style;
+  if (seed) plan.seed = seed;
   if (edges) plan.edges = edges;
   return plan;
 }
+var nebulaSeedOf = (config) => config.nebulaConfig?.seed || config.seed;
 function fieldCpu(loc, w, h, oct, warp2 = null) {
   return nebula2dRows(loc, w, h, oct, 0, h, new Float32Array(w * h), { warp: warp2 });
 }
@@ -3166,7 +3242,7 @@ function nebulaRenderSize(width, height, pixels = NEBULA_PIXELS) {
 function nebulaMask(config, { gpu = true, info = null } = {}) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
-  const loc = placement(config.seed, plan.cover);
+  const loc = placement(nebulaSeedOf(config), plan.cover);
   let field = gpu ? nebulaFieldGpu(loc, w, h, NEBULA_OCTAVES, void 0, void 0, plan.warp) : null;
   if (info) info.gpu = !!field;
   if (!field) field = fieldCpu(loc, w, h, NEBULA_OCTAVES, plan.warp);
@@ -3175,7 +3251,7 @@ function nebulaMask(config, { gpu = true, info = null } = {}) {
 async function nebulaMaskWith(config, fieldFn) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
-  const loc = placement(config.seed, plan.cover);
+  const loc = placement(nebulaSeedOf(config), plan.cover);
   const field = await fieldFn(loc, w, h, NEBULA_OCTAVES, plan.warp || null) || fieldCpu(loc, w, h, NEBULA_OCTAVES, plan.warp);
   return maskFromField(field, w, h, plan);
 }
@@ -3248,7 +3324,7 @@ var MASK_DATA = /* @__PURE__ */ new WeakMap();
 function maskKey(config) {
   const plan = config.nebulaConfig;
   const { w, h } = nebulaRenderSize(config.width, config.height, config.nebulaConfig?.pixels);
-  return `${config.seed}:${w}x${h}:${plan.cover}:${plan.style ? `drawn:${plan.style === "hexagons"}` : plan.strength}:${plan.colour.mode}:${plan.warp ? Object.values(plan.warp) : ""}:${plan.edges || 0}`;
+  return `${nebulaSeedOf(config)}:${w}x${h}:${plan.cover}:${plan.style ? `drawn:${plan.style === "hexagons"}` : plan.strength}:${plan.colour.mode}:${plan.warp ? Object.values(plan.warp) : ""}:${plan.edges || 0}`;
 }
 function storeMask(key, rgba, w, h) {
   const c = document.createElement("canvas");
@@ -3383,7 +3459,8 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
     shape: geometry.nebulaShape,
     style: geometry.nebulaStyle,
     size: geometry.nebulaSize,
-    edges: geometry.nebulaEdges
+    edges: geometry.nebulaEdges,
+    seed: geometry.nebulaSeed
   });
   if (geometry.nebulaFront) config.nebulaFront = true;
   if (nebulaPixels && config.nebulaConfig.strength && config.nebulaConfig.style !== "contours")
@@ -3402,18 +3479,27 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
   config.secondBlend = starBlendMode(rng, backgroundLuminance);
   const backgroundHue = paletteColors.length === 0 ? tinycolor5(config.gradientBackgroundConfig.colors[0]).toHsl().h : null;
   const layeredStars = !!geometry.starType && geometry.starType !== "classic";
-  config.starFieldConfig = new GenerateStarField(
+  const starsFrom = (from, own2) => new GenerateStarField(
     width,
     height,
     paletteColors.slice(),
-    rng,
+    from,
     backgroundHue,
     sizeFrame,
     backgroundLuminance,
-    seed,
+    own2,
     layeredStars,
-    geometry.starColors === true
+    geometry.starColors === true,
+    {
+      amount: geometry.starAmount,
+      size: geometry.starSize,
+      dust: geometry.starDust,
+      cluster: geometry.starCluster
+    }
   );
+  config.starFieldConfig = starsFrom(rng, seed);
+  if (geometry.starSeed)
+    config.starFieldConfig = starsFrom(makeRng(geometry.starSeed), geometry.starSeed);
   if (layeredStars)
     config.starFieldConfig.look = {
       telescope: geometry.starType,
@@ -3429,20 +3515,25 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
   const stated = getGeometryPresence(settings);
   const hasGeometry = stated === null ? geometryDraw >= 1 - geometry.chance : stated;
   if (hasGeometry) {
-    config.thirdBlend = randomBlendMode(rng);
-    let shapeNum = 10 + Math.round(rng() * 30);
-    const geometryConfig = new GenerateGeometricShape(
-      width,
-      height,
-      shapeNum,
-      paletteColors.slice(),
-      rng,
-      settings,
-      geometryLayout,
-      sizeFrame,
-      geometryScale,
-      makeRng(`${seed}-lattice`)
-    );
+    const shapesFrom = (from, own2) => {
+      config.thirdBlend = randomBlendMode(from);
+      const shapeNum = 10 + Math.round(from() * 30);
+      return new GenerateGeometricShape(
+        width,
+        height,
+        shapeNum,
+        paletteColors.slice(),
+        from,
+        settings,
+        geometryLayout,
+        sizeFrame,
+        geometryScale,
+        makeRng(`${own2}-lattice`)
+      );
+    };
+    let geometryConfig = shapesFrom(rng, seed);
+    if (geometry.shapeSeed)
+      geometryConfig = shapesFrom(makeRng(geometry.shapeSeed), geometry.shapeSeed);
     if (includeGeometry) {
       config.geometryConfig = geometryConfig;
     }
@@ -3743,7 +3834,7 @@ function StarField(config) {
         starContext.globalAlpha = 1;
         drawLayeredStar(starContext, star.x + star.size / 2, star.y + star.size / 2, star.size, u, {
           ...look,
-          seed: i
+          seed: star.id ?? i
         });
       }
       continue;
