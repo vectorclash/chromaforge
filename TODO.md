@@ -7,12 +7,8 @@ tracks what's true now, not history.
 
 ## At v2 launch: the emails (2026-12-25)
 
-- [ ] Now due: paste
-      `supabase/templates/confirmation.html` and `recovery.html` into Supabase > Authentication > Emails >
-      Templates ("Confirm signup", subject "Confirm your email"; "Reset password", subject "Reset your
-      password"). Check the sender name reads "Chromaforge". Send yourself one of each.
-- [ ] Stripe > Settings > Branding (receipts and the checkout page): the logo is the same one, so only check it is the
-      current icon. Colors from v1's dark look become paper `#f4f4f1` and ink `#131313`, corners square.
+- [x] Both email templates are in Supabase and Stripe's branding is updated (Aaron, 2026-12-26). Supabase's preview never
+      shows our pictures: its dashboard blocks other sites' images. Not yet seen in a real inbox.
 - [ ] Printful > store settings: are customer shipping emails on, and is any logo there the current one? The API
       cannot say. The packing slip needs nothing: the code sends it, in black and white.
 
