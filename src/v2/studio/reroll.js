@@ -5,6 +5,8 @@ import tinycolor from 'tinycolor2';
 import { GEOMETRY_STYLES } from '../../render/designSettings';
 import { nebulaLook, starLook } from '../../render/shuffleDesign';
 
+export { rollColors } from '../../render/dealColors';
+
 const near = (lo, hi) => Math.round((lo + Math.random() * (hi - lo)) * 100) / 100;
 const pickOf = list => list[Math.floor(Math.random() * list.length)];
 // Settings to change, by layer
@@ -31,30 +33,6 @@ export const REROLL = {
     return look;
   }
 };
-
-// Hue steps that hold together, in the order the piece's gradient walks them
-const SETS = [
-  [0, 28, 60, 180, 208, 236], // neighbors, then their opposites
-  [0, 40, 120, 160, 240, 280], // three pairs
-  [0, 50, 100, 150, 200, 250], // a long run
-  [0, 150, 185, 215, 330, 350] // one color against a cool or warm family
-];
-
-/** `n` colors that suit each other. Three in four sets get a dark end, a light end, or both. */
-export function rollColors(n) {
-  const base = Math.random() * 360;
-  const way = Math.random() < 0.5 ? 1 : -1;
-  const steps = pickOf(SETS);
-  const list = Array.from({ length: n }, (_, i) => ({
-    h: (base + way * steps[i % steps.length] + 720) % 360,
-    s: near(0.82, 1),
-    // Alternating, so two hues that land close still differ in weight
-    l: i % 2 ? near(0.58, 0.66) : near(0.44, 0.54)
-  }));
-  if (n > 2 && Math.random() < 0.5) Object.assign(list[0], { s: 0.75, l: near(0.16, 0.26) });
-  if (n > 2 && Math.random() < 0.5) Object.assign(list[n - 1], { s: 0.9, l: near(0.9, 0.95) });
-  return list.map(c => tinycolor(c).toHexString().toUpperCase());
-}
 
 // Colors that suit the others: hues in the widest gaps between them, light where the set is dark
 export function suggest(inks, at) {

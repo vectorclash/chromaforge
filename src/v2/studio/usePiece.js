@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
 import { useStudio } from '../../context/StudioContext';
 import { colorsForNewWork } from '../../render/autoPalette';
+import { dealColors } from '../../render/dealColors';
 import { generateArtwork } from '../../render/generateArtwork';
 import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { inksOf } from '../ink';
@@ -21,8 +22,8 @@ export const build = (seed, colors, settings) =>
 // star, and every other color, where it was. A piece that is loaded is never put through this: it would be
 // drawn differently from the one that was saved.
 export function pinned(seed, colors, settings) {
-  const list =
-    colors.length > 1 ? colors : resolveDesignPalette(build(seed, colors, settings)).map(toHex);
+  let list = colors.length ? colors : dealColors(seed);
+  if (list.length === 1) list = resolveDesignPalette(build(seed, list, settings)).map(toHex);
   return build(seed, list.slice(0, 6), settings);
 }
 

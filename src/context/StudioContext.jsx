@@ -18,6 +18,7 @@ import { readDesignPrefs, writeDesignPrefs } from '../lib/studioPrefs';
 import { readActiveDesign, writeActiveDesign } from '../lib/activeDesignSession';
 import { isChunkLoadError } from '../utils/staleChunk';
 import { colorsForNewWork } from '../render/autoPalette';
+import { dealColors } from '../render/dealColors';
 import {
   readRecentDesigns,
   writeRecentDesigns,
@@ -201,7 +202,8 @@ export function StudioProvider({ children }) {
     if (restored) return restored.design;
     const seed = randomSeed();
     const picked = colorsForNewWork(seed, chosenSettings.colors);
-    let first = generateArtwork(seed, 1080, 1080, picked.colors, { geometry: chosenSettings.geometry });
+    const colors = picked.colors.length ? picked.colors : dealColors(seed);
+    let first = generateArtwork(seed, 1080, 1080, colors, { geometry: chosenSettings.geometry });
     // Its colors written down, like all of v2's new work (v2/studio/usePiece `pinned`), so changing one of them
     // moves nothing else
     const dealt = picked.autoPalette || !chosenSettings.colors.length;
