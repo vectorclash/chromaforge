@@ -42,6 +42,25 @@ function dotSprite() {
   return DOT_SPRITE;
 }
 
+// THE SMALLEST A SPRITE IS EVER DRAWN, in pixels (2026-12-25). Under this a canvas draws a star as all or
+// nothing: at 1px, 75% vanish and the rest land as one hard full-strength pixel (Chromium, Firefox and
+// @napi-rs/canvas alike; WebKit shows none at 1px or under). That was the noise on dense pieces, whose
+// specks are mostly under 2px in any square picture. At 3px none are lost in any engine, so a smaller star
+// is drawn at 3px and dimmed by the area it should have covered: the same light, whatever the size.
+const MIN_SPRITE = 3;
+
+function drawSpeck(ctx, sprite, x, y, size, alpha = 1) {
+  if (!(size > 0)) return;
+  if (size >= MIN_SPRITE) {
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sprite, x, y, size, size);
+    return;
+  }
+  const out = (MIN_SPRITE - size) / 2;
+  ctx.globalAlpha = alpha * (size / MIN_SPRITE) ** 2;
+  ctx.drawImage(sprite, x - out, y - out, MIN_SPRITE, MIN_SPRITE);
+}
+
 export default function StarField(config) {
   let canvas = document.createElement('canvas');
   let context = canvas.getContext('2d');
@@ -72,8 +91,9 @@ export default function StarField(config) {
     if (look) {
       const u = star.size / look.scale;
       if (u < STAR_LOD.spikes[0]) {
-        starContext.drawImage(smallSprite, star.x, star.y, star.size, star.size);
+        drawSpeck(starContext, smallSprite, star.x, star.y, star.size);
       } else {
+        starContext.globalAlpha = 1;
         drawLayeredStar(starContext, star.x + star.size / 2, star.y + star.size / 2, star.size, u, {
           ...look,
           seed: i
@@ -82,6 +102,7 @@ export default function StarField(config) {
       continue;
     }
     if (star.image === 'star-large') {
+      starContext.globalAlpha = 1;
       // Drawn as vector paths at this star's real pixel size rather than scaled down from a
       // 648px raster -- see render/starSprite.js for why (the raster's cross went sub-pixel
       // on most of these stars, and the two canvas engines disagreed about how much of it
@@ -89,8 +110,9 @@ export default function StarField(config) {
       drawStarSprite(starContext, star.x + star.size / 2, star.y + star.size / 2, star.size);
       continue;
     }
-    starContext.drawImage(smallSprite, star.x, star.y, star.size, star.size);
+    drawSpeck(starContext, smallSprite, star.x, star.y, star.size);
   }
+  starContext.globalAlpha = 1;
 
   if (look?.links)
     drawStarLinks(
@@ -118,15 +140,9 @@ export default function StarField(config) {
   }
 
   if (smallStars) {
-    for (let i = 0; i < smallStars.length; i++) {
-      starContext.drawImage(
-        smallSprite,
-        smallStars[i].x,
-        smallStars[i].y,
-        smallStars[i].size,
-        smallStars[i].size
-      );
-    }
+    for (const { x, y, size, alpha } of smallStars)
+      drawSpeck(starContext, smallSprite, x, y, size, alpha);
+    starContext.globalAlpha = 1;
   }
 
   context.drawImage(starCanvas, 0, 0);

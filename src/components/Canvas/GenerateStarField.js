@@ -61,6 +61,20 @@ const FIELD_JITTER = 0.42;
 // without getting brighter or coarser overall.
 const FINE_SKEW = 1.4;
 
+// BRIGHTNESS RANGE (2026-12-25). Every speck used to be full strength and only its size varied, which
+// on a dense piece reads as grain. A real field is mostly faint with a few bright: about one in 15 is
+// now larger and full strength, and the rest dim with their size, so the clusters read as depth.
+const BRIGHT = [
+  { chance: 0.015, grow: 2.6 },
+  { chance: 0.055, grow: 1.6 }
+];
+const BRIGHT_MAX_DIVISOR = 170; // of sizeScale: a bright speck stays under the tier above it
+const FAINT = 0.35; // the dimmest a speck gets
+const smooth = (x, a, b) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+
 // 0..1 after the remap above.
 function fineFieldAt(u, v, offset) {
   const n =
@@ -347,6 +361,9 @@ export default class GenerateStarField {
     // it cannot shift the tiers above.
     const fieldOffset = starRng() * 1000;
 
+    // A stream of its own: which specks are bright must move nothing else in the piece.
+    const depthRng = makeRng(`${seed}-star-depth`);
+
     for (let i = 0; i < smallStarAmount; i++) {
       // EXACTLY three rng() draws per speck, in the original order, with the original value
       // going to the original role. That is the whole constraint here: this loop runs up to
@@ -360,7 +377,21 @@ export default class GenerateStarField {
       const field = fineFieldAt(ranX / width, ranY / height, fieldOffset);
       const t = field * (1 - FIELD_JITTER) + sizeRoll * FIELD_JITTER;
       let ranSize = smallStarSizeMin + Math.pow(t, FINE_SKEW) * smallStarSizeMax;
-      smallStars.push({ x: ranX, y: ranY, size: ranSize });
+      const roll = depthRng();
+      const grow =
+        roll < BRIGHT[0].chance
+          ? BRIGHT[0].grow
+          : roll < BRIGHT[0].chance + BRIGHT[1].chance
+            ? BRIGHT[1].grow
+            : 1;
+      if (grow > 1) {
+        const size = Math.max(ranSize, Math.min(ranSize * grow, sizeScale / BRIGHT_MAX_DIVISOR));
+        const out = (size - ranSize) / 2; // grown about its own centre
+        smallStars.push({ x: ranX - out, y: ranY - out, size, alpha: 1 });
+      } else {
+        const alpha = Math.min(1, FAINT + 1.1 * smooth(t, 0.3, 0.95));
+        smallStars.push({ x: ranX, y: ranY, size: ranSize, alpha });
+      }
     }
 
     config.smallStars = smallStars.slice(0, config.smallStarAmount);

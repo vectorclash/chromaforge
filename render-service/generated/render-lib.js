@@ -251,6 +251,16 @@ var FIELD_LO = 0.286;
 var FIELD_SPAN = 0.48;
 var FIELD_JITTER = 0.42;
 var FINE_SKEW = 1.4;
+var BRIGHT = [
+  { chance: 0.015, grow: 2.6 },
+  { chance: 0.055, grow: 1.6 }
+];
+var BRIGHT_MAX_DIVISOR = 170;
+var FAINT = 0.35;
+var smooth = (x, a, b) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
 function fineFieldAt(u, v, offset) {
   const n = valueNoise(u * FINE_FIELD.freqLarge + offset, v * FINE_FIELD.freqLarge + offset, offset) * FINE_FIELD.ampLarge + valueNoise(u * FINE_FIELD.freqMid + offset, v * FINE_FIELD.freqMid + offset, offset * 2) * FINE_FIELD.ampMid + valueNoise(u * FINE_FIELD.freqFine + offset, v * FINE_FIELD.freqFine + offset, offset * 3) * FINE_FIELD.ampFine;
   const unit = n / (FINE_FIELD.ampLarge + FINE_FIELD.ampMid + FINE_FIELD.ampFine);
@@ -356,6 +366,7 @@ var GenerateStarField = class {
     let smallStarSizeMax = sizeScale / FINE_SIZE_DIVISOR;
     let smallStarSizeMin = sizeScale / 5e3;
     const fieldOffset = starRng() * 1e3;
+    const depthRng = makeRng(`${seed}-star-depth`);
     for (let i = 0; i < smallStarAmount; i++) {
       let sizeRoll = rng();
       let ranX = -100 + rng() * width + 100;
@@ -363,7 +374,16 @@ var GenerateStarField = class {
       const field = fineFieldAt(ranX / width, ranY / height, fieldOffset);
       const t = field * (1 - FIELD_JITTER) + sizeRoll * FIELD_JITTER;
       let ranSize = smallStarSizeMin + Math.pow(t, FINE_SKEW) * smallStarSizeMax;
-      smallStars.push({ x: ranX, y: ranY, size: ranSize });
+      const roll = depthRng();
+      const grow = roll < BRIGHT[0].chance ? BRIGHT[0].grow : roll < BRIGHT[0].chance + BRIGHT[1].chance ? BRIGHT[1].grow : 1;
+      if (grow > 1) {
+        const size = Math.max(ranSize, Math.min(ranSize * grow, sizeScale / BRIGHT_MAX_DIVISOR));
+        const out = (size - ranSize) / 2;
+        smallStars.push({ x: ranX - out, y: ranY - out, size, alpha: 1 });
+      } else {
+        const alpha = Math.min(1, FAINT + 1.1 * smooth(t, 0.3, 0.95));
+        smallStars.push({ x: ranX, y: ranY, size: ranSize, alpha });
+      }
     }
     config.smallStars = smallStars.slice(0, config.smallStarAmount);
     config.stars = stars;
@@ -407,7 +427,7 @@ var STAR_TUNING = {
   off: {}
 };
 var clamp01 = (x) => Math.min(1, Math.max(0, x));
-var smooth = (a, b, x) => {
+var smooth2 = (a, b, x) => {
   const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
@@ -415,7 +435,7 @@ var lerp = (a, b, t) => a + (b - a) * t;
 function starLevels(u, tuning = STAR_TUNING) {
   const v = u * (tuning.detail ?? 1);
   const out = {};
-  for (const k of Object.keys(STAR_LOD)) out[k] = smooth(...STAR_LOD[k], v);
+  for (const k of Object.keys(STAR_LOD)) out[k] = smooth2(...STAR_LOD[k], v);
   for (const k of LAYERS) if (tuning.off?.[k]) out[k] = 0;
   return out;
 }
@@ -477,7 +497,7 @@ function stroke(ctx, w, a) {
   ctx.stroke();
 }
 function coreFraction(u, tuning) {
-  return lerp(0.36, 0.155, smooth(6e-3, 0.05, u * (tuning.detail ?? 1)));
+  return lerp(0.36, 0.155, smooth2(6e-3, 0.05, u * (tuning.detail ?? 1)));
 }
 function core(ctx, cx, cy, R, r) {
   const feather = Math.max(1.2, R * 0.02);
@@ -509,7 +529,7 @@ function spike(ctx, cx, cy, R, angle, r0, L, s, alpha, ripple) {
     const t = i / N;
     const fade = Math.pow(1 - t, s.fall);
     const c = waves ? 0.5 + 0.5 * Math.cos(TAU * waves * Math.pow(t, 0.88)) : 1;
-    const k = ripple * s.ripple * smooth(0.06, 0.4, t);
+    const k = ripple * s.ripple * smooth2(0.06, 0.4, t);
     pts.push({ t, a: fade * (1 - 0.8 * k * (1 - c)), w: lerp(s.w0, s.w1, Math.pow(t, 0.6)) * (1 + k * 0.14 * (2 * c - 1)) });
   }
   ctx.save();
@@ -825,7 +845,7 @@ var own = (seed, k) => {
 };
 function pixel(ctx, cx, cy, R, u, telescope, lv, tuning) {
   const layout = LAYOUT[telescope];
-  const per = Math.round(lerp(3, 9, smooth(0.015, 0.13, u * tuning.detail)));
+  const per = Math.round(lerp(3, 9, smooth2(0.015, 0.13, u * tuning.detail)));
   const cell = R / per;
   const full = R * lerp(0.8, tuning.length * 0.8, lv.length) * lerp(0.6, 1, lv.spikes);
   const reach = Math.ceil(full / cell);
@@ -3687,6 +3707,18 @@ function dotSprite() {
     });
   return DOT_SPRITE;
 }
+var MIN_SPRITE = 3;
+function drawSpeck(ctx, sprite, x, y, size, alpha = 1) {
+  if (!(size > 0)) return;
+  if (size >= MIN_SPRITE) {
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sprite, x, y, size, size);
+    return;
+  }
+  const out = (MIN_SPRITE - size) / 2;
+  ctx.globalAlpha = alpha * (size / MIN_SPRITE) ** 2;
+  ctx.drawImage(sprite, x - out, y - out, MIN_SPRITE, MIN_SPRITE);
+}
 function StarField(config) {
   let canvas = document.createElement("canvas");
   let context2 = canvas.getContext("2d");
@@ -3706,8 +3738,9 @@ function StarField(config) {
     if (look) {
       const u = star.size / look.scale;
       if (u < STAR_LOD.spikes[0]) {
-        starContext.drawImage(smallSprite, star.x, star.y, star.size, star.size);
+        drawSpeck(starContext, smallSprite, star.x, star.y, star.size);
       } else {
+        starContext.globalAlpha = 1;
         drawLayeredStar(starContext, star.x + star.size / 2, star.y + star.size / 2, star.size, u, {
           ...look,
           seed: i
@@ -3716,11 +3749,13 @@ function StarField(config) {
       continue;
     }
     if (star.image === "star-large") {
+      starContext.globalAlpha = 1;
       drawStarSprite(starContext, star.x + star.size / 2, star.y + star.size / 2, star.size);
       continue;
     }
-    starContext.drawImage(smallSprite, star.x, star.y, star.size, star.size);
+    drawSpeck(starContext, smallSprite, star.x, star.y, star.size);
   }
+  starContext.globalAlpha = 1;
   if (look?.links)
     drawStarLinks(
       starContext,
@@ -3742,15 +3777,9 @@ function StarField(config) {
     }
   }
   if (smallStars) {
-    for (let i = 0; i < smallStars.length; i++) {
-      starContext.drawImage(
-        smallSprite,
-        smallStars[i].x,
-        smallStars[i].y,
-        smallStars[i].size,
-        smallStars[i].size
-      );
-    }
+    for (const { x, y, size, alpha } of smallStars)
+      drawSpeck(starContext, smallSprite, x, y, size, alpha);
+    starContext.globalAlpha = 1;
   }
   context2.drawImage(starCanvas, 0, 0);
   return canvas;
