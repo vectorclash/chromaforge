@@ -24,7 +24,7 @@ phone: hoodie, hat, sign-in, studio, animation and download all good. The contro
 (`npm run test:v2`) are clean. The ad builder is restyled too, with Proof as its only motion style.
 
 **Before launch**
-- [ ] Aaron: read Terms and Privacy (both dated December 24, 2026).
+- [x] Aaron: read Terms and Privacy (both dated December 24, 2026). Approved December 26.
 - [ ] One real order, his choice of product: really made, or stopped at the draft with `PRINTFUL_SKIP_CONFIRM=true`,
   which also holds any real customer's order while it is on.
 - [ ] Merge `v2` to `master`, which deploys it. No live deploy before then: `upload.yml` on master would delete the
