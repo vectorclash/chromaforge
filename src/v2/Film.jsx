@@ -161,6 +161,7 @@ export default function Film() {
     let raf = 0;
     const tick = () => {
       const v = video.current;
+      if (!v) return; // the page is left: one more frame can come before this is let go
       if (!live.held) show(live.next ?? v.currentTime);
       const now = performance.now();
       if (v.currentTime !== live.at || v.paused || v.seeking || v.readyState < 3) {

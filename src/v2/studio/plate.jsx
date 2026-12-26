@@ -108,7 +108,8 @@ export function Plate({
 
   useEffect(() => {
     let t = 0;
-    const read = () => setSize([box.current.clientWidth, box.current.clientHeight]);
+    // It can be told of one more change just after the page is left
+    const read = () => box.current && setSize([box.current.clientWidth, box.current.clientHeight]);
     read();
     const ro = new ResizeObserver(() => {
       clearTimeout(t);
