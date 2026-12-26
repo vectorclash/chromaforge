@@ -789,6 +789,12 @@ function Studio({ first }) {
       <Set text={(site.waiting && DOING[phase]) || 'Generate'} />
     </Button>
   );
+  // To the shop, with everything in it in this piece (as a still, if it is flying)
+  const wear = () => {
+    track('shop_click', { from: 'studio' });
+    setCurrentDesign(design);
+    navigate('/shop');
+  };
   const saveWord = busy?.what === 'save' ? 'Saving' : isSaved ? 'Copy link' : 'Save';
 
   const said = (
@@ -876,6 +882,9 @@ function Studio({ first }) {
                       >
                         Download
                       </Button>
+                      <Button kind="link" onClick={wear}>
+                        Wear it
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -955,6 +964,7 @@ function Studio({ first }) {
                   <Button data-opens="download" onClick={() => setSheet('download')}>
                     Download
                   </Button>
+                  <Button onClick={wear}>Wear it</Button>
                 </>
               )}
             </div>

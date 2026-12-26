@@ -394,7 +394,7 @@
 }
 .studio .actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: var(--s2);
   padding-top: var(--s4);
   border-top: 1px solid var(--line);
@@ -680,14 +680,16 @@
   padding: 0 var(--s4);
   overflow: hidden;
 }
+/* its name has a line to itself, so that the longest fits, and what can be done with it is under that */
 .about {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s4);
-  height: 58px;
+  gap: 0 var(--s5);
+  padding-top: var(--s3);
 }
 .about .piece {
-  flex: 1;
+  flex: 1 0 100%;
   gap: var(--s3);
 }
 .about .emblem {
