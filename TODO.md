@@ -7,7 +7,7 @@ tracks what's true now, not history.
 
 ## At v2 launch: the emails (2026-12-25)
 
-- [ ] AFTER v2 is on chromaforge.app (their pictures are `public/email/`, which only goes live then): paste
+- [ ] Now due: paste
       `supabase/templates/confirmation.html` and `recovery.html` into Supabase > Authentication > Emails >
       Templates ("Confirm signup", subject "Confirm your email"; "Reset password", subject "Reset your
       password"). Check the sender name reads "Chromaforge". Send yourself one of each.
@@ -16,22 +16,13 @@ tracks what's true now, not history.
 - [ ] Printful > store settings: are customer shipping emails on, and is any logo there the current one? The API
       cannot say. The packing slip needs nothing: the code sends it, in black and white.
 
-## v2 — where it stands (2026-12-24)
+## v2 is live (launched 2026-12-26)
 
-Every page is rebuilt in the Proof style on branch `v2` and up at https://v2.chromaforge.app
-(`scripts/deploy-v2-test.sh`). `master` is the live v1, tagged `v1`. Aaron and a friend have used it on desktop and
-phone: hoodie, hat, sign-in, studio, animation and download all good. The control pass and the full suite
-(`npm run test:v2`) are clean. The ad builder is restyled too, with Proof as its only motion style.
+v2 is `master` (60ff3aa) and chromaforge.app. v1 is the tag `v1`. The film is on the server, `create-checkout-session` and
+render-service are deployed. The test address still works, and `upload.yml` protects its folder until it is retired.
 
-**Before launch**
-- [x] Aaron: read Terms and Privacy (both dated December 24, 2026). Approved December 26.
-- [ ] One real order, his choice of product: really made, or stopped at the draft with `PRINTFUL_SKIP_CONFIRM=true`,
-  which also holds any real customer's order while it is on.
-- [ ] **Deploy render-service BEFORE anything with the star sliders or the new rerolls goes up, the test address included** (`starAmount`,
-  `starSize`, `starDust`, `starCluster`, `shapeSeed`, `starSeed`, `nebulaSeed`, 2026-12-26): it ignores a setting it doesn't know, so an order would print the stars as
-  dealt, and nothing would stop it. Saved pieces are unchanged: no thumbnails to remake, no store pause.
-- [ ] Merge `v2` to `master`, which deploys it. No live deploy before then: `upload.yml` on master would delete the
-  test address's folder (Aaron: no need to change that for now).
+- [ ] Aaron's real order on chromaforge.app, a windbreaker (615). When paid: check the print files, that Printful has every
+  panel, and that the art matches.
 
 **After launch**
 - [ ] Clear out v1's code, the test address and `tests/orders.mjs` (it compares against v1).
@@ -41,15 +32,9 @@ phone: hoodie, hat, sign-in, studio, animation and download all good. The contro
   `proof-redesign`)
 - YouTube: Aaron uploads it, with the text and thumbnails in `.ads/film/youtube/`. Then add a small "Watch on
   YouTube" link under the one on the home page (`src/v2/Film.jsx`).
-- Home page: its files are NOT in git. **At launch, before the merge**: copy `public/film/` (from this checkout, or
-  made again with `scripts/film-web.sh`) to `public_html/film/` on the live server, and check
-  `https://chromaforge.app/film/2026-12b/720.mp4` answers `video/mp4`. `upload.yml` already leaves that folder alone.
+- Home page: its files are NOT in git. They are in `public_html/film/` on the server, which `upload.yml` leaves alone.
 
 **Ad builder:** not yet tried since the restyle: making new mockups (needs sign-in) and a real post.
-
-### At the v2 launch: deploy `create-checkout-session`
-Its one line on Stripe's page changed on branch v2 ("Your piece is printed just for you, once you order."). The
-live site and the test address share that function, so it was NOT deployed with the test site.
 
 ## Planned — move the website from Hostinger to Cloudflare (decided 2026-11-21, not started)
 
