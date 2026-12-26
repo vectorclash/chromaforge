@@ -871,7 +871,8 @@ body:has(.v2) {
   }
 }
 
-/* the foot */
+/* the foot: the space above it is its own, so no page ends in padding
+   (the shop does, to hold its last row off the bar) */
 .foot {
   margin-top: var(--s7);
 }

@@ -13,7 +13,7 @@ html:has(.v2 .product) {
   display: grid;
   justify-items: start;
   gap: var(--s4);
-  padding: var(--s8) var(--s6);
+  padding: var(--s6) var(--s6) 0;
 }
 
 /* ---------- the photo ---------- */
@@ -515,7 +515,7 @@ html:has(.v2 .product) {
 /* ---------- more in the same piece ---------- */
 
 .also {
-  padding: var(--s7) var(--s6) var(--s8);
+  padding: var(--s7) var(--s6) 0;
 }
 .cards {
   display: grid;
@@ -591,6 +591,9 @@ html:has(.v2 .product) {
     display: block;
     padding: 0 var(--s4);
   }
+  .lost {
+    padding: var(--s5) var(--s4) 0;
+  }
   .shots {
     position: static;
     margin: 0 calc(-1 * var(--s4)) var(--s5);
@@ -603,7 +606,7 @@ html:has(.v2 .product) {
     font-size: 28px;
   }
   .also {
-    padding: var(--s6) var(--s4) var(--s8);
+    padding: var(--s7) var(--s4) 0;
   }
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));

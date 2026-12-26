@@ -2,7 +2,7 @@
 .account,
 .ordered {
   min-height: calc(100dvh - 200px);
-  padding: var(--s6) var(--s6) var(--s7);
+  padding: var(--s6) var(--s6) 0;
 }
 .account-in {
   display: grid;
@@ -340,7 +340,7 @@
   }
   .account,
   .ordered {
-    padding: var(--s5) var(--s4) var(--s6);
+    padding: var(--s5) var(--s4) 0;
   }
   .order-card {
     gap: var(--s4);

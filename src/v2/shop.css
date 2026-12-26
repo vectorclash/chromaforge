@@ -58,7 +58,7 @@
 }
 @media (max-width: 759px) {
   .shop {
-    padding: var(--s5) var(--s4) var(--s6);
+    padding: var(--s5) var(--s4) var(--s7);
   }
   .shop .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));

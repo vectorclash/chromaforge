@@ -1,6 +1,6 @@
 /* Pages of words, and the page that isn't there. The small print comes with the old site's classes on it. */
 .legal {
-  padding: var(--s6) var(--s6) var(--s7);
+  padding: var(--s6) var(--s6) 0;
 }
 .legal > div * {
   animation: none !important;
@@ -118,7 +118,7 @@
 }
 @media (max-width: 759px) {
   .legal {
-    padding: var(--s5) var(--s4) var(--s6);
+    padding: var(--s5) var(--s4) 0;
   }
   .lost-page {
     padding: var(--s5) var(--s4) 0;
