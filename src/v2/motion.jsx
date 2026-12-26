@@ -25,9 +25,28 @@ export function play(fn) {
   });
   return () => cancelAnimationFrame(raf);
 }
+// WebKit never frees an element that left the page with one of these still on it, finished or not, nor a canvas inside
+// it: every visit to a product kept its photo's pixels. So each is cancelled as its element goes. Always animate
+// through here, never with el.animate (CSS animations and transitions are let go by themselves).
+const running = new globalThis.Set();
+let leaving = null;
+const letGo = () => {
+  for (const a of running) {
+    const gone = !a.effect?.target?.isConnected;
+    if (gone) a.cancel();
+    if (gone || a.playState === 'idle') running.delete(a);
+  }
+  if (!running.size) leaving.disconnect();
+};
 // An element's own animation, at the page's tempo
-export const animate = (el, frames, secs, easing) =>
-  el.animate(frames, { duration: calm() ? 0 : secs * 1000 * K, easing, fill: 'both' });
+/** @param {FillMode} [fill] */
+export const animate = (el, frames, secs, easing, fill = 'both') => {
+  const a = el.animate(frames, { duration: calm() ? 0 : secs * 1000 * K, easing, fill });
+  running.add(a);
+  leaving ??= new MutationObserver(letGo);
+  leaving.observe(document, { childList: true, subtree: true });
+  return a;
+};
 
 // Text set in place. A change drops the old letters out and sets the new ones, both in no order.
 export function Set({ text, delay = 0 }) {

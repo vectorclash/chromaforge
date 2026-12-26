@@ -513,10 +513,13 @@ export function useGlides(box, order) {
       now.set(el, [x, y]);
       const old = at.current.get(el);
       if (!moved || !old || calm() || (old[0] === x && old[1] === y)) continue;
-      el.animate([{ translate: `${old[0] - x}px ${old[1] - y}px` }, { translate: '0 0' }], {
-        duration: time.open[0] * 1000 * tempo(),
-        easing: `cubic-bezier(${curve})`
-      });
+      animate(
+        el,
+        [{ translate: `${old[0] - x}px ${old[1] - y}px` }, { translate: '0 0' }],
+        time.open[0],
+        `cubic-bezier(${curve})`,
+        'none'
+      );
     }
     at.current = now;
   });

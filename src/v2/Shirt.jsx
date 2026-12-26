@@ -330,15 +330,7 @@ async function createScene(mount, size) {
     };
     through(); // its shaders are ready before the first hit
     mount.appendChild(renderer.domElement);
-    const fade = animate(
-      renderer.domElement,
-      [{ opacity: 0 }, { opacity: 1 }],
-      time.press[0],
-      'linear'
-    );
-    // WebKit never frees an element taken off the page with its animation still attached, finished or not, and
-    // counts its context for as long: the 16th visit home cost the page its oldest one
-    undo.push(() => fade.cancel());
+    animate(renderer.domElement, [{ opacity: 0 }, { opacity: 1 }], time.press[0], 'linear');
 
     return {
       // What it is painted with while it is broken up: the arriving piece's colors, and black

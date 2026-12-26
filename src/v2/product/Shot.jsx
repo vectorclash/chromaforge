@@ -52,7 +52,10 @@ export default function Shot({ url, bare, mask = null, palette, waiting = false,
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(c);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      c.width = c.height = 0; // its pixels go now, not whenever the browser next clears up
+    };
   }, []);
 
   useEffect(() => {

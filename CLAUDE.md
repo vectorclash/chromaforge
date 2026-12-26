@@ -7904,6 +7904,12 @@ and `.env.local`). What it found and why it matters later:
 - `useSheet` (parts.jsx) owns a sheet's focus and Escape: a new one needs `data-sheet-title` on its heading and
   `data-opens` on its button.
 - `SavedPic` draws a piece whose thumbnail fails, on the first failure, so no card or picker tile is ever blank.
+**Animate through `animate` in `motion.jsx`, never `el.animate` (2026-12-25).** WebKit never frees an element that left
+the page with a Web Animation still on it (finished or not, any `fill`), nor a canvas inside it; `animate` cancels each
+as its element goes. CSS animations and transitions are let go by themselves. A 2D canvas's pixels are in WebKit's GPU
+process (`com.apple.WebKit.GPU.Development`): `footprint` on WebContent, and a WeakRef, both show nothing. GPU process
+after 80-100 visits, before and after: one product 283 -> 82MB, all products 327 -> 175, gallery pieces 749 -> 175,
+studio 287 -> 102. `tests/contexts.mjs` checks it.
 **The product page never turns the photo for you (Aaron, 2026-12-23).** A change the current photo shows happens in
 place; one it does not is said on the photo ("The back isn't in this photo. Show it") and the thumbnails that show it
 are marked. What a photo shows is measured, not read from its name: `shows` in `instantMockupIndex.js` (a panel from
