@@ -54,6 +54,7 @@ import { Dims } from './product/dims';
 import { firstChoices, heldOrder, holdOrder, printOptions, startOrder } from './product/order';
 import { usePhotos } from './product/photos';
 import { ArtworkSheet, SizeSheet } from './product/sheets';
+import { useSwipe } from './product/swipe';
 import { NAMES } from './product/names';
 import { sizeFacts, useSizeGuide } from './product/sizes';
 import { giveTitle, nameOf } from './studio/pictures';
@@ -173,6 +174,10 @@ function Product({ id }) {
 
   // A change made with the photo scrolled away shows it small for a moment
   const shot = useRef(null);
+  useSwipe(shot, by => {
+    const to = views[at + by];
+    if (to) turn(to.id);
+  });
   const away = useRef(false);
   const [glance, setGlance] = useState(0);
   const look = () => away.current && setGlance(n => n + 1);

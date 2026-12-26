@@ -29,6 +29,7 @@ for (const e of quick ? ['chromium'] : ['chromium', 'webkit', 'firefox']) jobs.p
 jobs.push(['menu', 'webkit', 390]);
 for (const at of quick ? both.slice(0, 1) : both) jobs.push(['film', ...at]);
 jobs.push(['touch', 'webkit'], ['touch', 'chromium']);
+jobs.push(['swipe', 'webkit'], ['swipe', 'chromium']);
 for (const width of quick ? [390] : [1440, 390])
   for (const part of [
     '^home|^terms|^header|^footer',
