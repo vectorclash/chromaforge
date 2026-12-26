@@ -10,14 +10,21 @@ const SETS = [
   [0, 150, 185, 215, 330, 350] // one color against a cool or warm family
 ];
 
-/** `n` colors that suit each other. Three in four sets get a dark end, a light end, or both. */
+// With two or three colors every one has to count: right across the wheel from each other
+const FEW = [
+  [0, 120, 240],
+  [0, 150, 210],
+  [0, 160, 260]
+];
+const THREE = 1 / 6; // how often a new piece is dealt three colors
+
+/** `n` colors that suit each other. From four up, three in four sets get a dark end, a light end, or both. */
 export function rollColors(n, rng = Math.random) {
   const near = (lo, hi) => Math.round((lo + rng() * (hi - lo)) * 100) / 100;
   const base = rng() * 360;
   const way = rng() < 0.5 ? 1 : -1;
-  // Two or three colors only get the start of a set, and some start with neighbors
-  const sets = n < 4 ? SETS.filter(s => s[n - 1] >= 120) : SETS;
-  const steps = (sets.length ? sets : SETS)[Math.floor(rng() * (sets.length || SETS.length))];
+  const sets = n < 4 ? FEW : SETS;
+  const steps = sets[Math.floor(rng() * sets.length)];
   const list = Array.from({ length: n }, (_, i) => ({
     h: (base + way * steps[i % steps.length] + 720) % 360,
     s: near(0.82, 1),
@@ -25,7 +32,8 @@ export function rollColors(n, rng = Math.random) {
     l: i % 2 ? near(0.58, 0.66) : near(0.44, 0.54)
   }));
   if (n > 2 && rng() < 0.5) Object.assign(list[0], { s: 0.75, l: near(0.16, 0.26) });
-  if (n > 2 && rng() < 0.5) Object.assign(list[n - 1], { s: 0.9, l: near(0.9, 0.95) });
+  // Not one of three: it takes over, and the piece looks washed out
+  if (n > 3 && rng() < 0.5) Object.assign(list[n - 1], { s: 0.9, l: near(0.9, 0.95) });
   return list.map(c => tinycolor(c).toHexString().toUpperCase());
 }
 
@@ -37,5 +45,7 @@ export function rollColors(n, rng = Math.random) {
  */
 export function dealColors(seed) {
   const rng = makeRng(`${seed}-dealt`);
-  return rollColors(4 + Math.floor(rng() * 3), rng);
+  const n = 4 + Math.floor(rng() * 3);
+  // Now and then only three, always far apart (Aaron: "the occasional 3 color ... not near as many as before")
+  return rollColors(makeRng(`${seed}-dealt-three`)() < THREE ? 3 : n, rng);
 }
