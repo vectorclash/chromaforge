@@ -371,7 +371,7 @@ function Product({ id }) {
     setNote(null);
     setOpening(0);
     try {
-      const { url, orderId } = await startOrder({
+      const { url, orderId, picture } = await startOrder({
         cfg,
         product,
         variants,
@@ -386,6 +386,7 @@ function Product({ id }) {
       // Gone to another page meanwhile: nothing pulls them to Stripe from there
       if (!here.current) return undefined;
       sessionStorage.setItem('chromaforge:lastOrderId', orderId);
+      sessionStorage.setItem('chromaforge:lastOrderPicture', picture ?? '');
       leaving.current = true;
       track('checkout_redirect', { product: id, qty: quantity });
       window.location.href = url;

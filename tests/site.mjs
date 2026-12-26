@@ -91,8 +91,7 @@ export const order = (n, status, over = {}) => ({
     {
       product_title: 'All-Over Print Unisex Zip Hoodie',
       variant_label: 'XL',
-      quantity: 1,
-      mockup_image_url: null
+      quantity: 1
     }
   ],
   ...over

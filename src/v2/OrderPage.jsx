@@ -13,6 +13,7 @@ import { plainTitle } from './product/Card';
 import './account.css';
 
 const KEY = 'chromaforge:lastOrderId';
+const PICTURE = 'chromaforge:lastOrderPicture'; // the photo they bought from: an order's row has none
 const EVERY = 2000;
 const TRIES = 45; // 90 seconds: print files are made after payment
 // The ones to stop asking at. Not every ending: a canceled or refunded order must never read as confirmed here.
@@ -24,6 +25,7 @@ export default function OrderPage() {
   const worn = useWorn('order');
   // Kept for the tab's life: a phone may reload this page by itself, and it has to show the order again
   const [id] = useState(() => sessionStorage.getItem(KEY));
+  const [picture] = useState(() => sessionStorage.getItem(PICTURE));
   const [order, setOrder] = useState(null);
   const [slow, setSlow] = useState(false); // long enough to say that it is being confirmed
   const [late, setLate] = useState(false);
@@ -90,8 +92,8 @@ export default function OrderPage() {
       {id && (
         <div className="order-card">
           <span className="order-pic">
-            {item?.mockup_image_url && (
-              <img className="pic-sharp" src={item.mockup_image_url} alt={item.product_title} />
+            {item && picture && (
+              <img className="pic-sharp" src={picture} alt={item.product_title} />
             )}
             <Making on={!order && !late} palette={worn.palette} />
           </span>

@@ -157,6 +157,40 @@ await Promise.all(
   ok('a message with no button has room around it', tall >= 44, `${tall}px`);
   await site.close();
 }
+// Bought, paid, and back: the page they land on shows the photo they bought from
+{
+  const site = await open({
+    engine,
+    w: Number(w),
+    user: true,
+    orders: [order(77, 'submitted')]
+  });
+  const { p, db } = site;
+  await p.route('https://checkout.test/**', r =>
+    r.fulfill({ contentType: 'text/html', body: 'paying' })
+  );
+  await p.goto(BASE + '/shop/615');
+  await p.getByRole('button', { name: 'L', exact: true }).click({ timeout: 20000 });
+  await p.waitForFunction(
+    () =>
+      [...document.querySelectorAll('.photos img, main img')].some(i => i.src.startsWith('blob:')),
+    null,
+    { timeout: 30000 }
+  );
+  await p.waitForTimeout(1500);
+  await p.getByRole('button', { name: /^Buy/ }).filter({ visible: true }).first().click();
+  await p.waitForURL('https://checkout.test/**', { timeout: 30000 });
+  const sent = db.orderBodies.at(-1).mockupImageUrl;
+  await p.goto(BASE + '/checkout/success');
+  const pic = p.locator('.order-card .order-pic img');
+  const src = await pic.getAttribute('src', { timeout: 15000 }).catch(() => null);
+  ok('the order shows the photo it was bought from', src === sent && /instant-615/.test(src), src);
+  const drawn = await pic
+    .evaluate(i => i.decode().then(() => i.naturalWidth > 0))
+    .catch(() => false);
+  ok('and it loads', drawn);
+  await site.close();
+}
 // The names the cards know by heart are still the catalog's
 {
   const { NAMES } = await import('../src/v2/product/names.js');

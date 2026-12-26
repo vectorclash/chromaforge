@@ -83,8 +83,8 @@ export function variantLabel(cfg, variants, variant) {
   return `${variant.size} / ${variant.color}${kind}`;
 }
 
-// Starts checkout and resolves to { url, orderId }. Print files are made after payment: this only describes
-// them, and draws the small label marks.
+// Starts checkout and resolves to { url, orderId, picture }. Print files are made after payment: this only describes
+// them, and draws the small label marks. `picture` is the photo they bought from, for the page they come back to.
 export async function startOrder({
   cfg,
   product,
@@ -99,6 +99,19 @@ export async function startOrder({
 }) {
   const entries = resolvePlacementEntries(specs, variant);
   if (!entries) throw new Error('No printfile mapping for this variant.');
+  // The photo on screen, somewhere Stripe can show it from. Never what stops an order. Sent beside the labels:
+  // the customer is waiting on both.
+  const blob =
+    photo &&
+    instantMockupBlob(
+      instantMockupKey(product.id, design, options, photo.view, photo.config, true)
+    );
+  const sent = blob
+    ? uploadMockupSourceImage(blob, `instant-${product.id}`).catch(e => {
+        console.warn('Photo upload failed, using the stock photo:', e);
+        return product.image;
+      })
+    : product.image;
   const made = await renderAndUploadPrintFiles(entries, {
     printfileSpecs: specs,
     design,
@@ -113,21 +126,8 @@ export async function startOrder({
     if (typeof value === 'string') printFileUrls[key] = value;
     else printJobs[key] = value.job;
   }
-  // The photo on screen, somewhere Stripe can show it from. Never what stops an order.
-  let mockupImageUrl = product.image;
-  const blob =
-    photo &&
-    instantMockupBlob(
-      instantMockupKey(product.id, design, options, photo.view, photo.config, true)
-    );
-  if (blob) {
-    try {
-      mockupImageUrl = await uploadMockupSourceImage(blob, `instant-${product.id}`);
-    } catch (e) {
-      console.warn('Photo upload failed, using the stock photo:', e);
-    }
-  }
-  return createCheckoutSession({
+  const mockupImageUrl = await sent;
+  const session = await createCheckoutSession({
     productId: product.id,
     productTitle: product.title,
     variantId: variant.id,
@@ -141,4 +141,5 @@ export async function startOrder({
     mockupImageUrl,
     guessedRegion: guessShippingRegion()
   });
+  return { ...session, picture: mockupImageUrl };
 }

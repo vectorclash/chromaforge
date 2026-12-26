@@ -17,8 +17,9 @@ tracks what's true now, not history.
 v2 is `master` (60ff3aa) and chromaforge.app. v1 is the tag `v1`. The film is on the server, `create-checkout-session` and
 render-service are deployed. The test address still works, and `upload.yml` protects its folder until it is retired.
 
-- [ ] Aaron's real order on chromaforge.app, a windbreaker (615). When paid: check the print files, that Printful has every
-  panel, and that the art matches.
+- [x] A real order on chromaforge.app (2026-12-26, windbreaker, Printful draft 199611337, refunded): paid by Apple Pay, all eight
+  files accepted, the art right. Draft mode is off again. It took 5 seconds to reach Stripe, about 1 of them the checkout
+  function waking up. Not seen: a Printful shipping email.
 
 **After launch**
 - [ ] Clear out v1's code, the test address and `tests/orders.mjs` (it compares against v1).
