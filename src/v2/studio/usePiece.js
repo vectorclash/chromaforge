@@ -47,8 +47,16 @@ export function shuffled(mine) {
   return { design, taken: overrides(p, mine), mine };
 }
 
+// The newest version of the piece on a page that has one, until the shared design has caught up. The next page is drawn
+// before the last one's goodbye reaches the shared design, so one that opened on the shared design alone came up
+// a change behind, and then kept it (Aaron, 2026-12-26: "different geometry" on Home).
+let ahead = null; // { design, over: the shared design it is ahead of }
+
+/** The shared design, or what the page being left has just made of it */
+export const newest = shared => (ahead?.over === shared ? ahead.design : shared);
+
 export function usePiece(first) {
-  const { setCurrentDesign, chosenSettings, renderDesignBlob } = useStudio();
+  const { currentDesign, setCurrentDesign, chosenSettings, renderDesignBlob } = useStudio();
   const [design, setDesign] = useState(first);
   // `drawn` is the piece whose line work is up, `inked` the one whose colors are, `rest` the last whose reveal
   // is over: what else is made from a piece waits for that one
@@ -60,12 +68,15 @@ export function usePiece(first) {
   const [taken, setTaken] = useState(null);
   const kind = useRef('new');
   const again = useRef(null);
+  const queued = useRef(null); // the piece `again` will show, when it is already made
   const waiting = (phase !== 'done' || inked !== design) && kind.current !== 'tune';
   const finished = phase === 'done' && inked === design;
 
   // Every other page wears the shared design, so it hears once this one is at rest -- or as the page is left
   const now = useRef(design);
   now.current = design;
+  const over = useRef(currentDesign);
+  over.current = currentDesign;
   useEffect(() => {
     if (!finished) return undefined;
     const a = setTimeout(() => setRest(design), 140);
@@ -80,7 +91,8 @@ export function usePiece(first) {
   useEffect(() => {
     kept.current = true;
     return () => {
-      if (kept.current) setCurrentDesign(now.current);
+      // A change still waiting its turn goes too
+      if (kept.current) setCurrentDesign(queued.current ?? now.current);
     };
   }, [setCurrentDesign]);
   const amount = chosenSettings.geometry.nebulaAmount ?? 'auto';
@@ -91,8 +103,11 @@ export function usePiece(first) {
   const make = (what, made) => {
     if (waiting) {
       again.current = () => make(what, made);
+      queued.current = typeof made === 'function' ? null : what === 'hack' ? made.design : made;
+      if (queued.current) ahead = { design: queued.current, over: over.current };
       return;
     }
+    queued.current = null;
     const m = typeof made === 'function' ? made() : made;
     const next = what === 'hack' ? m.design : m;
     kind.current = what;
@@ -108,6 +123,7 @@ export function usePiece(first) {
           }
         : null
     );
+    ahead = { design: next, over: over.current };
     setDesign(next);
   };
   useEffect(() => {
@@ -129,7 +145,10 @@ export function usePiece(first) {
     taken,
     waiting,
     make,
-    leaveFor: () => (kept.current = false),
+    leaveFor: () => {
+      kept.current = false;
+      ahead = null;
+    },
     renderDesignBlob,
     isTune: () => kind.current !== 'new',
     isHack: () => kind.current === 'hack',

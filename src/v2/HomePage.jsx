@@ -37,7 +37,7 @@ import { Guide, Plate } from './studio/plate';
 import { REROLL, recolor, rollColors } from './studio/reroll';
 import { readySeed } from './studio/seeds';
 import { Taken, Takeover } from './studio/shuffle';
-import { build, newWork, shuffled, usePiece } from './studio/usePiece';
+import { newest, build, newWork, shuffled, usePiece } from './studio/usePiece';
 import './studio.css';
 import './product.css';
 import './home.css';
@@ -458,7 +458,7 @@ function Home() {
     savedDesignTitle
   } = useStudio();
   if (isCurrentDesignSaved && savedDesignTitle) giveTitle(currentDesign.seed, savedDesignTitle);
-  const site = usePiece(currentDesign);
+  const site = usePiece(newest(currentDesign));
   const { design } = site;
   const [inks, setInks] = useState(site.inks);
   useSections();

@@ -45,6 +45,41 @@ try {
     );
     await ok.steady(`Generate, left after ${after}ms`, site);
   }
+  // A layer changed, and gone at once: the next page opens on the change, and so does the one after
+  const stars = () =>
+    p.evaluate(
+      () => JSON.parse(sessionStorage.getItem('cf-active-design')).settings.geometry.starSeed
+    );
+  for (const [from, to] of [
+    ['/', '/studio'],
+    ['/studio', '/']
+  ]) {
+    await home();
+    await travel(p, '/studio');
+    await wait(3500);
+    if (from === '/') {
+      await travel(p, '/');
+      await wait(3500);
+    } else {
+      if (phone) await press('Settings');
+      await p.getByRole('tab', { name: 'Stars' }).click();
+      await wait(600);
+    }
+    const was = await stars();
+    await p
+      .getByRole('button', { name: from === '/' ? 'Reroll stars' : 'Reroll', exact: true })
+      .first()
+      .click();
+    await wait(150);
+    await travel(p, to);
+    await wait(4000);
+    const then = await stars();
+    ok(`stars rerolled on ${from}, then ${to}: they came along`, then && then !== was, then);
+    await travel(p, '/shop');
+    await wait(800);
+    ok(`and on to the shop`, (await stars()) === then);
+  }
+
   // Shuffle takes the page over; leaving must not take the takeover along
   await home();
   await press('Shuffle');

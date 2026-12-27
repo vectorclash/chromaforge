@@ -88,7 +88,7 @@ import { useStage } from './studio/stage';
 import { REROLL, rollColors } from './studio/reroll';
 import { readySeed } from './studio/seeds';
 import { Taken, Takeover } from './studio/shuffle';
-import { build, newWork, pinned, shuffled, toHex, usePiece } from './studio/usePiece';
+import { newest, build, newWork, pinned, shuffled, toHex, usePiece } from './studio/usePiece';
 import './studio.css';
 
 const MOBILE = isMobileDevice();
@@ -989,7 +989,7 @@ export default function StudioPage() {
   const here = useCallback(() => {
     if (isCurrentDesignSaved && savedDesignTitle) giveTitle(currentDesign.seed, savedDesignTitle);
     return {
-      design: currentDesign,
+      design: newest(currentDesign),
       saved:
         isCurrentDesignSaved && savedDesignId
           ? { design: currentDesign, id: savedDesignId, flight: null }
