@@ -45,34 +45,43 @@ export function sendOrderFailureAlert(orderId: string, message: string, action: 
 // closing checkout). Returns whether the mail was handed to the server, so a caller that has
 // another way to make noise can use it.
 export async function sendAlertEmail(subject: string, text: string): Promise<boolean> {
-  const host = Deno.env.get("ORDER_ALERT_SMTP_HOST");
-  const port = Deno.env.get("ORDER_ALERT_SMTP_PORT");
-  const user = Deno.env.get("ORDER_ALERT_SMTP_USER");
-  const pass = Deno.env.get("ORDER_ALERT_SMTP_PASSWORD");
   const to = Deno.env.get("ORDER_ALERT_EMAIL_TO");
-  if (!host || !port || !user || !pass || !to) {
-    console.error("order-alert: not sent -- ORDER_ALERT_* secrets not fully configured");
+  if (!to) {
+    console.error("order-alert: not sent -- ORDER_ALERT_EMAIL_TO is not set");
     return false;
   }
-
   try {
-    const transport = nodemailer.createTransport({
-      host,
-      port: Number(port),
-      secure: Number(port) === 465,
-      auth: { user, pass },
-      // Bounded: a mail server that accepts the connection and then says nothing must not hold
-      // up the order handling that called this.
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 20000
-    });
-    await new Promise<void>((resolve, reject) => {
-      transport.sendMail({ from: user, to, subject, text }, (err: Error | null) => (err ? reject(err) : resolve()));
-    });
+    await sendMail({ to, subject, text });
     return true;
   } catch (err) {
     console.error("order-alert: failed to send alert email", err);
     return false;
   }
+}
+
+// Any mail from the store's mailbox. With `html` it is for a customer, and carries the store's name.
+// Throws when it could not be handed to the mail server.
+export async function sendMail(mail: { to: string; subject: string; text: string; html?: string; replyTo?: string }) {
+  const host = Deno.env.get("ORDER_ALERT_SMTP_HOST");
+  const port = Deno.env.get("ORDER_ALERT_SMTP_PORT");
+  const user = Deno.env.get("ORDER_ALERT_SMTP_USER");
+  const pass = Deno.env.get("ORDER_ALERT_SMTP_PASSWORD");
+  if (!host || !port || !user || !pass) throw new Error("ORDER_ALERT_SMTP_* secrets not fully configured");
+  const transport = nodemailer.createTransport({
+    host,
+    port: Number(port),
+    secure: Number(port) === 465,
+    auth: { user, pass },
+    // Bounded: a mail server that accepts the connection and then says nothing must not hold
+    // up the order handling that called this.
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000
+  });
+  await new Promise<void>((resolve, reject) => {
+    transport.sendMail(
+      { ...mail, from: mail.html ? { name: "Chromaforge", address: user } : user },
+      (err: Error | null) => (err ? reject(err) : resolve())
+    );
+  });
 }

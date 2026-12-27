@@ -22,6 +22,10 @@
 //    which is a handful. A package Printful never marks delivered stays in Active, which is
 //    true: from the customer's side it has not arrived.
 //
+//    Just before it, SHIPPING EMAILS (2026-12-26): the customer hears about each package once, as
+//    it ships (_shared/shippingEmail.ts). Printful only writes to the store's owner. Off unless
+//    the SHIPPING_EMAILS secret is "true".
+//
 // 4. SHUT-OFF (2026-11-11). If paid orders are failing or piling up -- TROUBLE_LIMIT or more of
 //    them since the store was last opened, within TROUBLE_WINDOW_MINUTES -- this closes checkout
 //    (public.store_state, see _shared/storeStatus.ts) and emails once. One order in trouble is
@@ -53,6 +57,7 @@
 import { sendAlertEmail, sendOrderFailureAlert } from "../_shared/orderAlert.ts";
 import { probeStorage } from "../_shared/storageProbe.ts";
 import { fetchShipments } from "../_shared/printfulShipments.ts";
+import { sendShippingEmails, sendShippingSample } from "../_shared/shippingEmail.ts";
 import { closeStore, readStoreState, recordProbe, reopenStore, type StoreState } from "../_shared/storeStatus.ts";
 
 // stripe-webhook kicks process-order straight away, so give that run time to start before a
@@ -115,6 +120,16 @@ Deno.serve(async req => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const headers = { Authorization: `Bearer ${serviceRoleKey}`, apikey: serviceRoleKey };
 
+  // {"shippingSample": "<order id>"}: that order's shipping email, to the alert address only. Sent
+  // like the test above, and does nothing else.
+  if (typeof body?.shippingSample === "string") {
+    const sent = await sendShippingSample(supabaseUrl, headers, body.shippingSample).catch(err => {
+      console.error("order-watchdog: shipping sample failed", err);
+      return false;
+    });
+    return Response.json({ shippingSample: sent ? "sent" : "failed" }, { status: sent ? 200 : 500 });
+  }
+
   const resumeCutoff = new Date(Date.now() - RESUME_AFTER_MINUTES * 60 * 1000).toISOString();
   const res = await fetch(
     `${supabaseUrl}/rest/v1/orders?select=id,paid_at,print_lease_until,print_hold,print_attempts,watchdog_alerted_at` +
@@ -166,6 +181,10 @@ Deno.serve(async req => {
 
   // 3. Last, so a slow Printful can never hold up a resume or an alert. Never fails the run: an
   // order missed now is simply checked again in five minutes.
+  const shippingEmails = await sendShippingEmails(supabaseUrl, headers).catch(err => {
+    console.error("order-watchdog: shipping emails failed", err);
+    return 0;
+  });
   const delivered = await recordDeliveries(supabaseUrl, headers);
 
   // 4 and 5. After everything else, and never able to fail the run.
@@ -190,6 +209,7 @@ Deno.serve(async req => {
     resumed: resumed.filter(r => r.status === "fulfilled" && r.value?.started).length,
     resumable: resumable.length,
     alerted: stuck.length,
+    shippingEmails,
     delivered
   };
   console.log("order-watchdog", JSON.stringify(summary));

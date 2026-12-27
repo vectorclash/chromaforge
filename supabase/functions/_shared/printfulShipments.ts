@@ -38,7 +38,13 @@ const isoFromUnix = (value: unknown) =>
 export async function fetchShipments(
   printfulOrderId: string | number,
   signal?: AbortSignal
-): Promise<{ shipments: Shipment[]; deliveredAt: string | null }> {
+): Promise<{
+  shipments: Shipment[];
+  deliveredAt: string | null;
+  moving: Shipment[]; // the ones not called off or sent back
+  email: string | null; // who it is going to
+  picture: string | null; // Printful's own photo of the finished item
+}> {
   const apiKey = Deno.env.get("PRINTFUL_API_KEY");
   if (!apiKey) throw new Error("PRINTFUL_API_KEY is not set");
   const res = await fetch(`${PRINTFUL_API_BASE}/orders/${printfulOrderId}`, {
@@ -70,5 +76,14 @@ export async function fetchShipments(
       ? isoFromUnix(Math.max(...expected.map(s => s.delivered_at as number)))
       : null;
 
-  return { shipments, deliveredAt };
+  const preview = ((body.result?.items ?? []) as Array<{ files?: Array<Record<string, unknown>> }>)
+    .flatMap(i => i.files ?? [])
+    .find(f => f.type === "preview")?.preview_url;
+  return {
+    shipments,
+    deliveredAt,
+    moving: shipments.filter((_, i) => !NOT_EXPECTED_STATUSES.has(String(raw[i].status))),
+    email: body.result?.recipient?.email || null,
+    picture: typeof preview === "string" && preview.startsWith("https://") ? preview : null
+  };
 }
