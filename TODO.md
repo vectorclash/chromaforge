@@ -9,8 +9,9 @@ tracks what's true now, not history.
 
 - [x] Both email templates are in Supabase and Stripe's branding is updated (Aaron, 2026-12-26). Supabase's preview never
       shows our pictures: its dashboard blocks other sites' images. Not yet seen in a real inbox.
-- [ ] Printful > store settings: are customer shipping emails on, and is any logo there the current one? The API
-      cannot say. The packing slip needs nothing: the code sends it, in black and white.
+- [ ] Shipping email: Printful never writes to our customers (its own note says so, and the store has no setting for it), so
+      `order-watchdog` does, one per package (`_shared/shippingEmail.ts`, migration 0029, deployed 2026-12-26). OFF until Aaron
+      likes the sample: then set the `SHIPPING_EMAILS` secret to `true`.
 
 ## v2 is live (launched 2026-12-26)
 
