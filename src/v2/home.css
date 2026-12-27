@@ -251,6 +251,17 @@
   background: var(--dim);
 }
 
+.film .elsewhere {
+  width: min(100% - 28px, (100dvh - 60px - 216px) * 16 / 9);
+  min-width: min(100%, 480px);
+  margin: 0 auto;
+  padding-top: var(--s2);
+}
+.elsewhere .link {
+  display: inline-flex;
+  align-items: center;
+}
+
 /* ---------- where it came from ---------- */
 
 .about-us {

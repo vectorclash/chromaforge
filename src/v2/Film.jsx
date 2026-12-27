@@ -10,7 +10,8 @@ import { Button, Grow, Making, Marks } from './parts';
 import { time } from './tokens';
 
 // scripts/film-web.sh made these
-const FILES = '/film/2026-12b';
+const FILES = '/film/2026-12c';
+const YOUTUBE = 'https://youtu.be/RI2OD8vRrKM';
 const LENGTH = 116.6;
 const INKS = ['#ff2d6f', '#1fd8a4', '#9b5cff', '#ffb20f']; // the film's own  style-ok
 const pick = () => {
@@ -315,6 +316,17 @@ export default function Film() {
           </div>
         )}
       </Grow>
+      <p className="elsewhere">
+        <a
+          className="link"
+          href={YOUTUBE}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => video.current.pause()}
+        >
+          Watch on YouTube
+        </a>
+      </p>
     </section>
   );
 }
