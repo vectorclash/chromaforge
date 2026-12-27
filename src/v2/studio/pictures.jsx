@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import tinycolor from 'tinycolor2';
 import { makeRng } from '../../render/prng';
 import FileName from '../../components/FileNameGenerator';
+import { figureOf } from '../../render/designSettings';
 import { generateArtwork } from '../../render/generateArtwork';
 import renderArtwork from '../../render/renderArtwork';
 import { NEBULA_PIXELS_LITE, prepareNebula } from '../../render/nebula';
@@ -48,6 +49,7 @@ export function useFacts(design) {
       palette: resolveDesignPalette(design).map(hex),
       shapes: shapes.length,
       style: shapes.length ? (STYLE[g.style] ?? 'Lattice') : 'None',
+      figure: shapes.length ? cap(figureOf(g)) : 'None',
       symmetry: Math.round(g.coherence * 100),
       stars: cfg.starFieldConfig.stars.length + cfg.starFieldConfig.smallStars.length,
       starStyle: cap(g.starStyle),

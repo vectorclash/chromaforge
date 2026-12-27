@@ -299,8 +299,8 @@ function gatherer(seed, width, height, cluster) {
     const own2 = makeRng(`${seed}-star-cluster-${tier}`);
     return list.map((s) => {
       const goes = own2() < cluster * keep;
-      let at2 = own2() * all;
-      const g = groups.find((x) => (at2 -= x.share) < 0) ?? groups[0];
+      let at3 = own2() * all;
+      const g = groups.find((x) => (at3 -= x.share) < 0) ?? groups[0];
       const far = Math.sqrt(-2 * Math.log(1 - own2())) * g.spread;
       const turn = own2() * Math.PI * 2;
       if (!goes) return s;
@@ -600,12 +600,12 @@ function spike(ctx, cx, cy, R, angle, r0, L, s, alpha, ripple) {
   const len = L - r0;
   const x = (t) => r0 + t * len;
   const fw = Math.max(0.9, R * s.w0 * s.flank);
-  const STEPS2 = 6;
+  const STEPS3 = 6;
   const fg = ctx.createLinearGradient(r0, 0, L, 0);
-  for (let i = 0; i <= 12; i++) fg.addColorStop(i / 12, white(1.9 * alpha * s.flankAlpha * Math.pow(1 - i / 12, s.fall + 0.4) / STEPS2));
+  for (let i = 0; i <= 12; i++) fg.addColorStop(i / 12, white(1.9 * alpha * s.flankAlpha * Math.pow(1 - i / 12, s.fall + 0.4) / STEPS3));
   ctx.fillStyle = fg;
-  for (let j = 1; j <= STEPS2; j++) {
-    const m = j / STEPS2;
+  for (let j = 1; j <= STEPS3; j++) {
+    const m = j / STEPS3;
     ctx.beginPath();
     ctx.moveTo(r0, -fw * m);
     ctx.lineTo(L, 0);
@@ -1274,7 +1274,7 @@ function* paper(ctx, f, W, H) {
 }
 function* lines(ctx, f, W, H, S) {
   const c = S / 130;
-  const at2 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H);
+  const at3 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H);
   const N = Math.max(24, Math.round(W / (c * 0.9))), STOPS = 48;
   for (let row = -3; row * c < H + c; row++) {
     const y = row * c;
@@ -1282,14 +1282,14 @@ function* lines(ctx, f, W, H, S) {
     const g = ctx.createLinearGradient(0, 0, W, 0);
     for (let i = 0; i <= N; i++) {
       const x = i / N * W;
-      const yy = y + at2(x, y) * c * 3;
-      const half = at2(x, yy) * 0.85 * 0.5 * c;
+      const yy = y + at3(x, y) * c * 3;
+      const half = at3(x, yy) * 0.85 * 0.5 * c;
       top.push(x, yy - half);
       bottom.push(x, yy + half);
     }
     for (let i = 0; i <= STOPS; i++) {
       const x = i / STOPS * W;
-      g.addColorStop(i / STOPS, white2(1.6 * at2(x, y + at2(x, y) * c * 3)));
+      g.addColorStop(i / STOPS, white2(1.6 * at3(x, y + at3(x, y) * c * 3)));
     }
     ctx.beginPath();
     for (let i = 0; i < top.length; i += 2) ctx.lineTo(top[i], top[i + 1]);
@@ -1302,7 +1302,7 @@ function* lines(ctx, f, W, H, S) {
 }
 function* halftone(ctx, f, W, H, S) {
   const c = S / 135, cs = Math.cos(0.35), sn = Math.sin(0.35);
-  const at2 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H);
+  const at3 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H);
   const reach = Math.ceil(Math.hypot(W, H) / c / 2) + 1;
   ctx.fillStyle = white2(1);
   ctx.beginPath();
@@ -1315,7 +1315,7 @@ function* halftone(ctx, f, W, H, S) {
     for (let i = -reach; i <= reach; i++) {
       const x = W / 2 + (i * cs - j * sn) * c, y = H / 2 + (i * sn + j * cs) * c;
       if (x < -c || x > W + c || y < -c || y > H + c) continue;
-      const r = Math.sqrt(at2(x, y)) * 0.62 * c;
+      const r = Math.sqrt(at3(x, y)) * 0.62 * c;
       if (r < c * 0.1) continue;
       ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1325,13 +1325,13 @@ function* halftone(ctx, f, W, H, S) {
 }
 function* hexagons(ctx, f, W, H, S) {
   const s = S / 56, dx = s * Math.sqrt(3), dy = s * 1.5;
-  const at2 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 170))), f.w, f.h, W, H);
+  const at3 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 170))), f.w, f.h, W, H);
   const rows = Math.ceil(H / dy / 2) + 1, cols = Math.ceil(W / dx / 2) + 1;
   for (let j = -rows; j <= rows; j++) {
     if (j > -rows && (j + rows) % 4 === 0) yield;
     for (let i = -cols; i <= cols; i++) {
       const x = W / 2 + (i + (j & 1) / 2) * dx, y = H / 2 + j * dy;
-      const v = at2(x, y);
+      const v = at3(x, y);
       if (v < 0.04) continue;
       ctx.beginPath();
       for (let k = 0; k < 6; k++) ctx.lineTo(x + Math.sin(k * Math.PI / 3) * s * 0.9, y + Math.cos(k * Math.PI / 3) * s * 0.9);
@@ -1487,6 +1487,11 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   // stored Flower design keeps its figure; new studio work gets it on
   // (STUDIO_DEFAULT_GEOMETRY_BLOOM). Means nothing to the other styles.
   bloom: false,
+  // Lattice: what Symmetry builds toward (Canvas/latticeModes.js, 2026-12-27) -- 'crystal', 'sails',
+  // 'kaleidoscope', or 'original', the web of panels every Lattice saved before then has. Part of a
+  // design's identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
+  // Means nothing to the other styles.
+  symmetryMode: "original",
   // The FINISH (2026-12-08): a last gradient pass over the whole piece, built from the design's own
   // palette -- see FINISHES below and generateArtwork's finish block, which replaced the old
   // overlay layer. 'legacy' is what every design saved before it means: its finish follows the old
@@ -1559,6 +1564,8 @@ var STUDIO_DEFAULT_GEOMETRY_OUTER_RING = true;
 var STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 var STUDIO_DEFAULT_GEOMETRY_STYLE = "random";
 var STUDIO_DEFAULT_GEOMETRY_FINISH = "random";
+var STUDIO_DEFAULT_SYMMETRY_MODE = "random";
+var STUDIO_DEFAULT_SYMMETRY = "random";
 var STUDIO_DEFAULT_STAR_TYPE = "hubble";
 var STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   ...DEFAULT_GEOMETRY_SETTINGS,
@@ -1571,7 +1578,9 @@ var STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   spread: STUDIO_DEFAULT_GEOMETRY_SPREAD,
   starsOnTop: STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP,
   outerRing: STUDIO_DEFAULT_GEOMETRY_OUTER_RING,
-  bloom: STUDIO_DEFAULT_GEOMETRY_BLOOM
+  bloom: STUDIO_DEFAULT_GEOMETRY_BLOOM,
+  symmetryMode: STUDIO_DEFAULT_SYMMETRY_MODE,
+  coherence: STUDIO_DEFAULT_SYMMETRY
 };
 var GEOMETRY_STYLES = ["lattice", "mosaic", "flower", "golden"];
 var GEOMETRY_STYLE_WEIGHTS = { lattice: 0.3, mosaic: 0.3, flower: 0.2, golden: 0.2 };
@@ -1583,12 +1592,34 @@ function pickStyle(u) {
   }
   return GEOMETRY_STYLES[0];
 }
+var SYMMETRY_MODES = ["crystal", "sails", "kaleidoscope", "original"];
+var SYMMETRY_MODE_WEIGHTS = { crystal: 0.4, sails: 0.4, kaleidoscope: 0.2, original: 0 };
+var LOOSE_CHANCE = 0.25;
+var DEALT_SYMMETRY = [0.7, 1];
+function pickMode(u) {
+  let acc = 0;
+  for (const mode of SYMMETRY_MODES) {
+    acc += SYMMETRY_MODE_WEIGHTS[mode];
+    if (u < acc) return mode;
+  }
+  return SYMMETRY_MODES[0];
+}
+function dealSymmetry(seed, { style, model, symmetryMode }) {
+  if (style !== "lattice" || model !== "lattice") return 0;
+  const r = makeRng(`${seed}-symmetry`);
+  const loose = r() < LOOSE_CHANCE && symmetryMode === "random";
+  const [lo, hi] = DEALT_SYMMETRY;
+  return loose ? 0 : Math.round((lo + (hi - lo) * r()) * 100) / 100;
+}
 var pickOne = (list, u) => list[Math.min(list.length - 1, Math.floor(u * list.length))];
 function resolveGeometryStyle(seed, settings) {
   const g = settings?.geometry;
-  if (![g?.style, g?.finish, g?.starType, g?.starStyle, g?.nebulaShape, g?.nebulaStyle].includes("random")) return settings;
+  if (![g?.style, g?.symmetryMode, g?.coherence, g?.finish, g?.starType, g?.starStyle, g?.nebulaShape, g?.nebulaStyle].includes("random"))
+    return settings;
   const geometry = { ...g };
   if (g.style === "random") geometry.style = pickStyle(makeRng(`${seed}-style`)());
+  if (g.coherence === "random") geometry.coherence = dealSymmetry(seed, geometry);
+  if (g.symmetryMode === "random") geometry.symmetryMode = pickMode(makeRng(`${seed}-symmetry-mode`)());
   if (g.finish === "random") geometry.finish = randomFinish(seed);
   if (g.starType === "random") geometry.starType = pickOne(TELESCOPES, makeRng(`${seed}-star-type`)());
   if (g.starStyle === "random") geometry.starStyle = pickOne(STAR_STYLES, makeRng(`${seed}-star-style`)());
@@ -1654,6 +1685,503 @@ function starTuning(g) {
   };
 }
 
+// ../src/render/foldShapes.js
+var DEPTH = 6;
+function planeOf(corners) {
+  const [a, b, c] = corners;
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  const d = ux * vy - uy * vx;
+  const gx = (uz * vy - uy * vz) / d, gy = (ux * vz - uz * vx) / d;
+  return [gx, gy, a[2] - gx * a[0] - gy * a[1]];
+}
+var turnOf = (a, b, x, y) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+function covers(corners, x, y) {
+  const [a, b, c] = corners;
+  const p = turnOf(a, b, x, y), q = turnOf(b, c, x, y), r = turnOf(c, a, x, y);
+  return p > 0 && q > 0 && r > 0 || p < 0 && q < 0 && r < 0;
+}
+function within(corners, ox, oy, dx, dy) {
+  const [a, b, c] = corners;
+  const s = Math.sign(turnOf(a, b, c[0], c[1]));
+  let lo = -Infinity, hi = Infinity;
+  for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+    const ex = q[0] - p[0], ey = q[1] - p[1];
+    const at3 = s * (ex * (oy - p[1]) - ey * (ox - p[0]));
+    const per = s * (ex * dy - ey * dx);
+    if (Math.abs(per) < 1e-12) {
+      if (at3 < 0) return null;
+    } else if (per > 0) lo = Math.max(lo, -at3 / per);
+    else hi = Math.min(hi, -at3 / per);
+  }
+  return hi - lo > 1e-6 ? [lo, hi] : null;
+}
+var SAME = 1e-5;
+var TOUCH = 3e-5;
+function regions(lines2) {
+  const points = [], near = /* @__PURE__ */ new Map();
+  const add = (x, y) => {
+    const gx = Math.round(x / SAME), gy = Math.round(y / SAME);
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) if (near.has((gx + i) * 1e8 + gy + j)) return;
+    near.set(gx * 1e8 + gy, points.length);
+    points.push([x, y]);
+  };
+  for (const [ax, ay, bx, by] of lines2) {
+    add(ax, ay);
+    add(bx, by);
+  }
+  for (let i = 0; i < lines2.length; i++) {
+    const [ax, ay, bx, by] = lines2[i], rx = bx - ax, ry = by - ay;
+    for (let j = i + 1; j < lines2.length; j++) {
+      const l = lines2[j], sx = l[2] - l[0], sy = l[3] - l[1];
+      const den = rx * sy - ry * sx;
+      if (Math.abs(den) < 1e-9) continue;
+      const wx = l[0] - ax, wy = l[1] - ay;
+      const t = (wx * sy - wy * sx) / den;
+      if (t < 0 || t > 1) continue;
+      const u = (wx * ry - wy * rx) / den;
+      if (u >= 0 && u <= 1) add(ax + rx * t, ay + ry * t);
+    }
+  }
+  const next = points.map(() => /* @__PURE__ */ new Set());
+  for (const [ax, ay, bx, by] of lines2) {
+    const length = Math.hypot(bx - ax, by - ay), rx = (bx - ax) / length, ry = (by - ay) / length;
+    const on = [];
+    for (let i = 0; i < points.length; i++) {
+      const x = points[i][0] - ax, y = points[i][1] - ay;
+      if (Math.abs(x * ry - y * rx) > TOUCH) continue;
+      const t = x * rx + y * ry;
+      if (t > -TOUCH && t < length + TOUCH) on.push([t, i]);
+    }
+    on.sort((p, q) => p[0] - q[0]);
+    for (let i = 1; i < on.length; i++) {
+      next[on[i - 1][1]].add(on[i][1]);
+      next[on[i][1]].add(on[i - 1][1]);
+    }
+  }
+  const fan = next.map((set, i) => {
+    const angle = (j) => Math.atan2(points[j][1] - points[i][1], points[j][0] - points[i][0]);
+    return [...set].map((j) => [angle(j), j]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+  });
+  const walked = /* @__PURE__ */ new Set(), out = [];
+  const N = points.length;
+  for (let v = 0; v < N; v++)
+    for (const w of fan[v]) {
+      const loop = [];
+      let a = v, b = w;
+      while (!walked.has(a * N + b)) {
+        walked.add(a * N + b);
+        loop.push(a);
+        const around = fan[b];
+        const c = around[(around.indexOf(a) - 1 + around.length) % around.length];
+        a = b;
+        b = c;
+      }
+      if (loop.length < 3) continue;
+      const [ox, oy] = points[loop[0]];
+      let area = 0, mx = 0, my = 0, sx = 0, sy = 0;
+      for (let i = 0; i < loop.length; i++) {
+        const x0 = points[loop[i]][0] - ox, y0 = points[loop[i]][1] - oy;
+        const x1 = points[loop[(i + 1) % loop.length]][0] - ox, y1 = points[loop[(i + 1) % loop.length]][1] - oy;
+        const c = x0 * y1 - x1 * y0;
+        area += c;
+        mx += (x0 + x1) * c;
+        my += (y0 + y1) * c;
+        sx += x0;
+        sy += y0;
+      }
+      if (area < -1e-9) continue;
+      const flat = area < 1e-13;
+      out.push({ loop, x: ox + (flat ? sx / loop.length : mx / (3 * area)), y: oy + (flat ? sy / loop.length : my / (3 * area)) });
+    }
+  return { points, regions: out };
+}
+function cornersOf(loop) {
+  let start = 0;
+  loop.forEach(([x, y], i) => {
+    if (Math.hypot(x, y) > Math.hypot(...loop[start])) start = i;
+  });
+  const kept = [loop[start]];
+  for (let i = 1; i < loop.length; i++) {
+    const [x, y] = loop[(start + i) % loop.length];
+    if (Math.abs(turnOf(kept[kept.length - 1], loop[(start + i + 1) % loop.length], x, y)) > 1e-7) kept.push([x, y]);
+  }
+  return kept;
+}
+var copyOf = (x, y, mirrored, t, turns) => {
+  const a = t * 2 * Math.PI / turns, c = Math.cos(a), s = Math.sin(a), m = mirrored ? -y : y;
+  return [x * c - m * s, x * s + m * c];
+};
+function cutPanels(firsts, turns = 0) {
+  const all = [];
+  firsts.forEach((corners, family) => {
+    if (!turns) return all.push({ family, t: 0, mirrored: false, p: corners });
+    for (let t = 0; t < turns; t++)
+      for (const mirrored of [false, true])
+        all.push({ family, t, mirrored, p: corners.map(([x, y, z]) => [...copyOf(x, y, mirrored, t, turns), z]) });
+    return void 0;
+  });
+  let far = 0;
+  for (const p of firsts) for (const [x, y] of p) far = Math.max(far, Math.hypot(x, y));
+  const R = far * 1.1;
+  const half = turns ? Math.PI / turns : 0, ux = Math.cos(half), uy = Math.sin(half);
+  const field = turns ? [[0, 0], [R / ux, 0], [R, R * uy / ux]] : [[-1.8 * R, -1.03 * R], [1.8 * R, -1.03 * R], [0, 2.1 * R]];
+  const lines2 = [], had = /* @__PURE__ */ new Set();
+  const add = (ax, ay, dx, dy, from, to) => {
+    const w = within(field, ax, ay, dx, dy);
+    if (!w) return false;
+    const t0 = Math.max(from, w[0]), t1 = Math.min(to, w[1]);
+    if ((t1 - t0) * Math.hypot(dx, dy) < SAME) return false;
+    const l = [ax + dx * t0, ay + dy * t0, ax + dx * t1, ay + dy * t1];
+    const e = l.map((v) => Math.round(v * 1e6));
+    const key = e[0] < e[2] || e[0] === e[2] && e[1] < e[3] ? e.join() : [e[2], e[3], e[0], e[1]].join();
+    if (!had.has(key)) {
+      had.add(key);
+      lines2.push(l);
+    }
+    return true;
+  };
+  if (turns) for (let i = 0; i < 3; i++) lines2.push(field[i].concat(field[(i + 1) % 3]));
+  const inField = [];
+  const spot = [1e-3 * Math.cos(half * 0.41), 1e-3 * Math.sin(half * 0.41)];
+  for (const panel of all) {
+    const { p } = panel;
+    let touches = !turns || covers(p, spot[0], spot[1]);
+    for (let e = 0; e < 3; e++) {
+      const a = p[e], b = p[(e + 1) % 3];
+      if (add(a[0], a[1], b[0] - a[0], b[1] - a[1], 0, 1)) touches = true;
+    }
+    if (touches) inField.push({ ...panel, plane: planeOf(p) });
+  }
+  for (let a = 0; a < inField.length; a++)
+    for (let b = a + 1; b < inField.length; b++) {
+      const P2 = inField[a], Q = inField[b];
+      const gx = P2.plane[0] - Q.plane[0], gy = P2.plane[1] - Q.plane[1], c = P2.plane[2] - Q.plane[2];
+      const l = gx * gx + gy * gy;
+      if (l < 1e-20) continue;
+      const ox = -gx * c / l, oy = -gy * c / l, n = Math.sqrt(l), dx = -gy / n, dy = gx / n;
+      const u = within(P2.p, ox, oy, dx, dy);
+      const v = u && within(Q.p, ox, oy, dx, dy);
+      if (v) add(ox, oy, dx, dy, Math.max(u[0], v[0]), Math.min(u[1], v[1]));
+    }
+  const { points, regions: found } = regions(lines2);
+  const MIDDLE = -1, FIRST = 0, OTHER = 1, INSIDE = 2;
+  const where = points.map(([x, y]) => {
+    if (!turns) return INSIDE;
+    if (Math.hypot(x, y) < TOUCH) return MIDDLE;
+    if (Math.abs(y) < TOUCH) return FIRST;
+    return Math.abs(ux * y - uy * x) < TOUCH ? OTHER : INSIDE;
+  });
+  const names = Math.max(1, 2 * turns);
+  const total = names * points.length + 1;
+  const nameOf = (v, mirrored, t) => {
+    if (where[v] === MIDDLE) return 0;
+    if (!turns) return v + 1;
+    if (mirrored && where[v] === FIRST) mirrored = false;
+    if (mirrored && where[v] === OTHER) {
+      mirrored = false;
+      t -= 1;
+    }
+    return 1 + v * names + 2 * ((t % turns + turns) % turns) + (mirrored ? 1 : 0);
+  };
+  const place = (v, mirrored, t) => {
+    const [x, y] = points[v];
+    return turns ? copyOf(x, y, mirrored, t, turns) : [x, y];
+  };
+  const layers = Array.from({ length: DEPTH }, () => /* @__PURE__ */ new Map());
+  const flat = new Float64Array(inField.length * 12);
+  inField.forEach(({ p, plane }, i) => {
+    const way = Math.sign(turnOf(p[0], p[1], p[2][0], p[2][1]));
+    for (let e = 0; e < 3; e++) {
+      const a = p[e], b = p[(e + 1) % 3];
+      const nx = -way * (b[1] - a[1]), ny = way * (b[0] - a[0]);
+      flat.set([nx, ny, -(nx * a[0] + ny * a[1])], i * 12 + e * 3);
+    }
+    flat.set(plane, i * 12 + 9);
+  });
+  for (const { loop, x, y } of found) {
+    const here = [];
+    for (let i = 0, o = 0; o < flat.length; i++, o += 12) {
+      if (flat[o] * x + flat[o + 1] * y + flat[o + 2] <= 0) continue;
+      if (flat[o + 3] * x + flat[o + 4] * y + flat[o + 5] <= 0) continue;
+      if (flat[o + 6] * x + flat[o + 7] * y + flat[o + 8] <= 0) continue;
+      here.push([flat[o + 9] * x + flat[o + 10] * y + flat[o + 11], i]);
+    }
+    here.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    here.slice(0, DEPTH).forEach(([, i], depth) => {
+      const { family, t: turn, mirrored } = inField[i];
+      let edges = layers[depth].get(family);
+      if (!edges) layers[depth].set(family, edges = /* @__PURE__ */ new Map());
+      const t = mirrored ? turn : -turn;
+      for (let e = 0; e < loop.length; e++) {
+        let a = loop[e], b = loop[(e + 1) % loop.length];
+        if (mirrored) [a, b] = [b, a];
+        const A = nameOf(a, mirrored, t), B = nameOf(b, mirrored, t);
+        const back = edges.get(B * total + A);
+        if (back) {
+          if (!--back.times) edges.delete(B * total + A);
+          continue;
+        }
+        const same = edges.get(A * total + B);
+        if (same) same.times++;
+        else edges.set(A * total + B, { A, B, times: 1, v: a, mirrored, t });
+      }
+    });
+  }
+  const out = [];
+  for (let depth = DEPTH - 1; depth >= 0; depth--)
+    for (const [family, edges] of layers[depth]) {
+      const from = /* @__PURE__ */ new Map();
+      for (const e of edges.values()) {
+        if (!from.has(e.A)) from.set(e.A, []);
+        for (let n = 0; n < e.times; n++) from.get(e.A).push(e);
+      }
+      const loops = [];
+      for (const list of from.values())
+        while (list.length) {
+          const loop = [];
+          for (let e = list.pop(); e; e = from.get(e.B)?.pop()) loop.push(place(e.v, e.mirrored, e.t));
+          const corners = cornersOf(loop);
+          if (corners.length > 2) loops.push(corners);
+        }
+      if (loops.length) out.push([family, loops]);
+    }
+  return out;
+}
+var DRAWN = /* @__PURE__ */ new WeakMap();
+function drawnShapes({ shapes, fold }) {
+  if (!fold) return shapes;
+  let out = DRAWN.get(shapes);
+  if (out) return out;
+  const { unit, turns = 0, axis = 0 } = fold;
+  const each = turns ? 2 * turns : 1;
+  const lifted = shapes.filter((s) => s.lift);
+  out = shapes.filter((s) => !s.lift);
+  const c0 = Math.cos(axis) / unit, s0 = Math.sin(axis) / unit;
+  const firsts = lifted.filter((_, i) => i % each === 0).map((s) => s.points.map(([x, y], i) => [x * c0 + y * s0, y * c0 - x * s0, s.lift[i]]));
+  const cx = Math.cos(axis) * unit, sx = Math.sin(axis) * unit;
+  for (const [family, loops] of cutPanels(firsts, turns))
+    for (let k = 0; k < each; k++) {
+      const { colors, points } = lifted[family * each + k];
+      const path = loops.flatMap(
+        (l) => l.map(([x, y], i) => {
+          const [u, v] = turns ? copyOf(x, y, k % 2 === 1, Math.floor(k / 2), turns) : [x, y];
+          return [i ? "L" : "M", u * cx - v * sx, u * sx + v * cx];
+        })
+      );
+      out.push({ colors, points, path });
+    }
+  DRAWN.set(shapes, out);
+  return out;
+}
+
+// ../src/components/Canvas/latticeModes.js
+var TAU3 = Math.PI * 2;
+var at2 = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
+var UP = -Math.PI / 2;
+var lean = (sides, r) => (r() < 0.5 ? 1 : -1) * Math.PI / (sides % 2 ? 4 * sides : 2 * sides);
+var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function crystal({ sides, reach, r }) {
+  const tilt = 0.13 + r() * 0.17, turn = r() * TAU3, far = 10;
+  const ct = Math.cos(tilt), st = Math.sin(tilt), c = Math.cos(turn), s = Math.sin(turn);
+  const see = ([x, y, z]) => {
+    const u = x * c + y * s, v = y * c - x * s;
+    const w = 1 / (far - (v * st + z * ct));
+    const px = u * far * w, py = (v * ct - z * st) * far * w;
+    return [px * c - py * s, px * s + py * c, 100 * w];
+  };
+  const long = Math.max(reach, 0.8) * 1.15;
+  const lying = sides > 9 ? [90, 48] : sides > 7 ? [90, 58, 26] : [90, 62, 38, 16];
+  const lengths = sides > 9 ? [1, 0.7] : [1, 0.8, 0.62, 0.5];
+  const deal = Array.from({ length: lying.length * sides }, () => r());
+  const rank = deal.map((v) => deal.filter((w) => w < v).length / deal.length);
+  const panels = [];
+  lying.forEach((degrees, tier) => {
+    const polar = degrees * Math.PI / 180;
+    const length = long * lengths[tier] * (0.85 + 0.35 * r());
+    const widest = 0.3 + 0.25 * r();
+    const wide = (0.75 + 0.4 * r()) * Math.tan(Math.PI / sides) * Math.max(0.55, Math.sin(polar));
+    for (let k = 0; k < sides; k++) {
+      const a = UP + (tier % 2 ? Math.PI / sides : 0) + k * TAU3 / sides;
+      const along = [Math.sin(polar) * Math.cos(a), Math.sin(polar) * Math.sin(a), Math.cos(polar)];
+      const side = [-Math.sin(a), Math.cos(a), 0];
+      const up = cross(side, along).map((v) => -v);
+      const mid = length * widest * (sides % 2 === 0 && k % 2 ? 0.72 : 1);
+      const radius = Math.min(mid * wide, length * 0.3);
+      const middle = [0, 0, 0], tip = along.map((v) => v * length);
+      const left = along.map((v, i) => v * mid - side[i] * radius);
+      const right = along.map((v, i) => v * mid + side[i] * radius);
+      const ridge = along.map((v, i) => v * mid + up[i] * radius * 0.8);
+      const face = (p, q, light) => panels.push({ corners: [p, q, ridge].map(see), light, rank: rank[tier * sides + k] });
+      face(tip, left, 1);
+      face(tip, right, 0);
+      face(middle, left, 0);
+      face(middle, right, 1);
+    }
+  });
+  return { panels };
+}
+function apart(count) {
+  const order = [0];
+  const gap = (i) => Math.min(...order.map((j) => Math.min(Math.abs(i - j), count - Math.abs(i - j))));
+  while (order.length < count) {
+    let best = -1;
+    for (let i = 0; i < count; i++) if (!order.includes(i) && (best < 0 || gap(i) > gap(best))) best = i;
+    order.push(best);
+  }
+  return order;
+}
+function sails({ sides, rings: rings2, reach, r }) {
+  const threads = 4 + rings2;
+  const off = UP + lean(sides, r);
+  const near = reach * 1.12, wide = reach * 1.75;
+  const spans = sides < 5 ? [1] : sides < 7 ? [1, 2] : sides < 10 ? [1, 2, 3] : [1, 3, 4];
+  const sets = spans.map((span) => ({ span, size: near, half: 0 }));
+  sets.push({ span: 1, size: wide, half: 0.5 });
+  if (sides > 4) sets.push({ span: 2, size: wide, half: 0.5 });
+  const turnOf2 = apart(sides);
+  let id = 0;
+  const drawn = sets.map(({ span, size, half }) => {
+    const start = off + half * TAU3 / sides;
+    const before = [Math.sin(start), -Math.cos(start)];
+    const past = before.map((v) => -v);
+    const under = [], over = [];
+    for (let i = 0; i < sides; i++) {
+      const a = start + i * TAU3 / sides, b = a + span * TAU3 / sides;
+      const rank = (turnOf2.indexOf(i) + 0.5) / sides;
+      const strips = [];
+      for (let m = 0; m < threads; m++) {
+        const a0 = at2(size * m / threads, a), a1 = at2(size * (m + 1) / threads, a);
+        const b0 = at2(size * (threads - m) / threads, b), b1 = at2(size * (threads - m - 1) / threads, b);
+        const ux = b0[0] - a0[0], uy = b0[1] - a0[1], vx = b1[0] - a1[0], vy = b1[1] - a1[1];
+        const t = ((a1[0] - a0[0]) * vy - (a1[1] - a0[1]) * vx) / (ux * vy - uy * vx);
+        const knot = [a0[0] + t * ux, a0[1] + t * uy];
+        for (const [p, q] of [[a0, a1], [b0, b1]]) strips.unshift({ corners: [knot, p, q], light: m % 2, rank, id: id++ });
+      }
+      if (i + span > sides) {
+        under.push(...strips.map((strip) => ({ ...strip, cut: past })));
+        over.push(...strips.map((strip) => ({ ...strip, cut: before })));
+      } else over.push(...strips);
+    }
+    return [...under, ...over];
+  });
+  return { panels: drawn.reverse().flat() };
+}
+var DEALS = 60;
+var RINGS = 22;
+var STEPS2 = 8;
+var HOLES = 2.5;
+var BUSY = 5;
+var SHUT = 1.6;
+function kaleidoscope({ sides, rings: rings2, reach, r }) {
+  const families = sides < 6 ? 8 : 6;
+  const levels = Math.max(3, rings2);
+  const spots = [[0, 0]];
+  for (let ring = 1; ring <= levels; ring++)
+    for (let k = 0; k < sides; k++) spots.push(at2(reach * ring / levels, UP + (k + ring % 2 / 2) * TAU3 / sides));
+  const pick = () => spots[Math.floor(r() * spots.length)];
+  const copies = ({ corners, height }) => {
+    const out = [];
+    for (let k = 0; k < sides; k++)
+      for (const m of [1, -1]) {
+        const a = k * TAU3 / sides, c2 = Math.cos(a), s2 = Math.sin(a);
+        out.push(corners.map((q) => [q[0] * m * c2 - q[1] * s2, q[0] * m * s2 + q[1] * c2, height(q)]));
+      }
+    return out;
+  };
+  const each = 2 * sides;
+  const see = Math.min(reach, 2);
+  const points = [];
+  for (let i = 0; i < RINGS; i++)
+    for (let j = 0; j < STEPS2; j++)
+      points.push(at2(see * (i + 0.41) / RINGS, UP + Math.PI / sides * ((j + 0.45) / STEPS2)));
+  const inner = points.length * 0.6;
+  let best = null, top = -Infinity;
+  for (let deal = 0; deal < DEALS; deal++) {
+    const figure = [];
+    for (let n = 0; n < families; n++)
+      for (let guard = 0; guard < 200; guard++) {
+        const corners = [pick(), pick(), pick()];
+        const long = Math.max(...corners.map((p2, i) => Math.hypot(p2[0] - corners[(i + 1) % 3][0], p2[1] - corners[(i + 1) % 3][1])));
+        const [p, q, o] = corners;
+        const area = Math.abs((q[0] - p[0]) * (o[1] - p[1]) - (q[1] - p[1]) * (o[0] - p[0])) / 2;
+        const out = corners.map((v) => Math.hypot(...v));
+        if (area < 0.09 * long * long || area < 0.035 * reach * reach || Math.max(...out) - Math.min(...out) < 0.45 * reach) continue;
+        const gx = (r() - 0.5) * 2.4 / reach, gy = (r() - 0.5) * 2.4 / reach, up = r() * 0.6;
+        figure.push({ corners, height: ([x, y]) => gx * x + gy * y + up });
+        break;
+      }
+    const all = figure.flatMap(copies).map((corners) => ({ corners, plane: planeOf(corners) }));
+    const seen = points.map(([x, y]) => {
+      let front = -1, z = -Infinity;
+      all.forEach(({ corners, plane }, i) => {
+        if (!covers(corners, x, y)) return;
+        const h = plane[0] * x + plane[1] * y + plane[2];
+        if (h > z) {
+          z = h;
+          front = i;
+        }
+      });
+      return front;
+    });
+    const share = /* @__PURE__ */ new Map(), family = /* @__PURE__ */ new Map();
+    let holes = 0, changes = 0, shut = 0;
+    seen.forEach((f, i) => {
+      if (f < 0) holes++;
+      else share.set(f, (share.get(f) || 0) + 1 / seen.length);
+      if (f >= 0 && i < inner) family.set(Math.floor(f / each), (family.get(Math.floor(f / each)) || 0) + 1 / inner);
+      if (i % STEPS2 && seen[i - 1] !== f) changes++;
+      if (i >= STEPS2 && seen[i - STEPS2] !== f) changes++;
+    });
+    for (let i = 1; i + 3 < RINGS; i++) {
+      let stop = 0;
+      for (let j = 0; j < STEPS2; j++)
+        if (Math.floor(seen[i * STEPS2 + j] / each) !== Math.floor(seen[(i + 2) * STEPS2 + j] / each)) stop++;
+      shut = Math.max(shut, stop / STEPS2);
+    }
+    let spread2 = 0, most = 0;
+    for (const v of share.values()) {
+      spread2 -= v * Math.log(v);
+      most = Math.max(most, v);
+    }
+    const score = spread2 - HOLES * holes / seen.length - BUSY * changes / (2 * seen.length) - SHUT * Math.max(0, shut - 0.5) / 0.5 - (most > 0.28 ? 1 : 0) - // one panel with most of the picture
+    3 * Math.max(0, Math.max(0, ...family.values()) - 0.42);
+    if (score > top + 1e-6) {
+      top = score;
+      best = figure;
+    }
+  }
+  const covered = best.map((f) => {
+    const all = copies(f);
+    return points.map(([x, y]) => all.some((t) => covers(t, x, y)));
+  });
+  const order = [];
+  const had = points.map(() => false);
+  while (order.length < best.length) {
+    const adds = covered.map((list, n) => order.includes(n) ? -1 : list.filter((v, i) => v && !had[i]).length);
+    const next = adds.indexOf(Math.max(...adds));
+    order.push(next);
+    covered[next].forEach((v, i) => {
+      if (v) had[i] = true;
+    });
+  }
+  const axis = lean(sides, r), c = Math.cos(axis), s = Math.sin(axis);
+  const panels = [];
+  best.forEach(
+    (f, n) => copies(f).forEach(
+      (corners, i) => panels.push({
+        corners: corners.map(([x, y, z]) => [x * c - y * s, x * s + y * c, z]),
+        light: (i + n) % 2,
+        rank: order.indexOf(n) / best.length
+      })
+    )
+  );
+  return { panels, turns: sides, axis };
+}
+var MODES = { crystal, sails, kaleidoscope };
+var latticeFigure = (mode, figure) => MODES[mode](figure);
+
 // ../src/components/Canvas/GenerateGeometricShape.js
 var SPREAD_MAX_GAIN = 3;
 function cellKey(v) {
@@ -1673,6 +2201,17 @@ function shortArc(c, r, p, q) {
   while (d <= -Math.PI) d += Math.PI * 2;
   while (d > Math.PI) d -= Math.PI * 2;
   return ["A", c[0], c[1], r, a0, a0 + d, d < 0];
+}
+function cutTriangle(points, [nx, ny]) {
+  const side = points.map(([x, y]) => x * nx + y * ny).map((v) => Math.abs(v) < 1e-6 ? 0 : v);
+  if (side.every((v) => v >= 0)) return points;
+  const kept = [];
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % 3], a = side[i], b = side[(i + 1) % 3];
+    if (a >= 0) kept.push(p);
+    if (a * b < 0) kept.push([p[0] + (q[0] - p[0]) * a / (a - b), p[1] + (q[1] - p[1]) * a / (a - b)]);
+  });
+  return kept.length > 2 ? kept : null;
 }
 var SCALE_SKEW = 0.3;
 var STYLE_DOMAIN = 2.5;
@@ -1845,6 +2384,11 @@ var GenerateGeometricShape = class {
       const tri = this.cleanTriple(order, minArea);
       free.push(this.buildShape(tri.map((k) => this.points[k])));
     }
+    if (g.symmetryMode !== "original") {
+      config.shapes = free;
+      if (g.coherence > 0) this.addFigure(config, g, half * geometryScale, reach / geometryScale, nudge);
+      return config;
+    }
     let cells = [];
     if (g.coherence > 0) {
       const orbits = this.latticeOrbits();
@@ -1857,6 +2401,53 @@ var GenerateGeometricShape = class {
     }
     config.shapes = free.concat(cells.map((c) => this.buildShape(c.map((k) => this.points[k]))));
     return config;
+  }
+  // THE SYMMETRY MODES (2026-12-27): Crystal, Sails or Kaleidoscope in place of the web above -- see
+  // latticeModes.js. Gated on `settings.geometry.symmetryMode`, which no design saved before then carries,
+  // so every saved Lattice keeps its web. The free picks are the web's own, so Symmetry 0 is the same
+  // picture in every mode.
+  //   Symmetry -> how much of the figure is in, always in the same order, each panel with the same colours:
+  //               what is there stays as more arrives.
+  //   Amount   -> thins it the same way.
+  // `half` is half the frame's short edge and `reach` how far out the figure goes, in halves.
+  addFigure(config, g, half, reach, nudge) {
+    const name = `${nudge}-${g.symmetryMode}`;
+    const { panels, turns, axis } = latticeFigure(g.symmetryMode, {
+      sides: this.shapeVertices,
+      rings: this.shapeDepth,
+      reach,
+      r: makeRng(name)
+    });
+    this.rng = makeRng(`${name}-colors`);
+    const colors = panels.map(() => null);
+    const lit = panels.map((p, i) => ({ id: p.id ?? i, light: p.light })).sort((a, b) => a.id - b.id);
+    for (const { id, light } of lit) if (!colors[id]) colors[id] = this.litColors(light);
+    const shown = g.coherence * g.density + 1e-9;
+    panels.forEach((panel, i) => {
+      if (panel.rank > shown) return;
+      const points = panel.corners.map(([x, y]) => [y * half, -x * half]);
+      const shape = { colors: colors[panel.id ?? i], points };
+      if (turns !== void 0 || panel.corners[0].length > 2) shape.lift = panel.corners.map((c) => c[2]);
+      if (panel.cut) {
+        const cut = [panel.cut[1], -panel.cut[0]];
+        const left = cutTriangle(points, cut);
+        if (!left) return;
+        if (left !== points) {
+          shape.cut = cut;
+          shape.path = left.map(([x, y], n) => [n ? "L" : "M", x, y]);
+        }
+      }
+      config.shapes.push(shape);
+    });
+    if (config.shapes.some((s) => s.lift)) config.fold = { unit: half, turns, axis };
+  }
+  // Three colours for a panel lit from its point (light 1) or away from it (0). One in four is left as dealt.
+  litColors(light) {
+    const { colors } = this.buildShape([null, null, null]);
+    const three = colors.slice(0, 3);
+    if (this.rng() <= 0.25) return three;
+    const by = three.map((c) => [c, tinycolor2(c).getLuminance()]).sort((a, b) => a[1] - b[1]).map((p) => p[0]);
+    return light > 0.5 ? by.reverse() : by;
   }
   // MOSAIC STYLE (2026-11-20, Aaron; from the 11/19 lab's "isometric mosaic"). An equilateral
   // triangle grid at two scales -- coarse cells, and a fine grid a third their size whose
@@ -1981,7 +2572,7 @@ var GenerateGeometricShape = class {
     const SIX = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
     for (const layer of layers) {
       const { R, fill } = layer;
-      const at2 = (a, b) => {
+      const at3 = (a, b) => {
         const x = (a + b / 2) * R;
         const y = b * Math.sqrt(3) / 2 * R;
         return turned ? [-y, x] : [x, y];
@@ -2014,12 +2605,12 @@ var GenerateGeometricShape = class {
       const h = R * Math.sqrt(3) / 2;
       const petals = (list, out) => {
         for (const { a, b } of list) {
-          const A = at2(a, b);
+          const A = at3(a, b);
           for (const [da, db] of SIX) {
             const pair = [`${a},${b}`, `${a + da},${b + db}`].sort().join("|");
             if (done.has(pair)) continue;
             done.add(pair);
-            const B = at2(a + da, b + db);
+            const B = at3(a + da, b + db);
             const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
             const px = -(B[1] - A[1]) / R;
             const py = (B[0] - A[0]) / R;
@@ -2266,11 +2857,11 @@ var GenerateGeometricShape = class {
                 (c) => tinycolor2(c).spin((hue() * 2 - 1) * drift).toHexString()
               );
             }
-            const at2 = (pt) => {
+            const at3 = (pt) => {
               const [x, y] = apply(M, pt);
               return turned ? [-y * R, x * R] : [x * R, y * R];
             };
-            const A = at2(P2), B = at2(Q), P1 = at2(T1), Mid = at2(M0), P22 = at2(T2);
+            const A = at3(P2), B = at3(Q), P1 = at3(T1), Mid = at3(M0), P22 = at3(T2);
             out.push({
               colors: own2,
               points: [P1, Mid, P22],
@@ -2301,7 +2892,7 @@ var GenerateGeometricShape = class {
   buildGolden(width, height, scale, short, g) {
     const r = this.rng;
     const PHI = (1 + Math.sqrt(5)) / 2;
-    const STEPS2 = 11;
+    const STEPS3 = 11;
     const arms2 = g.coherence < 0.15 ? 1 : 1 + Math.ceil(g.coherence * 3);
     const dir = r() < 0.5 ? 1 : -1;
     const a0 = r() * Math.PI * 2;
@@ -2311,7 +2902,7 @@ var GenerateGeometricShape = class {
     const arcs = [];
     let C = [0, 0];
     let th = 0;
-    for (let k = 0; k < STEPS2; k++) {
+    for (let k = 0; k < STEPS3; k++) {
       const a = size0 / Math.pow(PHI, k);
       arcs.push([C, a, th]);
       const next = size0 / Math.pow(PHI, k + 1);
@@ -2333,20 +2924,20 @@ var GenerateGeometricShape = class {
         const c = T(Ck);
         const s0 = th0 + turn;
         const s1 = s0 + dir * Math.PI / 2;
-        const at2 = (rad, ang) => [c[0] + rad * Math.cos(ang), c[1] + rad * Math.sin(ang)];
+        const at3 = (rad, ang) => [c[0] + rad * Math.cos(ang), c[1] + rad * Math.sin(ang)];
         if (keepWedge) {
-          const shape = this.buildShape([at2(a, s0), c, at2(a, s1)]);
-          shape.path = [["M", c[0], c[1]], ["L", ...at2(a, s0)], ["A", c[0], c[1], a, s0, s1, dir < 0]];
+          const shape = this.buildShape([at3(a, s0), c, at3(a, s1)]);
+          shape.path = [["M", c[0], c[1]], ["L", ...at3(a, s0)], ["A", c[0], c[1], a, s0, s1, dir < 0]];
           shape.curve = { discs: [[c, a]], sector: [s0, s1] };
           shapes.push(shape);
         }
         if (keepBand) {
           const mid = (s0 + s1) / 2;
-          const shape = this.buildShape([c, at2(a * 0.8, mid), at2(a, mid)]);
+          const shape = this.buildShape([c, at3(a * 0.8, mid), at3(a, mid)]);
           shape.path = [
-            ["M", ...at2(a, s0)],
+            ["M", ...at3(a, s0)],
             ["A", c[0], c[1], a, s0, s1, dir < 0],
-            ["L", ...at2(a * 0.62, s1)],
+            ["L", ...at3(a * 0.62, s1)],
             ["A", c[0], c[1], a * 0.62, s1, s0, dir > 0]
           ];
           shape.curve = { discs: [[c, a]], hole: [c, a * 0.62], sector: [s0, s1] };
@@ -3877,7 +4468,7 @@ function StarField(config) {
 }
 
 // ../src/render/shapePath.js
-var TAU3 = Math.PI * 2;
+var TAU4 = Math.PI * 2;
 var MAX_STEP = Math.PI / 64;
 function drawShapePath(graphics, shape) {
   for (const op of shape.path) {
@@ -3928,13 +4519,14 @@ function buildStage(config) {
   canvas.height = config.height;
   let stage = new window.createjs.Stage(canvas);
   stage.enableDOMEvents(false);
+  const shapes = drawnShapes(config);
   if (config.legLayout === "single") {
-    addContainer(stage, config.shapes, { x: config.width / 4, y: config.height / 2 });
+    addContainer(stage, shapes, { x: config.width / 4, y: config.height / 2 });
   } else if (config.legLayout === "mirror") {
-    addContainer(stage, config.shapes, { x: config.width / 4, y: config.height / 2 });
-    addContainer(stage, config.shapes, { x: config.width * 3 / 4, y: config.height / 2, flip: true });
+    addContainer(stage, shapes, { x: config.width / 4, y: config.height / 2 });
+    addContainer(stage, shapes, { x: config.width * 3 / 4, y: config.height / 2, flip: true });
   } else {
-    addContainer(stage, config.shapes, { x: config.width / 2, y: config.height / 2 });
+    addContainer(stage, shapes, { x: config.width / 2, y: config.height / 2 });
   }
   return { canvas, stage };
 }

@@ -26,6 +26,9 @@ import {
   STUDIO_DEFAULT_GEOMETRY_STYLE,
   STUDIO_DEFAULT_GEOMETRY_FINISH,
   STUDIO_DEFAULT_STAR_TYPE,
+  STUDIO_DEFAULT_SYMMETRY,
+  STUDIO_DEFAULT_SYMMETRY_MODE,
+  SYMMETRY_MODES,
   FINISHES,
   NEBULA_AMOUNTS,
   getGeometrySettings
@@ -88,7 +91,7 @@ function clampInt(value, min, max, fallback) {
 // Clamp ranges mirror the sliders in DisplayCanvas's Geometry tab exactly, so a restored
 // value can always be represented by the control that produced it -- a stored value outside
 // a slider's range would show a thumb pinned at an end while rendering something else.
-function sanitizeGeometry(geometry, randomDefaults = true, shapesAlways = true) {
+function sanitizeGeometry(geometry, randomDefaults = true, shapesAlways = true, symmetryDealt = true) {
   if (!geometry || typeof geometry !== 'object') return null;
   const d = DEFAULT_GEOMETRY_SETTINGS;
   const pointsMin = clampInt(geometry.pointsMin, 3, 12, d.pointsMin);
@@ -105,7 +108,17 @@ function sanitizeGeometry(geometry, randomDefaults = true, shapesAlways = true) 
     // The dual slider's own invariant: the two thumbs may meet but never cross.
     pointsMin: Math.min(pointsMin, pointsMax),
     pointsMax: Math.max(pointsMin, pointsMax),
-    coherence: clampNumber(geometry.coherence, 0, 1, d.coherence),
+    // Dealt per piece until it is moved. Every entry holds a number, whether or not anyone moved the
+    // slider, so a 0 in one written before it was dealt (2026-12-27) is the old default, not a choice.
+    coherence:
+      geometry.coherence === 0 && !symmetryDealt
+        ? STUDIO_DEFAULT_SYMMETRY
+        : typeof geometry.coherence === 'number'
+          ? clampNumber(geometry.coherence, 0, 1, d.coherence)
+          : STUDIO_DEFAULT_SYMMETRY,
+    symmetryMode: ['random', ...SYMMETRY_MODES].includes(geometry.symmetryMode)
+      ? geometry.symmetryMode
+      : STUDIO_DEFAULT_SYMMETRY_MODE,
     size: clampNumber(geometry.size, 0, 1, d.size),
     // Falls back to the STUDIO default rather than the resolution one, like chance above --
     // this key is newer than the stored entries it has to read, so an absent value here means
@@ -178,7 +191,8 @@ export function readDesignPrefs() {
   const geometry = sanitizeGeometry(
     stored.settings?.geometry,
     stored.randomDefaults === 1,
-    stored.shapesAlways === 1
+    stored.shapesAlways === 1,
+    stored.symmetryDealt === 1
   );
   return { colors, settings: geometry ? { geometry } : undefined };
 }
@@ -197,7 +211,9 @@ export function writeDesignPrefs({ colors, settings }) {
     // Written since Style defaulted to Random: a 'lattice' here was chosen (see sanitizeGeometry).
     randomDefaults: 1,
     // Written since every new piece has shapes: a chance of 0.9 here was chosen.
-    shapesAlways: 1
+    shapesAlways: 1,
+    // Written since Symmetry is dealt: a 0 here was chosen.
+    symmetryDealt: 1
   });
 }
 

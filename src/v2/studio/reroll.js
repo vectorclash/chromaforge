@@ -2,7 +2,7 @@
 // reroll all the individual parts"). Shared by the studio's tabs and the homepage's layers. Every
 // other layer keeps its place because a design's layers draw from separate random streams.
 import tinycolor from 'tinycolor2';
-import { GEOMETRY_STYLES } from '../../render/designSettings';
+import { GEOMETRY_STYLES, SYMMETRY_MODES } from '../../render/designSettings';
 import { randomSeed } from '../../render/prng';
 import { nebulaLook, starLook } from '../../render/shuffleDesign';
 import { readySeed } from './seeds';
@@ -20,6 +20,7 @@ export const REROLL = {
     return {
       shapeSeed: randomSeed(),
       style: pickOf(GEOMETRY_STYLES),
+      symmetryMode: pickOf(SYMMETRY_MODES.filter(m => m !== 'original')),
       coherence: near(0, 1),
       density: near(0.4, 1),
       pointsMin,

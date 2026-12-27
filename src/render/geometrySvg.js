@@ -1,4 +1,5 @@
 import { shapeOutline, shapePathData } from './shapePath';
+import { drawnShapes } from './foldShapes';
 
 // The geometry layer as an SVG document: the same triangles GeometricShape.js draws, as
 // vectors, so the layer can be taken into a design tool, cut on a plotter or printed at any
@@ -88,7 +89,7 @@ export function geometrySvg(config, options = {}) {
   const { title } = options;
   if (!config || !Array.isArray(config.shapes))
     throw new Error('This design has no geometry layer.');
-  const { shapes } = config;
+  const shapes = drawnShapes(config);
 
   const defs = [];
   const paths = [];

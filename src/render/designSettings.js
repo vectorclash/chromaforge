@@ -149,6 +149,11 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   // stored Flower design keeps its figure; new studio work gets it on
   // (STUDIO_DEFAULT_GEOMETRY_BLOOM). Means nothing to the other styles.
   bloom: false,
+  // Lattice: what Symmetry builds toward (Canvas/latticeModes.js, 2026-12-27) -- 'crystal', 'sails',
+  // 'kaleidoscope', or 'original', the web of panels every Lattice saved before then has. Part of a
+  // design's identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
+  // Means nothing to the other styles.
+  symmetryMode: 'original',
   // The FINISH (2026-12-08): a last gradient pass over the whole piece, built from the design's own
   // palette -- see FINISHES below and generateArtwork's finish block, which replaced the old
   // overlay layer. 'legacy' is what every design saved before it means: its finish follows the old
@@ -304,6 +309,12 @@ export const STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 // probably never going to touch the studio, and it would be nice for people to get those options").
 export const STUDIO_DEFAULT_GEOMETRY_STYLE = 'random';
 export const STUDIO_DEFAULT_GEOMETRY_FINISH = 'random';
+// New Lattice work picks its symmetry mode per design, and how much of it there is (2026-12-27). Until then
+// every new piece had Symmetry 0, so Generate never showed what the slider could do. The other styles still
+// start at 0: a dealt Symmetry is only ever Lattice's.
+export const STUDIO_DEFAULT_SYMMETRY_MODE = 'random';
+/** @type {any} a number, or 'random' */
+export const STUDIO_DEFAULT_SYMMETRY = 'random';
 // New work has the layered stars (2026-12-10, Aaron: "I don't think we need to hold on to classic").
 // Since 2026-12-11 every stored design has them too (DEFAULT_GEOMETRY_SETTINGS.starType).
 export const STUDIO_DEFAULT_STAR_TYPE = 'hubble';
@@ -319,7 +330,9 @@ export const STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   spread: STUDIO_DEFAULT_GEOMETRY_SPREAD,
   starsOnTop: STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP,
   outerRing: STUDIO_DEFAULT_GEOMETRY_OUTER_RING,
-  bloom: STUDIO_DEFAULT_GEOMETRY_BLOOM
+  bloom: STUDIO_DEFAULT_GEOMETRY_BLOOM,
+  symmetryMode: STUDIO_DEFAULT_SYMMETRY_MODE,
+  coherence: STUDIO_DEFAULT_SYMMETRY
 };
 
 // The geometry styles a design can have, in the studio selector's order.
@@ -343,6 +356,37 @@ export function pickStyle(u) {
   return GEOMETRY_STYLES[0];
 }
 
+// Lattice's symmetry modes, in the selector's order, and how often Random lands on each. The original is
+// never dealt: it is there for the pieces that have it (see latticeModes.js for how these were picked).
+export const SYMMETRY_MODES = ['crystal', 'sails', 'kaleidoscope', 'original'];
+export const SYMMETRY_MODE_WEIGHTS = { crystal: 0.4, sails: 0.4, kaleidoscope: 0.2, original: 0 };
+// How often a new Lattice piece is loose (Symmetry 0), and where the others land. With a mode chosen by
+// hand none is: whoever picks Crystal wants to see one.
+export const LOOSE_CHANCE = 0.25;
+export const DEALT_SYMMETRY = [0.7, 1];
+
+/** What a design's shapes are called: the style, or the mode of a Lattice whose symmetry shows. */
+export function figureOf({ style, coherence, symmetryMode }) {
+  return style === 'lattice' && coherence > 0 && symmetryMode !== 'original' ? symmetryMode : style;
+}
+
+function pickMode(u) {
+  let acc = 0;
+  for (const mode of SYMMETRY_MODES) {
+    acc += SYMMETRY_MODE_WEIGHTS[mode];
+    if (u < acc) return mode;
+  }
+  return SYMMETRY_MODES[0];
+}
+
+function dealSymmetry(seed, { style, model, symmetryMode }) {
+  if (style !== 'lattice' || model !== 'lattice') return 0;
+  const r = makeRng(`${seed}-symmetry`);
+  const loose = r() < LOOSE_CHANCE && symmetryMode === 'random';
+  const [lo, hi] = DEALT_SYMMETRY;
+  return loose ? 0 : Math.round((lo + (hi - lo) * r()) * 100) / 100;
+}
+
 const pickOne = (list, u) => list[Math.min(list.length - 1, Math.floor(u * list.length))];
 
 // The selector's "Random" (2026-11-20): the style is picked per design, from the design's own
@@ -360,9 +404,14 @@ const pickOne = (list, u) => list[Math.min(list.length - 1, Math.floor(u * list.
 // stream, never stored). Every caller that needs one resolved needs both, so it is one function.
 export function resolveGeometryStyle(seed, settings) {
   const g = settings?.geometry;
-  if (![g?.style, g?.finish, g?.starType, g?.starStyle, g?.nebulaShape, g?.nebulaStyle].includes('random')) return settings;
+  if (
+    ![g?.style, g?.symmetryMode, g?.coherence, g?.finish, g?.starType, g?.starStyle, g?.nebulaShape, g?.nebulaStyle].includes('random')
+  )
+    return settings;
   const geometry = { ...g };
   if (g.style === 'random') geometry.style = pickStyle(makeRng(`${seed}-style`)());
+  if (g.coherence === 'random') geometry.coherence = dealSymmetry(seed, geometry);
+  if (g.symmetryMode === 'random') geometry.symmetryMode = pickMode(makeRng(`${seed}-symmetry-mode`)());
   if (g.finish === 'random') geometry.finish = randomFinish(seed);
   if (g.starType === 'random') geometry.starType = pickOne(TELESCOPES, makeRng(`${seed}-star-type`)());
   if (g.starStyle === 'random') geometry.starStyle = pickOne(STAR_STYLES, makeRng(`${seed}-star-style`)());
@@ -450,6 +499,8 @@ export function getStudioGeometrySettings(settings) {
   if (settings?.geometry?.outerRing === undefined) resolved.outerRing = STUDIO_DEFAULT_GEOMETRY_OUTER_RING;
   if (settings?.geometry?.bloom === undefined) resolved.bloom = STUDIO_DEFAULT_GEOMETRY_BLOOM;
   if (settings?.geometry?.style === undefined) resolved.style = STUDIO_DEFAULT_GEOMETRY_STYLE;
+  if (settings?.geometry?.symmetryMode === undefined) resolved.symmetryMode = STUDIO_DEFAULT_SYMMETRY_MODE;
+  if (settings?.geometry?.coherence === undefined) resolved.coherence = STUDIO_DEFAULT_SYMMETRY;
   // 'legacy' means "follow the old overlay roll", which only a stored design can mean; new work
   // starts on Random.
   const finish = settings?.geometry?.finish;

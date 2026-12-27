@@ -10,6 +10,7 @@ import {
   FINISHES,
   GEOMETRY_STYLES,
   NEBULA_AMOUNTS,
+  SYMMETRY_MODES,
   isSameDesign
 } from '../../render/designSettings';
 import { NEBULA_PIXELS_LITE } from '../../render/nebula';
@@ -37,13 +38,15 @@ const FINISH_NAMES = {
 
 // A slider on one setting, or on the two ends of a range (`keys`)
 /** @param {any} props */
-function Setting({ s, keys, ...rest }) {
+function Setting({ s, keys, dealt, ...rest }) {
   const list = [].concat(keys);
+  // Dealt per piece until it is moved: `dealt` is what this one got
+  const now = k => (s.panel.geo[k] === 'random' ? dealt : s.panel.geo[k]);
   const patch = v => (list.length > 1 ? { [list[0]]: v[0], [list[1]]: v[1] } : { [list[0]]: v });
   return (
     <Slide
       {...rest}
-      value={list.length > 1 ? list.map(k => s.panel.geo[k]) : s.panel.geo[list[0]]}
+      value={list.length > 1 ? list.map(now) : now(list[0])}
       onDrag={v => s.plot(patch(v))}
       onCommit={v => s.edit(patch(v))}
       onRelease={s.dropPlot}
@@ -284,7 +287,29 @@ export function ShapePanel({ s }) {
         options={[...named(GEOMETRY_STYLES), RANDOM]}
         onPick={style => s.edit({ style })}
       />
-      <Setting s={s} label="Symmetry" keys="coherence" min={0} max={1} steps={100} format={pct} />
+      <Grow>
+        {s.facts.style === 'Lattice' && (
+          <Choice
+            label="Symmetry mode"
+            value={geo.symmetryMode}
+            options={[...named(SYMMETRY_MODES), RANDOM]}
+            // At 0 every mode is the same loose shapes, so picking one there brings some symmetry with it
+            onPick={symmetryMode =>
+              s.edit({ symmetryMode, ...(geo.coherence === 0 ? { coherence: 'random' } : null) })
+            }
+          />
+        )}
+      </Grow>
+      <Setting
+        s={s}
+        label="Symmetry"
+        keys="coherence"
+        dealt={s.facts.symmetry / 100}
+        min={0}
+        max={1}
+        steps={100}
+        format={pct}
+      />
       <Setting s={s} label="Amount" keys="density" min={0.1} max={1} steps={100} format={pct} />
       <Setting
         s={s}

@@ -97,6 +97,7 @@ const LIMIT = MOBILE ? { duration: 30, fps: [24, 30] } : { duration: 60, fps: [2
 
 const LATTICE = [
   'style',
+  'symmetryMode',
   'coherence',
   'density',
   'scaleMin',
@@ -624,7 +625,7 @@ function Studio({ first }) {
       'Shapes',
       f.shapes ? (
         <>
-          <Count value={f.shapes} /> in {f.style}
+          <Count value={f.shapes} /> in {f.figure}
         </>
       ) : (
         'None'

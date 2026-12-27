@@ -115,7 +115,7 @@ function Side(props) {
     // name, what it says, its picture, and what it says where there is hardly room
     [
       'Shapes',
-      f.shapes ? `${f.shapes} in ${f.style}` : 'None',
+      f.shapes ? `${f.shapes} in ${f.figure}` : 'None',
       <Blueprint key="b" cfg={f.cfg} />,
       f.shapes || 'None'
     ],

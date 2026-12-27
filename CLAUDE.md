@@ -61,6 +61,10 @@ Vite + React, static, on Hostinger (LiteSpeed). Supabase (Postgres, Auth, Storag
   purpose. Shader noise goes through loops, or Windows takes half a minute to compile it.
 - Lattice is the original style: Mosaic is never dealt more often than it. New pieces: 40% curated palettes, always shapes and
   a nebula, never two colors.
+- **Only Lattice has symmetry modes** (`geometry.symmetryMode`; `latticeModes.js`): the seed deals Crystal 40, Sails 40,
+  Kaleidoscope 20, and 1 piece in 4 stays loose at Symmetry 0, the rest 70-100. An absent key is Original, which saved pieces
+  have and new ones never get unasked. Crystal and Kaleidoscope panels have heights and pass through each other: `foldShapes.js`
+  cuts them for the picture and the SVG, the flight sorts them per pixel (`FOLDED`).
 - Every shapes/stars/nebula reroll is its own seed, saved with the piece.
 - 3D: only the camera moves, one lens, one depth warp, one haze; the loop closes exactly. `exact: true` for files. Free every
   WebGL context with `dispose()` and `forceContextLoss()`.

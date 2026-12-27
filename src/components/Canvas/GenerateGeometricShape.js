@@ -7,6 +7,7 @@ import {
   REFERENCE_ELEMENT_SIZE_SCALE
 } from '../../render/scale';
 import { getGeometrySettings } from '../../render/designSettings';
+import { latticeFigure } from './latticeModes';
 
 // How much further than the original generator the top of the Spread slider reaches. Set by
 // eye from rendered sheets at the real studio resolution, not from the arithmetic -- see
@@ -36,6 +37,21 @@ function shortArc(c, r, p, q) {
   while (d <= -Math.PI) d += Math.PI * 2;
   while (d > Math.PI) d -= Math.PI * 2;
   return ['A', c[0], c[1], r, a0, a0 + d, d < 0];
+}
+
+// What is left of a triangle on one side of a line through the middle (the side n points to), as a list of
+// corners: none, all three, or the piece
+/** @param {number[][]} points @param {number[]} normal */
+function cutTriangle(points, [nx, ny]) {
+  const side = points.map(([x, y]) => x * nx + y * ny).map(v => (Math.abs(v) < 1e-6 ? 0 : v));
+  if (side.every(v => v >= 0)) return points;
+  const kept = [];
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % 3], a = side[i], b = side[(i + 1) % 3];
+    if (a >= 0) kept.push(p);
+    if (a * b < 0) kept.push([p[0] + ((q[0] - p[0]) * a) / (a - b), p[1] + ((q[1] - p[1]) * a) / (a - b)]);
+  });
+  return kept.length > 2 ? kept : null;
 }
 
 // How hard the lattice Scale range leans toward its top (see buildLattice). 1 would be
@@ -486,6 +502,12 @@ export default class GenerateGeometricShape {
       free.push(this.buildShape(tri.map(k => this.points[k])));
     }
 
+    if (g.symmetryMode !== 'original') {
+      config.shapes = free;
+      if (g.coherence > 0) this.addFigure(config, g, half * geometryScale, reach / geometryScale, nudge);
+      return config;
+    }
+
     // Families, chosen whole. Fewer at low Symmetry on a gentle curve, all of them at the top;
     // Shapes thins them too, so a partial web at full Symmetry is still symmetric.
     let cells = [];
@@ -503,6 +525,58 @@ export default class GenerateGeometricShape {
 
     config.shapes = free.concat(cells.map(c => this.buildShape(c.map(k => this.points[k]))));
     return config;
+  }
+
+  // THE SYMMETRY MODES (2026-12-27): Crystal, Sails or Kaleidoscope in place of the web above -- see
+  // latticeModes.js. Gated on `settings.geometry.symmetryMode`, which no design saved before then carries,
+  // so every saved Lattice keeps its web. The free picks are the web's own, so Symmetry 0 is the same
+  // picture in every mode.
+  //   Symmetry -> how much of the figure is in, always in the same order, each panel with the same colours:
+  //               what is there stays as more arrives.
+  //   Amount   -> thins it the same way.
+  // `half` is half the frame's short edge and `reach` how far out the figure goes, in halves.
+  addFigure(config, g, half, reach, nudge) {
+    // Its own streams, named by the draw this design took for its size: the free picks before it take more
+    // or fewer draws as Symmetry moves, and must not re-deal the figure.
+    const name = `${nudge}-${g.symmetryMode}`;
+    const { panels, turns, axis } = latticeFigure(g.symmetryMode, {
+      sides: this.shapeVertices,
+      rings: this.shapeDepth,
+      reach,
+      r: makeRng(name)
+    });
+    this.rng = makeRng(`${name}-colors`);
+    const colors = panels.map(() => null);
+    const lit = panels.map((p, i) => ({ id: p.id ?? i, light: p.light })).sort((a, b) => a.id - b.id);
+    for (const { id, light } of lit) if (!colors[id]) colors[id] = this.litColors(light);
+    const shown = g.coherence * g.density + 1e-9;
+    panels.forEach((panel, i) => {
+      if (panel.rank > shown) return;
+      // The layer is drawn turned a quarter (GeometricShape), so up in the figure is -x here
+      const points = panel.corners.map(([x, y]) => [y * half, -x * half]);
+      const shape = { colors: colors[panel.id ?? i], points };
+      if (turns !== undefined || panel.corners[0].length > 2) shape.lift = panel.corners.map(c => c[2]);
+      if (panel.cut) {
+        const cut = [panel.cut[1], -panel.cut[0]];
+        const left = cutTriangle(points, cut);
+        if (!left) return;
+        if (left !== points) {
+          shape.cut = cut;
+          shape.path = left.map(([x, y], n) => [n ? 'L' : 'M', x, y]);
+        }
+      }
+      config.shapes.push(shape);
+    });
+    if (config.shapes.some(s => s.lift)) config.fold = { unit: half, turns, axis };
+  }
+
+  // Three colours for a panel lit from its point (light 1) or away from it (0). One in four is left as dealt.
+  litColors(light) {
+    const { colors } = this.buildShape([null, null, null]);
+    const three = colors.slice(0, 3);
+    if (this.rng() <= 0.25) return three;
+    const by = three.map(c => [c, tinycolor(c).getLuminance()]).sort((a, b) => a[1] - b[1]).map(p => p[0]);
+    return light > 0.5 ? by.reverse() : by;
   }
 
   // MOSAIC STYLE (2026-11-20, Aaron; from the 11/19 lab's "isometric mosaic"). An equilateral

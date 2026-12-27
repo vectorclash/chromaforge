@@ -1,4 +1,5 @@
 import { drawShapePath, shapeOutline } from '../../render/shapePath';
+import { drawnShapes } from '../../render/foldShapes';
 
 function buildShape(shapeConfig) {
   let fill = new window.createjs.Shape();
@@ -13,8 +14,9 @@ function buildShape(shapeConfig) {
   );
 
   if (shapeConfig.path) {
-    // A curved shape (Flower, Golden): its outline, true arcs; the gradient still runs from
-    // point 0 to point 2. Triangles below are drawn exactly as they always were.
+    // A curved shape (Flower, Golden), or what shows of a panel (Lattice's symmetry modes): its
+    // outline, true arcs; the gradient still runs from point 0 to point 2. Triangles below are
+    // drawn exactly as they always were.
     drawShapePath(fill.graphics, shapeConfig);
   } else {
     fill.graphics.moveTo(shapeConfig.points[0][0], shapeConfig.points[0][1]);
@@ -70,13 +72,14 @@ function buildStage(config) {
   // render-service's shim, where those adds were already no-ops.
   stage.enableDOMEvents(false);
 
+  const shapes = drawnShapes(config);
   if (config.legLayout === 'single') {
-    addContainer(stage, config.shapes, { x: config.width / 4, y: config.height / 2 });
+    addContainer(stage, shapes, { x: config.width / 4, y: config.height / 2 });
   } else if (config.legLayout === 'mirror') {
-    addContainer(stage, config.shapes, { x: config.width / 4, y: config.height / 2 });
-    addContainer(stage, config.shapes, { x: (config.width * 3) / 4, y: config.height / 2, flip: true });
+    addContainer(stage, shapes, { x: config.width / 4, y: config.height / 2 });
+    addContainer(stage, shapes, { x: (config.width * 3) / 4, y: config.height / 2, flip: true });
   } else {
-    addContainer(stage, config.shapes, { x: config.width / 2, y: config.height / 2 });
+    addContainer(stage, shapes, { x: config.width / 2, y: config.height / 2 });
   }
   return { canvas, stage };
 }
@@ -137,9 +140,10 @@ export async function drawGeometryInBatches(config) {
   if (!config || PREPARED.has(config)) return;
   const { canvas, stage } = buildStage(config);
   const all = [];
+  const shapes = drawnShapes(config);
   for (const container of stage.children) {
     for (let i = 0; i < container.children.length; i++) {
-      all.push({ child: container.children[i], area: shapeArea(config.shapes[i], container, config.width, config.height) });
+      all.push({ child: container.children[i], area: shapeArea(shapes[i], container, config.width, config.height) });
     }
   }
   const ctx = canvas.getContext('2d');

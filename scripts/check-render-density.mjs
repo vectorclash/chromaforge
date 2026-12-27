@@ -48,7 +48,10 @@ const LATTICE = ['lattice', 'mosaic', 'flower', 'golden'].flatMap(style => [0, 1
 )))).concat([0, 0.3, 0.5, 0.7, 1].map(coherence => (
   // Flower as a bloom (buildBloom), which new studio work gets: every symmetry group, ring on.
   { geometry:{ present:true, model:'lattice', style:'flower', bloom:true, coherence, outerRing:true } }
-)));
+)), ['crystal', 'sails', 'kaleidoscope'].flatMap(symmetryMode => [0.4, 1].map(coherence => (
+  // Lattice's symmetry modes (latticeModes.js), which new studio work gets.
+  { geometry:{ present:true, model:'lattice', style:'lattice', symmetryMode, coherence } }
+))));
 const SETTINGS = [null, { geometry:{ present:true, coherence:0, spread:0.7 } }, { geometry:{ present:false } }, ...LATTICE];
 
 function counts(seed, settings, w, h) {

@@ -58,8 +58,8 @@ export function shuffleDesign(chosen, rng = Math.random) {
   const pick = list => pickFrom(rng, list);
   const nebula = () => nebulaLook(rng);
 
-  // A big, deep, fully symmetric lattice is hundreds of shapes each larger than the canvas, and took
-  // Chrome up to 8s to draw; the other styles never do.
+  // The Lattice's own modes, never the original: at full Symmetry, big and deep, that is hundreds of shapes
+  // each larger than the canvas, and took Chrome up to 8s to draw.
   const geometry = () => {
     const style = pick(['lattice', 'mosaic', 'flower', 'golden']);
     return {
@@ -67,7 +67,7 @@ export function shuffleDesign(chosen, rng = Math.random) {
       style,
       coherence: pick([0.5, 0.8, 1, 1]),
       ...(style === 'lattice'
-        ? { scaleMin: 0.2, scaleMax: 0.6, ringsMin: 2, ringsMax: 3, pointsMin: 5, pointsMax: 9, density: 0.6 }
+        ? { symmetryMode: 'random', scaleMin: 0.3, scaleMax: 1, density: 1 }
         : { scaleMin: 0.6, scaleMax: 1 })
     };
   };

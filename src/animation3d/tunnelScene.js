@@ -6,6 +6,7 @@ import { generateArtwork } from '../render/generateArtwork';
 import { getGeometrySettings, resolveGeometryStyle } from '../render/designSettings';
 import { nebulaSeedOf } from '../render/nebula';
 import { shapeOutline } from '../render/shapePath';
+import { DEPTH, planeOf } from '../render/foldShapes';
 import GenerateGeometricShape from '../components/Canvas/GenerateGeometricShape';
 import GenerateLargeRadialField from '../components/Canvas/GenerateLargeRadialField';
 import { LOGO_SCREEN_FRACTION, LOGO_OCTAVES, logoAlpha, logoDraw } from '../utils/logoIntro';
@@ -441,6 +442,11 @@ const DATA_WIDTH = 2048; // texel row width of the packed data textures
 //
 // A curved shape (Flower, Golden) becomes ONE item tested as a region (curveItem): cut into
 // triangles, each petal was ~80 thin candidates and the flight dropped frames.
+//
+// A panel with `lift` (Lattice's Crystal and Kaleidoscope) stays one triangle and brings the height
+// of its plane along, so the shader can tell what is in front at each pixel; the flat picture has to
+// cut such panels into pieces instead (render/foldShapes.js). One with `cut` (Sails) stays whole too, and
+// brings the line it is cut along.
 function plateTriangles(config) {
   const tris = [];
   const flip = ([x, y]) => [-y, -x];
@@ -452,9 +458,11 @@ function plateTriangles(config) {
       continue;
     }
     const p = shape.points.slice(0, 3).map(flip);
+    const fold = shape.lift ? planeOf(p.map(([x, y], i) => [x, y, shape.lift[i]])) : null;
+    const cut = shape.cut ? flip(shape.cut) : null;
     const area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]);
     if (Math.abs(area) < 1e-3) continue;
-    tris.push({ p, g, orient: Math.sign(area), colors });
+    tris.push({ p, g, orient: Math.sign(area), colors, fold, cut });
   }
   return tris;
 }
@@ -511,8 +519,10 @@ function curveItem(shape, g, colors, flip) {
 //     2: gradient origin p0.xy, axis d/|d|^2 (so t = dot(q - p0, axis)) -- the ORIGINAL p0
 //        and p2, since GeometricShape.js runs the gradient from point 0 to point 2
 //     3: c0.rgb        4: c1.rgb        5: c2.rgb
+//     A folded panel also has its plane: slope x and y in 1.zw, height at the centre in 3.w. A cut one has
+//     the line it is cut along in 1.zw: the side of the centre that way is there.
 //   cellTex: per plate content, GRID*GRID texels of (listStart, listCount), then the list
-//     entries themselves in 2D draw order, TWO texels each: (a.xy, b.xy), (c.xy, triIndex, 0)
+//     entries themselves in 2D draw order, TWO texels each: (a.xy, b.xy), (c.xy, triIndex, kind)
 //     -- the inside test's data copied inline, so a pixel reads its candidates in one
 //     contiguous run and only touches triTex (colours, gradient) for triangles that hit.
 function packPlateData(contents) {
@@ -543,10 +553,11 @@ function packPlateData(contents) {
         const [p0, p1, p2] = t.p;
         const [a, b, cc] = t.orient > 0 ? [p0, p1, p2] : [p0, p2, p1];
         tri.set([a[0], a[1], b[0], b[1]], o);
-        tri.set([cc[0], cc[1], 0, 0], o + 4);
+        const [x, y] = t.fold || t.cut || [0, 0];
+        tri.set([cc[0], cc[1], x, y], o + 4);
       }
       tri.set([g0[0], g0[1], dx / dd, dy / dd], o + 8);
-      tri.set([...t.colors[0], 0], o + 12);
+      tri.set([...t.colors[0], t.fold ? t.fold[2] : 0], o + 12);
       tri.set([...t.colors[1], 0], o + 16);
       tri.set([...t.colors[2], 0], o + 20);
     });
@@ -643,7 +654,7 @@ function packPlateData(contents) {
         }
         const [p0, p1, p2] = t.p;
         const [a, b, cc] = t.orient > 0 ? [p0, p1, p2] : [p0, p2, p1];
-        cellEntries.push([a[0], a[1], b[0], b[1]], [cc[0], cc[1], idx, 0]);
+        cellEntries.push([a[0], a[1], b[0], b[1]], [cc[0], cc[1], idx, t.fold ? 1 : t.cut ? 2 : 0]);
       }
     });
     headers.forEach((h, k) => (cellEntries[c.cellBase + k] = h));
@@ -659,7 +670,8 @@ function packPlateData(contents) {
     tex.needsUpdate = true;
     return tex;
   };
-  return { triTex: makeTex(tri, triRows), cellTex: makeTex(cell, cellRows), maxList, meanList: listTotal / Math.max(1, cellTotal) };
+  const folded = contents.some(c => c.tris.some(t => t.fold));
+  return { folded, triTex: makeTex(tri, triRows), cellTex: makeTex(cell, cellRows), maxList, meanList: listTotal / Math.max(1, cellTotal) };
 }
 
 const PLATE_FRAG = /* glsl */ `
@@ -710,6 +722,90 @@ const PLATE_FRAG = /* glsl */ `
     }
     return d;
   }
+  // The aperture opens SHAPE BY SHAPE: a shape fades out whole as the opening reaches its nearest point
+  // to the flight axis, so the opening is made of the artwork's own shapes -- a screen-space circle
+  // cut a feathered ring through them.
+  float aperture(vec2 axis, vec4 t0, vec4 t1) {
+    if (uHoleQ <= 0.0) return 1.0;
+    float inA = min(min(edgeDist(axis, t0.xy, t0.zw), edgeDist(axis, t0.zw, t1.xy)), edgeDist(axis, t1.xy, t0.xy));
+    float dTri = inA >= 0.0 ? 0.0 : min(min(segDist(axis, t0.xy, t0.zw), segDist(axis, t0.zw, t1.xy)), segDist(axis, t1.xy, t0.xy));
+    return smoothstep(uHoleQ - uHoleSoftQ, uHoleQ, dTri);
+  }
+  // One shape onto the layer so far, as canvas hard-light: co = cs*as*(1-ab) + Cb*(1-as) + as*ab*B(cb, cs)
+  void lay(vec2 q, float index, float cov, inout vec3 C, inout float A) {
+    float b = index * ${TRI_TEXELS}.0;
+    vec4 gr = fetch(b + 2.0);
+    vec3 c0 = fetch(b + 3.0).rgb;
+    vec3 c1 = fetch(b + 4.0).rgb;
+    vec3 c2 = fetch(b + 5.0).rgb;
+    float t = clamp(dot(q - gr.xy, gr.zw), 0.0, 1.0);
+    vec3 cs = t < 0.5 ? mix(c0, c1, t * 2.0) : mix(c1, c2, t * 2.0 - 1.0);
+    vec3 cb = A > 0.0 ? C / A : vec3(0.0);
+    C = cs * cov * (1.0 - A) + C * (1.0 - cov) + cov * A * hardLight(cb, cs);
+    A = cov + A * (1.0 - cov);
+  }
+#ifdef FOLDED
+  // Panels that pass through each other (Lattice's Crystal and Kaleidoscope): at one point, the DEEP
+  // highest are found and laid from the lowest up. held = (height, coverage, index), highest first; lean =
+  // the slope of its height.
+  const int DEEP = ${DEPTH};
+  vec3 held[DEEP];
+  vec2 lean[DEEP];
+  // How far above panel b panel a is here, in plate units to where they cross; negative is under.
+  float over(vec3 a, vec2 la, vec3 b, vec2 lb) {
+    return (a.x - b.x) / max(length(la - lb), 1e-9);
+  }
+  // Lays the folded panels at q onto C and A
+  void layFolded(vec2 q, vec2 axis, float start, int count, float pix, inout vec3 C, inout float A) {
+    int kept = 0;
+    for (int k = 0; k < 4096; k++) {
+      if (k >= count || k >= uMaxList) break;
+      vec4 t1 = fetchCell(start + float(k) * 2.0 + 1.0);
+      if (t1.w < 0.5 || t1.w > 1.5) continue;
+      vec4 t0 = fetchCell(start + float(k) * 2.0);
+      float dist = min(min(edgeDist(q, t0.xy, t0.zw), edgeDist(q, t0.zw, t1.xy)), edgeDist(q, t1.xy, t0.xy));
+      float cov = clamp(0.5 + dist / pix, 0.0, 1.0);
+      if (cov <= 0.0) continue;
+      cov *= aperture(axis, t0, t1);
+      if (cov <= 0.0) continue;
+      float b = t1.z * ${TRI_TEXELS}.0;
+      vec2 slope = fetch(b + 1.0).zw;
+      vec3 me = vec3(dot(slope, q) + fetch(b + 3.0).w, cov, t1.z);
+      int at = kept;
+      if (kept == DEEP) {
+        at = DEEP - 1;
+        if (me.x <= held[at].x) continue;
+      } else kept++;
+      for (int n = 0; n < DEEP; n++) {
+        if (at == 0 || me.x <= held[at - 1].x) break;
+        held[at] = held[at - 1];
+        lean[at] = lean[at - 1];
+        at--;
+      }
+      held[at] = me;
+      lean[at] = slope;
+    }
+    // Within half a pixel of where two cross, both orders are laid and mixed, or the crossing would be
+    // a staircase
+    for (int n = 0; n < DEEP; n++) {
+      if (kept <= 0) break;
+      kept--;
+      vec3 low = held[kept];
+      float swapped = kept > 0 ? 0.5 - over(held[kept - 1], lean[kept - 1], low, lean[kept]) / pix : 0.0;
+      if (swapped <= 0.0) { lay(q, low.z, low.y, C, A); continue; }
+      kept--;
+      vec3 high = held[kept];
+      vec3 C2 = C;
+      float A2 = A;
+      lay(q, low.z, low.y, C, A);
+      lay(q, high.z, high.y, C, A);
+      lay(q, high.z, high.y, C2, A2);
+      lay(q, low.z, low.y, C2, A2);
+      C = mix(C, C2, swapped);
+      A = mix(A, A2, swapped);
+    }
+  }
+#endif
   void main() {
     vec2 world = (vUv * 2.0 - 1.0) * uTanHalf * uDepth;
     vec2 d = world - uOffset;
@@ -730,6 +826,9 @@ const PLATE_FRAG = /* glsl */ `
       if (k >= count || k >= uMaxList) break;
       vec4 t0 = fetchCell(start + float(k) * 2.0);
       vec4 t1 = fetchCell(start + float(k) * 2.0 + 1.0);
+#ifdef FOLDED
+      if (t1.w > 0.5 && t1.w < 1.5) continue; // laid below
+#endif
       float cov;
       if (t1.w > 7.5) {
         // A curved shape (Flower, Golden), tested as a region rather than as triangles -- see
@@ -742,30 +841,17 @@ const PLATE_FRAG = /* glsl */ `
         }
       } else {
         float dist = min(min(edgeDist(q, t0.xy, t0.zw), edgeDist(q, t0.zw, t1.xy)), edgeDist(q, t1.xy, t0.xy));
+        if (t1.w > 1.5) dist = min(dist, dot(q, fetch(t1.z * ${TRI_TEXELS}.0 + 1.0).zw)); // cut
         cov = clamp(0.5 + dist / pix, 0.0, 1.0);
         if (cov <= 0.0) continue;
-        if (uHoleQ > 0.0) {
-          // The aperture opens SHAPE BY SHAPE: a shape fades out whole as the opening reaches its
-          // nearest point to the flight axis, so the opening is made of the artwork's own shapes
-          // -- a screen-space circle cut a feathered ring through them.
-          float inA = min(min(edgeDist(axis, t0.xy, t0.zw), edgeDist(axis, t0.zw, t1.xy)), edgeDist(axis, t1.xy, t0.xy));
-          float dTri = inA >= 0.0 ? 0.0 : min(min(segDist(axis, t0.xy, t0.zw), segDist(axis, t0.zw, t1.xy)), segDist(axis, t1.xy, t0.xy));
-          cov *= smoothstep(uHoleQ - uHoleSoftQ, uHoleQ, dTri);
-          if (cov <= 0.0) continue;
-        }
+        cov *= aperture(axis, t0, t1);
+        if (cov <= 0.0) continue;
       }
-      float b = t1.z * ${TRI_TEXELS}.0;
-      vec4 gr = fetch(b + 2.0);
-      vec3 c0 = fetch(b + 3.0).rgb;
-      vec3 c1 = fetch(b + 4.0).rgb;
-      vec3 c2 = fetch(b + 5.0).rgb;
-      float t = clamp(dot(q - gr.xy, gr.zw), 0.0, 1.0);
-      vec3 cs = t < 0.5 ? mix(c0, c1, t * 2.0) : mix(c1, c2, t * 2.0 - 1.0);
-      // canvas hard-light onto the layer: co = cs*as*(1-ab) + Cb*(1-as) + as*ab*B(cb, cs)
-      vec3 cb = A > 0.0 ? C / A : vec3(0.0);
-      C = cs * cov * (1.0 - A) + C * (1.0 - cov) + cov * A * hardLight(cb, cs);
-      A = cov + A * (1.0 - cov);
+      lay(q, t1.z, cov, C, A);
     }
+#ifdef FOLDED
+    layFolded(q, axis, start, count, pix, C, A);
+#endif
     gl_FragColor = vec4(C, A);
   }
 `;
@@ -2448,7 +2534,9 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
     uMaxList: { value: plateData.maxList }
   };
   const plateScene = new THREE.Scene();
-  plateScene.add(screenQuad(passMaterial(PLATE_FRAG.replace('BLEND_FUNCS', BLEND_FUNCS), plateUniformsState)));
+  // Only a flight that has folded panels pays for sorting them
+  const plateFrag = (plateData.folded ? '#define FOLDED\n' : '') + PLATE_FRAG.replace('BLEND_FUNCS', BLEND_FUNCS);
+  plateScene.add(screenQuad(passMaterial(plateFrag, plateUniformsState)));
   const plateCompUniforms = {
     uBack: { value: null },
     uCache: { value: null },

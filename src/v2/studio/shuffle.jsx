@@ -14,6 +14,7 @@
 // the seed line, which reads "override" until the new seed is in.
 import React, { useEffect, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
+import { figureOf } from '../../render/designSettings';
 import { PALETTE_PRESETS, isPresetPalette } from '../../render/palettePresets';
 import { valueNoise } from '../../render/valueNoise';
 import { inkOn } from '../ink';
@@ -32,7 +33,7 @@ export function overrides(p, mine) {
   const other = (...keys) => keys.some(k => p.geometry[k] !== mine.geometry[k]);
   return {
     color: Boolean(p.colors),
-    shapes: other('style', 'coherence', 'scaleMin', 'scaleMax'),
+    shapes: other('style', 'symmetryMode', 'coherence', 'scaleMin', 'scaleMax'),
     stars: other('starStyle', 'starType', 'starLength'),
     nebula: other('nebulaShape', 'nebulaStyle', 'nebulaAmount')
   };
@@ -47,7 +48,7 @@ export function settingsOf(taken, mine, design) {
   const styled = g.nebulaStyle !== mine.geometry.nebulaStyle && g.nebulaStyle !== 'photo';
   return {
     color: preset ? preset.name : colors.length ? `${colors.length} colors` : 'Auto',
-    shapes: g.present === false ? 'None' : cap(g.style),
+    shapes: g.present === false ? 'None' : cap(figureOf(g)),
     stars: cap(g.starStyle),
     nebula: cap(styled ? g.nebulaStyle : g.nebulaShape)
   };

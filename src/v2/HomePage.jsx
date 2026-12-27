@@ -125,7 +125,7 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
     [
       'shapes',
       'Shapes',
-      f.shapes ? `${f.shapes} in ${f.style}` : 'None',
+      f.shapes ? `${f.shapes} in ${f.figure}` : 'None',
       <ShapePlot key="p" cfg={f.cfg} />
     ],
     ['stars', 'Stars', inked && `${f.starStyle} by ${f.scope}`, <StarClose key="p" kept={star} />],

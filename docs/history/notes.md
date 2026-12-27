@@ -7954,3 +7954,24 @@ piece names its maker in words only: their round emblem next to the piece's own 
 **Home's favorites are worn when pointed at (`src/v2/Favorite.jsx`, 2026-12-24).** The picture turns in blocks to a tee
 in that piece, which is what pressing it does to the whole shop. Tees are made one at a time behind everything else
 once the section is near, only where there is a pointer; phones make none.
+
+**Lattice's symmetry modes (2026-12-27).** Aaron: Lattice "at full symmetry just doesn't look great", then, some rounds in, "just
+go with what makes the best shirt". Two causes. The rings are drawn outermost first, so each covers the lines that join it to the
+next and they lie on each other like plates; and over 200 panels stack 50 to 60 deep, so the colors average out. New pieces also
+always came at Symmetry 0 (300 of 300 dealt), so Generate never showed any figure at all.
+- **What ships:** `geometry.symmetryMode`, Lattice only. Crystal (long crystals from one middle, tilted), Sails (straight strips
+  from spoke to spoke, each lying over the next) and Kaleidoscope (a few big triangles turned and mirrored, cutting through each
+  other). The seed deals the mode and the level, each on its own stream, and both are written down, so nothing saved says
+  'random'. Over 4000 seeds: loose 26%, Crystal 29, Sails 32, Kaleidoscope 13. A mode picked by hand is never dealt loose. A
+  visitor whose saved studio settings held the old default of 0 is moved to the dealt level once (`symmetryDealt`).
+- **Why those three:** 24 artworks on the tee, names hidden. He would wear Crystal 19, Sails 17, the loose shapes 13, Kaleidoscope
+  6, the original at full Symmetry 2. Kaleidoscope stays for pictures and flights. The flattest and least colorful quarter of
+  the shirts was picked least whatever the figure.
+- **Crystal is tilted on purpose.** Straight on it is more even, but puts a hard line down the middle of a shirt.
+- **Tried and dropped, do not re-propose:** nested stars (woven, gem, mixed, open); the same web with panels that fade, swap,
+  cut, or show through; rings at different heights (fold, linked, crease) and Rays, which was built and tried in the studio,
+  then with the original below 7 sides; Ribbon and Iris; and the modes on Mosaic, Flower and Golden, which "destroy everything
+  unique about the other modes".
+- **Checked:** 294 of 294 saved pieces unchanged; flights of the original and the other styles identical to the live ones; the
+  SVG the same as the picture. The flight's slowest frames are 8-15 ms against the original's 24-32. No version bump: no
+  existing piece changes.
