@@ -9,8 +9,9 @@ import { shapeOutline } from '../../render/shapePath';
 import { nameFor } from './names';
 
 // The frame being drawn: always an ad's full size (AD_SIZES), whatever the canvas shows it at. Live
-// bindings, set at the start of every draw and build, because everything here is laid out in them; one
-// ad is one size, and drawing never awaits, so two composers cannot disagree about it.
+// bindings, because everything here is laid out in them. Set at the start of every draw, and in a build
+// AGAIN AFTER EVERY await: another build may have run meanwhile at its own size (switching 9:16 to 16:9
+// before the first had finished gave a wall of overlapping tiles, 2026-12-26). `resumer` does it.
 export let W = 1080;
 export let H = 1920;
 /** Where things go, from where they were authored in a 9:16 frame: `top` and `bot` keep their distance
@@ -33,6 +34,14 @@ export function setFrame(w, h) {
     tall
   };
 }
+/** What a build calls after every await: its own frame again, or a throw if nobody wants it any more, so
+ * that it stops there and lets go of what it holds. Abandoned builds used to run to the end, each with
+ * its own WebGL contexts: eight quick changes of size reached the browser's limit of 16.
+ * @param {number} w @param {number} h @param {(() => boolean) | null} cancelled */
+export const resumer = (w, h, cancelled) => () => {
+  if (cancelled?.()) throw new Error('This build was abandoned.');
+  setFrame(w, h);
+};
 export const PAPER = '#f4f4f1';
 export const INK = '#131313';
 export const RAISE = '#e4e4df';

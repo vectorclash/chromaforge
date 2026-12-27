@@ -10,7 +10,7 @@ import { encodeMp4, exportBitrate } from '../lib/videoEncode';
 import { resolveDesignPalette } from '../render/resolvedPalette';
 import { Marks, Shares, Tabs, V2Root } from '../v2/parts';
 import logoUrl from '../assets/images/logo.svg';
-import { Button, Row, Section, Segmented, Toggle } from './ui';
+import { Button, Confirm, Row, Section, Segmented, Toggle } from './ui';
 import ProductSlot, { slotPhotos } from './ProductSlot';
 import InstagramOverlay from './InstagramOverlay';
 import DesignThumb from './DesignThumb';
@@ -138,6 +138,10 @@ export default function AdBuilder() {
   // leaving it empty puts the loaded link back.
   const [linkDraft, setLinkDraft] = useState(null);
   const [savedAds, setSavedAds] = useState([]);
+  // The saved file this ad came from or was last saved to, and which opening of an ad this is. Work that
+  // ends after another ad was opened checks it before writing anything into the one on screen.
+  const [file, setFile] = useState({ slug: null, opening: 0 });
+  const [replacing, setReplacing] = useState(null); // the other saved ad that Save would replace
   const [notice, setNotice] = useState(null);
   const [showIg, setShowIg] = useState(true);
   const [previewState, setPreviewState] = useState('empty'); // empty | building | ready | error
@@ -326,7 +330,8 @@ export default function AdBuilder() {
       title: design?.title,
       width: sz.width,
       height: sz.height,
-      exact: false
+      exact: false,
+      cancelled: () => cancelled
     })
       .then(async c => {
         built = c;
@@ -382,7 +387,8 @@ export default function AdBuilder() {
       height: sz.height,
       salt: explain.salt,
       garment: explain.garment,
-      exact: false
+      exact: false,
+      cancelled: () => cancelled
     })
       .then(c => {
         built = c;
@@ -631,13 +637,16 @@ export default function AdBuilder() {
   };
 
   // ── Music ───────────────────────────────────────────────────────────────────
+  const linkToken = useRef(0); // opening an ad, or clearing the music, drops a link still being read
   const loadMusicLink = async (link = linkDraft ?? music.link) => {
     link = link.trim();
     if (!link) return;
+    const token = ++linkToken.current;
     setMusicError(null);
     setMusicBusy('loading');
     try {
       const plan = await planFromLink(link);
+      if (token !== linkToken.current) return;
       if (!plan)
         throw new Error('That is not an Orrery share link. Use SHARE in Orrery’s Manual mode.');
       takes.current.clear();
@@ -645,9 +654,9 @@ export default function AdBuilder() {
       setMusicBuffer(null);
       setLinkDraft(null);
     } catch (e) {
-      setMusicError(e.message);
+      if (token === linkToken.current) setMusicError(e.message);
     } finally {
-      setMusicBusy(null);
+      if (token === linkToken.current) setMusicBusy(null);
     }
   };
 
@@ -740,6 +749,7 @@ export default function AdBuilder() {
 
   const clearMusic = () => {
     renderToken.current++;
+    linkToken.current++;
     takes.current.clear();
     setMusicBusy(null);
     setMusic({ link: '', plan: null, audioUrl: null, duration: null });
@@ -766,11 +776,24 @@ export default function AdBuilder() {
     post: adPost
   });
 
-  const saveCurrent = async () => {
+  // What work that takes minutes finds when it ends: the ad as it is by then
+  const live = useRef(null);
+  live.current = { file, post, name, adFile };
+
+  // Saving over the ad's own file is what Save is for; over another ad's, it asks first.
+  const saveCurrent = async ({ replace = false } = {}) => {
     const slug = fileBase();
+    setReplacing(null);
     try {
+      if (!replace && slug !== file.slug && (await listSavedAds()).some(a => a.name === slug)) {
+        setReplacing(slug);
+        return;
+      }
       await saveAd(slug, adFile(name || slug));
-      setName(name || slug);
+      if (live.current.file.opening === file.opening) {
+        setFile(f => ({ ...f, slug }));
+        setName(n => n || slug);
+      }
       setSavedAds(await listSavedAds());
       setNotice(`Saved as ${slug}.`);
     } catch (e) {
@@ -778,12 +801,16 @@ export default function AdBuilder() {
     }
   };
 
+  const openToken = useRef(0);
   const openSaved = async slug => {
     if (!slug) return;
+    const token = ++openToken.current;
     try {
       pause();
       const ad = await loadAd(slug);
       const savedTake = ad.music?.audioUrl ? await loadWav(ad.music.audioUrl) : null;
+      if (token !== openToken.current) return; // another was opened meanwhile
+      setFile(f => ({ slug, opening: f.opening + 1 }));
       setName(ad.name || slug);
       setDesign(ad.design);
       setSlots(
@@ -798,6 +825,11 @@ export default function AdBuilder() {
       // render as the plan -- otherwise the automatic render above would see a plan with no take
       // and replace the one that was saved.
       renderToken.current++;
+      linkToken.current++;
+      // A take still rendering is no longer the latest, so it won't clear this itself, and with it set
+      // nothing can be exported
+      setMusicBusy(null);
+      setMusicError(null);
       setTiming(ad.timing);
       setOverlay({ show: ad.overlay?.show !== false, text: ad.overlay?.text ?? 'chromaforge.app' });
       setPost(ad.post ?? DEFAULT_POST);
@@ -822,7 +854,7 @@ export default function AdBuilder() {
       play.current.t = 0;
       setNotice(`Opened ${slug}.`);
     } catch (e) {
-      setNotice(`Couldn’t open ${slug}: ${e.message}`);
+      if (token === openToken.current) setNotice(`Couldn’t open ${slug}: ${e.message}`);
     }
   };
 
@@ -963,13 +995,29 @@ export default function AdBuilder() {
   });
 
   // A post is recorded on the ad, and saved straight away when the ad has been saved before, so
-  // reopening it later says it already went out.
+  // reopening it later says it already went out. `file` here is the ad that was posted: a post takes
+  // minutes, and by the end another ad may be open, which must not be marked (2026-12-26).
   const recordPost = async record => {
-    const next = { ...post, posted: [...(post.posted || []), record] };
-    setPost(next);
-    if (!name) return setNotice('Posted. Save the ad to remember that it was.');
+    const add = p => ({ ...p, posted: [...(p?.posted || []), record] });
+    const now = live.current;
+    const open = now.file.opening === file.opening || (!!file.slug && now.file.slug === file.slug);
+    const slug = open ? now.file.slug : file.slug;
+    if (open) setPost(add);
+    if (!slug)
+      return setNotice(
+        open
+          ? 'Posted. Save the ad to remember that it was.'
+          : 'Posted, from an ad that was not saved.'
+      );
     try {
-      await saveAd(adSlug(name), adFile(name, next));
+      if (open) {
+        // A name typed since but not saved yet stays unsaved: it may be another ad's
+        const own = adSlug(now.name) === slug ? now.name : slug;
+        await saveAd(slug, now.adFile(own, add(now.post)));
+      } else {
+        const saved = await loadAd(slug);
+        await saveAd(slug, { ...saved, post: add(saved.post ?? DEFAULT_POST) });
+      }
     } catch (e) {
       setNotice(`Posted, but saving the ad failed: ${e.message}`);
     }
@@ -1161,7 +1209,7 @@ export default function AdBuilder() {
             placeholder="Name this ad"
             aria-label="Ad name"
           />
-          <Button size="sm" variant="ghost" disabled={!design} onClick={saveCurrent}>
+          <Button size="sm" variant="ghost" disabled={!design} onClick={() => saveCurrent()}>
             Save
           </Button>
           <select value="" onChange={e => openSaved(e.target.value)} aria-label="Open a saved ad">
@@ -1180,6 +1228,16 @@ export default function AdBuilder() {
         </p>
       )}
       <div id="ad-top" />
+      {replacing && (
+        <Confirm
+          title={`Replace ${replacing}?`}
+          confirmLabel="Replace"
+          onConfirm={() => saveCurrent({ replace: true })}
+          onCancel={() => setReplacing(null)}
+        >
+          Another saved ad has this name. To keep both, cancel and give this one its own name.
+        </Confirm>
+      )}
       <aside
         // Its own compositing layer, as are the thumbnail grid and the preview: in Safari the
         // preview animating repainted this whole panel every frame -- 20fps with the thumbnails in

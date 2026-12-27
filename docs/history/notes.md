@@ -2624,6 +2624,11 @@ Also verified in the flows test: 3D toggled on mid-2D-build and back, exports 3D
 2D 1:1 (2160x2160) with the logo on, and the phone-sized studio (3D default, Generate, no overflow).
 
 ### Local ad builder (`ad-builder.html`, `src/adBuilder/`, 2026-10-06)
+**Work that overlaps (2026-12-26).** An Explainer came out with its wall overlapping at 16:9: `proof/kit.js`'s frame (`W`, `H`,
+`spot`) is shared, and a 9:16 build still running set it back partway through. A build calls `resume()` (`resumer`)
+after EVERY await: it restates the frame, or stops an abandoned build (eight quick size changes took 45s and reached 16 WebGL
+contexts; now 5s and 4). In `AdBuilder.jsx`, what ends minutes later (a post, a take, a link) checks that its ad is still the
+open one (`file.opening`, the tokens): a post used to be recorded on whichever ad was open. Save asks before replacing another ad's file.
 **Captions and tags (2026-12-24, supersedes (9)'s wording):** the first line says what THIS post shows, in words people
 search for ("Generative art on a tee and a hoodie."), then the piece by its plain name, then the bio's tagline LAST, as
 Aaron did in nearly every caption he rewrote. `postText.js`'s `About` carries the format, products and slides. Each

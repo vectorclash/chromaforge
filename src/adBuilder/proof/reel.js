@@ -22,6 +22,7 @@ import {
   loadImage,
   lockup,
   makePiece,
+  resumer,
   setFrame,
   spot
 } from './kit';
@@ -73,7 +74,7 @@ function place(img) {
 }
 
 /**
- * @param {{ design: any, title?: string | null, width: number, height: number, exact?: boolean, quality?: any }} o
+ * @param {{ design: any, title?: string | null, width: number, height: number, exact?: boolean, quality?: any, cancelled?: () => boolean }} o `cancelled`: as createProofExplainer's
  */
 export async function createProofReel({
   design,
@@ -81,15 +82,20 @@ export async function createProofReel({
   width,
   height,
   exact = true,
-  quality = null
+  quality = null,
+  cancelled = null
 }) {
-  setFrame(width, height);
+  const resume = resumer(width, height, cancelled);
+  resume();
   await loadFonts();
   const logo = await loadImage(logoUrl);
+  resume();
   const piece = await makePiece(design, W, H, { name: name && plainName(name) });
+  resume();
   const flight = await createFlightLoop(design, W, H, { exact, seconds: SCENE_DURATION, quality });
   let press;
   try {
+    resume();
     press = createPress();
   } catch (e) {
     flight.dispose();

@@ -28,6 +28,7 @@ import {
   lockup,
   makePiece,
   mono,
+  resumer,
   setFrame,
   spot,
   wide
@@ -134,7 +135,7 @@ function freshPiece(key, turn, drawn = false) {
 }
 
 /**
- * @param {{ design: any, title?: string | null, width: number, height: number, salt?: number, garment?: 'tee' | 'hoodie', exact?: boolean, quality?: any }} o
+ * @param {{ design: any, title?: string | null, width: number, height: number, salt?: number, garment?: 'tee' | 'hoodie', exact?: boolean, quality?: any, cancelled?: () => boolean }} o `cancelled`: asked after every wait; true stops the build, which then rejects
  */
 export async function createProofExplainer({
   design,
@@ -144,11 +145,14 @@ export async function createProofExplainer({
   salt = 0,
   garment = 'tee',
   exact = true,
-  quality = null
+  quality = null,
+  cancelled = null
 }) {
-  setFrame(width, height);
+  const resume = resumer(width, height, cancelled);
+  resume();
   await loadFonts();
   const logo = await loadImage(logoUrl);
+  resume();
   const disposers = [];
   const dispose = () => {
     for (const d of disposers.splice(0)) d();
@@ -170,16 +174,16 @@ export async function createProofExplainer({
       ink: [BLACK, piece.inks[0], '#ffffff']
     });
     const pieces = [];
-    for (let k = 0; k < TAPPED; k++)
-      pieces.push(
-        dress(
-          await makePiece(freshPiece(`${base}-t${k}`, first + k * 3 + k, k === 1), W, H, {
-            lines: k === 1
-          })
-        )
-      );
+    for (let k = 0; k < TAPPED; k++) {
+      const piece = await makePiece(freshPiece(`${base}-t${k}`, first + k * 3 + k, k === 1), W, H, {
+        lines: k === 1
+      });
+      resume();
+      pieces.push(dress(piece));
+    }
     const [opener, study, second, third] = pieces;
     const kept = dress(await makePiece(design, W, H, { name: name && plainName(name) }));
+    resume();
     const [key, other] = kept.inks;
     const [tileW, tileH] = [Math.round(W * 0.4), Math.round(H * 0.4)];
     const press = createPress();
@@ -203,6 +207,7 @@ export async function createProofExplainer({
           lite: true
         }
       );
+      resume();
       w.plate = copy(
         press(w.art, {
           how: 'flats',
@@ -222,8 +227,10 @@ export async function createProofExplainer({
       quality
     });
     disposers.push(flight.dispose);
+    resume();
     const shirt = await createExplainShirt({ design, size: 1000, garment });
     disposers.push(shirt.dispose);
+    resume();
     // The garment turned to `yaw`, blank or printed
     const pose = (yaw, printed) =>
       shirt.draw(0, {
