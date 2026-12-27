@@ -181,7 +181,8 @@ export async function createProofReel({
   // For real, fast, with its colors being read off it
   const through = (g, b, t, at) => {
     put(g, fly(t), { live: true, zoom: 1.12, tear: 60 * clamp01(1 - b * 5) });
-    const round = Math.floor(b / 4); // a long flight is read again every bar
+    // A long flight is read again every bar. Rounding can put its first frame a hair before 0.
+    const round = Math.max(0, Math.floor(b / 4));
     for (let k = 0; k < 3; k++) {
       const roll = dice(`mark${round}-${k}`);
       const x = lerp(0.1, 0.62, roll()) * W;
