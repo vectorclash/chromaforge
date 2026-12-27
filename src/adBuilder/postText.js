@@ -132,8 +132,8 @@ const GARMENT_CREDITS = {
     '3D hoodie: "Apricot printed hooded casual Hoodie" by Style3D CG (sketchfab.com/3d-models/apricot-printed-hooded-casual-hoodie-211f12b2949346e9ab24a20bf15528c8), CC BY 4.0'
 };
 
-// The bio's own words, so a post and the profile it sits on say the same thing. They close the caption, as they
-// did in nearly every one Aaron rewrote by hand: only the first line shows over a Reel, and the same first
+// The bio's own words, so a post and the profile it sits on say the same thing. They close a product Reel's
+// caption and a feed post's, as they did in nearly every one Aaron rewrote by hand: only the first line shows over a Reel, and the same first
 // line on every post said nothing about any of them.
 const TAGLINE = 'Hit Generate. Get art. Wear it.';
 
@@ -152,7 +152,9 @@ export function captionFor(design, about) {
   const lines = [];
   if (about.kind === 'explain') {
     lines.push('Tap to make generative art. Then wear it.', '');
-    lines.push('Every tap makes a new piece. Keep the ones you love.');
+    lines.push(
+      'Change any color, swap the shapes, or just keep tapping. Making and saving art is free. You only pay if you want it printed.'
+    );
   } else {
     if (about.kind === 'flight') lines.push('Flying through a piece of generative art.');
     else if (about.kind === 'feed') {
@@ -161,11 +163,14 @@ export function captionFor(design, about) {
     } else lines.push(on ? `Generative art on ${on}.` : 'Generative art you can wear.');
     const more = [
       name && `This piece is called ${name}.`,
+      about.kind === 'flight' && 'Make your own and you can fly through it too.',
       about.seedLast && 'Swipe to the end for the 8 characters that made it.'
     ].filter(Boolean);
     if (more.length) lines.push('', more.join(' '));
   }
-  lines.push('', TAGLINE, 'chromaforge.app');
+  // Not after an explainer, whose first line already says it, nor a flight, which shows nothing to wear
+  const tagline = about.kind === 'reel' || about.kind === 'feed';
+  lines.push('', ...(tagline ? [TAGLINE] : []), 'chromaforge.app');
   const credit = about.kind === 'explain' && GARMENT_CREDITS[about.garment];
   if (credit) lines.push('', credit);
   return lines.join('\n');

@@ -2634,6 +2634,8 @@ search for ("Generative art on a tee and a hoodie."), then the piece by its plai
 Aaron did in nearly every caption he rewrote. `postText.js`'s `About` carries the format, products and slides. Each
 format picks its own tag set until one is chosen (`tagSet: null`); Wearable art's fifth tag names the product. Flight
 quality shows only the settings the format uses (Proof has no motion blur; Style detail needs a drawn nebula).
+Since 2026-12-27 the tagline closes only product Reels and feed posts: the explainer said the same thing three times (Aaron), and
+a flight shows nothing to wear. The explainer says what can be changed and what is free; the flight, that yours can be flown through.
 **On v2 the builder wears the site's look and Proof is the only motion style (2026-12-24, Aaron: "remove the old
 motion styles too").** Its page is `V2Root` + the parts in `src/v2/parts` (`ui.jsx` wraps them, `adBuilder.css` styles
 inputs and the frame). DELETED: `adComposer`, `blockType`, `captions`, `cutShader`, `explainComposer`, `lockup`,
