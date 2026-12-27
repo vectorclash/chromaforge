@@ -13,7 +13,7 @@ import {
   SWIRL_ROOM,
   BODY_RENDER,
   SLEEVE_RENDER
-} from '../components/TshirtPreview';
+} from '../components/tshirtSheet';
 import {
   HOODIE_URL,
   HOODIE_RENDER,
@@ -30,7 +30,7 @@ import {
 import teeHdUrl from '../assets/models/tshirt-hd/tshirt-hd.glb?url';
 
 // The homepage hero's t-shirt, for the explainer: the same model, sheet, shockwave and spark swirl
-// as TshirtPreview, but drawn from a timeline (`draw(t, event)`) instead of a frame loop and the
+// as the first site's, but drawn from a timeline (`draw(t, event)`) instead of a frame loop and the
 // mouse, so the preview and the export show the same frame for the same time. Or the hoodie
 // (components/hoodieModel.js), under the same lighting and effects.
 //

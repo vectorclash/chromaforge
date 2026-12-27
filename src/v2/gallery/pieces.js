@@ -1,13 +1,14 @@
 // The gallery's pieces, each with what the page sorts and shows them by. Read once for the visit and brought up to
 // date on every arrival, so coming back is instant and still current.
 import tinycolor from 'tinycolor2';
-import { authorName } from '../../components/ui/AuthorBadge';
 import { listPublicDesigns } from '../../lib/designs';
 import { factsDesign, is3DAnimation } from '../../lib/savedAnimation';
 import { getGeometryPresence, getGeometrySettings } from '../../render/designSettings';
 import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { inksOf } from '../ink';
 import { giveTitle, nameOf } from '../studio/pictures';
+
+const authorName = profile => profile?.display_name || profile?.username || 'someone';
 
 // OKLab, where distance is close to how different two colors look
 export function lab(color) {

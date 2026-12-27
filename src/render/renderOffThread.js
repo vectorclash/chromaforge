@@ -91,13 +91,8 @@ export function canRenderOffThread(config) {
  * size (a density-floor render). Resolves with a JPEG Blob, or null to render on the page.
  * `priority` orders the worker's queue (higher first; see renderWorker.js).
  */
-// Queue order in the render worker (higher first). AMBIENT: the surfaces that change as one on
-// a fixed beat (StudioContext.ambientRender). SHIRT: the homepage shirt's three textures, which
-// must be ready by the hero's reveal -- the shirt commits its new sheet on that beat, and a sheet
-// still queued behind the hero showed a blank (first load) or a lagging shirt (Aaron, 2026-10-19).
-// DEFAULT: the hero and everything else. LOW: below the fold (background product photos), which
-// must never delay the hero.
-export const PRIORITY_AMBIENT = 3;
+// Queue order in the render worker (higher first). The page's own picture goes ahead of all of these
+// (PRIORITY_PLATE, v2/studio/seeds.js), then the home page's shirt. LOW is anything below the fold.
 export const PRIORITY_SHIRT = 2;
 export const PRIORITY_DEFAULT = 1;
 export const PRIORITY_LOW = 0;

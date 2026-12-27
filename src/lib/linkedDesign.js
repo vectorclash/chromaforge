@@ -49,13 +49,6 @@ export function loadLinkedDesign() {
   return load;
 }
 
-// True while a link's design is still on its way -- the ambient surfaces hold their first render
-// for it rather than render the visit's opening design and throw it away.
-export function linkedDesignPending() {
-  loadLinkedDesign();
-  return !settled;
-}
-
 // A saved `designs` row as the active design: rebuilt by the bundle's generator, with the id and
 // title that mark it saved. Null for an animation or a row with no seed. Shared with
 // StudioContext's activateSavedDesign (the homepage's featured cards), so a click and a link

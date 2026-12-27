@@ -89,7 +89,7 @@ if (import.meta.env?.DEV) {
 // Is this exactly the palette a preset hands out? Used only to light the chip you are
 // currently on, so it is order- and length-sensitive on purpose: reordering two swatches
 // really does make a different palette to this generator (the gradient walks them in order).
-// Case-insensitive because the swatches come back through jscolor, which may re-case them.
+// Case-insensitive because the swatches come back through the picker, which may re-case them.
 export function isPresetPalette(preset, colors) {
   if (!preset || !Array.isArray(colors) || colors.length !== preset.colors.length) return false;
   return preset.colors.every((hex, i) => String(colors[i] ?? '').toLowerCase() === hex.toLowerCase());

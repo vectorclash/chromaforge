@@ -11,7 +11,7 @@ import {
   applyFabricToShells,
   makeFabricTexture
 } from '../components/shirtStudio';
-import { TEXTURE_SIZE, composeShirtSheet } from '../components/TshirtPreview';
+import { TEXTURE_SIZE, composeShirtSheet } from '../components/tshirtSheet';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { PRIORITY_SHIRT } from '../render/renderOffThread';
 import { resolveDesignPalette } from '../render/resolvedPalette';

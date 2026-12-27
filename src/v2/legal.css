@@ -1,9 +1,6 @@
-/* Pages of words, and the page that isn't there. The small print comes with the old site's classes on it. */
+/* Pages of words, and the page that isn't there. */
 .legal {
   padding: var(--s6) var(--s6) 0;
-}
-.legal > div * {
-  animation: none !important;
 }
 .legal {
   display: grid;

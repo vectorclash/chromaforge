@@ -2,7 +2,7 @@
 // on the page and the whole shop is seen to change into it.
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { SHOP_CATEGORIES, shopCategoryFromSearch } from '../components/ui/ShopFilter';
+import { SHOP_CATEGORIES, shopCategoryFromSearch } from '../lib/shopCategories';
 import { useStudio } from '../context/StudioContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { getCatalogProduct, STARTER_PRODUCT_IDS } from '../lib/printful';

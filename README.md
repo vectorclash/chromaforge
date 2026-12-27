@@ -10,20 +10,14 @@ goes to production is the same deterministic artwork you approved on screen.
 ## Features
 
 ### Studio
-- **One-click generation** — layered gradients, star fields, radial fields, and
-  geometric structures composited with randomized blend modes; every output is unique
-- **Custom color palettes** — add, remove, reorder, or restore defaults
-- **Geometry controls** — sliders for shape chance, point count, coherence (chaos →
-  ordered chord-web lattice), and size
-- **Share links** — a design is a tiny JSON config; anyone with the link re-renders
-  the exact same artwork
-- **4K JPEG download**
+- **One-click generation**: layered gradients, nebulas, star fields and geometric structures
+- **Controls for every layer**: colors, shapes, stars, nebula and finish, each with its own reroll
+- **Share links**: a piece is a tiny JSON config; anyone with the link re-renders the same artwork
+- **Downloads** up to 8K, and the shapes as SVG
 
 ### Animation
-- **2D mode** — multi-frame gradient crossfades with a star overlay, seamless loops
-- **3D mode** — a real-time three.js flight through a geometric star tunnel built
-  from the same design seed and palette
-- **MP4 export** — fully client-side via WebCodecs + mp4-muxer (no server involved)
+- A real-time three.js flight through the piece's own layers, in a seamless loop
+- **MP4 export**, fully client-side via WebCodecs + mp4-muxer
 
 ### Accounts & gallery
 - Email/password and Google sign-in (Supabase Auth)
@@ -31,7 +25,7 @@ goes to production is the same deterministic artwork you approved on screen.
   into the studio
 
 ### Merch
-- Product mockups rendered from your actual design via Printful's mockup API
+- Product photos wearing your piece, made in the browser from measured maps of real product photos
 - Per-order options (geometry placement per print area, layout for two-leg garments)
 - Stripe Checkout (cards, Apple Pay / Google Pay), automatic tax, region-based shipping
 - Fulfillment through Printful, with order history and status tracking in your account
@@ -49,8 +43,8 @@ bitmap.
 |---|---|
 | `src/render/` | Seeded PRNG + pure generation/compositing (React-free) |
 | `src/components/Canvas/` | Per-layer generators and renderers |
-| `src/pages/`, `src/components/` | Vite + React 19 app, Tailwind v4 + GSAP UI |
-| `src/animation3d/` | three.js tunnel scene (lazy-loaded chunk) |
+| `src/v2/` | Vite + React 19 app; its style guide is at `/style` |
+| `src/animation3d/` | three.js flight (lazy-loaded chunk) |
 | `supabase/` | Postgres schema/migrations, Auth config, Edge Functions (checkout, webhooks, mockups, rate limiting) |
 | `render-service/` | Node + `@napi-rs/canvas` service on Fly.io that runs the *same* renderer bundle at print resolution (mobile browsers can't allocate print-size canvases) |
 | `scripts/` | Printful catalog-drift check (daily GitHub Actions cron) |
@@ -95,8 +89,8 @@ and shop need the env vars.
 ## Browser support
 
 MP4 export requires the **WebCodecs API** (Chrome/Edge 94+, Safari 16.4+; not
-Firefox). The 3D animation mode requires WebGL and falls back to 2D where
-unavailable. Everything else works in all modern browsers.
+Firefox). Animation requires WebGL.
+Everything else works in all modern browsers.
 
 ## Attribution
 

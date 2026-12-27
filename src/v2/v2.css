@@ -929,11 +929,7 @@ body:has(.v2) {
 .v2 .page-head h1 {
   min-height: 1.05em;
 }
-/* the old site's own way of saying things: these pages have theirs (Note) */
-body:has(.v2) [data-toast] {
-  display: none;
-}
-/* a picture on its way, in the old parts still used here */
+/* a picture on its way (FadeImage) */
 .v2 .animate-pulse {
   background: var(--raise);
 }

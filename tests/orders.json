@@ -1,0 +1,4991 @@
+{
+ "83": {
+  "did": [],
+  "order": {
+   "productId": 83,
+   "productTitle": "All-Over Print Basic Pillow",
+   "variantId": 4532,
+   "variantLabel": "18″×18″",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 2850,
+     "height": 2850,
+     "label": 32,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 2850,
+     "height": 2850,
+     "label": 32,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "257": {
+  "did": [],
+  "order": {
+   "productId": 257,
+   "productTitle": "All-Over Print Men's Crew Neck T-Shirt",
+   "variantId": 8852,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 4200,
+     "height": 5400,
+     "label": 94,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 4200,
+     "height": 5400,
+     "label": 94,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 3000,
+     "height": 1800,
+     "label": 95,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 3000,
+     "height": 1800,
+     "label": 95,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "261": {
+  "did": [],
+  "order": {
+   "productId": 261,
+   "productTitle": "All-Over Print Women's Crew Neck T-Shirt",
+   "variantId": 8886,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 3900,
+     "height": 4950,
+     "label": 98,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 3900,
+     "height": 4950,
+     "label": 98,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 2475,
+     "height": 1500,
+     "label": 99,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 2475,
+     "height": 1500,
+     "label": 99,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "274": {
+  "did": [],
+  "order": {
+   "productId": 274,
+   "productTitle": "All-Over Print Large Tote Bag w/ Pocket",
+   "variantId": 9039,
+   "variantLabel": "16″×20″ / Black",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 3150,
+     "height": 5550,
+     "label": 120,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "pocket": {
+     "design": "design",
+     "width": 1500,
+     "height": 2625,
+     "label": 122,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "276": {
+  "did": [],
+  "order": {
+   "productId": 276,
+   "productTitle": "All-Over Print Men's Tank Top",
+   "variantId": 9051,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 4050,
+     "height": 5100,
+     "label": 119,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 4050,
+     "height": 5100,
+     "label": 119,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "320": {
+  "did": [],
+  "order": {
+   "productId": 320,
+   "productTitle": "All-Over Print Recycled Unisex Sweatshirt",
+   "variantId": 9732,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 5037,
+     "height": 6600,
+     "label": 151,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 5037,
+     "height": 6600,
+     "label": 151,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 5037,
+     "height": 6600,
+     "label": 151,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 5037,
+     "height": 6600,
+     "label": 151,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "label_panel": {
+     "design": "design",
+     "width": 5037,
+     "height": 6600,
+     "label": 637,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "388": {
+  "did": [],
+  "order": {
+   "productId": 388,
+   "productTitle": "All-Over Print Recycled Unisex Hoodie",
+   "variantId": 10871,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "pocket": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": "200-pocket",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "regions": [
+      {
+       "src": {
+        "x": -0.0041,
+        "y": 0.1054,
+        "w": 1.0135,
+        "h": 1.1348
+       },
+       "dest": {
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 1
+       }
+      }
+     ],
+     "sourceWidth": 6000,
+     "sourceHeight": 6000
+    },
+    "hood": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "label_panel": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "390": {
+  "did": [],
+  "order": {
+   "productId": 390,
+   "productTitle": "All-Over Print Unisex Bomber Jacket",
+   "variantId": 10879,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 4650,
+     "height": 5400,
+     "label": 204,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 4650,
+     "height": 5400,
+     "label": 204,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 4650,
+     "height": 5400,
+     "label": 204,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 4650,
+     "height": 5400,
+     "label": 204,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "details": {
+     "design": "design",
+     "width": 7950,
+     "height": 2700,
+     "label": 205,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "420": {
+  "did": [],
+  "order": {
+   "productId": 420,
+   "productTitle": "All-Over Print Neck Gaiter",
+   "variantId": 11414,
+   "variantLabel": "One size",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 2850,
+     "height": 2850,
+     "label": 32,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "458": {
+  "did": [],
+  "order": {
+   "productId": 458,
+   "productTitle": "All-Over Print Beanie",
+   "variantId": 11949,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 3900,
+     "height": 3900,
+     "label": 236,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "604": {
+  "did": [],
+  "order": {
+   "productId": 604,
+   "productTitle": "All-Over Print Unisex Wide-Leg Pants",
+   "variantId": 15516,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 10200,
+     "height": 7500,
+     "label": "340-legwrap",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "legWrap": {
+      "placements": [
+       "front",
+       "back"
+      ],
+      "shift": 0.10158,
+      "shiftBottom": 0.07133,
+      "width": 0.58067
+     }
+    },
+    "back": {
+     "design": "design",
+     "width": 10200,
+     "height": 7500,
+     "label": "340-legwrap-mirror",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "legWrap": {
+      "placements": [
+       "front",
+       "back"
+      ],
+      "shift": 0.10158,
+      "shiftBottom": 0.07133,
+      "width": 0.58067
+     }
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "615": {
+  "did": [],
+  "order": {
+   "productId": 615,
+   "productTitle": "All-Over Print Men's Windbreaker",
+   "variantId": 15716,
+   "variantLabel": "M / White stitching",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-62703156aaafb25f-356-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "hood": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "hood_inner": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "facing": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "630": {
+  "did": [],
+  "order": {
+   "productId": 630,
+   "productTitle": "All-Over Print Bandana",
+   "variantId": 16032,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 4125,
+     "height": 4125,
+     "label": 380,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "654": {
+  "did": [],
+  "order": {
+   "productId": 654,
+   "productTitle": "All-Over Print Reversible Bucket Hat",
+   "variantId": 16360,
+   "variantLabel": "S/M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "outside_front": {
+     "design": "design",
+     "width": 2700,
+     "height": 3150,
+     "label": "410-hatwrap",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "hatWrap": {
+      "disc": {
+       "cx": 0.5,
+       "cy": 0.216647,
+       "r": 0.204006
+      },
+      "crown": {
+       "cx": 0.5,
+       "cy": -0.768718,
+       "rIn": 1.246201,
+       "rOut": 1.499609,
+       "half": 0.250032
+      },
+      "brim": {
+       "cx": 0.5,
+       "cy": 0.566921,
+       "rIn": 0.354386,
+       "rOut": 0.575096,
+       "half": 0.977384
+      },
+      "placements": [
+       "outside_front",
+       "outside_back",
+       "inside_front",
+       "inside_back"
+      ]
+     }
+    },
+    "outside_back": {
+     "design": "design",
+     "width": 2700,
+     "height": 3150,
+     "label": "410-hatwrap-mirror",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "hatWrap": {
+      "disc": {
+       "cx": 0.5,
+       "cy": 0.216647,
+       "r": 0.204006
+      },
+      "crown": {
+       "cx": 0.5,
+       "cy": -0.768718,
+       "rIn": 1.246201,
+       "rOut": 1.499609,
+       "half": 0.250032
+      },
+      "brim": {
+       "cx": 0.5,
+       "cy": 0.566921,
+       "rIn": 0.354386,
+       "rOut": 0.575096,
+       "half": 0.977384
+      },
+      "placements": [
+       "outside_front",
+       "outside_back",
+       "inside_front",
+       "inside_back"
+      ]
+     }
+    },
+    "inside_front": {
+     "design": "design",
+     "width": 2700,
+     "height": 3150,
+     "label": "410-hatwrap",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "hatWrap": {
+      "disc": {
+       "cx": 0.5,
+       "cy": 0.216647,
+       "r": 0.204006
+      },
+      "crown": {
+       "cx": 0.5,
+       "cy": -0.768718,
+       "rIn": 1.246201,
+       "rOut": 1.499609,
+       "half": 0.250032
+      },
+      "brim": {
+       "cx": 0.5,
+       "cy": 0.566921,
+       "rIn": 0.354386,
+       "rOut": 0.575096,
+       "half": 0.977384
+      },
+      "placements": [
+       "outside_front",
+       "outside_back",
+       "inside_front",
+       "inside_back"
+      ]
+     }
+    },
+    "inside_back": {
+     "design": "design",
+     "width": 2700,
+     "height": 3150,
+     "label": "410-hatwrap-mirror",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "hatWrap": {
+      "disc": {
+       "cx": 0.5,
+       "cy": 0.216647,
+       "r": 0.204006
+      },
+      "crown": {
+       "cx": 0.5,
+       "cy": -0.768718,
+       "rIn": 1.246201,
+       "rOut": 1.499609,
+       "half": 0.250032
+      },
+      "brim": {
+       "cx": 0.5,
+       "cy": 0.566921,
+       "rIn": 0.354386,
+       "rOut": 0.575096,
+       "half": 0.977384
+      },
+      "placements": [
+       "outside_front",
+       "outside_back",
+       "inside_front",
+       "inside_back"
+      ]
+     }
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "693": {
+  "did": [],
+  "order": {
+   "productId": 693,
+   "productTitle": "All-Over Print Recycled Unisex Mesh Shorts",
+   "variantId": 17391,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 11250,
+     "height": 4350,
+     "label": "472-legwrap",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "legWrap": {
+      "placements": [
+       "front",
+       "back"
+      ],
+      "shift": 0.14161,
+      "shiftBottom": 0.09623,
+      "width": 0.49882
+     }
+    },
+    "back": {
+     "design": "design",
+     "width": 11250,
+     "height": 4350,
+     "label": "472-legwrap-mirror",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "legWrap": {
+      "placements": [
+       "front",
+       "back"
+      ],
+      "shift": 0.14161,
+      "shiftBottom": 0.09623,
+      "width": 0.49882
+     }
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "717": {
+  "did": [],
+  "order": {
+   "productId": 717,
+   "productTitle": "All-Over Print Recycled Unisex Zip Hoodie",
+   "variantId": 18525,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 5250,
+     "height": 6000,
+     "label": 506,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 5250,
+     "height": 6000,
+     "label": 506,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 5250,
+     "height": 6000,
+     "label": 506,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 5250,
+     "height": 6000,
+     "label": 506,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "hood": {
+     "design": "design",
+     "width": 5250,
+     "height": 6000,
+     "label": 506,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "pocket": {
+     "design": "design",
+     "width": 5250,
+     "height": 3750,
+     "label": "507-pocket",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "regions": [
+      {
+       "src": {
+        "x": -0.0184,
+        "y": 0.3031,
+        "w": 1.0444,
+        "h": 0.784
+       },
+       "dest": {
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 1
+       }
+      }
+     ],
+     "sourceWidth": 5250,
+     "sourceHeight": 6000
+    },
+    "label_panel": {
+     "design": "design",
+     "width": 5250,
+     "height": 3750,
+     "label": 507,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "744": {
+  "did": [],
+  "order": {
+   "productId": 744,
+   "productTitle": "All-Over Print Utility Crossbody Bag",
+   "variantId": 19256,
+   "variantLabel": "One size",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "pocket": {
+     "design": "design",
+     "width": 2250,
+     "height": 1500,
+     "label": 531,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "front": {
+     "design": "design",
+     "width": 2250,
+     "height": 1500,
+     "label": 531,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 2250,
+     "height": 1500,
+     "label": 531,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "inside_pocket": {
+     "design": "design",
+     "width": 2250,
+     "height": 1500,
+     "label": 531,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "details": {
+     "design": "design",
+     "width": 2250,
+     "height": 1500,
+     "label": 531,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "784": {
+  "did": [],
+  "order": {
+   "productId": 784,
+   "productTitle": "All-Over Print Unisex Wide-Leg Joggers",
+   "variantId": 19892,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 9750,
+     "height": 8100,
+     "label": "644-legwrap",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "legWrap": {
+      "placements": [
+       "front",
+       "back"
+      ],
+      "shift": 0.08804,
+      "width": 0.56667
+     }
+    },
+    "back": {
+     "design": "design",
+     "width": 9750,
+     "height": 8100,
+     "label": "644-legwrap-mirror",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "legWrap": {
+      "placements": [
+       "front",
+       "back"
+      ],
+      "shift": 0.08804,
+      "width": 0.56667
+     }
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "798": {
+  "did": [],
+  "order": {
+   "productId": 798,
+   "productTitle": "MagSafe Tough Case for iPhone®",
+   "variantId": 34001,
+   "variantLabel": "iPhone 17 / Glossy finish",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 1392,
+     "height": 2220,
+     "label": 331,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "geometryScale": 0.65
+    }
+   },
+   "guessedRegion": "US"
+  }
+ },
+ "801": {
+  "did": [],
+  "order": {
+   "productId": 801,
+   "productTitle": "All-Over Print Recycled Unisex Track Jacket",
+   "variantId": 20373,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": true,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "details": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "pocket": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "257 with everything changed": {
+  "did": [
+   "back",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 257,
+   "productTitle": "All-Over Print Men's Crew Neck T-Shirt",
+   "variantId": 8852,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 4200,
+     "height": 5400,
+     "label": 94,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 4200,
+     "height": 5400,
+     "label": 94,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 3000,
+     "height": 1800,
+     "label": 95,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 3000,
+     "height": 1800,
+     "label": 95,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "261 with everything changed": {
+  "did": [
+   "back",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 261,
+   "productTitle": "All-Over Print Women's Crew Neck T-Shirt",
+   "variantId": 8886,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 3900,
+     "height": 4950,
+     "label": 98,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 3900,
+     "height": 4950,
+     "label": 98,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 2475,
+     "height": 1500,
+     "label": 99,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 2475,
+     "height": 1500,
+     "label": 99,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "274 with everything changed": {
+  "did": [
+   "stitch"
+  ],
+  "order": {
+   "productId": 274,
+   "productTitle": "All-Over Print Large Tote Bag w/ Pocket",
+   "variantId": 9039,
+   "variantLabel": "16″×20″ / Black",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 3150,
+     "height": 5550,
+     "label": 120,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "pocket": {
+     "design": "design",
+     "width": 1500,
+     "height": 2625,
+     "label": 122,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "276 with everything changed": {
+  "did": [
+   "back",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 276,
+   "productTitle": "All-Over Print Men's Tank Top",
+   "variantId": 9051,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 4050,
+     "height": 5100,
+     "label": 119,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 4050,
+     "height": 5100,
+     "label": 119,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "320 with everything changed": {
+  "did": [
+   "back",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 320,
+   "productTitle": "All-Over Print Recycled Unisex Sweatshirt",
+   "variantId": 9732,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 5037,
+     "height": 6600,
+     "label": 151,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 5037,
+     "height": 6600,
+     "label": 151,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 5037,
+     "height": 6600,
+     "label": 151,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 5037,
+     "height": 6600,
+     "label": 151,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "label_panel": {
+     "design": "design",
+     "width": 5037,
+     "height": 6600,
+     "label": 637,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "388 with everything changed": {
+  "did": [
+   "back",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 388,
+   "productTitle": "All-Over Print Recycled Unisex Hoodie",
+   "variantId": 10871,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "pocket": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": "200-pocket",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "regions": [
+      {
+       "src": {
+        "x": -0.0041,
+        "y": 0.1054,
+        "w": 1.0135,
+        "h": 1.1348
+       },
+       "dest": {
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 1
+       }
+      }
+     ],
+     "sourceWidth": 6000,
+     "sourceHeight": 6000
+    },
+    "hood": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "label_panel": {
+     "design": "design",
+     "width": 6000,
+     "height": 6000,
+     "label": 200,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "390 with everything changed": {
+  "did": [
+   "back",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 390,
+   "productTitle": "All-Over Print Unisex Bomber Jacket",
+   "variantId": 10879,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 4650,
+     "height": 5400,
+     "label": 204,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 4650,
+     "height": 5400,
+     "label": 204,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 4650,
+     "height": 5400,
+     "label": 204,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 4650,
+     "height": 5400,
+     "label": 204,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "details": {
+     "design": "design",
+     "width": 7950,
+     "height": 2700,
+     "label": 205,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "420 with everything changed": {
+  "did": [
+   "stitch"
+  ],
+  "order": {
+   "productId": 420,
+   "productTitle": "All-Over Print Neck Gaiter",
+   "variantId": 11414,
+   "variantLabel": "One size",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 2850,
+     "height": 2850,
+     "label": 32,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "458 with everything changed": {
+  "did": [
+   "stitch"
+  ],
+  "order": {
+   "productId": 458,
+   "productTitle": "All-Over Print Beanie",
+   "variantId": 11949,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 3900,
+     "height": 3900,
+     "label": 236,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "604 with everything changed": {
+  "did": [
+   "back",
+   "stitch",
+   "legs"
+  ],
+  "order": {
+   "productId": 604,
+   "productTitle": "All-Over Print Unisex Wide-Leg Pants",
+   "variantId": 15516,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 10200,
+     "height": 7500,
+     "label": 340,
+     "includeGeometry": true,
+     "geometryLayout": "mirror",
+     "mirrorX": false,
+     "sizeFrame": {
+      "width": 0.296,
+      "height": 0.924
+     },
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 10200,
+     "height": 7500,
+     "label": 340,
+     "includeGeometry": true,
+     "geometryLayout": "mirror",
+     "mirrorX": false,
+     "sizeFrame": {
+      "width": 0.296,
+      "height": 0.924
+     },
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "615 with everything changed": {
+  "did": [
+   "back",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 615,
+   "productTitle": "All-Over Print Men's Windbreaker",
+   "variantId": 15709,
+   "variantLabel": "M / Black stitching",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-62703156aaafb25f-356-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "hood": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "hood_inner": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "facing": {
+     "design": "design",
+     "width": 5100,
+     "height": 5700,
+     "label": 355,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "white"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "630 with everything changed": {
+  "did": [
+   "stitch"
+  ],
+  "order": {
+   "productId": 630,
+   "productTitle": "All-Over Print Bandana",
+   "variantId": 16032,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 4125,
+     "height": 4125,
+     "label": 380,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "654 with everything changed": {
+  "did": [
+   "back",
+   "logo",
+   "stitch",
+   "panel 2",
+   "inside"
+  ],
+  "order": {
+   "productId": 654,
+   "productTitle": "All-Over Print Reversible Bucket Hat",
+   "variantId": 16360,
+   "variantLabel": "S/M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "secondaryDesign": {
+    "seed": "second22",
+    "colors": [],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_outside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-3d5c028eac925d56-411-label.png",
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-7a16609365fcb6b8-411-label.png"
+   },
+   "printJobs": {
+    "outside_front": {
+     "design": "design",
+     "width": 2700,
+     "height": 3150,
+     "label": "410-hatwrap",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "hatWrap": {
+      "disc": {
+       "cx": 0.5,
+       "cy": 0.216647,
+       "r": 0.204006
+      },
+      "crown": {
+       "cx": 0.5,
+       "cy": -0.768718,
+       "rIn": 1.246201,
+       "rOut": 1.499609,
+       "half": 0.250032
+      },
+      "brim": {
+       "cx": 0.5,
+       "cy": 0.566921,
+       "rIn": 0.354386,
+       "rOut": 0.575096,
+       "half": 0.977384
+      },
+      "placements": [
+       "outside_front",
+       "outside_back",
+       "inside_front",
+       "inside_back"
+      ]
+     }
+    },
+    "outside_back": {
+     "design": "design",
+     "width": 2700,
+     "height": 3150,
+     "label": "410-hatwrap",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "hatWrap": {
+      "disc": {
+       "cx": 0.5,
+       "cy": 0.216647,
+       "r": 0.204006
+      },
+      "crown": {
+       "cx": 0.5,
+       "cy": -0.768718,
+       "rIn": 1.246201,
+       "rOut": 1.499609,
+       "half": 0.250032
+      },
+      "brim": {
+       "cx": 0.5,
+       "cy": 0.566921,
+       "rIn": 0.354386,
+       "rOut": 0.575096,
+       "half": 0.977384
+      },
+      "placements": [
+       "outside_front",
+       "outside_back",
+       "inside_front",
+       "inside_back"
+      ]
+     }
+    },
+    "inside_front": {
+     "design": "second",
+     "width": 2700,
+     "height": 3150,
+     "label": "410-hatwrap",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "hatWrap": {
+      "disc": {
+       "cx": 0.5,
+       "cy": 0.216647,
+       "r": 0.204006
+      },
+      "crown": {
+       "cx": 0.5,
+       "cy": -0.768718,
+       "rIn": 1.246201,
+       "rOut": 1.499609,
+       "half": 0.250032
+      },
+      "brim": {
+       "cx": 0.5,
+       "cy": 0.566921,
+       "rIn": 0.354386,
+       "rOut": 0.575096,
+       "half": 0.977384
+      },
+      "placements": [
+       "outside_front",
+       "outside_back",
+       "inside_front",
+       "inside_back"
+      ]
+     }
+    },
+    "inside_back": {
+     "design": "second",
+     "width": 2700,
+     "height": 3150,
+     "label": "410-hatwrap",
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "hatWrap": {
+      "disc": {
+       "cx": 0.5,
+       "cy": 0.216647,
+       "r": 0.204006
+      },
+      "crown": {
+       "cx": 0.5,
+       "cy": -0.768718,
+       "rIn": 1.246201,
+       "rOut": 1.499609,
+       "half": 0.250032
+      },
+      "brim": {
+       "cx": 0.5,
+       "cy": 0.566921,
+       "rIn": 0.354386,
+       "rOut": 0.575096,
+       "half": 0.977384
+      },
+      "placements": [
+       "outside_front",
+       "outside_back",
+       "inside_front",
+       "inside_back"
+      ]
+     }
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "693 with everything changed": {
+  "did": [
+   "back",
+   "logo",
+   "stitch",
+   "legs"
+  ],
+  "order": {
+   "productId": 693,
+   "productTitle": "All-Over Print Recycled Unisex Mesh Shorts",
+   "variantId": 17391,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg",
+    "label_outside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-c2232d458e7917f9-400-label.png"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 11250,
+     "height": 4350,
+     "label": 472,
+     "includeGeometry": true,
+     "geometryLayout": "mirror",
+     "mirrorX": false,
+     "sizeFrame": {
+      "width": 0.25,
+      "height": 0.926
+     },
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 11250,
+     "height": 4350,
+     "label": 472,
+     "includeGeometry": true,
+     "geometryLayout": "mirror",
+     "mirrorX": false,
+     "sizeFrame": {
+      "width": 0.25,
+      "height": 0.926
+     },
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "717 with everything changed": {
+  "did": [
+   "back",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 717,
+   "productTitle": "All-Over Print Recycled Unisex Zip Hoodie",
+   "variantId": 18525,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 5250,
+     "height": 6000,
+     "label": 506,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 5250,
+     "height": 6000,
+     "label": 506,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 5250,
+     "height": 6000,
+     "label": 506,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 5250,
+     "height": 6000,
+     "label": 506,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "hood": {
+     "design": "design",
+     "width": 5250,
+     "height": 6000,
+     "label": 506,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "pocket": {
+     "design": "design",
+     "width": 5250,
+     "height": 3750,
+     "label": "507-pocket",
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "regions": [
+      {
+       "src": {
+        "x": -0.0184,
+        "y": 0.3031,
+        "w": 1.0444,
+        "h": 0.784
+       },
+       "dest": {
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 1
+       }
+      }
+     ],
+     "sourceWidth": 5250,
+     "sourceHeight": 6000
+    },
+    "label_panel": {
+     "design": "design",
+     "width": 5250,
+     "height": 3750,
+     "label": 507,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "744 with everything changed": {
+  "did": [
+   "back",
+   "logo",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 744,
+   "productTitle": "All-Over Print Utility Crossbody Bag",
+   "variantId": 19256,
+   "variantLabel": "One size",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg",
+    "label_outside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-a53e1b5638ac9823-532-label.png"
+   },
+   "printJobs": {
+    "pocket": {
+     "design": "design",
+     "width": 2250,
+     "height": 1500,
+     "label": 531,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "front": {
+     "design": "design",
+     "width": 2250,
+     "height": 1500,
+     "label": 531,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 2250,
+     "height": 1500,
+     "label": 531,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "inside_pocket": {
+     "design": "design",
+     "width": 2250,
+     "height": 1500,
+     "label": 531,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "details": {
+     "design": "design",
+     "width": 2250,
+     "height": 1500,
+     "label": 531,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "784 with everything changed": {
+  "did": [
+   "back",
+   "logo",
+   "stitch",
+   "legs"
+  ],
+  "order": {
+   "productId": 784,
+   "productTitle": "All-Over Print Unisex Wide-Leg Joggers",
+   "variantId": 19892,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg",
+    "label_outside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-403997fee2c15bff-400-label.png"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 9750,
+     "height": 8100,
+     "label": 644,
+     "includeGeometry": true,
+     "geometryLayout": "mirror",
+     "mirrorX": false,
+     "sizeFrame": {
+      "width": 0.276,
+      "height": 0.989
+     },
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 9750,
+     "height": 8100,
+     "label": 644,
+     "includeGeometry": true,
+     "geometryLayout": "mirror",
+     "mirrorX": false,
+     "sizeFrame": {
+      "width": 0.276,
+      "height": 0.989
+     },
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "798 with everything changed": {
+  "did": [
+   "scale",
+   "finish"
+  ],
+  "order": {
+   "productId": 798,
+   "productTitle": "MagSafe Tough Case for iPhone®",
+   "variantId": 34002,
+   "variantLabel": "iPhone 17 / Matte finish",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "default": {
+     "design": "design",
+     "width": 1392,
+     "height": 2220,
+     "label": 331,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false,
+     "geometryScale": 0.4
+    }
+   },
+   "guessedRegion": "US"
+  }
+ },
+ "801 with everything changed": {
+  "did": [
+   "back",
+   "logo",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 801,
+   "productTitle": "All-Over Print Recycled Unisex Track Jacket",
+   "variantId": 20373,
+   "variantLabel": "M",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {
+    "label_inside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-8656138ff4dc83c3-64-label.jpg",
+    "label_outside": "https://fgrhbzqzadpjpbzuszpm.supabase.co/storage/v1/object/public/design-mockups/11111111-1111-4111-8111-111111111111/mockup-403997fee2c15bff-400-label.png"
+   },
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_left": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "sleeve_right": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "details": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "pocket": {
+     "design": "design",
+     "width": 6600,
+     "height": 6900,
+     "label": 693,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ },
+ "83 with everything changed": {
+  "did": [
+   "back",
+   "stitch",
+   "panel"
+  ],
+  "order": {
+   "productId": 83,
+   "productTitle": "All-Over Print Basic Pillow",
+   "variantId": 4532,
+   "variantLabel": "18″×18″",
+   "quantity": 1,
+   "design": {
+    "seed": "mockseed",
+    "colors": [
+     "#1b2a8f",
+     "#ff3d6e",
+     "#ffb000"
+    ],
+    "settings": {
+     "pointsMin": 3,
+     "pointsMax": 12,
+     "coherence": 0,
+     "size": 0.5,
+     "spread": 0.5,
+     "density": 1,
+     "starsOnTop": false,
+     "nebulaLinked": false,
+     "model": "lattice",
+     "ringsMin": 3,
+     "ringsMax": 5,
+     "scaleMin": 0.3,
+     "scaleMax": 1,
+     "style": "mosaic",
+     "outerRing": false,
+     "bloom": false,
+     "finish": "legacy",
+     "starType": "hubble",
+     "starStyle": "photo",
+     "starColors": false,
+     "starLinks": false,
+     "starLength": 3,
+     "starDetail": 1,
+     "starRipple": 0.8,
+     "starEffects": 0.8,
+     "starFade": 0.7,
+     "starLines": 0.2,
+     "starRound": false,
+     "starAmount": 1,
+     "starSize": 1,
+     "starDust": 1,
+     "starCluster": 0,
+     "shapeSeed": "",
+     "starSeed": "",
+     "nebulaSeed": "",
+     "nebulaAmount": "auto",
+     "nebulaFront": false,
+     "nebulaShape": "cloud",
+     "nebulaStyle": "photo",
+     "nebulaSize": 1,
+     "nebulaEdges": 0,
+     "chance": 0.4
+    },
+    "generatorVersion": 16
+   },
+   "printFileUrls": {},
+   "printJobs": {
+    "front": {
+     "design": "design",
+     "width": 2850,
+     "height": 2850,
+     "label": 32,
+     "includeGeometry": true,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    },
+    "back": {
+     "design": "design",
+     "width": 2850,
+     "height": 2850,
+     "label": 32,
+     "includeGeometry": false,
+     "geometryLayout": null,
+     "mirrorX": false,
+     "sizeFrame": null,
+     "legSymmetry": false
+    }
+   },
+   "productOptions": [
+    {
+     "name": "stitch_color",
+     "value": "black"
+    }
+   ],
+   "guessedRegion": "US"
+  }
+ }
+}

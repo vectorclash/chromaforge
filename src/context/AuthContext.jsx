@@ -7,7 +7,6 @@ import { generateAvatar } from '../render/generateAvatar';
 import renderAvatar from '../render/renderAvatar';
 import { randomSeed } from '../render/prng';
 import { useToastNotice } from '../hooks/useToastNotice';
-import Toast from '../components/ui/Toast';
 import { humanError } from '../lib/errorMessage';
 
 // App-wide auth state, reachable from any route (header, account, gallery, studio save).
@@ -246,7 +245,6 @@ export function AuthProvider({ children }) {
       }}
     >
       {children}
-      <Toast notice={notice} />
     </AuthContext.Provider>
   );
 }

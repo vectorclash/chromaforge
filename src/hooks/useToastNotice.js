@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 // auto-dismissed after a few seconds (errors linger longer than successes so there's more
 // time to actually read them). Shared so every call site that wants toast-style feedback
 // (auth notices, save/checkout confirmations, ...) gets the same dismiss timing without
-// re-deriving it -- see components/ui/Toast.jsx for the actual rendering.
+// re-deriving it; the header shows it.
 export function useToastNotice() {
   const [notice, setNotice] = useState(null);
 

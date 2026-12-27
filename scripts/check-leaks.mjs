@@ -14,7 +14,7 @@
  *   - The studio's 3D preview never force-lost its WebGL context: 20 Generates in 3D left 16
  *     contexts live, with Chrome evicting the oldest.
  *   - Every 3D export left its context behind the same way.
- *   - An encoder that died mid-export left the studio stuck on "Exporting..." until a reload.
+ *   - An encoder that died mid-export left the studio stuck until a reload.
  * Each assertion below was seen to FAIL on the commit before its fix before it was trusted.
  *
  * WHAT IT MEASURES, and how:
@@ -23,9 +23,7 @@
  *     from an anonymous script, and those are excluded by origin rather than by name.
  *   - WebGL contexts made against contexts lost (a `webglcontextlost` event per canvas). "Live"
  *     is made minus lost; a page may hold one, never a growing number.
- *   - requestAnimationFrame callbacks per second with nothing on screen moving. GSAP's
- *     ScrollTrigger keeps a 60/s loop of its own for the whole session (library code, an empty
- *     callback) and polls every 250ms, so the ceiling is set just above that.
+ *   - requestAnimationFrame callbacks per second with nothing on screen moving.
  * The geometry layer is pinned ON through the stored studio prefs, because the EaselJS leak
  * only exists for a design that has one -- an unpinned run passes by luck one time in ten.
  *
@@ -42,7 +40,7 @@ const PORT = 4174;
 const GENERATES = 6;
 const NAV_CYCLES = 3;
 const STUDIO_GENERATES = 8;
-const IDLE_RAF_CEILING = 70; // ScrollTrigger's own 60/s + its 4/s poll, and a little slack
+const IDLE_RAF_CEILING = 10; // at rest it should be none
 
 const LAUNCH = { args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] };
 
@@ -166,14 +164,16 @@ const waitFor = async url => {
   throw new Error(`server never became ready at ${url}`);
 };
 
-const heroGenerateReady = page =>
-  page.waitForFunction(
-    // The label is ScrambleText's: a visible copy (scrambling) and a screen-reader copy holding the
-    // real text, so textContent reads "GenerateGenerate". Read the real one.
-    () => [...document.querySelectorAll('button.button-large')].some(b => (b.querySelector('.sr-only') || b).textContent.trim() === 'Generate' && b.classList.contains('enabled')),
-    null,
-    { timeout: 60000 }
-  );
+// Made and shown, not merely made
+const ready = page => page.waitForSelector('[data-phase=done]', { timeout: 60000 });
+const shown = (page, name) => page.locator('main').getByRole('button', { name, exact: true }).filter({ visible: true }).first();
+const generate = async page => {
+  const seed = () => page.evaluate(() => sessionStorage.getItem('cf-active-design') ?? document.querySelector('main').innerText);
+  const before = await seed();
+  await shown(page, 'Generate').click();
+  for (let i = 0; i < 100 && (await seed()) === before; i++) await page.waitForTimeout(100);
+  await ready(page);
+};
 
 async function newPage(browser, base, opts = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
@@ -186,7 +186,7 @@ async function newPage(browser, base, opts = {}) {
 async function homepage(browser, base) {
   const { context, page } = await newPage(browser, base);
   await page.goto(base + '/', { waitUntil: 'load' });
-  await heroGenerateReady(page);
+  await ready(page);
   await page.waitForTimeout(3000);
 
   // Idle: nothing on screen is moving at the top of a settled homepage.
@@ -197,15 +197,14 @@ async function homepage(browser, base) {
   });
   check(idle <= IDLE_RAF_CEILING, 'homepage idle: no app frame loop running', `${idle.toFixed(0)} rAF callbacks/s (ceiling ${IDLE_RAF_CEILING})`);
 
-  const generate = async () => {
+  const again = async () => {
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.locator('button.button-large.enabled', { hasText: 'Generate' }).first().click();
-    await heroGenerateReady(page);
-    await page.waitForTimeout(1500);
+    await generate(page);
+    await page.waitForTimeout(1200);
   };
-  await generate();
+  await again();
   const before = await page.evaluate(() => window.__leak.listeners());
-  for (let i = 1; i < GENERATES; i++) await generate();
+  for (let i = 1; i < GENERATES; i++) await again();
   const after = await page.evaluate(() => window.__leak.listeners());
   check(total(after) <= total(before), `homepage: listeners flat across ${GENERATES - 1} more Generates`, grew(before, after) || `${total(after)} listeners`);
 
@@ -219,15 +218,15 @@ async function homepage(browser, base) {
   // Navigation: home -> shop -> product -> home.
   const navBefore = await page.evaluate(() => window.__leak.listeners());
   for (let i = 0; i < NAV_CYCLES; i++) {
-    await page.click('header nav a[href="/shop"]');
-    await page.waitForSelector('a[href^="/shop/"]', { timeout: 30000 });
+    await page.click('header a[href="/shop"]');
+    await page.waitForSelector('main a[href^="/shop/"]', { timeout: 30000 });
     await page.waitForTimeout(1500);
-    await page.click('a[href^="/shop/"] >> nth=0');
+    await page.click('main a[href^="/shop/"] >> nth=0');
     await page.waitForURL(/\/shop\/\d+/);
     await page.waitForTimeout(2500);
     await page.click('header a[href="/"]');
     await page.waitForURL(u => new URL(u).pathname === '/');
-    await heroGenerateReady(page);
+    await ready(page);
     await page.waitForTimeout(2500);
   }
   const navAfter = await page.evaluate(() => window.__leak.listeners());
@@ -240,47 +239,28 @@ async function homepage(browser, base) {
 async function openStudio3D(browser, base, opts) {
   const { context, page } = await newPage(browser, base, opts);
   await page.goto(base + '/studio', { waitUntil: 'load' });
-  await heroGenerateReady(page);
-  await page.click('button.panel-tab:has-text("Animation")');
+  await ready(page);
+  await shown(page, 'Animation').click();
   await page.waitForTimeout(2500);
   return { context, page };
 }
 
-// Download opens the studio's Download panel (2026-10-01); its own Download button does the
-// export. Opening the panel also renders a 3D preview still through its own WebGL context, so
-// this covers that context's release as well.
+// Download opens its panel, whose own button makes the file. The panel also draws a frame of the flight through a
+// WebGL context of its own, so this covers that one's release too. True when a file came, or it said why not.
 const exportOnce = async page => {
-  await page.locator('#controls-main button.button-small', { hasText: /Download MP4/ }).click();
-  const panel = page.locator('#controls-download');
-  await panel.waitFor({ state: 'visible' });
+  const file = page.waitForEvent('download', { timeout: 60000 }).then(() => 'file', () => 'nothing');
+  await shown(page, 'Download').click();
   await page.waitForTimeout(1500);
-  const button = panel.locator('button.button-small', { hasText: /^(Download|Downloaded|Preparing\.\.\.)$/ });
-  await button.click();
-  let done = false;
-  for (let s = 0; s < 120; s++) {
-    await page.waitForTimeout(500);
-    if (s > 1 && (await button.textContent()).trim() !== 'Preparing...') {
-      done = true;
-      break;
-    }
-  }
-  await panel.locator('button.button-small', { hasText: 'BACK' }).click();
-  return done;
+  await page.getByRole('button', { name: /^Download MP4/ }).filter({ visible: true }).first().click();
+  const said = page.waitForSelector('.note', { timeout: 60000 }).then(() => 'note', () => 'nothing');
+  return Promise.race([file, said]);
 };
 
 async function studio(browser, base) {
   const { context, page } = await openStudio3D(browser, base);
   const before = await page.evaluate(() => ({ made: window.__leak.made, uploads: window.__leak.floatUploads }));
   for (let i = 0; i < STUDIO_GENERATES; i++) {
-    await page.locator('button.button-large', { hasText: 'Generate' }).first().click();
-    // A click that lands while the last scene is still fading in is held and runs when the fade
-    // ends (DisplayCanvas.releaseLoader), so wait for THIS click's build to begin before waiting
-    // for the button to come back -- otherwise the last click's build is still to start when the
-    // count is taken
-    await page.waitForFunction(() => [...document.querySelectorAll('button.button-large')].some(b => (b.querySelector('.sr-only') || b).textContent.trim() === 'Generating'), null, { timeout: 15000 });
-    // A 3D Generate holds the new scene for one hexagon-loader cycle (2s); wait for the button to
-    // come back rather than a fixed delay, so every click starts a real build
-    await page.waitForFunction(() => [...document.querySelectorAll('button.button-large')].some(b => (b.querySelector('.sr-only') || b).textContent.trim() === 'Generate'), null, { timeout: 15000 });
+    await generate(page);
     await page.waitForTimeout(300);
   }
   let gl = await page.evaluate(() => ({ made: window.__leak.made, lost: window.__leak.lost }));
@@ -291,13 +271,13 @@ async function studio(browser, base) {
 
   const exported = await exportOnce(page);
   gl = await page.evaluate(() => ({ made: window.__leak.made, lost: window.__leak.lost }));
-  check(exported && gl.made - gl.lost <= 1, '3D export: finishes and releases its WebGL context', `made ${gl.made}, lost ${gl.lost}`);
+  check(exported === 'file' && gl.made - gl.lost <= 1, '3D export: finishes and releases its WebGL context', `made ${gl.made}, lost ${gl.lost}`);
   await context.close();
 
   const failing = await openStudio3D(browser, base, { failEncoderAt: 20 });
   const recovered = await exportOnce(failing.page);
   gl = await failing.page.evaluate(() => ({ made: window.__leak.made, lost: window.__leak.lost }));
-  check(recovered, 'a failed export returns the panel to "Download"', recovered ? '' : 'still "Preparing..." after 60s');
+  check(recovered === 'note', 'a failed export says so', recovered);
   check(gl.made - gl.lost <= 1, 'a failed export still releases its WebGL context', `made ${gl.made}, lost ${gl.lost}`);
   await failing.context.close();
 }

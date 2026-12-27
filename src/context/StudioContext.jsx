@@ -3,16 +3,16 @@ import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../render/generateArtwork';
 import { newSeed } from '../render/newSeed';
 import renderArtwork from '../render/renderArtwork';
-import { prepareNebula, NEBULA_PIXELS_LITE } from '../render/nebula';
+import { prepareNebula } from '../render/nebula';
 import { yieldToPaint } from '../utils/yieldToPaint';
-import { renderOffThread, renderCancelled, logRender, PRIORITY_AMBIENT, PRIORITY_DEFAULT } from '../render/renderOffThread';
+import { renderOffThread, renderCancelled, logRender, PRIORITY_DEFAULT } from '../render/renderOffThread';
 import { toCompactDesign } from '../render/compactDesign';
 import { isSameDesign, getStudioGeometrySettings } from '../render/designSettings';
 import { densityFloorSize } from '../render/scale';
 import { shrink } from '../render/shrink';
 import { resolvedPalette } from '../render/resolvedPalette';
 import { saveDesign, uploadDesignThumbnail } from '../lib/designs';
-import { loadLinkedDesign, linkedDesignPending, waitForLinkedDesign, designFromRow } from '../lib/linkedDesign';
+import { loadLinkedDesign, waitForLinkedDesign, designFromRow } from '../lib/linkedDesign';
 import { compactAnimationData, is3DAnimation, storedVideo } from '../lib/savedAnimation';
 import { readDesignPrefs, writeDesignPrefs } from '../lib/studioPrefs';
 import { readActiveDesign, writeActiveDesign } from '../lib/activeDesignSession';
@@ -30,27 +30,10 @@ import {
 import { useAuth } from './AuthContext';
 import FileName from '../components/FileNameGenerator';
 
-// Shared "studio" state: the current design, a live small preview of it, and the ability to
-// render/save it -- lifted out of DisplayCanvas so commerce routes (product mockups, the
-// ambient mini-generator widget, the footer art band) can all work off the same design even
-// though the canvas component isn't mounted on those routes.
-//
-// `currentDesign` is the generateArtwork() output (same object DisplayCanvas keeps as
-// this.mainConfig) -- it carries .seed and .colors, which is all renderDesignBlob needs to
-// reconstruct the artwork at any size. The studio writes it via setCurrentDesign on every
-// generate/load; pages read it.
-//
-// The render pipeline is now fully synchronous and asset-free: both star shapes are drawn
-// from code (render/starSprite.js), so there is nothing to preload before a render can run.
-// This used to hold a createjs LoadQueue of the two star PNGs, and a `queueReady` flag that
-// every preview surface had to wait on -- all of that is gone. (createjs itself is still
-// required: GeometricShape.js uses EaselJS.)
+// The active design and what can be done with it (render it at any size, save it), shared by every page, so the shop
+// and the product pages wear what was last made. `currentDesign` is generateArtwork()'s output; its seed, colors and
+// settings are all renderDesignBlob needs to draw it again.
 
-const PREVIEW_SIZE = 480;
-// How long a replaced preview url stays alive before being revoked -- comfortably longer
-// than useCrossfadeImage's full reveal (DURATION_FAST + DURATION_HOLD + DURATION_SLOW =
-// 1.7s), which is the window in which a consumer can still be loading it.
-const STALE_PREVIEW_REVOKE_MS = 5000;
 // Sized to cover a gallery card on a 2x screen, which 320 did not: measured live, the cards
 // occupy 259 CSS px on the gallery page and 227 on the homepage, so a retina display asks for
 // 518 and 454 device pixels and a 320px JPEG was being upscaled ~1.6x. Mobile happened to land
@@ -217,28 +200,9 @@ export function StudioProvider({ children }) {
   // The design on screen as of the last render, for async work that must not land on a newer one.
   const currentDesignRef = useRef(currentDesign);
   currentDesignRef.current = currentDesign;
-  // A design the mini generators show, to record in the Recent list once its preview has rendered
-  // (that is when it reaches their screens). The session's opening design and every mini generator
-  // Generate; the studio and the homepage hero record their own stills as they land
-  // (DisplayCanvas's onStillShown), and recording the same design twice changes nothing.
-  // Aaron, 2026-10-10: "all instances of the generator need to be in sync".
-  const recordOnPreviewRef = useRef(currentDesign);
-  const [previewUrl, setPreviewUrl] = useState(null);
-  // The palette the CURRENT PREVIEW is painted with -- deliberately updated alongside
-  // previewUrl rather than derived from currentDesign by consumers. currentDesign changes the
-  // instant Generate is clicked, while previewUrl only appears once that design has actually
-  // rendered, so anything reading the design directly gets the new palette a full render ahead
-  // of the image it belongs to. Pairing them here is what lets a surface tint itself with the
-  // artwork it is showing rather than the one it is about to show.
-  const [previewPalette, setPreviewPalette] = useState(null);
-  // The design the current preview was rendered from. While it is not currentDesign, the
-  // design is CHANGING: every ambient surface (mini generator, footer band, mobile nav, the
-  // product and gallery tiles) starts its loading state on that, in the click's own frame, and
-  // reveals when its image lands (useCrossfadeImage's `pending`). See ambientRender below.
-  const [previewDesign, setPreviewDesign] = useState(null);
-  // Mirrors previewUrl so the render effect can revoke the url it is replacing without
-  // doing that (a side effect) inside a setState updater, which StrictMode invokes twice.
-  const previewUrlRef = useRef(null);
+  // A design to put in the Recent list: the visit's opening one, a linked one, or a picked one. The studio and home
+  // page record the ones they make themselves, and recording the same one twice changes nothing.
+  const toRecordRef = useRef(currentDesign);
   // Last value written by the persistence effect below, so an unchanged design (an animation
   // frame build, a re-render) costs no localStorage write.
   const lastPersistedRef = useRef(null);
@@ -360,66 +324,6 @@ export function StudioProvider({ children }) {
     []
   );
 
-  // The surfaces that mirror the design in small -- the mini generator's thumbnail (this
-  // provider's own preview), the footer's art band and the mobile nav's background -- each
-  // render their own copy, and they must change AS ONE (Aaron, 2026-10-19: "these need to stay
-  // exactly in sync as they were before"). With every render queued in one worker they landed
-  // one by one, so the three revealed at different moments. ambientRender renders at the
-  // worker's highest priority and holds each result until every ambient render asked for the
-  // SAME design object has finished, then hands them all back in one task -- one React commit,
-  // one frame. All three ask from the same effect flush after the design changes, so the group
-  // is complete before any of it can finish. A late arrival (the mobile nav opening after the
-  // group landed) simply renders on its own.
-  const ambientGroupRef = useRef(null);
-  // `join: false` renders at the same priority without waiting on (or holding) the group: for a
-  // surface that is covered right now, like the footer under the open mobile nav. Holding the
-  // visible ones for a covered one was the reverted 2026-09-23 shared cycle's worst cost (a
-  // Generate from the menu waited on the footer's 3200px render, which nobody could see).
-  const ambientRender = useCallback(
-    (design, width, height, opts = {}) => {
-      // While a `?id=` link's design is loading (lib/linkedDesign.js), wait for it: the visit's
-      // opening design is about to be replaced, and rendering it would show it for a moment, then
-      // swap. A render whose design was replaced meanwhile never settles; its caller has moved on
-      // (every ambient surface cancels on a design change).
-      if (linkedDesignPending() && !opts.afterLink) {
-        return waitForLinkedDesign().then(() =>
-          design === currentDesignRef.current
-            ? ambientRender(design, width, height, { ...opts, afterLink: true })
-            : new Promise(() => {})
-        );
-      }
-      const { join = true, signal = null } = opts;
-      const render = () => renderDesignBlob(design, width, height, { priority: PRIORITY_AMBIENT, nebulaPixels: NEBULA_PIXELS_LITE, signal });
-      if (!join) return render();
-      let g = ambientGroupRef.current;
-      if (!g || g.design !== design || g.landed) {
-        g = { design, pending: 0, waiting: [], landed: false };
-        ambientGroupRef.current = g;
-      }
-      const group = g;
-      group.pending++;
-      const settle = () => {
-        if (--group.pending > 0) return;
-        group.landed = true;
-        for (const finish of group.waiting.splice(0)) finish();
-      };
-      // A member cancelled (its surface unmounted) settles at once, so the rest are never held for it.
-      return render().then(
-        blob =>
-          new Promise(resolve => {
-            group.waiting.push(() => resolve(blob));
-            settle();
-          }),
-        err =>
-          new Promise((_, reject) => {
-            group.waiting.push(() => reject(err));
-            settle();
-          })
-      );
-    },
-    [renderDesignBlob]
-  );
-
   // The list is written whenever it changes; a design re-recorded as current leaves the entries
   // array untouched, so most stills that land cost no write at all.
   const lastRecentRef = useRef(recent.entries);
@@ -478,45 +382,20 @@ export function StudioProvider({ children }) {
     writeDesignPrefs(value);
   }, [chosenSettings]);
 
-  // Derived small preview of the current design -- the single render both the mini-generator
-  // widget and the footer art band read, so regenerating once updates both at once instead of
-  // each consumer rendering its own copy.
+  // A design waiting to go in the Recent list goes in once it is the one on screen. While a `?id=` link is still
+  // loading, the visit's opening design is about to be replaced unseen, so it waits for that.
   useEffect(() => {
-    let cancelled = false;
-    const abort = new AbortController();
-    ambientRender(currentDesign, PREVIEW_SIZE, PREVIEW_SIZE, { signal: abort.signal })
-      .then(blob => {
-        if (cancelled) return;
-        const url = URL.createObjectURL(blob);
-        const dead = previewUrlRef.current;
-        previewUrlRef.current = url;
-        setPreviewUrl(url);
-        setPreviewDesign(currentDesign);
-        // `currentDesign` here is the closure's -- the design this blob was rendered FROM,
-        // not whatever happens to be current by the time it resolves.
-        setPreviewPalette(resolvedPalette(currentDesign));
-        if (recordOnPreviewRef.current === currentDesign) {
-          recordOnPreviewRef.current = null;
-          recordRecentDesign(currentDesign);
-        }
-        // The old url is revoked on a DELAY, not immediately. Every consumer of previewUrl
-        // reveals it through useCrossfadeImage, which spends ~1.7s fading the old image out,
-        // holding, and fading the new one in -- and it preloads mid-reveal. Revoking on the
-        // spot pulled the url out from under a reveal that was still using it whenever two
-        // previews landed close together, which is a load error, not a blank frame.
-        if (dead) setTimeout(() => URL.revokeObjectURL(dead), STALE_PREVIEW_REVOKE_MS);
-      })
-      .catch(() => {
-        // A failed preview still ends the change, or every ambient surface would hold its
-        // loading state (faded out) forever; they fade the image they have back in.
-        if (!cancelled) setPreviewDesign(currentDesign);
-      });
+    if (toRecordRef.current !== currentDesign) return undefined;
+    let on = true;
+    waitForLinkedDesign().then(() => {
+      if (!on || toRecordRef.current !== currentDesign) return;
+      toRecordRef.current = null;
+      recordRecentDesign(currentDesign);
+    });
     return () => {
-      cancelled = true;
-      abort.abort();
+      on = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentDesign, ambientRender]);
+  }, [currentDesign, recordRecentDesign]);
 
   // A fresh seed in the visitor's CHOSEN settings -- what Generate means everywhere, the studio's
   // own button included (DisplayCanvas's sliders are those same settings). Never the settings of
@@ -531,7 +410,7 @@ export function StudioProvider({ children }) {
       if (picked.autoPalette) next.autoPalette = true;
       // Set from the updater so it names the design actually committed (StrictMode runs an
       // updater twice and keeps the second result)
-      recordOnPreviewRef.current = next;
+      toRecordRef.current = next;
       return next;
     });
   }, []);
@@ -659,7 +538,7 @@ export function StudioProvider({ children }) {
     let cancelled = false;
     loadLinkedDesign().then(linked => {
       if (cancelled || !linked || currentDesignRef.current !== opening) return;
-      recordOnPreviewRef.current = linked.design;
+      toRecordRef.current = linked.design;
       // Now, not on the next render: renders waiting on the link read it as soon as this returns.
       currentDesignRef.current = linked.design;
       setCurrentDesign(linked.design);
@@ -682,7 +561,7 @@ export function StudioProvider({ children }) {
       // surface has rendered, rather than a copy that would make each render it again.
       const design = isSameDesign(currentDesignRef.current, linked.design) ? currentDesignRef.current : linked.design;
       if (design === linked.design) {
-        recordOnPreviewRef.current = design;
+        toRecordRef.current = design;
         currentDesignRef.current = design;
         setCurrentDesign(design);
       }
@@ -697,30 +576,18 @@ export function StudioProvider({ children }) {
     setCurrentDesign,
     chosenSettings,
     setChosenSettings,
-    previewUrl,
-    previewPalette,
-    designChanging: previewDesign !== currentDesign,
     renderDesignBlob,
-    ambientRender,
     generateRandom,
     saveCurrentDesign,
     repairThumbnail,
     markDesignSaved,
     markDesignDeleted,
     activateSavedDesign,
-    // Real bug, found by manual testing: this used to be reference equality
-    // (savedDesign === currentDesign), which only happened to hold for MiniGenerator's own
-    // save (it passes currentDesign straight through, same object). DisplayCanvas's Save
-    // button always builds a fresh compacted object (toCompactDesign(this.mainConfig)),
-    // never === to currentDesign even though it's the exact same design -- so saving from
-    // the homepage hero's studio panel, then visiting a route with MiniGenerator (e.g. the
-    // gallery), showed "Save" as still available and produced a duplicate row. Compare by
-    // the actual identity of a design (seed + colors) instead of by object reference.
+    // By what the design is, never by object: a saved copy is a different object from the one on screen
     isCurrentDesignSaved: isSameDesign(savedDesign, currentDesign),
     savedDesignId,
     savedDesignTitle,
     recentDesigns: recent.entries,
-    recentDesignId: recent.currentId,
     recordRecentDesign
   };
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;

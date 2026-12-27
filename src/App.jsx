@@ -6,54 +6,28 @@ import { AuthProvider } from './context/AuthContext';
 import { StudioProvider } from './context/StudioContext';
 import RenderLog from './components/ui/RenderLog';
 import ErrorBoundary from './components/ui/ErrorBoundary';
-import SiteLayout from './components/ui/SiteLayout';
 import ScrollToTop from './components/ScrollToTop';
-import HomePage from './pages/HomePage';
-import StudioPage from './pages/StudioPage';
 import lazyWithReload from './utils/lazyWithReload';
 import { track, loadVisibility, hasBeenSeen, visibleMs } from './lib/track';
 import { color } from './v2/tokens';
 import { activeDesignRestoreOutcome } from './lib/activeDesignSession';
 
-// Lazy: none of these are needed for the initial "/" or "/studio" load, and each pulls in
-// its own real weight (Printful catalog/mockup code, Supabase designs/checkout/profiles
-// code) that a visitor who only ever looks at the homepage/studio shouldn't have to
-// download. HomePage and StudioPage stay eager -- HomePage's Hero statically imports
-// StudioPage (it *is* the compact studio), so splitting that pair apart would just
-// duplicate the same DisplayCanvas/GSAP/createjs code across two chunks instead of
-// removing it from either.
-//
-// lazyWithReload (not React.lazy directly): a stale chunk reference from before a deploy
-// otherwise 404s straight into the top-level ErrorBoundary -- see that util's header.
-const ShopPage = lazyWithReload(() => import('./pages/ShopPage'), 'ShopPage');
-const ProductPage = lazyWithReload(() => import('./pages/ProductPage'), 'ProductPage');
-const GalleryPage = lazyWithReload(() => import('./pages/GalleryPage'), 'GalleryPage');
-const AccountPage = lazyWithReload(() => import('./pages/AccountPage'), 'AccountPage');
-// v2 (the Proof redesign, on its own branch until it replaces the site)
-const V2Home = lazyWithReload(() => import('./v2/HomePage'), 'V2Home');
-const V2Shop = lazyWithReload(() => import('./v2/ShopPage'), 'V2Shop');
-const V2Product = lazyWithReload(() => import('./v2/ProductPage'), 'V2Product');
-const V2Studio = lazyWithReload(() => import('./v2/StudioPage'), 'V2Studio');
-const V2Gallery = lazyWithReload(() => import('./v2/GalleryPage'), 'V2Gallery');
-const V2Account = lazyWithReload(() => import('./v2/AccountPage'), 'V2Account');
-const V2Order = lazyWithReload(() => import('./v2/OrderPage'), 'V2Order');
-const V2Legal = lazyWithReload(() => import('./v2/LegalPage'), 'V2Legal');
-const V2NotFound = lazyWithReload(() => import('./v2/NotFoundPage'), 'V2NotFound');
+// Each page is its own download, so a visitor only waits for the one they opened. lazyWithReload rather than
+// React.lazy: after a deploy, a tab still open from before it asks for files that are gone (see that file).
+const Home = lazyWithReload(() => import('./v2/HomePage'), 'Home');
+const Shop = lazyWithReload(() => import('./v2/ShopPage'), 'Shop');
+const Product = lazyWithReload(() => import('./v2/ProductPage'), 'Product');
+const Studio = lazyWithReload(() => import('./v2/StudioPage'), 'Studio');
+const Gallery = lazyWithReload(() => import('./v2/GalleryPage'), 'Gallery');
+const Account = lazyWithReload(() => import('./v2/AccountPage'), 'Account');
+const Order = lazyWithReload(() => import('./v2/OrderPage'), 'Order');
+const Legal = lazyWithReload(() => import('./v2/LegalPage'), 'Legal');
+const NotFound = lazyWithReload(() => import('./v2/NotFoundPage'), 'NotFound');
 const StyleGuide = lazyWithReload(() => import('./v2/StyleGuide'), 'StyleGuide');
 
-// "/" is the multi-module homepage (hero: a simplified Generate/Save view of the studio,
-// with a "Go to studio" link; about; gallery/shop previews; footer). "/studio" is the full
-// standalone tool (the original immersive canvas -- no site chrome, matches the homepage
-// hero's own full-bleed/fixed positioning since it's the same DisplayCanvas underneath, just
-// not contained to a 100vh section). The store/account/gallery routes render under
-// SiteLayout's dark site chrome (which owns the Suspense boundary for the lazy pages above --
-// see SiteLayout.jsx). Providers wrap everything so auth + the current design are
-// reachable from any route -- see context/AuthContext and context/StudioContext.
-//
-// BrowserRouter wraps AuthProvider (not the other way around) so AuthContext can call
-// useNavigate itself -- needed to route a landed password-recovery link straight to
-// /account regardless of which route it happened to redirect back to (see AuthContext's
-// recoveryMode handling).
+// The providers wrap every page, so who is signed in and which piece is active are the same everywhere.
+// BrowserRouter is outside AuthProvider because AuthContext navigates: a password-recovery link goes to /account
+// wherever it lands.
 function navigationType() {
   try {
     return performance.getEntriesByType('navigation')[0]?.type || null;
@@ -121,17 +95,8 @@ function TrackPageViews() {
 }
 
 export default function App() {
-  // The CSS-only prefers-reduced-motion rule in tailwind.css doesn't reach GSAP -- it
-  // animates inline styles from JS, not via CSS transitions/animations. gsap.matchMedia()
-  // is GSAP's own documented mechanism for this: scaling gsap.globalTimeline (a page-wide
-  // singleton) instead of editing every individual gsap.to()/from()/fromTo() call's
-  // duration across DisplayCanvas's panel morphs, ShopCarousel's loop, and ProductPage's
-  // TextPlugin scramble keeps every onComplete-driven sequencing those already rely on
-  // intact, while making the motion itself imperceptibly fast -- same "still fires
-  // completion, just ~instant" approach the CSS side already takes (0.01ms, not 0).
-  // Registered once here, not inside DisplayCanvas -- DisplayCanvas unmounts on most route
-  // changes (only "/" and "/studio" render it), but the user's OS-level preference doesn't
-  // change with the route, so this needs to outlive any single component's lifecycle.
+  // Reduced motion for what GSAP moves: tailwind.css's rule only reaches CSS. Sped up rather than skipped, so
+  // whatever waits for an animation to finish still runs.
   useEffect(() => {
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: reduce)', () => {
@@ -168,26 +133,17 @@ export default function App() {
             {/* One boundary for every page: the one on screen stays until the next has loaded */}
             <Suspense fallback={<div style={{ minHeight: '100dvh', background: color.bg[0] }} />}>
               <Routes>
-                <Route path="/" element={<V2Home />} />
-                <Route path="/studio" element={<V2Studio />} />
-                <Route path="/shop" element={<V2Shop />} />
-                <Route path="/shop/:productId" element={<V2Product />} />
-                <Route path="/gallery" element={<V2Gallery />} />
-                <Route path="/account" element={<V2Account />} />
-                <Route path="/checkout/success" element={<V2Order />} />
-                <Route path="/terms" element={<V2Legal which="terms" />} />
-                <Route path="/privacy" element={<V2Legal which="privacy" />} />
+                <Route path="/" element={<Home />} />
+                <Route path="/studio" element={<Studio />} />
+                <Route path="/shop" element={<Shop />} />
+                <Route path="/shop/:productId" element={<Product />} />
+                <Route path="/gallery" element={<Gallery />} />
+                <Route path="/account" element={<Account />} />
+                <Route path="/checkout/success" element={<Order />} />
+                <Route path="/terms" element={<Legal which="terms" />} />
+                <Route path="/privacy" element={<Legal which="privacy" />} />
                 <Route path="/style" element={<StyleGuide />} />
-                {/* The pages v2 replaces, kept to compare the two until v2 goes live */}
-                <Route path="/v1" element={<HomePage />} />
-                <Route path="/v1/studio" element={<StudioPage compact={false} />} />
-                <Route element={<SiteLayout />}>
-                  <Route path="/v1/shop" element={<ShopPage />} />
-                  <Route path="/v1/shop/:productId" element={<ProductPage />} />
-                  <Route path="/v1/gallery" element={<GalleryPage />} />
-                  <Route path="/v1/account" element={<AccountPage />} />
-                </Route>
-                <Route path="*" element={<V2NotFound />} />
+                <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
             <RenderLog />

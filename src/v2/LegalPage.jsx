@@ -1,8 +1,8 @@
-// The small print. The words are the site's one copy of them (src/pages); this sets them, and lists their sections
+// The small print. This sets them, and lists their sections
 // beside them.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import PrivacyPage from '../pages/PrivacyPage';
-import TermsPage from '../pages/TermsPage';
+import Privacy from './legal/Privacy';
+import Terms from './legal/Terms';
 import Shell from './Shell';
 import { useWorn } from './piece';
 import './legal.css';
@@ -75,7 +75,7 @@ export default function LegalPage({ which }) {
   const words = useRef(null);
   return (
     <Shell page="legal" worn={worn}>
-      <div ref={words}>{which === 'terms' ? <TermsPage /> : <PrivacyPage />}</div>
+      <div ref={words}>{which === 'terms' ? <Terms /> : <Privacy />}</div>
       <Contents key={which} words={words} />
     </Shell>
   );

@@ -46,11 +46,4 @@ export default defineConfig({
     // page nobody was going to look at. Nothing that previews a build wants a window.
     open: false,
   },
-  css: {
-    preprocessorOptions: {
-      scss: {
-        api: 'modern-compiler',
-      },
-    },
-  },
 });
