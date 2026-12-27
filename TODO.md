@@ -9,9 +9,12 @@ tracks what's true now, not history.
 
 - [x] Both email templates are in Supabase and Stripe's branding is updated (Aaron, 2026-12-26). Supabase's preview never
       shows our pictures: its dashboard blocks other sites' images. Not yet seen in a real inbox.
-- [ ] Shipping email: Printful never writes to our customers (its own note says so, and the store has no setting for it), so
-      `order-watchdog` does, one per package (`_shared/shippingEmail.ts`, migration 0029, deployed 2026-12-26). OFF until Aaron
-      likes the sample: then set the `SHIPPING_EMAILS` secret to `true`.
+- [x] Shipping email: Printful never writes to our customers (its own note says so, and the store has no setting for it), so
+      `order-watchdog` does, one per package (`_shared/shippingEmail.ts`, migration 0029). On since 2026-12-26 (Aaron saw the
+      sample); the `SHIPPING_EMAILS` secret set to anything but `true` turns it off. Not yet seen: a real order's.
+- [ ] A logo beside our emails in Gmail: give the sending address its own Google account with
+      `.ads/brand/sender-picture.png` (main folder). Google's sign-up stalled at its phone check on 2026-12-26. BIMI costs
+      $650+ a year: no.
 
 ## v2 is live (launched 2026-12-26)
 

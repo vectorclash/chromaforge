@@ -109,8 +109,8 @@ export function buildPrintfulOrderBody(orderId: string, session: StripeSession, 
   return {
     recipient: {
       name: shippingDetails?.name ?? session.customer_details?.name ?? "",
-      // Without an email, Printful has no way to send the customer shipping/tracking
-      // notifications -- they'd get nothing between the success page and the package.
+      // Where our own shipping email goes: _shared/shippingEmail.ts reads it back from here.
+      // Printful itself never writes to the customer.
       email: session.customer_details?.email ?? undefined,
       address1: shippingDetails?.address?.line1 ?? "",
       address2: shippingDetails?.address?.line2 ?? undefined,
