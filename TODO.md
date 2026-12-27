@@ -3,7 +3,6 @@
 What is open now. Finished work and old decisions are in `docs/history/todo.md`.
 
 ## Aaron
-- [ ] Remove the `v2` subdomain in hPanel, and `https://v2.chromaforge.app/**` from Supabase's redirect URLs.
 - [ ] Film to YouTube (`.ads/film/youtube/` in the main folder has the text and thumbnails). Then add "Watch on YouTube"
       under the film on the home page (`src/v2/Film.jsx`).
 - [ ] Ad builder, not tried since its restyle: a new mockup (needs sign-in) and a real post.
