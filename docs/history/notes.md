@@ -2650,6 +2650,9 @@ affected: its strip is picked by hand, and `instantMockupStore` already left lab
 The same day the builder stopped capping its photos (`maxViews` in `useMockup`; the 8 is for the shop's strip) and got a size picker
 (`slot.size`), shown only where sizes are photographed or printed differently. The bandana starts on M: S is a dog. The pillow's and the
 phone case's lifestyle photos are still not asked for: a group a size does not have fails the whole mockup.
+**Starting the next ad (2026-12-27):** New empties the builder but for format, size, timing and music, with an Undo until a piece is
+picked. Picking another piece in an ad already saved or posted also starts a new one, keeping its products: Save used to write the new
+piece over the ad just posted.
 **On v2 the builder wears the site's look and Proof is the only motion style (2026-12-24, Aaron: "remove the old
 motion styles too").** Its page is `V2Root` + the parts in `src/v2/parts` (`ui.jsx` wraps them, `adBuilder.css` styles
 inputs and the frame). DELETED: `adComposer`, `blockType`, `captions`, `cutShader`, `explainComposer`, `lockup`,

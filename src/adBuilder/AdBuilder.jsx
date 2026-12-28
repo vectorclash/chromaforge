@@ -146,6 +146,7 @@ export default function AdBuilder() {
   const [file, setFile] = useState({ slug: null, opening: 0 });
   const [replacing, setReplacing] = useState(null); // the other saved ad that Save would replace
   const [notice, setNotice] = useState(null);
+  const [undoNew, setUndoNew] = useState(null); // the ad that New put away, while its Undo is offered
   const [showIg, setShowIg] = useState(true);
   const [previewState, setPreviewState] = useState('empty'); // empty | building | ready | error
   const [previewError, setPreviewError] = useState(null);
@@ -276,7 +277,10 @@ export default function AdBuilder() {
   // Messages sit in the sticky header, so they clear themselves rather than staying for good.
   useEffect(() => {
     if (!notice) return;
-    const id = setTimeout(() => setNotice(null), 8000);
+    const id = setTimeout(() => {
+      setNotice(null);
+      setUndoNew(null);
+    }, 8000);
     return () => clearTimeout(id);
   }, [notice]);
 
@@ -425,6 +429,15 @@ export default function AdBuilder() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [explainKey]);
+
+  // No piece (New): nothing of the last one stays on screen
+  const empty = !flightDesign;
+  useEffect(() => {
+    if (!empty) return;
+    setPreviewState('empty');
+    drawAt(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [empty]);
 
   // The Flight mode's loop changed length (or the mode changed): keep the playhead inside it and
   // the readout and scrubber honest.
@@ -632,6 +645,14 @@ export default function AdBuilder() {
           photos: slotPhotos(slot).filter(p => p.source.startsWith('own:'))
         }))
       );
+      // An ad already saved or posted is finished: another piece in it is the next one, with its products and
+      // music but its own name, words, cover and file. Saving used to write over the one just posted.
+      if (design && (file.slug || post.posted?.length)) {
+        openToken.current++;
+        if (adSlug(name) === file.slug) setName('');
+        setFile(f => ({ slug: null, opening: f.opening + 1 }));
+        setPost(p => ({ ...p, caption: null, covers: {}, posted: [] }));
+      }
     }
     setDesign(d);
     setDesignError(null);
@@ -773,6 +794,36 @@ export default function AdBuilder() {
   };
 
   // ── Save, load, export ──────────────────────────────────────────────────────
+  // An empty ad in the same format, keeping what the next one is likely to share: size, timing and music.
+  const startNew = () => {
+    pause();
+    openToken.current++;
+    setUndoNew({ slug: file.slug, name, design, slots, feed, post, explain });
+    setFile(f => ({ slug: null, opening: f.opening + 1 }));
+    setName('');
+    setDesign(null);
+    setDesignError(null);
+    setSlots([newSlot(STARTER_PRODUCT_IDS[0])]);
+    setFeed({ slides: [] });
+    setSlideIndex(0);
+    setPost(DEFAULT_POST);
+    setExplain(DEFAULT_EXPLAIN);
+    play.current.t = 0;
+    setNotice('Started a new ad.');
+  };
+  const takeBackNew = () => {
+    const was = undoNew;
+    setUndoNew(null);
+    setNotice(null);
+    setFile(f => ({ slug: was.slug, opening: f.opening + 1 }));
+    setName(was.name);
+    setDesign(was.design);
+    setSlots(was.slots);
+    setFeed(was.feed);
+    setPost(was.post);
+    setExplain(was.explain);
+  };
+
   // The ad's own name until one is typed, and what it is saved under. Saved, it keeps that name whatever changes.
   const fileBase = () => adSlug(name.trim() || autoName);
   // A Flight's downloads say so once
@@ -1279,6 +1330,9 @@ export default function AdBuilder() {
           <Button size="sm" variant="ghost" disabled={!design} onClick={() => saveCurrent()}>
             Save
           </Button>
+          <Button size="sm" variant="ghost" disabled={!design || busy} onClick={startNew}>
+            New
+          </Button>
           <select value="" onChange={e => openSaved(e.target.value)} aria-label="Open a saved ad">
             <option value="">Open…</option>
             {savedAds.map(a => (
@@ -1292,6 +1346,12 @@ export default function AdBuilder() {
       {notice && (
         <p className="ad-notice" role="status">
           {notice}
+          {/* Only until the new ad has a piece: after that it would throw work away */}
+          {undoNew && !design && (
+            <button type="button" className="ml-3 underline" onClick={takeBackNew}>
+              Undo
+            </button>
+          )}
         </p>
       )}
       <div id="ad-top" />
@@ -1833,6 +1893,7 @@ export default function AdBuilder() {
             canPost={isFeed ? canExportFeed : isFlight ? canExportFlight : canExport}
             caption={caption}
             posted={post.posted || []}
+            ad={file.opening}
             buildFiles={
               isFeed
                 ? async () => ({ items: await buildSlideFiles() })

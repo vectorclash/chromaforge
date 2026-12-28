@@ -86,6 +86,7 @@ export default function InstagramPost({
   canPost,
   caption,
   posted,
+  ad,
   buildFiles,
   onPosted,
   progress,
@@ -109,6 +110,8 @@ export default function InstagramPost({
   useEffect(() => {
     if (result) resultCard.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [result]);
+  // Another ad was opened or started (`ad` counts them): the last one's result is not about it
+  useEffect(() => setResult(null), [ad]);
   // Set on mount as well as cleared on unmount: StrictMode unmounts and remounts once in dev.
   useEffect(() => {
     alive.current = true;
