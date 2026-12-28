@@ -111,6 +111,7 @@ export async function createProofReel({
   // What this frame is part of, set by draw
   let beat = 0.5;
   let flown = 2;
+  let still = false; // a cover, which names the product and not the side of it
 
   // As the current Reel flies it: slowing into the first product, then drifting on behind
   const fly = t => {
@@ -344,7 +345,7 @@ export async function createProofReel({
     });
   };
   const label = (g, i, t, at) => {
-    const { names } = people[i];
+    const names = still ? people[i].names.slice(0, 1) : people[i].names;
     title(g, {
       t,
       at: at + 0.04,
@@ -358,9 +359,10 @@ export async function createProofReel({
     });
   };
 
-  // `state`: the builder's { timeline, overlay }
-  function draw(ctx, t, { timeline, overlay }) {
+  // `state`: the builder's { timeline, overlay }, and `cover` for the default cover (coverTime.js)
+  function draw(ctx, t, { timeline, overlay, cover = false }) {
     setFrame(width, height);
+    still = cover;
     beat = timeline.beat;
     flown = timeline.flight;
     const g = ctx;

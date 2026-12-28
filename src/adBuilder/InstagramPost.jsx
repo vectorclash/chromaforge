@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Confirm, Toggle } from './ui';
 
 // Posts to @chromaforge.app through the dev server (scripts/ad-builder-instagram.mjs), which holds
-// the token and does the uploading: a Reel (whose cover is the frame under the playhead, as with
-// the Cover button), or a feed post -- one image, or a carousel of images and videos.
+// the token and does the uploading: a Reel (with the cover the Cover
+// section shows), or a feed post -- one image, or a carousel of images and videos.
 //
 // `buildFiles` returns { video, cover } for a Reel, or { items: [{ type, blob }] } for a feed post.
 
@@ -89,8 +89,7 @@ export default function InstagramPost({
   buildFiles,
   onPosted,
   progress,
-  durationSec,
-  coverNote = 'The cover is the frame under the playhead.'
+  durationSec
 }) {
   const [setup, setSetup] = useState(null); // the dev server's status answer
   const [shareToFeed, setShareToFeed] = useState(true);
@@ -232,7 +231,6 @@ export default function InstagramPost({
         >
           {stage ? 'Posting…' : `Post ${NOUN[kind]}`}
         </Button>
-        {kind === 'reel' && <p className="mt-2 text-center text-xs text-(--dim)">{coverNote}</p>}
       </div>
       {blocked && <Card tone="error">{blocked}</Card>}
       {tooShort && (

@@ -2636,6 +2636,11 @@ format picks its own tag set until one is chosen (`tagSet: null`); Wearable art'
 quality shows only the settings the format uses (Proof has no motion blur; Style detail needs a drawn nebula).
 Since 2026-12-27 the tagline closes only product Reels and feed posts: the explainer said the same thing three times (Aaron), and
 a flight shows nothing to wear. The explainer says what can be changed and what is free; the flight, that yours can be flown through.
+**A video's cover has a default for each format (2026-12-27, Aaron: choosing it with the timeline "feels a bit odd"; picked from
+renders of his own ads).** `coverTime.js`: Reel = the last product settled, labeled with the product and not its side (`cover` in
+`reel.js`'s draw); Explainer = the end; Flight = 80% through (1.5s left some pieces nearly empty; none suits every piece). The Cover section
+(`Cover.jsx`) shows it cut as the profile grid does; "Use this frame" keeps a time in `post.covers`, one per format. Not
+`cover.js`: beside `Cover.jsx` a Mac's file system takes the two for one, and the page does not load.
 **On v2 the builder wears the site's look and Proof is the only motion style (2026-12-24, Aaron: "remove the old
 motion styles too").** Its page is `V2Root` + the parts in `src/v2/parts` (`ui.jsx` wraps them, `adBuilder.css` styles
 inputs and the frame). DELETED: `adComposer`, `blockType`, `captions`, `cutShader`, `explainComposer`, `lockup`,

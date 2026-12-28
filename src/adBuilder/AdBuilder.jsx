@@ -17,6 +17,8 @@ import DesignThumb from './DesignThumb';
 import PostCopy from './PostCopy';
 import ShopLink from './ShopLink';
 import InstagramPost from './InstagramPost';
+import Cover from './Cover';
+import { COVER_NOTES, coverOf, withCover } from './coverTime';
 import FeedPreview, { FlightPlayer } from './FeedPreview';
 import FeedSlides, { FlightOptions } from './FeedSlides';
 import StockRender from './StockRender';
@@ -237,6 +239,12 @@ export default function AdBuilder() {
       : format === 'explain'
         ? Math.floor(explainTL.wear / explainTL.bar + 1e-9) * explainTL.bar
         : 0;
+  // The cover's moment: its format's default, or the frame chosen for it (coverTime.js)
+  const cover =
+    format === 'feed'
+      ? null
+      : coverOf(post, format, format === 'flight' ? { total: flightSeconds } : activeTimeline);
+  const coverState = { timeline: activeTimeline, overlay, explain, cover: !cover?.own };
   const musicStale = !!musicBuffer && Math.abs((music.duration ?? 0) - adLength) > 0.001;
 
   useEffect(() => {
@@ -277,6 +285,7 @@ export default function AdBuilder() {
   const scrubRef = useRef(null);
   const segsRef = useRef(null);
   const timeRef = useRef(null);
+  const [placedKey, setPlacedKey] = useState(''); // the photos the Reel's preview has in place
   const drawState = useRef({ timeline: activeTimeline, overlay, explain });
   drawState.current = { timeline: activeTimeline, overlay, explain };
   // What playback loops over: the Reel's timeline, or the Flight mode's loop.
@@ -345,6 +354,7 @@ export default function AdBuilder() {
           if (cancelled) return;
         } while (placed.key !== photosRef.current.key);
         composerRef.current = c;
+        setPlacedKey(placed.key);
         setPreviewState('ready');
         drawAt(play.current.t);
       })
@@ -365,7 +375,11 @@ export default function AdBuilder() {
     const c = composerRef.current;
     if (!c) return;
     c.setPhotos(photos)
-      .then(() => composerRef.current === c && drawAt(play.current.t))
+      .then(() => {
+        if (composerRef.current !== c || photosRef.current.key !== photosKey) return;
+        setPlacedKey(photosKey);
+        drawAt(play.current.t);
+      })
       .catch(e => setNotice(`A photo failed to load: ${e.message}`));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [photosKey]);
@@ -953,7 +967,7 @@ export default function AdBuilder() {
     }
   };
 
-  // The frame under the playhead as a JPEG at the export size.
+  // The cover as a JPEG at the export size.
   const buildCover = async () => {
     pause();
     setExportState({ label: 'Rendering the cover', progress: 0 });
@@ -963,11 +977,7 @@ export default function AdBuilder() {
       const canvas = document.createElement('canvas');
       canvas.width = sz.width;
       canvas.height = sz.height;
-      comp.draw(canvas.getContext('2d'), play.current.t, {
-        timeline: activeTimeline,
-        overlay,
-        explain
-      });
+      comp.draw(canvas.getContext('2d'), cover.t, coverState);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
       if (!blob) throw new Error('The frame could not be encoded.');
       return blob;
@@ -1095,7 +1105,7 @@ export default function AdBuilder() {
     : null;
 
   // The Flight mode: the flight on its own as a 9:16 Reel, with the take when there is music, and
-  // the frame under the playhead as its cover.
+  // its own cover.
   const canExportFlight = !!flightDesign && !busy && !needsTake && musicBusy === null;
   const buildFlightClip = async ({ audioMaxBitrate = Infinity } = {}) => {
     pause();
@@ -1115,7 +1125,7 @@ export default function AdBuilder() {
       setExportState(null);
     }
   };
-  // The frame under the playhead, at full size: the Flight mode's cover.
+  // The Flight mode's cover, at full size.
   const buildFlightCover = async () => {
     pause();
     setExportState({ label: 'Rendering the cover', progress: 0 });
@@ -1123,7 +1133,7 @@ export default function AdBuilder() {
       return await renderFlightFrame(
         flightDesign,
         flightPlay,
-        Math.min(play.current.t, flightSeconds),
+        cover.t,
         sz.width,
         sz.height,
         clipQuality(flightQuality),
@@ -1139,6 +1149,49 @@ export default function AdBuilder() {
     } catch (e) {
       setNotice(`Cover failed: ${e.message}`);
     }
+  };
+  // The cover in the panel. The Reel's and the explainer's come from the preview's own composer, which draws any
+  // moment at any size; the flight's is rendered as the file is, at half its size.
+  const coverReady =
+    !!cover &&
+    !!flightDesign &&
+    !busy &&
+    !stockBusy &&
+    (isFlight || (previewState === 'ready' && (isExplain || placedKey === photosKey)));
+  const coverKey = coverReady
+    ? JSON.stringify([
+        format,
+        size,
+        cover,
+        flightDesign,
+        design?.title,
+        isFlight ? [flightPlay, flightQuality] : [activeTimeline, overlay, explain, placedKey]
+      ])
+    : '';
+  const drawCover = async () => {
+    if (isFlight)
+      return createImageBitmap(
+        await renderFlightFrame(
+          flightDesign,
+          flightPlay,
+          cover.t,
+          sz.width / 2,
+          sz.height / 2,
+          clipQuality(flightQuality),
+          flightTextOn
+        )
+      );
+    if (!composerRef.current) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = sz.width / 2;
+    canvas.height = sz.height / 2;
+    composerRef.current.draw(canvas.getContext('2d'), cover.t, coverState);
+    return canvas;
+  };
+  const chooseFrame = () => {
+    pause();
+    const t = play.current.t;
+    setPost(p => withCover(p, format, t));
   };
   const downloadFlight = async () => {
     try {
@@ -1694,15 +1747,6 @@ export default function AdBuilder() {
               <Button className="shrink-0" disabled={!canExportFlight} onClick={downloadFlight}>
                 Download MP4
               </Button>
-              <Button
-                variant="ghost"
-                className="shrink-0"
-                disabled={!canExportFlight}
-                onClick={downloadFlightCover}
-                title={`The frame under the playhead, as a ${sz.width}×${sz.height} JPG`}
-              >
-                Cover
-              </Button>
               <span className="text-xs text-(--dim)">
                 {sz.width}×{sz.height} · {fmt(flightSeconds)} ·{' '}
                 {music.plan ? 'with music' : 'silent'}
@@ -1722,14 +1766,6 @@ export default function AdBuilder() {
             <div className="flex items-center gap-2">
               <Button disabled={!canExport} onClick={exportVideo}>
                 Export MP4
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={!canExport}
-                onClick={exportCover}
-                title="The frame under the playhead, as a 1080×1920 JPG"
-              >
-                Cover
               </Button>
             </div>
           )}
@@ -1751,6 +1787,23 @@ export default function AdBuilder() {
             <p className="mt-2 text-xs text-(--dim)">No music: the file will be silent.</p>
           )}
         </Section>
+
+        {!isFeed && (
+          <Section title="Cover">
+            <Cover
+              width={sz.width}
+              height={sz.height}
+              drawKey={coverKey}
+              draw={drawCover}
+              own={cover.own}
+              note={COVER_NOTES[format]}
+              disabled={isFlight ? !canExportFlight : !canExport}
+              onUse={chooseFrame}
+              onReset={() => setPost(p => withCover(p, format, null))}
+              onDownload={isFlight ? downloadFlightCover : exportCover}
+            />
+          </Section>
+        )}
 
         <Section title="Post">
           <PostCopy design={design} about={about} post={post} onChange={setPost} />
@@ -1798,7 +1851,7 @@ export default function AdBuilder() {
                   width={sz.width}
                   height={sz.height}
                   // The flight follows the transport -- the take's clock with music, the wall clock
-                  // without -- so it can be scrubbed, and paused on the frame the cover is taken from.
+                  // without -- so it can be scrubbed, and paused on a frame to use as the cover.
                   clock={() =>
                     play.current.playing ? Math.min(clockNow(), lengthRef.current) : play.current.t
                   }
@@ -1850,9 +1903,6 @@ export default function AdBuilder() {
                 </label>
               )}
             </div>
-            <p className="text-xs text-(--dim)">
-              The cover is the frame under the playhead. Rendered in full when you download or post.
-            </p>
           </div>
         </main>
       ) : isFeed ? (

@@ -87,7 +87,8 @@ export const tagSetFor = (post, about) => {
   return sets.find(s => s.id === post.tagSet) ?? sets.find(s => s.id === auto) ?? sets[0];
 };
 
-export const DEFAULT_POST = { caption: null, tagSet: null };
+// `covers`: the frame chosen as each format's cover, in seconds (coverTime.js); none is its default
+export const DEFAULT_POST = { caption: null, tagSet: null, covers: {} };
 
 // The ad's link for its own call to action: the shop, or one product page, opening already wearing
 // the ad's design (`?id=`, lib/linkedDesign.js). `target` is 'shop' or a product id. A design with no
