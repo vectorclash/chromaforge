@@ -10,7 +10,9 @@
 //                        taints the canvas the exporter reads frames from.
 //   POST /__ads/upload   raw image or audio bytes -> .ads/media (your own photos, rendered music)
 //   GET  /__ads/media/*  those files
-//   GET  /__ads/ads      saved ads; GET/POST /__ads/ads/<name> load or save one
+//   GET  /__ads/ads      saved ads, with what the Open window shows; GET/POST /__ads/ads/<name> load or save one
+//   /__ads/covers/<name> an ad's picture in the Open window (GET, POST image/jpeg)
+//   POST /__ads/delete   { name } -> moves the ad into .ads/deleted; POST /__ads/restore { id } brings it back
 //   /__ads/instagram/*   posting a Reel to @chromaforge.app (scripts/ad-builder-instagram.mjs)
 //   /__ads/stock/*       stock-video renders piped into ffmpeg, into .ads/stock (scripts/ad-builder-stock.mjs)
 //   /__ads/queue/*       the stock-render queue and its headless runner (scripts/ad-builder-queue.mjs)
@@ -89,6 +91,23 @@ export default function adBuilderDev({ root = process.cwd() } = {}) {
   const adsDir = path.join(root, '.ads');
   const mediaDir = path.join(adsDir, 'media');
   const savedDir = path.join(adsDir, 'ads');
+  const coverDir = path.join(adsDir, 'covers');
+  const deletedDir = path.join(adsDir, 'deleted');
+  // What the Open window shows of a saved ad
+  const summary = async f => {
+    const name = f.slice(0, -5);
+    const file = path.join(savedDir, f);
+    const cover = await fs.stat(path.join(coverDir, `${name}.jpg`)).catch(() => null);
+    const out = { name, savedAt: (await fs.stat(file)).mtimeMs, cover: cover ? Math.round(cover.mtimeMs) : null };
+    try {
+      const ad = JSON.parse(await fs.readFile(file, 'utf8'));
+      const posted = ad.post?.posted ?? [];
+      const photo = (ad.slots ?? []).flatMap(s => s.photos ?? (s.photo ? [s.photo] : [])).find(x => x.url);
+      return { ...out, format: ad.format ?? 'reel', posted: posted[posted.length - 1]?.at ?? null, photo: photo?.url ?? null };
+    } catch {
+      return out;
+    }
+  };
 
   return {
     name: 'chromaforge-ad-builder-dev',
@@ -190,9 +209,42 @@ export default function adBuilderDev({ root = process.cwd() } = {}) {
             const ads = await Promise.all(
               files
                 .filter(f => f.endsWith('.json'))
-                .map(async f => ({ name: f.slice(0, -5), savedAt: (await fs.stat(path.join(savedDir, f))).mtimeMs }))
+                .map(summary)
             );
             return send(res, 200, ads.sort((a, b) => b.savedAt - a.savedAt));
+          }
+
+          const c = /^\/__ads\/covers\/([^/]+)$/.exec(p);
+          if (c) {
+            if (!NAME.test(c[1])) return send(res, 400, { error: 'Bad name' });
+            const file = path.join(coverDir, `${c[1]}.jpg`);
+            if (req.method === 'GET') return serveFile(res, file);
+            if (req.method === 'POST') {
+              if (req.headers['content-type'] !== 'image/jpeg') return send(res, 415, { error: 'JPEG only' });
+              await fs.mkdir(coverDir, { recursive: true });
+              await fs.writeFile(file, await readBody(req));
+              return send(res, 200, { ok: true });
+            }
+          }
+
+          if ((p === '/__ads/delete' || p === '/__ads/restore') && req.method === 'POST') {
+            if (req.headers['content-type'] !== 'application/json') return send(res, 415, { error: 'JSON only' });
+            const body = JSON.parse((await readBody(req)).toString('utf8'));
+            const deleting = p === '/__ads/delete';
+            const at = deleting ? String(Date.now()) : /^(\d+)-/.exec(body.id)?.[1];
+            const name = deleting ? body.name : String(body.id).slice((at ?? '').length + 1);
+            if (!at || !NAME.test(name)) return send(res, 400, { error: 'Bad name' });
+            const id = `${at}-${name}`;
+            const kept = path.join(savedDir, `${name}.json`);
+            const gone = path.join(deletedDir, `${id}.json`);
+            if (!existsSync(deleting ? kept : gone)) return send(res, 404, { error: 'No such ad' });
+            if (!deleting && existsSync(kept)) return send(res, 409, { error: `There is another ${name} now` });
+            await fs.mkdir(deletedDir, { recursive: true });
+            await fs.rename(...(deleting ? [kept, gone] : [gone, kept]));
+            const pictures = [path.join(coverDir, `${name}.jpg`), path.join(deletedDir, `${id}.jpg`)];
+            const [from, to] = deleting ? pictures : pictures.reverse();
+            if (existsSync(from)) await fs.rename(from, to);
+            return send(res, 200, { id });
           }
 
           const m = /^\/__ads\/ads\/([^/]+)$/.exec(p);

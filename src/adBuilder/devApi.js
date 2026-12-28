@@ -44,6 +44,30 @@ export async function saveAd(name, ad) {
   return json(res);
 }
 
+// An ad's picture in the Open window. `v` changes when it does.
+export const adCoverUrl = (name, v) => `/__ads/covers/${encodeURIComponent(name)}?v=${v}`;
+/** @param {string} name @param {Blob} blob */
+export const saveAdCover = async (name, blob) =>
+  json(
+    await fetch(`/__ads/covers/${encodeURIComponent(name)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body: blob
+    })
+  );
+
+const postJson = async (path, body) =>
+  json(
+    await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+  );
+// Moved into .ads/deleted, and back by the id that deleting it gave.
+export const deleteAd = async name => (await postJson('/__ads/delete', { name })).id;
+export const restoreAd = id => postJson('/__ads/restore', { id });
+
 // Lowercase, hyphenated, what the dev server accepts as a file name.
 export function adSlug(s) {
   return (

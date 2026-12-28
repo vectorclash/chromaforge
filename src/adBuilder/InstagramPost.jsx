@@ -1,9 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button, Confirm, Toggle } from './ui';
 
 // Posts to @chromaforge.app through the dev server (scripts/ad-builder-instagram.mjs), which holds
 // the token and does the uploading: a Reel (with the cover the Cover
 // section shows), or a feed post -- one image, or a carousel of images and videos.
+//
+// `why`: what stands in the way of posting, said beside the button. `warnings`: what to look at before it goes
+// out, said in the confirmation with the cover and the caption. `onStart` saves the ad and returns the name it
+// has; `onPosted` gets that name back with the record of the post.
+// `foot`: where the button lives, the foot of the panel, always in reach.
 //
 // `buildFiles` returns { video, cover } for a Reel, or { items: [{ type, blob }] } for a feed post.
 
@@ -54,12 +60,8 @@ const TONES = {
   error: 'border-(--line) bg-(--raise) ad-wrong'
 };
 
-function Card({ tone = 'neutral', children, cardRef = undefined }) {
-  return (
-    <div ref={cardRef} className={`mt-4 animate-fade-in border p-3 text-sm ${TONES[tone]}`}>
-      {children}
-    </div>
-  );
+function Card({ tone = 'neutral', children }) {
+  return <div className={`mb-3 animate-fade-in border p-3 text-sm ${TONES[tone]}`}>{children}</div>;
 }
 
 function Row({ label, hint, on, onToggle, disabled }) {
@@ -80,14 +82,37 @@ function Row({ label, hint, on, onToggle, disabled }) {
   );
 }
 
+// The cover as the ad draws it, once, when the confirmation opens
+function Poster({ draw }) {
+  const ref = useRef(null);
+  const drawRef = useRef(draw);
+  useEffect(() => {
+    let gone = false;
+    drawRef
+      .current()
+      .then(picture => {
+        const c = ref.current;
+        if (gone || !picture || !c) return;
+        c.height = Math.round((c.width * picture.height) / picture.width);
+        c.getContext('2d').drawImage(picture, 0, 0, c.width, c.height);
+      })
+      .catch(e => console.error('[ad builder] the cover could not be drawn', e));
+    return () => void (gone = true);
+  }, []);
+  return <canvas ref={ref} width={400} height={711} role="img" aria-label="What it looks like" />;
+}
+
 export default function InstagramPost({
   kind = 'reel',
-  blocked = null,
-  canPost,
+  why: adWhy = null,
+  warnings = [],
+  drawPoster,
+  foot,
   caption,
   posted,
   ad,
   buildFiles,
+  onStart,
   onPosted,
   progress,
   durationSec
@@ -99,17 +124,14 @@ export default function InstagramPost({
   const [stage, setStage] = useState(null); // null | text while a post is under way
   const [result, setResult] = useState(null); // { error, authError? } | { permalink, note? }
   const alive = useRef(true);
-  // The progress card while a post is under way, then the result card: each is scrolled into view
-  // as it appears, since Post sits at the bottom of a long panel and the work takes minutes.
-  const stageCard = useRef(null);
-  const resultCard = useRef(null);
   const posting = !!stage;
+  // Closing the page now could leave a post that went out and an ad that does not know it
   useEffect(() => {
-    if (posting) stageCard.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (!posting) return;
+    const ask = e => e.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
   }, [posting]);
-  useEffect(() => {
-    if (result) resultCard.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [result]);
   // Another ad was opened or started (`ad` counts them): the last one's result is not about it
   useEffect(() => setResult(null), [ad]);
   // Set on mount as well as cleared on unmount: StrictMode unmounts and remounts once in dev.
@@ -129,11 +151,30 @@ export default function InstagramPost({
   const ready = setup?.account && setup.sshKey;
   const tooLong = caption.length > 2200;
   const tooShort = kind === 'reel' && durationSec < 3; // Instagram's Reel minimum
+  const why =
+    adWhy ??
+    (tooShort
+      ? `Instagram needs a Reel of at least 3 seconds. This one is ${durationSec.toFixed(1)}s.`
+      : tooLong
+        ? 'The caption is over Instagram’s 2,200-character limit.'
+        : !setup
+          ? 'Checking the Instagram account…'
+          : !ready
+            ? 'Instagram isn’t connected. See Post, above.'
+            : null);
+  const notes = [
+    ...warnings,
+    ...(kind === 'reel' && trial ? ['It’s a trial reel: only non-followers see it at first.'] : []),
+    ...(kind === 'reel' && !shareToFeed ? ['It won’t show in the profile grid.'] : []),
+    ...(posted.length ? ['This has been posted before. It goes out again.'] : [])
+  ];
 
   const post = async () => {
     setConfirming(false);
     setResult(null);
     try {
+      setStage('Saving the ad');
+      const savedAs = await onStart();
       setStage('Rendering for Instagram');
       const files = await buildFiles();
       setStage('Handing the files to the dev server');
@@ -160,13 +201,16 @@ export default function InstagramPost({
         setStage(j.stage);
         if (!j.done) continue;
         if (j.error) throw Object.assign(new Error(j.error), { authError: j.authError });
-        await onPosted({
-          at: new Date().toISOString(),
-          permalink: j.permalink,
-          mediaId: j.mediaId,
-          kind,
-          trial: kind === 'reel' && trial
-        });
+        await onPosted(
+          {
+            at: new Date().toISOString(),
+            permalink: j.permalink,
+            mediaId: j.mediaId,
+            kind,
+            trial: kind === 'reel' && trial
+          },
+          savedAs
+        );
         setResult({ permalink: j.permalink, note: j.cleanupError });
         check();
         break;
@@ -177,6 +221,79 @@ export default function InstagramPost({
       if (alive.current) setStage(null);
     }
   };
+
+  const dismiss = (
+    <button
+      type="button"
+      className="px-1 hover:underline"
+      onClick={() => setResult(null)}
+      aria-label="Close this message"
+    >
+      ✕
+    </button>
+  );
+  const atFoot = (
+    <>
+      {stage && (
+        <Card>
+          <p className="text-sm text-(--fg)">{progress ? progress.label : stage}</p>
+          <div className="mt-2 h-1 overflow-hidden bg-(--raise)">
+            {progress && progress.progress > 0 ? (
+              <div
+                className="h-full bg-(--fg) transition-[width] duration-300"
+                style={{ width: `${Math.round(progress.progress * 100)}%` }}
+              />
+            ) : (
+              <div className="h-full w-full animate-pulse bg-(--fg)/50" />
+            )}
+          </div>
+          <p className="mt-2 text-xs text-(--dim)">
+            Usually 1&ndash;3 minutes. Keep this tab open.
+          </p>
+        </Card>
+      )}
+      {result?.error && (
+        <Card tone="error">
+          <p className="flex justify-between text-sm font-semibold">Not posted {dismiss}</p>
+          <p className="mt-1 text-xs">{result.error}</p>
+          {result.authError && (
+            <p className="mt-1 text-xs">
+              <DashboardLink />
+            </p>
+          )}
+        </Card>
+      )}
+      {result && !result.error && (
+        <Card tone="success">
+          <p className="flex items-center gap-2 text-sm font-semibold text-(--fg)">
+            <span
+              aria-hidden="true"
+              className="flex h-5 w-5 items-center justify-center bg-(--fg) text-xs text-(--bg)!"
+            >
+              ✓
+            </span>
+            Published to @{setup?.account || 'chromaforge.app'}
+            <span className="ml-auto">{dismiss}</span>
+          </p>
+          {result.permalink && (
+            <a
+              href={result.permalink}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-block bg-(--fg) px-3 py-1.5 text-sm font-semibold text-(--bg)! hover:bg-(--fg)"
+            >
+              Open on Instagram ↗
+            </a>
+          )}
+          {result.note && <p className="mt-2 text-xs ad-wrong/90">{result.note}</p>}
+        </Card>
+      )}
+      {!stage && why && <p className="mb-2 text-xs text-(--dim)">{why}</p>}
+      <Button className="w-full" disabled={!!stage || !!why} onClick={() => setConfirming(true)}>
+        {stage ? 'Posting…' : `Post ${NOUN[kind]}`}
+      </Button>
+    </>
+  );
 
   return (
     <div className="mt-5 border-t border-(--line) pt-4">
@@ -226,79 +343,6 @@ export default function InstagramPost({
         </div>
       )}
 
-      <div className="mt-4">
-        <Button
-          className="w-full"
-          disabled={!ready || !canPost || !!stage || tooLong || tooShort || !!blocked}
-          onClick={() => setConfirming(true)}
-        >
-          {stage ? 'Posting…' : `Post ${NOUN[kind]}`}
-        </Button>
-      </div>
-      {blocked && <Card tone="error">{blocked}</Card>}
-      {tooShort && (
-        <Card tone="error">
-          Instagram needs a Reel of at least 3 seconds; this one is {durationSec.toFixed(1)}s.
-        </Card>
-      )}
-      {tooLong && (
-        <Card tone="error">The caption is over Instagram&rsquo;s 2,200-character limit.</Card>
-      )}
-
-      {stage && (
-        <Card cardRef={stageCard}>
-          <p className="text-sm text-(--fg)">{progress ? progress.label : stage}</p>
-          <div className="mt-2 h-1 overflow-hidden bg-(--raise)">
-            {progress && progress.progress > 0 ? (
-              <div
-                className="h-full bg-(--fg) transition-[width] duration-300"
-                style={{ width: `${Math.round(progress.progress * 100)}%` }}
-              />
-            ) : (
-              <div className="h-full w-full animate-pulse bg-(--fg)/50" />
-            )}
-          </div>
-          <p className="mt-2 text-xs text-(--dim)">
-            Usually 1&ndash;3 minutes. Keep this tab open.
-          </p>
-        </Card>
-      )}
-      {result?.error && (
-        <Card tone="error" cardRef={resultCard}>
-          <p className="text-sm font-semibold">Not posted</p>
-          <p className="mt-1 text-xs">{result.error}</p>
-          {result.authError && (
-            <p className="mt-1 text-xs">
-              <DashboardLink />
-            </p>
-          )}
-        </Card>
-      )}
-      {result && !result.error && (
-        <Card tone="success" cardRef={resultCard}>
-          <p className="flex items-center gap-2 text-sm font-semibold text-(--fg)">
-            <span
-              aria-hidden="true"
-              className="flex h-5 w-5 items-center justify-center bg-(--fg) text-xs text-(--bg)!"
-            >
-              ✓
-            </span>
-            Published to @{setup?.account || 'chromaforge.app'}
-          </p>
-          {result.permalink && (
-            <a
-              href={result.permalink}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-block bg-(--fg) px-3 py-1.5 text-sm font-semibold text-(--bg)! hover:bg-(--fg)"
-            >
-              Open on Instagram ↗
-            </a>
-          )}
-          {result.note && <p className="mt-2 text-xs ad-wrong/90">{result.note}</p>}
-        </Card>
-      )}
-
       {posted.length > 0 && (
         <div className="mt-5">
           <p className="text-xs font-semibold text-(--dim) ">Posted from this ad</p>
@@ -326,20 +370,34 @@ export default function InstagramPost({
         </div>
       )}
 
-      {/* On the body, not in place: the builder's panel has will-change: transform (see
-          AdBuilder), which makes it the containing block of anything fixed inside it. In place,
-          the "full-screen" dialog sat at the top of the panel's scrolled content, and its
-          autofocused button scrolled the panel up to it -- the jump back to the top on Post. */}
+      {foot && createPortal(atFoot, foot)}
+
+      {/* The dialog goes to the top of the page (onTop), not in place: the builder's panel has
+          will-change: transform (see AdBuilder), which makes it the containing block of anything
+          fixed inside it. In place, it sat at the top of the panel's scrolled content, and its
+          autofocused button scrolled the panel up to it. */}
       {confirming && (
         <Confirm
           title={`Post this ${NOUN[kind]}?`}
+          className="ad-review"
           confirmLabel="Post"
           onConfirm={post}
           onCancel={() => setConfirming(false)}
         >
-          {posted.length
-            ? 'This has been posted before. It goes out publicly to @chromaforge.app again, and can only be deleted from the app.'
-            : 'It goes out publicly to @chromaforge.app, and can only be deleted from the app.'}
+          <Poster draw={drawPoster} />
+          <div>
+            {notes.length > 0 && (
+              <ul className="ad-notes">
+                {notes.map(n => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            )}
+            <p className="ad-scroll ad-caption">{caption}</p>
+            <p className="text-xs text-(--dim)">
+              It goes out publicly to @chromaforge.app, and can only be deleted from the app.
+            </p>
+          </div>
         </Confirm>
       )}
     </div>

@@ -14,6 +14,8 @@ import { Button, Confirm, Row, Section, Segmented, Toggle } from './ui';
 import ProductSlot, { slotPhotos } from './ProductSlot';
 import InstagramOverlay from './InstagramOverlay';
 import DesignThumb from './DesignThumb';
+import OpenAds from './OpenAds';
+import { claimDraft, dropDraft, freshDraft, keepDraft, putAway } from './drafts';
 import PostCopy from './PostCopy';
 import ShopLink from './ShopLink';
 import InstagramPost from './InstagramPost';
@@ -29,6 +31,8 @@ import {
   FEED_W,
   FEED_H,
   everyAngleSlides,
+  followPhotos,
+  renderStillSlide,
   renderSlideFiles,
   renderFlightClip,
   renderFlightFrame,
@@ -43,7 +47,7 @@ import { createProofReel } from './proof/reel';
 import { adTimeline, AD_FPS, DEFAULT_TEMPO, AD_SIZES, adSize } from './adTimeline';
 import { planFromLink, renderMusic, encodeWav, loadWav } from './orrery';
 import { adNameFor } from './adName';
-import { keepFile, listSavedAds, loadAd, saveAd, adSlug } from './devApi';
+import { keepFile, listSavedAds, loadAd, saveAd, saveAdCover, adSlug } from './devApi';
 
 // The explainer's tapped pieces are fresh designs (`salt` picks a different set), and the garment it ends on.
 const DEFAULT_EXPLAIN = { salt: 0, garment: 'tee' };
@@ -78,6 +82,10 @@ const MAX_PRODUCTS = 5;
 const ROOT_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const AD_FILE_VERSION = 1;
 const INSTAGRAM_VIDEO_BITRATE = 18_000_000;
+
+const MOST_TAKES_BACK = 5; // how many takes Re-roll can go back
+const NOTICE_MS = 8000;
+const UNDO_MS = 12000;
 
 const fmt = t => `${t.toFixed(2)}s`;
 
@@ -125,7 +133,8 @@ export default function AdBuilder() {
   // The flight's quality in every export (flightQuality.js), remembered on this machine.
   const [flightQuality, setFlightQuality] = useState(readFlightQuality);
   useEffect(() => writeFlightQuality(flightQuality), [flightQuality]);
-  const [feed, setFeed] = useState({ slides: [] });
+  // `auto`: every angle, following the products' photos until the slides are changed by hand
+  const [feed, setFeed] = useState({ slides: [], auto: false });
 
   // ── Supporting data and UI state ────────────────────────────────────────────
   const [catalog, setCatalog] = useState(
@@ -145,8 +154,17 @@ export default function AdBuilder() {
   // ends after another ad was opened checks it before writing anything into the one on screen.
   const [file, setFile] = useState({ slug: null, opening: 0 });
   const [replacing, setReplacing] = useState(null); // the other saved ad that Save would replace
-  const [notice, setNotice] = useState(null);
-  const [undoNew, setUndoNew] = useState(null); // the ad that New put away, while its Undo is offered
+  const [note, setNote] = useState(null); // the message at the top: { text, undo? }
+  const setNotice = text => setNote(text ? { text } : null);
+  const offerUndo = (text, undo) => setNote({ text, undo });
+  const [opening, setOpening] = useState(false); // the saved ads are showing
+  // The work as it was when last saved or opened ('' for work that never was), to know what would be lost
+  const [cleanKey, setCleanKey] = useState('');
+  const settling = useRef(false); // the work on screen counts as saved once its changes are in
+  // An ad is one format's. Changing the format of a saved one starts another ad with the same piece and products,
+  // and changing back returns to it: { [format]: { slug, name, post, clean, draft } }
+  const homes = useRef({});
+  const [foot, setFoot] = useState(null); // the foot of the panel, where Post is
   const [showIg, setShowIg] = useState(true);
   const [previewState, setPreviewState] = useState('empty'); // empty | building | ready | error
   const [previewError, setPreviewError] = useState(null);
@@ -192,8 +210,14 @@ export default function AdBuilder() {
   // mockup photos away).
   const photoByUrl = useMemo(() => new Map(photos.map(p => [p.url, p])), [photos]);
   const feedSlides = useMemo(
-    () => feed.slides.filter(s => s.type !== 'photo' || photoByUrl.has(s.url)),
-    [feed.slides, photoByUrl]
+    () =>
+      feed.auto
+        ? followPhotos(
+            feed.slides,
+            photos.map(p => p.url)
+          )
+        : feed.slides.filter(s => s.type !== 'photo' || photoByUrl.has(s.url)),
+    [feed, photos, photoByUrl]
   );
   const feedIndex = Math.min(slideIndex, Math.max(0, feedSlides.length - 1));
 
@@ -274,15 +298,11 @@ export default function AdBuilder() {
       .catch(e => setDesignError(e.message));
   }, [userId]);
 
-  // Messages sit in the sticky header, so they clear themselves rather than staying for good.
   useEffect(() => {
-    if (!notice) return;
-    const id = setTimeout(() => {
-      setNotice(null);
-      setUndoNew(null);
-    }, 8000);
+    if (!note) return;
+    const id = setTimeout(() => setNote(null), note.undo ? UNDO_MS : NOTICE_MS);
     return () => clearTimeout(id);
-  }, [notice]);
+  }, [note]);
 
   // ── Preview ─────────────────────────────────────────────────────────────────
   const canvasRef = useRef(null);
@@ -623,12 +643,39 @@ export default function AdBuilder() {
   const switchFormat = f => {
     if (f === format) return;
     pause();
+    setNote(null);
     if (f === 'feed' && !feed.slides.length) {
-      setFeed({ slides: everyAngleSlides(photos.map(p => p.url)) });
+      setFeed({ slides: everyAngleSlides([]), auto: true });
       setSlideIndex(0);
     }
     setFormat(f);
+    const known = homes.current;
+    if (!file.slug && !post.posted?.length && !Object.keys(known).length) return;
+    known[format] = { slug: file.slug, name, post, clean: cleanKey, draft: setAside() };
+    openToken.current++;
+    const home = known[f];
+    if (home) {
+      if (home.draft) dropDraft(home.draft);
+      setFile(x => ({ slug: home.slug, opening: x.opening + 1 }));
+      setName(home.name);
+      setPost(home.post);
+      setCleanKey(home.clean);
+    } else {
+      detach();
+      settling.current = true; // nothing to lose until something in it changes
+    }
   };
+
+  // From here the work is another ad: no file, name, words or cover of the last one's
+  const detach = () => {
+    openToken.current++;
+    setFile(x => ({ slug: null, opening: x.opening + 1 }));
+    setName('');
+    setPost(p => ({ ...p, caption: null, covers: {}, posted: [] }));
+    setCleanKey('');
+  };
+  // Work that is not saved is put away before something else takes its place. Its draft's id, or null.
+  const setAside = () => (dirty ? putAway(file.slug, adFile(name)) : null);
 
   // ── Design ──────────────────────────────────────────────────────────────────
   // A mockup photo is a photo OF the design it was made from, so a different design takes every
@@ -637,7 +684,14 @@ export default function AdBuilder() {
   // button can bring back the same seed in a new palette. Opening a saved ad sets its design
   // directly and keeps its photos, which were made of it.
   const chooseDesign = d => {
-    if (!isSameDesign(design?.data, d.data)) {
+    const other = !isSameDesign(design?.data, d.data);
+    setNote(null);
+    if (other) {
+      const was = { design, slots, name, file, post, clean: cleanKey, homes: homes.current };
+      const taken = slots.some(x => slotPhotos(x).some(p => !p.source.startsWith('own:')));
+      const finished = !!design && (!!file.slug || !!post.posted?.length);
+      const draft = finished ? setAside() : null;
+      homes.current = {};
       setSlots(s =>
         s.map(slot => ({
           ...slot,
@@ -647,15 +701,72 @@ export default function AdBuilder() {
       );
       // An ad already saved or posted is finished: another piece in it is the next one, with its products and
       // music but its own name, words, cover and file. Saving used to write over the one just posted.
-      if (design && (file.slug || post.posted?.length)) {
-        openToken.current++;
-        if (adSlug(name) === file.slug) setName('');
-        setFile(f => ({ slug: null, opening: f.opening + 1 }));
-        setPost(p => ({ ...p, caption: null, covers: {}, posted: [] }));
+      if (finished) {
+        const typed = adSlug(name) !== file.slug ? name : '';
+        detach();
+        setName(typed);
       }
+      if (design && (taken || finished))
+        offerUndo(
+          [
+            finished && 'This is a new ad now.',
+            taken && 'The mockup photos of the last piece came out.'
+          ]
+            .filter(Boolean)
+            .join(' '),
+          () => {
+            const old = new Map(was.slots.map(x => [x.uid, x]));
+            setDesign(was.design);
+            setSlots(all => all.map(x => (old.has(x.uid) ? settled(old.get(x.uid)) : x)));
+            if (!finished) return;
+            if (draft) dropDraft(draft);
+            homes.current = was.homes;
+            setFile(f => ({ slug: was.file.slug, opening: f.opening + 1 }));
+            setName(was.name);
+            setPost(was.post);
+            setCleanKey(was.clean);
+          }
+        );
     }
     setDesign(d);
     setDesignError(null);
+  };
+
+  // ── Products ────────────────────────────────────────────────────────────────
+  // A slot brought back, less any photo that was still being saved when it went
+  const settled = slot => ({
+    ...slot,
+    photo: undefined,
+    photos: slotPhotos(slot).filter(p => p.url)
+  });
+  const productTitle = id =>
+    catalog.find(c => c.id === id)?.title?.replace(/^All-Over Print\s*/, '') ?? 'product';
+  const setProduct = (slot, productId) => {
+    setSlots(all =>
+      all.map(x =>
+        x.uid === slot.uid
+          ? {
+              ...x,
+              productId,
+              photo: undefined,
+              photos: [],
+              geometry: undefined,
+              size: undefined
+            }
+          : x
+      )
+    );
+    if (slotPhotos(slot).length)
+      offerUndo(`The ${productTitle(slot.productId)} and its photos came out.`, () =>
+        setSlots(all => all.map(x => (x.uid === slot.uid ? settled(slot) : x)))
+      );
+  };
+  const removeProduct = (slot, at) => {
+    setSlots(all => all.filter(x => x.uid !== slot.uid));
+    if (slotPhotos(slot).length)
+      offerUndo(`Removed the ${productTitle(slot.productId)} and its photos.`, () =>
+        setSlots(all => [...all.slice(0, at), settled(slot), ...all.slice(at)])
+      );
   };
 
   const useLink = async () => {
@@ -685,8 +796,9 @@ export default function AdBuilder() {
       if (token !== linkToken.current) return;
       if (!plan)
         throw new Error('That is not an Orrery share link. Use SHARE in Orrery’s Manual mode.');
-      takes.current.clear();
-      setMusic(m => ({ ...m, link, plan, audioUrl: null, duration: null }));
+      rememberTake();
+      takes.current = new Map();
+      setMusic({ link, plan, audioUrl: null, duration: null });
       setMusicBuffer(null);
       setLinkDraft(null);
     } catch (e) {
@@ -772,25 +884,54 @@ export default function AdBuilder() {
   // A loop plays differently every time, so a re-roll renders it again. A song plays the same
   // every time, so a re-roll is another song from the same settings (Orrery's NEW SONG): a new
   // seed, kept in the plan so the other lengths' takes, and the saved ad, are that song too.
+  // The takes a re-roll or another link replaced, the last one first: the one before is often the better
+  const [pastTakes, setPastTakes] = useState([]);
+  const musicNow = () => ({ music, buffer: musicBuffer, takes: takes.current });
+  const rememberTake = () => {
+    if (!music.plan || !musicBuffer) return;
+    const was = { ...musicNow(), takes: new Map(takes.current) };
+    setPastTakes(list => [was, ...list].slice(0, MOST_TAKES_BACK));
+  };
+  const setMusicTo = was => {
+    renderToken.current++;
+    linkToken.current++;
+    setMusicBusy(null);
+    setMusicError(null);
+    setLinkDraft(null);
+    takes.current = was.takes;
+    setMusic(was.music);
+    setMusicBuffer(was.buffer);
+  };
+  const takeBack = () => {
+    setMusicTo(pastTakes[0]);
+    setPastTakes(list => list.slice(1));
+  };
+
   const reroll = () => {
-    if (!music.plan.song) return renderTake(music.plan, adLength, hookAt);
+    rememberTake();
+    // Marks the work as changed, which a take on its own does not: they also come and go with the length
+    const roll = crypto.randomUUID();
+    if (!music.plan.song) {
+      setMusic(m => ({ ...m, roll }));
+      return renderTake(music.plan, adLength, hookAt);
+    }
     const plan = {
       ...music.plan,
       song: { ...music.plan.song, seed: Math.floor(Math.random() * 2 ** 32) }
     };
-    takes.current.clear();
-    setMusic(m => ({ ...m, plan }));
+    takes.current = new Map();
+    setMusic(m => ({ ...m, plan, roll }));
     renderTake(plan, adLength, hookAt);
   };
 
   const clearMusic = () => {
-    renderToken.current++;
-    linkToken.current++;
-    takes.current.clear();
-    setMusicBusy(null);
-    setMusic({ link: '', plan: null, audioUrl: null, duration: null });
-    setMusicBuffer(null);
-    setLinkDraft(null);
+    const was = musicNow();
+    setMusicTo({
+      music: { link: '', plan: null, audioUrl: null, duration: null },
+      buffer: null,
+      takes: new Map()
+    });
+    offerUndo('Removed the music.', () => setMusicTo(was));
   };
 
   // ── Save, load, export ──────────────────────────────────────────────────────
@@ -798,30 +939,29 @@ export default function AdBuilder() {
   const startNew = () => {
     pause();
     openToken.current++;
-    setUndoNew({ slug: file.slug, name, design, slots, feed, post, explain });
-    setFile(f => ({ slug: null, opening: f.opening + 1 }));
-    setName('');
+    const was = { ad: adFile(name), slug: file.slug, clean: cleanKey, homes: homes.current };
+    const sound = musicNow();
+    const draft = setAside();
+    homes.current = {};
+    detach();
     setDesign(null);
     setDesignError(null);
     setSlots([newSlot(STARTER_PRODUCT_IDS[0])]);
-    setFeed({ slides: [] });
+    setFeed(format === 'feed' ? { slides: everyAngleSlides([]), auto: true } : { slides: [] });
     setSlideIndex(0);
     setPost(DEFAULT_POST);
     setExplain(DEFAULT_EXPLAIN);
     play.current.t = 0;
-    setNotice('Started a new ad.');
-  };
-  const takeBackNew = () => {
-    const was = undoNew;
-    setUndoNew(null);
-    setNotice(null);
-    setFile(f => ({ slug: was.slug, opening: f.opening + 1 }));
-    setName(was.name);
-    setDesign(was.design);
-    setSlots(was.slots);
-    setFeed(was.feed);
-    setPost(was.post);
-    setExplain(was.explain);
+    // The Undo goes as soon as the new ad has a piece (chooseDesign): after that it would throw work away
+    offerUndo(
+      draft ? 'Started a new ad. The last one is in Open, not saved.' : 'Started a new ad.',
+      () => {
+        if (draft) freshDraft(draft);
+        applyAd(was.ad, { slug: was.slug, name: was.ad.name, clean: was.clean });
+        homes.current = was.homes;
+        setMusicTo(sound);
+      }
+    );
   };
 
   // The ad's own name until one is typed, and what it is saved under. Saved, it keeps that name whatever changes.
@@ -842,7 +982,7 @@ export default function AdBuilder() {
     music,
     timing,
     overlay,
-    feed: { slides: feedSlides },
+    feed: { slides: feedSlides, auto: !!feed.auto },
     flight,
     explain,
     post: adPost
@@ -850,7 +990,159 @@ export default function AdBuilder() {
 
   // What work that takes minutes finds when it ends: the ad as it is by then
   const live = useRef(null);
-  live.current = { file, post, name, adFile };
+  live.current = { file, post, name, adFile, hasWork: !!design || photos.length > 0 };
+
+  // Everything a save would keep, to compare. Not what comes by itself: a take (it follows the length), slides that
+  // follow the photos, and the record of posts, which is saved when it is made.
+  const keyOf = (adName, adPost = post) => {
+    const { audioUrl: _a, duration: _d, hookAt: _h, ...tune } = music;
+    const { posted: _p, ...words } = adPost;
+    return JSON.stringify({
+      ...adFile(adName.trim(), words),
+      music: tune,
+      slots: slots.map(({ uid: _u, photo: _o, ...x }) => x),
+      feed: feed.auto ? feed.slides.filter(x => x.type !== 'photo') : feedSlides
+    });
+  };
+  const workKey = keyOf(name);
+  const hasWork = !!design || photos.length > 0;
+  const dirty = hasWork && workKey !== cleanKey;
+  useEffect(() => {
+    if (!settling.current) return;
+    settling.current = false;
+    setCleanKey(workKey);
+  }, [workKey, file.opening]);
+
+  // ── Drafts ──────────────────────────────────────────────────────────────────
+  const [booted, setBooted] = useState(false); // the draft this page left behind has been looked for
+  const keepNow = useRef(null);
+  keepNow.current = () =>
+    !booted || !dirty || settling.current || keepDraft(file.slug, adFile(name));
+  const postedCount = post.posted?.length ?? 0;
+  useEffect(() => {
+    if (!booted) return;
+    if (!dirty) return dropDraft();
+    const id = setTimeout(() => keepNow.current(), 500);
+    return () => clearTimeout(id);
+  }, [booted, dirty, workKey, file.slug, postedCount, music.audioUrl]);
+  useEffect(() => {
+    const keep = () => void keepNow.current();
+    // Only when the browser will not keep the draft (its storage full or off) does closing ask first
+    const ask = e => {
+      if (!keepNow.current()) e.preventDefault();
+    };
+    window.addEventListener('pagehide', keep);
+    window.addEventListener('beforeunload', ask);
+    return () => {
+      window.removeEventListener('pagehide', keep);
+      window.removeEventListener('beforeunload', ask);
+    };
+  }, []);
+  // An export or a post under way would stop with the page
+  useEffect(() => {
+    if (!exportState) return;
+    const ask = e => e.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [exportState]);
+
+  // Puts an ad on screen. `clean`: the key it counts as saved at, or true for as it is.
+  const applyAd = (ad, { slug, name: adName, take = null, clean }) => {
+    openToken.current++;
+    setFile(f => ({ slug, opening: f.opening + 1 }));
+    setName(adName);
+    setDesign(ad.design);
+    setDesignError(null);
+    setSlots((ad.slots ?? []).map(slot => ({ ...settled(slot), uid: slotId() })));
+    setTiming(ad.timing);
+    setOverlay({ show: ad.overlay?.show !== false, text: ad.overlay?.text ?? 'chromaforge.app' });
+    setPost(ad.post ?? DEFAULT_POST);
+    setFormat(ad.format ?? 'reel');
+    setSize(adSize(ad.size).id);
+    setFeed(ad.feed ?? { slides: [] });
+    setFlight(ad.flight ?? {});
+    setExplain({
+      salt: ad.explain?.salt ?? 0,
+      garment: ad.explain?.garment ?? DEFAULT_EXPLAIN.garment
+    });
+    setSlideIndex(0);
+    // The take arrives in the same render as its plan -- otherwise the automatic render would see a plan with no
+    // take and replace the one that was saved. This also ends any take still rendering, for the last ad.
+    const known = new Map();
+    if (take && ad.music?.duration)
+      known.set(takeKey(ad.music.duration, ad.music.hookAt ?? 0), {
+        audioUrl: ad.music.audioUrl,
+        buffer: take
+      });
+    setMusicTo({
+      music: ad.music ?? { link: '', plan: null, audioUrl: null, duration: null },
+      buffer: take,
+      takes: known
+    });
+    setPastTakes([]);
+    homes.current = {};
+    setCleanKey(clean === true ? '' : clean);
+    settling.current = clean === true;
+    play.current.t = 0;
+  };
+  // A take whose file has gone is made again
+  const takeOf = ad =>
+    ad.music?.audioUrl ? loadWav(ad.music.audioUrl).catch(() => null) : Promise.resolve(null);
+
+  // `ready` runs with the draft about to be shown, when nothing of the last work can still be written to it
+  const openDraft = async (draft, text, ready = () => {}) => {
+    const token = ++openToken.current;
+    const take = await takeOf(draft.ad);
+    if (token !== openToken.current) return;
+    ready();
+    applyAd(draft.ad, { slug: draft.slug, name: draft.ad.name ?? '', take, clean: '' });
+    setNotice(text);
+  };
+  useEffect(() => {
+    claimDraft()
+      .then(async draft => {
+        if (draft && !live.current.hasWork) await openDraft(draft, 'Your unsaved ad is back.');
+      })
+      .catch(e => console.error('[ad builder] the draft could not be opened', e))
+      .finally(() => setBooted(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [wantCover, setWantCover] = useState(null); // { slug, opening }: whose picture Open is waiting for
+  const saveUnder = async (slug, adName) => {
+    const key = keyOf(adName);
+    await saveAd(slug, adFile(adName));
+    if (live.current.file.opening === file.opening) {
+      setFile(f => ({ ...f, slug }));
+      setName(n => (n === name ? adName : n));
+      setCleanKey(key);
+      setWantCover({ slug, opening: file.opening });
+    }
+    setSavedAds(await listSavedAds());
+  };
+
+  // A post is of a saved ad, always: afterwards the ad is what says that it went out. Saved here under its own
+  // name, or a free one, before anything is rendered. A name typed since the last save may be another ad's, so
+  // it waits for Save.
+  const saveForPost = async () => {
+    try {
+      if (file.slug) {
+        await saveUnder(file.slug, adSlug(name) === file.slug ? name.trim() : file.slug);
+        return file.slug;
+      }
+      const taken = new Set((await listSavedAds()).map(a => a.name));
+      const base = fileBase();
+      let slug = base;
+      for (let n = 2; taken.has(slug); n++)
+        slug = `${base.slice(0, 60)}-${String(n).padStart(2, '0')}`;
+      await saveUnder(slug, slug === base ? name.trim() || slug : slug);
+      return slug;
+    } catch (e) {
+      throw new Error(`The ad couldn’t be saved, so nothing was posted: ${e.message}`, {
+        cause: e
+      });
+    }
+  };
 
   // Saving over the ad's own file is what Save is for; over another ad's, it asks first.
   const saveCurrent = async ({ replace = false } = {}) => {
@@ -861,12 +1153,7 @@ export default function AdBuilder() {
         setReplacing(slug);
         return;
       }
-      await saveAd(slug, adFile(name.trim() || slug));
-      if (live.current.file.opening === file.opening) {
-        setFile(f => ({ ...f, slug }));
-        setName(n => n.trim() || slug);
-      }
-      setSavedAds(await listSavedAds());
+      await saveUnder(slug, name.trim() || slug);
       setNotice(`Saved as ${slug}.`);
     } catch (e) {
       setNotice(`Save failed: ${e.message}`);
@@ -874,60 +1161,57 @@ export default function AdBuilder() {
   };
 
   const openToken = useRef(0);
-  const openSaved = async slug => {
-    if (!slug) return;
+  const openSaved = async (slug, { copy = false } = {}) => {
+    setOpening(false);
     const token = ++openToken.current;
     try {
       pause();
       const ad = await loadAd(slug);
-      const savedTake = ad.music?.audioUrl ? await loadWav(ad.music.audioUrl) : null;
+      const take = await takeOf(ad);
       if (token !== openToken.current) return; // another was opened meanwhile
-      setFile(f => ({ slug, opening: f.opening + 1 }));
-      setName(ad.name || slug);
-      setDesign(ad.design);
-      setSlots(
-        ad.slots.map(slot => ({
-          ...slot,
-          photo: undefined,
-          photos: slotPhotos(slot),
-          uid: slotId()
-        }))
-      );
-      // The saved take is decoded BEFORE any of the ad is applied, so the take arrives in the same
-      // render as the plan -- otherwise the automatic render above would see a plan with no take
-      // and replace the one that was saved.
-      renderToken.current++;
-      linkToken.current++;
-      // A take still rendering is no longer the latest, so it won't clear this itself, and with it set
-      // nothing can be exported
-      setMusicBusy(null);
-      setMusicError(null);
-      setTiming(ad.timing);
-      setOverlay({ show: ad.overlay?.show !== false, text: ad.overlay?.text ?? 'chromaforge.app' });
-      setPost(ad.post ?? DEFAULT_POST);
-      setFormat(ad.format ?? 'reel');
-      setSize(adSize(ad.size).id);
-      setFeed(ad.feed ?? { slides: [] });
-      setFlight(ad.flight ?? {});
-      setExplain({
-        salt: ad.explain?.salt ?? 0,
-        garment: ad.explain?.garment ?? DEFAULT_EXPLAIN.garment
-      });
-      setSlideIndex(0);
-      takes.current.clear();
-      if (savedTake && ad.music?.duration)
-        takes.current.set(takeKey(ad.music.duration, ad.music.hookAt ?? 0), {
-          audioUrl: ad.music.audioUrl,
-          buffer: savedTake
-        });
-      setMusic(ad.music);
-      setLinkDraft(null);
-      setMusicBuffer(savedTake);
-      play.current.t = 0;
-      setNotice(`Opened ${slug}.`);
+      const aside = setAsideNow.current();
+      const kept = aside ? ' Your unsaved work is in Open.' : '';
+      if (copy) {
+        applyAd(
+          { ...ad, post: { ...(ad.post ?? DEFAULT_POST), posted: [] } },
+          { slug: null, name: '', take, clean: '' }
+        );
+        setNotice(`This is a copy of ${slug}, not saved yet.${kept}`);
+      } else {
+        applyAd(ad, { slug, name: ad.name || slug, take, clean: true });
+        if (!savedAds.find(a => a.name === slug)?.cover)
+          setWantCover({ slug, opening: file.opening + 1 });
+        setNotice(`Opened ${slug}.${kept}`);
+      }
     } catch (e) {
       if (token === openToken.current) setNotice(`Couldn’t open ${slug}: ${e.message}`);
     }
+  };
+  const setAsideNow = useRef(null);
+  setAsideNow.current = setAside;
+  const openAside = draft => {
+    setOpening(false);
+    pause();
+    openDraft(draft, 'Opened work that was not saved.', () => {
+      setAsideNow.current();
+      freshDraft(draft.id);
+    });
+  };
+  // An ad deleted from Open while it is on screen stays there as work not saved, until it is brought back
+  const deletedOpen = useRef(null);
+  const onDeleted = slug => {
+    for (const [f, home] of Object.entries(homes.current))
+      if (home.slug === slug) delete homes.current[f];
+    if (file.slug !== slug) return;
+    deletedOpen.current = { slug, opening: file.opening, clean: cleanKey };
+    setFile(f => ({ ...f, slug: null }));
+    setCleanKey('');
+  };
+  const onRestored = slug => {
+    const was = deletedOpen.current;
+    if (was?.slug !== slug || was.opening !== file.opening || file.slug) return;
+    setFile(f => ({ ...f, slug }));
+    setCleanKey(was.clean);
   };
 
   // A full-size composer for the file: the Reel's (with its photos placed) or the explainer's.
@@ -1062,30 +1346,22 @@ export default function AdBuilder() {
     cover: await buildCover()
   });
 
-  // A post is recorded on the ad, and saved straight away when the ad has been saved before, so
-  // reopening it later says it already went out. `file` here is the ad that was posted: a post takes
-  // minutes, and by the end another ad may be open, which must not be marked (2026-12-26).
-  const recordPost = async record => {
+  // A post is recorded on the ad it was made from (`savedAs`, from saveForPost), and saved straight away. `file` here
+  // is the ad that was posted: a post takes minutes, and by the end another ad may be open, which must not be
+  // marked (2026-12-26).
+  const recordPost = async (record, savedAs) => {
     const add = p => ({ ...p, posted: [...(p?.posted || []), record] });
     const now = live.current;
-    const open = now.file.opening === file.opening || (!!file.slug && now.file.slug === file.slug);
-    const slug = open ? now.file.slug : file.slug;
+    const open = now.file.opening === file.opening || now.file.slug === savedAs;
+    const slug = open ? (now.file.slug ?? savedAs) : savedAs;
     if (open) setPost(add);
-    if (!slug)
-      return setNotice(
-        open
-          ? 'Posted. Save the ad to remember that it was.'
-          : 'Posted, from an ad that was not saved.'
-      );
+    for (const home of Object.values(homes.current))
+      if (home.slug === savedAs) home.post = add(home.post);
     try {
-      if (open) {
-        // A name typed since but not saved yet stays unsaved: it may be another ad's
-        const own = adSlug(now.name) === slug ? now.name : slug;
-        await saveAd(slug, now.adFile(own, add(now.post)));
-      } else {
-        const saved = await loadAd(slug);
-        await saveAd(slug, { ...saved, post: add(saved.post ?? DEFAULT_POST) });
-      }
+      // Only the record: what changed on screen since is for Save
+      const saved = await loadAd(slug);
+      await saveAd(slug, { ...saved, post: add(saved.post ?? DEFAULT_POST) });
+      setSavedAds(await listSavedAds());
     } catch (e) {
       setNotice(`Posted, but saving the ad failed: ${e.message}`);
     }
@@ -1142,9 +1418,7 @@ export default function AdBuilder() {
   const isExplain = format === 'explain';
   const photoLabel = url => {
     const p = photoByUrl.get(url);
-    return (
-      catalog.find(c => c.id === p?.productId)?.title?.replace(/^All-Over Print\s*/, '') ?? 'Photo'
-    );
+    return p ? productTitle(p.productId) : 'Photo';
   };
   // A slide's name: its product, and which of that product's photos it is when there are several.
   const slideLabel = url => {
@@ -1156,6 +1430,7 @@ export default function AdBuilder() {
   };
   const feedPhotosReady = feedSlides.every(s => s.type !== 'photo' || feedImages.has(s.url));
   const canExportFeed = !!flightDesign && feedSlides.length > 0 && feedPhotosReady && !busy;
+  const savingPhotos = slots.some(x => slotPhotos(x).some(p => !p.url));
   const feedKind = feedSlides.length === 1 ? 'image' : 'carousel';
   // Instagram has no single-video feed post: one video IS a Reel, which is the Flight mode.
   const feedBlocked = isFlightOnly(feedSlides)
@@ -1246,6 +1521,54 @@ export default function AdBuilder() {
     composerRef.current.draw(canvas.getContext('2d'), cover.t, coverState);
     return canvas;
   };
+  // The ad in one picture, for the last look before posting and for Open: its cover, or the first still slide
+  const firstStill = isFeed ? feedSlides.find(x => x.type !== 'flight') : null;
+  const drawPoster = async () => {
+    if (!isFeed) return drawCover();
+    if (!firstStill) return null;
+    return renderStillSlide(firstStill, flightDesign, feedImages.get(firstStill.url) ?? null, {
+      title: design?.title ?? null
+    });
+  };
+  const posterKey = isFeed
+    ? canExportFeed && firstStill
+      ? JSON.stringify([flightDesign, firstStill])
+      : ''
+    : coverKey;
+  // The picture is made once the preview can draw it, a moment after the work goes quiet
+  useEffect(() => {
+    if (!wantCover) return;
+    if (wantCover.opening !== file.opening) return setWantCover(null);
+    if (!posterKey) return;
+    let gone = false;
+    const id = setTimeout(async () => {
+      try {
+        const picture = await drawPoster();
+        if (gone || !picture) return;
+        const c = document.createElement('canvas');
+        c.width = 360;
+        c.height = 480;
+        const g = c.getContext('2d');
+        // The middle 3:4, as a profile grid cuts it; a wide one whole, on black
+        const fit = picture.width > picture.height ? Math.min : Math.max;
+        const k = fit(c.width / picture.width, c.height / picture.height);
+        const [w, h] = [picture.width * k, picture.height * k];
+        g.imageSmoothingQuality = 'high';
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(picture, (c.width - w) / 2, (c.height - h) / 2, w, h);
+        const blob = await new Promise(done => c.toBlob(done, 'image/jpeg', 0.86));
+        if (blob) await saveAdCover(wantCover.slug, blob);
+      } catch (e) {
+        console.error('[ad builder] the picture for Open failed', e);
+      }
+      if (!gone) setWantCover(null);
+    }, 700);
+    return () => {
+      gone = true;
+      clearTimeout(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantCover, posterKey, file.opening]);
   const chooseFrame = () => {
     pause();
     const t = play.current.t;
@@ -1292,6 +1615,60 @@ export default function AdBuilder() {
     savedAds.map(a => a.name).filter(n => n !== file.slug)
   );
 
+  // What stands in the way of posting, in words: the button is never gray without a reason
+  const musicWhy =
+    isFeed || !music.plan
+      ? null
+      : musicError && needsTake && musicBusy === null
+        ? 'The music couldn’t be made. Re-roll it or remove it.'
+        : needsTake || musicBusy !== null
+          ? 'The music is still rendering.'
+          : null;
+  const usesPhotos = isFeed || format === 'reel';
+  const postWhy = !design
+    ? 'Pick a piece first.'
+    : !isFeed && !isReelSize
+      ? `A Reel is 9:16. Switch Size to 9:16 to post; ${sz.label} is for download.`
+      : usesPhotos && savingPhotos
+        ? 'A photo is still being saved.'
+        : format === 'reel' && !photos.length
+          ? 'No product photos yet. Add one, or post it as a Flight.'
+          : isFeed && !feedSlides.length
+            ? 'No slides yet.'
+            : isFeed && feedBlocked
+              ? feedBlocked
+              : isFeed && !feedPhotosReady
+                ? 'The photos are still loading.'
+                : musicWhy
+                  ? musicWhy
+                  : !isFeed && !isFlight && previewState === 'error'
+                    ? 'The preview failed, so this can’t be rendered.'
+                    : !isFeed && !isFlight && previewState !== 'ready'
+                      ? 'The preview is still being made.'
+                      : format === 'reel' && placedKey !== photosKey
+                        ? 'The photos are still loading.'
+                        : musicBusy !== null && !isFeed
+                          ? 'The music is still loading.'
+                          : busy
+                            ? 'Something is still being exported.'
+                            : null;
+  // Fine to post, but worth a look first
+  const bare = usesPhotos ? slots.filter(x => !slotPhotos(x).length) : [];
+  const leftOut = isFeed
+    ? photos.filter(p => !feedSlides.some(x => x.type === 'photo' && x.url === p.url)).length
+    : 0;
+  const postWarnings = [
+    ...bare.map(x => `The ${productTitle(x.productId)} has no photos, so it isn’t in this.`),
+    ...(leftOut
+      ? [`${leftOut} of the photos you chose ${leftOut === 1 ? 'isn’t' : 'aren’t'} in the slides.`]
+      : []),
+    ...(usesPhotos &&
+    slots.some(x => slotPhotos(x).some(p => p.seed && p.seed !== design?.data?.seed))
+      ? ['Some photos show a different piece.']
+      : []),
+    ...(!isFeed && !music.plan ? ['There is no music: it will be silent.'] : [])
+  ];
+
   const palette = useMemo(
     () => (flightDesign ? resolveDesignPalette(flightDesign) : HOUSE),
     [flightDesign]
@@ -1327,34 +1704,56 @@ export default function AdBuilder() {
             title="Leave it empty to use the name shown"
             aria-label="Ad name"
           />
-          <Button size="sm" variant="ghost" disabled={!design} onClick={() => saveCurrent()}>
-            Save
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!design || (!dirty && !!file.slug)}
+            onClick={() => saveCurrent()}
+          >
+            {design && !dirty && file.slug ? 'Saved' : 'Save'}
           </Button>
-          <Button size="sm" variant="ghost" disabled={!design || busy} onClick={startNew}>
+          <Button size="sm" variant="ghost" disabled={!hasWork || busy} onClick={startNew}>
             New
           </Button>
-          <select value="" onChange={e => openSaved(e.target.value)} aria-label="Open a saved ad">
-            <option value="">Open…</option>
-            {savedAds.map(a => (
-              <option key={a.name} value={a.name}>
-                {a.name}
-              </option>
-            ))}
-          </select>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setOpening(true)}>
+            Open
+          </Button>
         </div>
       </header>
-      {notice && (
+      {note && (
         <p className="ad-notice" role="status">
-          {notice}
-          {/* Only until the new ad has a piece: after that it would throw work away */}
-          {undoNew && !design && (
-            <button type="button" className="ml-3 underline" onClick={takeBackNew}>
+          {note.text}
+          {note.undo && (
+            <button
+              type="button"
+              className="ml-3 underline"
+              onClick={() => {
+                setNote(null);
+                note.undo();
+              }}
+            >
               Undo
             </button>
           )}
         </p>
       )}
       <div id="ad-top" />
+      {opening && (
+        <OpenAds
+          current={file.slug}
+          onOpen={openSaved}
+          onCopy={slug => openSaved(slug, { copy: true })}
+          onDraft={openAside}
+          onDeleted={onDeleted}
+          onRestored={onRestored}
+          onClose={() => {
+            setOpening(false);
+            listSavedAds()
+              .then(setSavedAds)
+              .catch(() => {});
+          }}
+        />
+      )}
       {replacing && (
         <Confirm
           title={`Replace ${replacing}?`}
@@ -1548,7 +1947,8 @@ export default function AdBuilder() {
                   onChange={update =>
                     setSlots(s => s.map(x => (x.uid === slot.uid ? update(x) : x)))
                   }
-                  onRemove={() => setSlots(s => s.filter(x => x.uid !== slot.uid))}
+                  onProduct={id => setProduct(slot, id)}
+                  onRemove={() => removeProduct(slot, i)}
                   reel={!isFeed}
                 />
               ))}
@@ -1605,7 +2005,8 @@ export default function AdBuilder() {
           >
             <FeedSlides
               slides={feedSlides}
-              onChange={slides => setFeed({ slides })}
+              auto={!!feed.auto}
+              onChange={(slides, auto = false) => setFeed({ slides, auto })}
               photos={photos}
               labelOf={slideLabel}
               index={feedIndex}
@@ -1712,6 +2113,11 @@ export default function AdBuilder() {
                   >
                     Re-roll
                   </Button>
+                  {pastTakes.length > 0 && (
+                    <Button size="sm" variant="ghost" onClick={takeBack}>
+                      Last take
+                    </Button>
+                  )}
                   <span className="text-xs text-(--dim)">
                     {typeof musicBusy === 'number'
                       ? `Rendering ${Math.round(musicBusy * 100)}%`
@@ -1764,6 +2170,8 @@ export default function AdBuilder() {
 
             <Section
               title="Brand"
+              fold="brand"
+              summary={overlay.show ? overlay.text : 'Off'}
               aside={
                 <Toggle
                   on={overlay.show}
@@ -1788,7 +2196,7 @@ export default function AdBuilder() {
         )}
 
         {(!isFeed || feedSlides.some(s => s.type === 'flight')) && (
-          <Section title="Flight quality">
+          <Section title="Flight quality" fold="quality">
             <FlightQuality
               value={flightQuality}
               onChange={setFlightQuality}
@@ -1799,7 +2207,7 @@ export default function AdBuilder() {
         )}
 
         {isFlight && (
-          <Section title="Stock master">
+          <Section title="Stock master" fold="stock">
             <StockRender
               design={flightDesign}
               options={flightOptions(flightPlay, flightDesign)}
@@ -1883,14 +2291,10 @@ export default function AdBuilder() {
           <PostCopy design={design} about={about} post={post} onChange={setPost} />
           <InstagramPost
             kind={isFeed ? feedKind : 'reel'}
-            blocked={
-              isFeed
-                ? feedBlocked
-                : isReelSize
-                  ? null
-                  : `A Reel is 9:16. Switch Size to 9:16 to post; ${sz.label} is for download.`
-            }
-            canPost={isFeed ? canExportFeed : isFlight ? canExportFlight : canExport}
+            why={postWhy}
+            warnings={postWarnings}
+            drawPoster={drawPoster}
+            foot={foot}
             caption={caption}
             posted={post.posted || []}
             ad={file.opening}
@@ -1904,11 +2308,13 @@ export default function AdBuilder() {
                     })
                   : buildInstagramFiles
             }
+            onStart={saveForPost}
             onPosted={recordPost}
             progress={exportState}
             durationSec={isFlight ? flightSeconds : activeTimeline.total}
           />
         </Section>
+        <div ref={setFoot} className="ad-foot" />
       </aside>
 
       {isFlight ? (

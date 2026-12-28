@@ -67,6 +67,16 @@ export function everyAngleSlides(photoUrls) {
   return [makeSlide('art'), ...photos, makeSlide('macro'), makeSlide('flight'), makeSlide('seed')];
 }
 
+// Every angle, following the products: its photo slides are whatever photos are chosen now, after the artwork.
+export function followPhotos(slides, photoUrls) {
+  const rest = slides.filter(s => s.type !== 'photo');
+  const at = rest[0]?.type === 'art' ? 1 : 0;
+  const photos = photoUrls
+    .slice(0, Math.max(0, MAX_SLIDES - rest.length))
+    .map((url, i) => ({ ...makeSlide('photo', url), id: `photo-${i}-${url}` }));
+  return [...rest.slice(0, at), ...photos, ...rest.slice(at)];
+}
+
 // A flight slide's options -- or the Flight mode's, which take the same shape -- resolved: what
 // it states, else the defaults.
 export function flightOptions(slide, design) {

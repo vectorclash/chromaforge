@@ -79,6 +79,7 @@ export default function ProductSlot({
   catalog,
   signedIn,
   onChange,
+  onProduct,
   onRemove,
   reel = true
 }) {
@@ -194,16 +195,7 @@ export default function ProductSlot({
         <select
           className="min-w-0 flex-1  border border-(--line) bg-(--raise) px-2 py-1.5 text-sm"
           value={slot.productId}
-          onChange={e =>
-            onChange(s => ({
-              ...s,
-              productId: Number(e.target.value),
-              photo: undefined,
-              photos: [],
-              geometry: undefined,
-              size: undefined
-            }))
-          }
+          onChange={e => onProduct(Number(e.target.value))}
         >
           {catalog.map(p => (
             <option key={p.id} value={p.id}>

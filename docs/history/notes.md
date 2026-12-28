@@ -2653,6 +2653,17 @@ phone case's lifestyle photos are still not asked for: a group a size does not h
 **Starting the next ad (2026-12-27):** New empties the builder but for format, size, timing and music, with an Undo until a piece is
 picked. Picking another piece in an ad already saved or posted also starts a new one, keeping its products: Save used to write the new
 piece over the ad just posted.
+**The ad builder never loses work, and says why it can't post (2026-12-27, Aaron: "make the entire ad builder experience
+the best it can be").** Unsaved work is a draft in localStorage (`drafts.js`), written as it changes and brought back on the next
+load; a Web Lock keeps a second tab from taking it. New, Open and another piece put unsaved work away, and Open shows it as "Not
+saved". What counts as unsaved is `keyOf` in AdBuilder: not a take that came with a new length, slides that follow the photos, or the
+record of posts. An ad belongs to one format: changing the format of a saved one starts another ad with the same piece and
+products, and changing back returns to it (`homes`). Posting saves the ad first, always, and afterwards writes only the
+record into its file. Undo covers a product removed or changed, another piece, New and Remove music; "Last take" goes back
+through re-rolls. Post stays at the foot of the panel with the reason beside it when it can't be pressed, and the
+confirmation shows the cover, the caption and what is missing. Open is a grid of covers (`.ads/covers`, made after a save, or
+when an ad without one is opened) with Duplicate and Delete; deleting moves the ad to `.ads/deleted`. Every angle follows the
+products' photos until the slides are changed by hand (`feed.auto`).
 **On v2 the builder wears the site's look and Proof is the only motion style (2026-12-24, Aaron: "remove the old
 motion styles too").** Its page is `V2Root` + the parts in `src/v2/parts` (`ui.jsx` wraps them, `adBuilder.css` styles
 inputs and the frame). DELETED: `adComposer`, `blockType`, `captions`, `cutShader`, `explainComposer`, `lockup`,

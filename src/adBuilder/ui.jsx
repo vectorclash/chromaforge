@@ -1,5 +1,5 @@
 // The builder's own set of the site's parts (src/v2/parts.jsx), with the names its panels already use.
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button as SiteButton } from '../v2/parts';
 
@@ -59,27 +59,53 @@ export function Row({ name, children }) {
   );
 }
 
-export function Section({ title, children, aside = null }) {
+const FOLDS = 'ad-builder-folds';
+const folds = () => {
+  try {
+    return JSON.parse(localStorage.getItem(FOLDS) || '{}') || {};
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * @param {{ title: string, children: any, aside?: any, fold?: string | null, summary?: string | null }} props
+ *   `fold`: a name to remember it by, for a section that starts shut. `summary` says what is in it meanwhile.
+ *   Shut, it is hidden and not taken away: a stock render goes on in its own section.
+ */
+export function Section({ title, children, aside = null, fold = null, summary = null }) {
+  const [open, setOpen] = useState(() => !fold || !!folds()[fold]);
+  const turn = () => {
+    setOpen(!open);
+    try {
+      localStorage.setItem(FOLDS, JSON.stringify({ ...folds(), [fold]: !open }));
+    } catch {
+      /* it opens and shuts all the same */
+    }
+  };
   return (
-    <section className="ad-section">
+    <section className="ad-section" data-shut={open ? undefined : ''}>
       <header>
-        <h2>{title}</h2>
+        <h2>
+          {fold ? (
+            <button type="button" aria-expanded={open} onClick={turn}>
+              {title}
+              <i aria-hidden="true">{open ? '−' : '+'}</i>
+            </button>
+          ) : (
+            title
+          )}
+        </h2>
+        {!open && summary && <span className="ad-summary">{summary}</span>}
         {aside}
       </header>
-      {children}
+      {fold ? <div hidden={!open}>{children}</div> : children}
     </section>
   );
 }
 
-/** @param {{ title: string, children: any, confirmLabel: string, cancelLabel?: string, onConfirm: () => void, onCancel: () => void }} props */
-export function Confirm({
-  title,
-  children,
-  confirmLabel,
-  cancelLabel = 'Cancel',
-  onConfirm,
-  onCancel
-}) {
+/** @param {{ label: string, className?: string, onClose: () => void, children: any }} props */
+export function Dialog({ label, className = '', onClose, children }) {
   const box = useRef(null);
   useEffect(() => {
     const d = box.current;
@@ -89,13 +115,31 @@ export function Confirm({
   return onTop(
     <dialog
       ref={box}
-      className="ad-confirm"
-      aria-label={title}
+      className={`ad-confirm ${className}`}
+      aria-label={label}
       onCancel={e => {
         e.preventDefault();
-        onCancel();
+        onClose();
       }}
+      onClick={e => e.target === box.current && onClose()}
     >
+      {children}
+    </dialog>
+  );
+}
+
+/** @param {{ title: string, className?: string, children: any, confirmLabel: string, cancelLabel?: string, onConfirm: () => void, onCancel: () => void }} props */
+export function Confirm({
+  title,
+  className = '',
+  children,
+  confirmLabel,
+  cancelLabel = 'Cancel',
+  onConfirm,
+  onCancel
+}) {
+  return (
+    <Dialog label={title} className={className} onClose={onCancel}>
       <h2>{title}</h2>
       <div>{children}</div>
       <footer>
@@ -104,6 +148,6 @@ export function Confirm({
           {cancelLabel}
         </Button>
       </footer>
-    </dialog>
+    </Dialog>
   );
 }

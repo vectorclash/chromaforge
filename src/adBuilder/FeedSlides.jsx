@@ -97,7 +97,17 @@ export function FlightOptions({
 // The slides of a feed post, in order. Photos come from the products above; the rest are made
 // from the design. Two starting points match the two shapes of post: every angle (a carousel) and
 // a single photo standing in its own artwork (one image).
-export default function FeedSlides({ slides, onChange, photos, labelOf, index, onSelect, design }) {
+// `auto`: every angle, its photo slides following the products until a slide is added, moved or removed.
+export default function FeedSlides({
+  slides,
+  auto,
+  onChange,
+  photos,
+  labelOf,
+  index,
+  onSelect,
+  design
+}) {
   const full = slides.length >= MAX_SLIDES;
   const move = (i, d) => {
     const next = [...slides];
@@ -122,7 +132,8 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => (onChange(everyAngleSlides(urls)), onSelect(0))}
+          aria-pressed={auto}
+          onClick={() => (onChange(everyAngleSlides(urls), true), onSelect(0))}
         >
           Every angle
         </Button>
@@ -135,6 +146,11 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
           One photo
         </Button>
       </div>
+      {auto && (
+        <p className="mt-1.5 text-xs text-(--dim)">
+          Photos you add to the products join the slides, until you change the slides yourself.
+        </p>
+      )}
 
       <ol className="mt-3 flex flex-col gap-1">
         {slides.map((s, i) => (
@@ -189,7 +205,12 @@ export default function FeedSlides({ slides, onChange, photos, labelOf, index, o
         <FlightOptions
           slide={slides[index]}
           design={design}
-          onChange={s => onChange(slides.map((x, i) => (i === index ? s : x)))}
+          onChange={s =>
+            onChange(
+              slides.map((x, i) => (i === index ? s : x)),
+              auto
+            )
+          }
         />
       )}
 
