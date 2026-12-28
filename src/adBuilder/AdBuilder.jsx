@@ -42,6 +42,7 @@ import { nameFor } from './proof/names';
 import { createProofReel } from './proof/reel';
 import { adTimeline, AD_FPS, DEFAULT_TEMPO, AD_SIZES, adSize } from './adTimeline';
 import { planFromLink, renderMusic, encodeWav, loadWav } from './orrery';
+import { adNameFor } from './adName';
 import { keepFile, listSavedAds, loadAd, saveAd, adSlug } from './devApi';
 
 // The explainer's tapped pieces are fresh designs (`salt` picks a different set), and the garment it ends on.
@@ -772,7 +773,13 @@ export default function AdBuilder() {
   };
 
   // ── Save, load, export ──────────────────────────────────────────────────────
-  const fileBase = () => adSlug(name || design?.title || design?.data?.seed);
+  // The ad's own name until one is typed, and what it is saved under. Saved, it keeps that name whatever changes.
+  const fileBase = () => adSlug(name.trim() || autoName);
+  // A Flight's downloads say so once
+  const flightBase = () => {
+    const base = fileBase();
+    return /(^|-)flight(-|$)/.test(base) ? base : `${base}-flight`;
+  };
 
   const adFile = (adName, adPost = post) => ({
     version: AD_FILE_VERSION,
@@ -803,10 +810,10 @@ export default function AdBuilder() {
         setReplacing(slug);
         return;
       }
-      await saveAd(slug, adFile(name || slug));
+      await saveAd(slug, adFile(name.trim() || slug));
       if (live.current.file.opening === file.opening) {
         setFile(f => ({ ...f, slug }));
-        setName(n => n || slug);
+        setName(n => n.trim() || slug);
       }
       setSavedAds(await listSavedAds());
       setNotice(`Saved as ${slug}.`);
@@ -1145,7 +1152,7 @@ export default function AdBuilder() {
   };
   const downloadFlightCover = async () => {
     try {
-      saveAs(await buildFlightCover(), `${fileBase()}-flight-cover.jpg`);
+      saveAs(await buildFlightCover(), `${flightBase()}-cover.jpg`);
     } catch (e) {
       setNotice(`Cover failed: ${e.message}`);
     }
@@ -1197,7 +1204,7 @@ export default function AdBuilder() {
     try {
       saveAs(
         await buildFlightClip(),
-        `${fileBase()}-flight-${sz.width}x${sz.height}-${Number(flightSeconds.toFixed(2))}s.mp4`
+        `${flightBase()}-${sz.width}x${sz.height}-${Number(flightSeconds.toFixed(2))}s.mp4`
       );
     } catch (e) {
       console.error('[ad builder] flight clip failed', e);
@@ -1227,6 +1234,12 @@ export default function AdBuilder() {
     seedLast: isFeed && feedSlides.length > 1 && feedSlides[feedSlides.length - 1].type === 'seed'
   };
   const caption = fullCaption(post, design, about);
+  const autoName = adNameFor(
+    design,
+    about,
+    feedSlides.length,
+    savedAds.map(a => a.name).filter(n => n !== file.slug)
+  );
 
   const palette = useMemo(
     () => (flightDesign ? resolveDesignPalette(flightDesign) : HOUSE),
@@ -1259,7 +1272,8 @@ export default function AdBuilder() {
           <input
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder="Name this ad"
+            placeholder={autoName || 'Name this ad'}
+            title="Leave it empty to use the name shown"
             aria-label="Ad name"
           />
           <Button size="sm" variant="ghost" disabled={!design} onClick={() => saveCurrent()}>
@@ -1390,7 +1404,7 @@ export default function AdBuilder() {
             catalog={catalog}
             adProductIds={adProductIds}
             format={format}
-            adName={name}
+            adName={name.trim() || autoName}
           />
         </Section>
 

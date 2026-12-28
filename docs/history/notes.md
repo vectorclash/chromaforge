@@ -2641,6 +2641,9 @@ renders of his own ads).** `coverTime.js`: Reel = the last product settled, labe
 `reel.js`'s draw); Explainer = the end; Flight = 80% through (1.5s left some pieces nearly empty; none suits every piece). The Cover section
 (`Cover.jsx`) shows it cut as the profile grid does; "Use this frame" keeps a time in `post.covers`, one per format. Not
 `cover.js`: beside `Cover.jsx` a Mac's file system takes the two for one, and the page does not load.
+**An ad names itself (`adName.js`, 2026-12-27, Aaron: "naming them is annoying"):** piece, then its products or its format, then a
+number only when that is taken. It shows as the field's placeholder and follows the ad until one is typed or it is saved; it does
+not change after that, since the link's tag (utm_content) carries it. Clearing the field asks for a fresh one.
 **On v2 the builder wears the site's look and Proof is the only motion style (2026-12-24, Aaron: "remove the old
 motion styles too").** Its page is `V2Root` + the parts in `src/v2/parts` (`ui.jsx` wraps them, `adBuilder.css` styles
 inputs and the frame). DELETED: `adComposer`, `blockType`, `captions`, `cutShader`, `explainComposer`, `lockup`,
