@@ -4,10 +4,12 @@ import {
   getPrintfileSpecs,
   getMockupConfigForProduct,
   getGeometryPlacementOptions,
-  hasTwoLegCanvas
+  hasTwoLegCanvas,
+  mockupPlacementEntries
 } from '../lib/printful';
 import { useMockup, BUSY_STATUSES } from '../hooks/useMockup';
 import { defaultMockupOptions } from '../lib/mockupDefaults';
+import { mockupVariesByVariant } from '../lib/printfulViewPolicy';
 import { keepPrintfulImage, keepFile } from './devApi';
 import { Button } from './ui';
 import ScrollStrip from '../components/ui/ScrollStrip';
@@ -38,6 +40,20 @@ export function slotGeometry(slot) {
   );
   if (!offersGeometryChoice(slot.productId) || !Array.isArray(slot.geometry)) return keys;
   return keys.filter(k => slot.geometry.includes(k));
+}
+
+// The size a slot starts on, where the first is a poor one for an ad: Printful photographs the small bandana on
+// a dog, and the others on people.
+const FIRST_SIZE = { 630: 'M' };
+
+// The sizes to choose from, in the product's first color, or none where every size is the same photo: Printful
+// photographs most garments once, and their sizes share their print files.
+function sizeChoices({ product, variants, printfileSpecs }) {
+  const sizes = variants.filter(v => v.color === variants[0].color);
+  if (mockupVariesByVariant(product.id)) return sizes.length > 1 ? sizes : [];
+  const cfg = getMockupConfigForProduct(product.id);
+  const files = sizes.map(v => JSON.stringify(mockupPlacementEntries(printfileSpecs, v, cfg)));
+  return new Set(files).size > 1 ? sizes : [];
 }
 
 // A slot's chosen photos. Ads saved before a slot could hold several have a single `photo`.
@@ -95,17 +111,22 @@ export default function ProductSlot({
       return { ...s, geometry: next.length === geometryOptions.length ? undefined : next };
     });
 
+  const sizes = detail ? sizeChoices(detail) : [];
+  const size = slot.size ?? FIRST_SIZE[slot.productId];
+  const variant = sizes.find(v => v.size === size) ?? detail?.variants[0];
+
   // Transparent 2000px PNGs: Printful cuts the product (and the model) out itself, which is what
   // the Cutout framing places. Cached separately from the shop's JPGs.
   const mockupArgs = () => ({
     product: detail.product,
     printfileSpecs: detail.printfileSpecs,
-    variant: detail.variants[0],
+    variant,
     design,
     ...defaultMockupOptions(slot.productId),
     geometryPlacements: new Set(geometryOn),
     format: 'png',
-    width: 2000
+    width: 2000,
+    maxViews: Infinity
   });
 
   // Shows a mockup already made for this product, design and geometry choice, without spending a
@@ -114,7 +135,7 @@ export default function ProductSlot({
   useEffect(() => {
     if (detail && design) sync(mockupArgs());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detail, designKey, geometryKey]);
+  }, [detail, designKey, geometryKey, variant?.id]);
 
   const photos = slotPhotos(slot);
 
@@ -179,7 +200,8 @@ export default function ProductSlot({
               productId: Number(e.target.value),
               photo: undefined,
               photos: [],
-              geometry: undefined
+              geometry: undefined,
+              size: undefined
             }))
           }
         >
@@ -226,6 +248,27 @@ export default function ProductSlot({
           }}
         />
       </div>
+
+      {sizes.length > 0 && (
+        <label className="mt-3 flex items-center justify-between gap-3 text-xs">
+          <span className="shrink-0 text-(--dim)">Size in the photos</span>
+          <select
+            className="min-w-0 border border-(--line) bg-(--raise) px-2 py-1.5 text-sm"
+            value={variant.size}
+            disabled={busy}
+            onChange={e => {
+              const picked = e.target.value;
+              onChange(s => ({ ...s, size: picked }));
+            }}
+          >
+            {sizes.map(v => (
+              <option key={v.id} value={v.size}>
+                {v.size}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {offersGeometryChoice(slot.productId) && (
         <div className="mt-3 text-xs">

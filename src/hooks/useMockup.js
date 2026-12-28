@@ -181,7 +181,8 @@ function cacheKey(product, variant, entries, design, geometryPlacements, geometr
   // Appended only when not the default, so every key the shop has ever stored is unchanged.
   const imageSignature =
     (image.format !== 'jpg' || image.width ? `:${image.format}@${image.width || 'default'}` : '') +
-    (image.logo === false ? ':nologo' : '');
+    (image.logo === false ? ':nologo' : '') +
+    (image.maxViews !== MAX_VIEWS ? `:max${image.maxViews}` : '');
   // The geometry-only scale changes the composition the customer approves, so it is part of the
   // key -- appended only when not 1, so every key a product without the option ever stored is
   // unchanged.
@@ -266,7 +267,9 @@ export function useMockup() {
       secondaryDesign = null,
       // The shop's JPGs unless asked otherwise -- see createMockupTask. Part of the cache key.
       format = 'jpg',
-      width = null
+      width = null,
+      // How many photos to keep. The shop's cap is for its strip; the ad builder keeps them all.
+      maxViews = MAX_VIEWS
     }) => {
       if (!design) {
         setStatus('failed');
@@ -291,7 +294,7 @@ export function useMockup() {
         return;
       }
 
-      const key = cacheKey(product, variant, entries, design, geometryPlacements, geometryLayout, mirrorPlacements, productOptions, sizeFrame, legSymmetry, secondaryDesign, legWrap, { format, width, logo }, geometryScale);
+      const key = cacheKey(product, variant, entries, design, geometryPlacements, geometryLayout, mirrorPlacements, productOptions, sizeFrame, legSymmetry, secondaryDesign, legWrap, { format, width, logo, maxViews }, geometryScale);
       currentKeyRef.current = key;
       const cached = mockupCache.get(key);
       if (cached) {
@@ -434,7 +437,7 @@ export function useMockup() {
         // are as important as its outside ones, and they sort late, so a flat cap would trim exactly
         // the views that choice exists to show.
         const ordered = hideUnsubmittedViews(task2.mockups || [], entriesWorthShowing, printfileSpecs);
-        const unique = orderViews(ordered, showsSecondary ? MAX_VIEWS * 2 : MAX_VIEWS, product.id);
+        const unique = orderViews(ordered, showsSecondary ? maxViews * 2 : maxViews, product.id);
         mockupCache.set(key, unique);
         persistMockup(key, unique);
         // Only drive the visible state if this run's selection is still the one showing --
@@ -483,7 +486,9 @@ export function useMockup() {
       productOptions = null,
       secondaryDesign = null,
       format = 'jpg',
-      width = null
+      width = null,
+      // How many photos to keep. The shop's cap is for its strip; the ad builder keeps them all.
+      maxViews = MAX_VIEWS
     }) => {
       setError(null);
       const cfg = design && getMockupConfigForProduct(product.id);
@@ -492,7 +497,7 @@ export function useMockup() {
       const entries = cfg && mockupPlacementEntries(printfileSpecs, variant, cfg);
       const key =
         entries
-          ? cacheKey(product, variant, entries, design, geometryPlacements, geometryLayout, mirrorPlacements, productOptions, sizeFrame, legSymmetry, secondaryDesign, legWrap, { format, width, logo }, geometryScale)
+          ? cacheKey(product, variant, entries, design, geometryPlacements, geometryLayout, mirrorPlacements, productOptions, sizeFrame, legSymmetry, secondaryDesign, legWrap, { format, width, logo, maxViews }, geometryScale)
           : null;
       currentKeyRef.current = key;
       const cached = key && mockupCache.get(key);

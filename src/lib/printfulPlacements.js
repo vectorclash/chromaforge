@@ -104,8 +104,15 @@ function placementWords(text) {
 // we did NOT submit, subtract the words of the ones we did, and drop any view whose title uses a
 // remaining word. On the hat that leaves {inside, label} and removes exactly the four blanks; on a
 // product where we submit everything, the set is empty and nothing is dropped.
+//
+// A submitted LABEL says nothing about which views to keep: the hat's label_inside carries the word
+// "inside", which kept its four inside photos, and they filled the strip ahead of every on-model one.
 export function hideUnsubmittedViews(views, entries, printfileSpecs) {
-  const submitted = new Set(entries.flatMap(([placement]) => placementWords(placement)));
+  const submitted = new Set(
+    entries
+      .filter(([placement]) => !placement.startsWith('label_'))
+      .flatMap(([placement]) => placementWords(placement))
+  );
   const all = Object.keys(printfileSpecs?.available_placements || {});
   const submittedKeys = new Set(entries.map(([placement]) => placement));
   const hidden = new Set();

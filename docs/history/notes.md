@@ -2644,6 +2644,12 @@ renders of his own ads).** `coverTime.js`: Reel = the last product settled, labe
 **An ad names itself (`adName.js`, 2026-12-27, Aaron: "naming them is annoying"):** piece, then its products or its format, then a
 number only when that is taken. It shows as the field's placeholder and follows the ad until one is typed or it is saved; it does
 not change after that, since the link's tag (utm_content) carries it. Clearing the field asks for a fresh one.
+**The bucket hat had no on-model photos in the ad builder (2026-12-27).** `label_inside` is submitted, so `hideUnsubmittedViews` took
+"inside" for a side worth showing, and the hat's flat inside shots filled all 8 places. Labels no longer count there. The shop was never
+affected: its strip is picked by hand, and `instantMockupStore` already left labels out.
+The same day the builder stopped capping its photos (`maxViews` in `useMockup`; the 8 is for the shop's strip) and got a size picker
+(`slot.size`), shown only where sizes are photographed or printed differently. The bandana starts on M: S is a dog. The pillow's and the
+phone case's lifestyle photos are still not asked for: a group a size does not have fails the whole mockup.
 **On v2 the builder wears the site's look and Proof is the only motion style (2026-12-24, Aaron: "remove the old
 motion styles too").** Its page is `V2Root` + the parts in `src/v2/parts` (`ui.jsx` wraps them, `adBuilder.css` styles
 inputs and the frame). DELETED: `adComposer`, `blockType`, `captions`, `cutShader`, `explainComposer`, `lockup`,

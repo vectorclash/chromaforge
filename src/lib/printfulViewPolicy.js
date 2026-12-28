@@ -128,7 +128,7 @@ export const MAX_VIEWS = 8;
 // useMockup persists finished previews in localStorage against a cache key that otherwise describes
 // only the ORDER (product, variant, design, print options), so without this a browser holding a
 // preview from before a policy change replays it for 12 hours.
-export const VIEW_POLICY_VERSION = 15;
+export const VIEW_POLICY_VERSION = 16;
 
 // The first group a product actually has for each pattern in `patterns`, or null.
 function pickGroup(availableGroups, patterns) {
