@@ -362,7 +362,7 @@ export const SYMMETRY_MODES = ['crystal', 'sails', 'kaleidoscope', 'original'];
 export const SYMMETRY_MODE_WEIGHTS = { crystal: 0.4, sails: 0.4, kaleidoscope: 0.2, original: 0 };
 // How often a new Lattice piece is loose (Symmetry 0), and where the others land. With a mode chosen by
 // hand none is: whoever picks Crystal wants to see one.
-export const LOOSE_CHANCE = 0.25;
+export const LOOSE_CHANCE = 0.5;
 export const DEALT_SYMMETRY = [0.7, 1];
 
 /** What a design's shapes are called: the style, or the mode of a Lattice whose symmetry shows. */

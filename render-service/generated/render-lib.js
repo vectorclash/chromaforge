@@ -1594,7 +1594,7 @@ function pickStyle(u) {
 }
 var SYMMETRY_MODES = ["crystal", "sails", "kaleidoscope", "original"];
 var SYMMETRY_MODE_WEIGHTS = { crystal: 0.4, sails: 0.4, kaleidoscope: 0.2, original: 0 };
-var LOOSE_CHANCE = 0.25;
+var LOOSE_CHANCE = 0.5;
 var DEALT_SYMMETRY = [0.7, 1];
 function pickMode(u) {
   let acc = 0;

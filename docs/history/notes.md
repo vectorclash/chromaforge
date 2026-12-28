@@ -8008,3 +8008,5 @@ always came at Symmetry 0 (300 of 300 dealt), so Generate never showed any figur
 - **Checked:** 294 of 294 saved pieces unchanged; flights of the original and the other styles identical to the live ones; the
   SVG the same as the picture. The flight's slowest frames are 8-15 ms against the original's 24-32. No version bump: no
   existing piece changes.
+- **Loose went from 1 in 4 to 1 in 2 (2026-12-28).** Aaron: the modes "pop up on default nearly all the time now". Half and half
+  "for now"; the number is `LOOSE_CHANCE`. Studio Shuffle still always shows a mode when it picks Lattice.
