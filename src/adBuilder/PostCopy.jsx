@@ -35,15 +35,15 @@ export default function PostCopy({ design, about, post, onChange }) {
         <button
           type="button"
           onClick={() => onChange({ ...post, caption: null })}
-          className="mt-1 text-xs text-(--dim) hover:text-(--fg)"
+          className="mt-2 text-xs text-(--dim) hover:text-(--fg)"
         >
           Reset to the ad&rsquo;s caption
         </button>
       )}
 
       {/* The sets by name; only the chosen one's tags are spelled out, once, underneath. */}
-      <p className="mb-1.5 mt-4 text-xs text-(--dim)">
-        Hashtags · one set, since Instagram allows 5 per post (caption and first comment together)
+      <p className="mb-2 mt-5 text-xs text-(--dim)">
+        Hashtags. Instagram allows five, so pick one set.
       </p>
       <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label="Hashtags">
         {hashtagSets(about).map(s => (
@@ -54,7 +54,7 @@ export default function PostCopy({ design, about, post, onChange }) {
             aria-checked={s.id === set.id}
             onClick={() => onChange({ ...post, tagSet: s.id })}
             title={s.hint}
-            className={` px-2.5 py-1.5 text-left text-sm ${
+            className={` min-h-[38px] px-3 text-left text-sm ${
               s.id === set.id
                 ? 'bg-(--fg) text-(--bg)!'
                 : 'text-(--dim) hover:bg-(--raise) hover:text-(--fg)'
@@ -64,10 +64,10 @@ export default function PostCopy({ design, about, post, onChange }) {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-(--dim)">{tagLine(set)}</p>
+      <p className="mt-3 text-xs text-(--dim)">{tagLine(set)}</p>
       <p className="mt-1 text-xs text-(--dim)">{set.hint}</p>
 
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-4 flex items-center gap-2">
         <Button
           size="sm"
           variant="ghost"

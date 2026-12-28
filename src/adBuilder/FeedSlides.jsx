@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Toggle } from './ui';
+import { Button, Segmented, Toggle } from './ui';
 import {
   MAX_SLIDES,
   SLIDE_LABELS,
@@ -10,28 +10,6 @@ import {
   flightOptions,
   makeSlide
 } from './feedPost';
-
-function Choice({ value, options, onChange, label }) {
-  return (
-    <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button
-          key={String(v)}
-          type="button"
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-          className={` px-2 py-1 text-sm tabular-nums ${
-            value === v
-              ? 'bg-(--fg) text-(--bg)!'
-              : 'text-(--dim) hover:bg-(--raise) hover:text-(--fg)'
-          }`}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 // A flight's options: the selected flight slide's, or the Flight mode's. Each change rebuilds the
 // preview's scene.
@@ -48,12 +26,12 @@ export function FlightOptions({
   const o = flightOptions(slide, design);
   const set = patch => onChange({ ...slide, ...patch });
   return (
-    <div className={`flex flex-col gap-3 text-sm ${boxed ? 'mt-3  bg-(--raise) p-3' : ''}`}>
+    <div className={`flex flex-col gap-4 text-sm ${boxed ? 'mt-3  bg-(--raise) p-3' : ''}`}>
       {title && <p className="text-xs text-(--dim)">{title}</p>}
       <div>
         <div className="flex items-center justify-between gap-3">
           <span className="text-(--dim)">{length?.label ?? 'Length'}</span>
-          <Choice
+          <Segmented
             label="Flight clip length"
             value={length ? length.value : o.seconds}
             options={length ? length.options : CLIP_LENGTHS.map(n => [n, `${n}s`])}
@@ -79,15 +57,15 @@ export function FlightOptions({
       <div>
         <div className="flex items-center justify-between gap-3">
           <span className="text-(--dim)">Objects</span>
-          <Choice
-            label="Share of plates carrying geometry"
+          <Segmented
+            label="Share of plates carrying shapes"
             value={o.objects}
             options={OBJECT_SHARES.map(n => [n, `${Math.round(n * 100)}%`])}
             onChange={objects => set({ objects })}
           />
         </div>
         <p className="mt-1 text-xs text-(--dim)">
-          How many of the flight&rsquo;s plates carry geometry; more also fills out the cage.
+          How many of the flight&rsquo;s plates carry shapes; more also fills out the cage.
         </p>
       </div>
     </div>
@@ -127,7 +105,7 @@ export default function FeedSlides({
 
   return (
     <>
-      <p className="mb-1.5 text-xs text-(--dim)">Start from</p>
+      <p className="mb-2 text-xs text-(--dim)">Start from</p>
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
@@ -152,7 +130,7 @@ export default function FeedSlides({
         </p>
       )}
 
-      <ol className="mt-3 flex flex-col gap-1">
+      <ol className="mt-4 flex flex-col gap-1">
         {slides.map((s, i) => (
           <li
             key={s.id}
@@ -214,7 +192,7 @@ export default function FeedSlides({
         />
       )}
 
-      <p className="mb-1.5 mt-4 text-xs text-(--dim)">
+      <p className="mb-2 mt-5 text-xs text-(--dim)">
         Add a slide{' '}
         {full && <span className="ad-wrong/90">· Instagram takes at most {MAX_SLIDES}</span>}
       </p>
@@ -225,7 +203,7 @@ export default function FeedSlides({
             type="button"
             disabled={full}
             onClick={() => add(makeSlide(type))}
-            className=" bg-(--raise) px-2.5 py-1 text-sm text-(--dim) hover:bg-(--raise) hover:text-(--fg) disabled:opacity-40"
+            className=" bg-(--raise) px-2.5 py-1 text-sm min-h-[34px] text-(--dim) hover:bg-(--line) hover:text-(--fg) disabled:opacity-40"
           >
             + {SLIDE_LABELS[type]}
           </button>

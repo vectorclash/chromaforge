@@ -1,30 +1,9 @@
 import React from 'react';
+import { Segmented } from './ui';
 
 // The ad builder's Flight quality section (flightQuality.js): how the flight is rendered in every
 // export. (Not FlightQuality.jsx: macOS's case-insensitive filesystem would resolve
 // ./flightQuality to it -- the PostCopy/postText trap.)
-
-function Choice({ value, options, onChange, label }) {
-  return (
-    <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button
-          key={String(v)}
-          type="button"
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-          className={` px-2 py-1 text-sm tabular-nums ${
-            value === v
-              ? 'bg-(--fg) text-(--bg)!'
-              : 'text-(--dim) hover:bg-(--raise) hover:text-(--fg)'
-          }`}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function Row({ label, children }) {
   return (
@@ -47,7 +26,7 @@ export default function FlightQualityPanel({ blurs, drawn, value, onChange }) {
         flight so it plays in real time.
       </p>
       <Row label="Nebula">
-        <Choice
+        <Segmented
           label="Nebula"
           value={value.nebula}
           onChange={nebula => set({ nebula })}
@@ -62,7 +41,7 @@ export default function FlightQualityPanel({ blurs, drawn, value, onChange }) {
       {drawn && (
         <div>
           <Row label="Style detail">
-            <Choice
+            <Segmented
               label="Nebula style detail"
               value={value.detail ?? 'standard'}
               onChange={detail => set({ detail })}
@@ -79,7 +58,7 @@ export default function FlightQualityPanel({ blurs, drawn, value, onChange }) {
         </div>
       )}
       <Row label="Stars">
-        <Choice
+        <Segmented
           label="Stars"
           value={value.stars}
           onChange={stars => set({ stars })}
@@ -93,7 +72,7 @@ export default function FlightQualityPanel({ blurs, drawn, value, onChange }) {
       {blurs && (
         <div>
           <Row label="Flight blur">
-            <Choice
+            <Segmented
               label="Flight motion blur"
               value={value.blur}
               onChange={blur => set({ blur })}

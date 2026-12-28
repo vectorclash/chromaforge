@@ -189,7 +189,7 @@ export default function ProductSlot({
   const staleSeed = design && photos.some(p => p.seed && p.seed !== design.seed);
 
   return (
-    <div className=" border border-(--line)  p-3">
+    <div className="border border-(--line) p-4">
       <div className="flex items-center gap-2">
         <span className="w-5 shrink-0 text-xs text-(--dim)">{index + 1}</span>
         <select
@@ -265,8 +265,8 @@ export default function ProductSlot({
       {offersGeometryChoice(slot.productId) && (
         <div className="mt-3 text-xs">
           <div className="flex items-start justify-between gap-3">
-            <span className="shrink-0 pt-0.5 text-(--dim)">Geometry on</span>
-            <div className="flex flex-wrap justify-end gap-1" role="group" aria-label="Geometry on">
+            <span className="shrink-0 pt-1 text-(--dim)">Shapes on</span>
+            <div className="flex flex-wrap justify-end gap-1" role="group" aria-label="Shapes on">
               {geometryOptions.map(({ key, label }) => {
                 const on = geometryOn.includes(key);
                 return (
@@ -276,7 +276,7 @@ export default function ProductSlot({
                     aria-pressed={on}
                     disabled={busy}
                     onClick={() => toggleGeometry(key)}
-                    className={` px-2 py-0.5 ${on ? 'bg-(--fg) text-(--bg)!' : 'text-(--dim) hover:text-(--fg)'} disabled:opacity-50`}
+                    className={`min-h-7 px-2 ${on ? 'bg-(--fg) text-(--bg)!' : 'text-(--dim) hover:text-(--fg)'} disabled:opacity-50`}
                   >
                     {label}
                   </button>
@@ -333,7 +333,7 @@ export default function ProductSlot({
                       {order + 1}
                     </span>
                   )}
-                  <span className="mt-1 block truncate text-[10px] text-(--dim)">
+                  <span className="mt-1 block truncate text-[12px] text-(--dim)">
                     {saving ? 'Saving…' : view.display_name}
                   </span>
                 </button>
@@ -343,10 +343,10 @@ export default function ProductSlot({
         </>
       )}
 
-      <div className="mt-3">
+      <div className="mt-4">
         {photos.length ? (
           <>
-            <p className="mb-1.5 text-xs text-(--dim)">
+            <p className="mb-2 text-xs text-(--dim)">
               {reel ? 'In the ad, in order' : 'Chosen photos, ready to add as slides'}
               {staleSeed && <span className="ad-wrong"> · some show a different piece</span>}
             </p>

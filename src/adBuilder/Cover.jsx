@@ -66,7 +66,7 @@ export default function Cover({
       />
       <div className="flex min-w-0 flex-col items-start gap-2">
         <p className="text-sm text-(--fg)">{own ? 'The frame you chose.' : note}</p>
-        <p className="text-xs text-(--dim)">
+        <p className="mb-1 text-xs text-(--dim)">
           {broken
             ? 'The preview couldn’t be drawn.'
             : 'To change it, stop the video on a frame you like.'}

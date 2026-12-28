@@ -288,7 +288,7 @@ export default function InstagramPost({
           {result.note && <p className="mt-2 text-xs ad-wrong/90">{result.note}</p>}
         </Card>
       )}
-      {!stage && why && <p className="mb-2 text-xs text-(--dim)">{why}</p>}
+      {!stage && why && <p className="ad-why">{why}</p>}
       <Button className="w-full" disabled={!!stage || !!why} onClick={() => setConfirming(true)}>
         {stage ? 'Posting…' : `Post ${NOUN[kind]}`}
       </Button>
@@ -296,7 +296,7 @@ export default function InstagramPost({
   );
 
   return (
-    <div className="mt-5 border-t border-(--line) pt-4">
+    <div className="mt-6 border-t border-(--line) pt-5">
       <div className="flex items-baseline justify-between">
         <h3 className="text-sm font-semibold text-(--fg)">Post to Instagram</h3>
         <button type="button" onClick={check} className="text-xs text-(--dim) hover:text-(--fg)">
@@ -325,7 +325,7 @@ export default function InstagramPost({
       )}
 
       {kind === 'reel' && (
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="mt-4 flex flex-col gap-4">
           <Row
             label="Also show in the grid"
             hint="Off keeps it in the Reels tab only."
@@ -345,7 +345,7 @@ export default function InstagramPost({
 
       {posted.length > 0 && (
         <div className="mt-5">
-          <p className="text-xs font-semibold text-(--dim) ">Posted from this ad</p>
+          <p className="text-xs text-(--dim)">Posted from this ad</p>
           <ul className="mt-2 flex flex-col gap-1.5">
             {[...posted].reverse().map(p => (
               <li key={p.at} className="flex items-center justify-between gap-3 text-sm">

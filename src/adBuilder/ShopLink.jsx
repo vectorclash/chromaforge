@@ -42,8 +42,8 @@ export default function ShopLink({
   };
 
   return (
-    <div className="mt-4">
-      <p className="mb-1.5 text-xs text-(--dim)">Link · opens on this piece</p>
+    <div className="mt-5">
+      <p className="mb-2 text-xs text-(--dim)">Link to this piece</p>
       <div className="flex items-center gap-2">
         <select
           value={String(target)}
@@ -83,10 +83,10 @@ export default function ShopLink({
         placeholder="Pick a saved piece above"
         onFocus={e => e.target.select()}
         aria-label="Piece link"
-        className="mt-1.5 w-full border border-(--line) bg-(--raise) px-2 py-1 font-mono text-xs text-(--dim)"
+        className="mt-2 w-full border border-(--line) bg-(--raise) px-2 py-1 font-mono text-xs text-(--dim)"
       />
       <div className="mt-2 flex items-center gap-2 text-xs">
-        <label className="flex shrink-0 items-center gap-1.5 text-(--dim)">
+        <label className="flex shrink-0 items-center gap-2 text-(--dim)">
           <input
             type="checkbox"
             checked={tagged}
@@ -105,13 +105,12 @@ export default function ShopLink({
         />
       </div>
       {tagged && (
-        <p className="mt-1 text-xs text-(--dim)">
-          Visits from this link are recorded under this campaign{adName ? ' and the ad’s name' : ''}
-          .
+        <p className="mt-2 text-xs text-(--dim)">
+          Visits are recorded under this campaign{adName ? ' and the ad’s name' : ''}.
         </p>
       )}
       {design && !linkable && (
-        <p className="mt-1 text-xs ad-wrong">
+        <p className="mt-2 text-xs ad-wrong">
           This piece isn&rsquo;t saved, so it can&rsquo;t be linked. Pick one of your saved pieces,
           or save it in the studio first.
         </p>

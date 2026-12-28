@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import saveAs from 'file-saver';
-import { Button } from './ui';
+import { Button, Segmented } from './ui';
 import { flightSceneDesign, renderFlightFrame } from './feedPost';
 import ExportProgress from './ExportProgress';
 import { renderStockJob, StockCancelled, MAX_RESETS } from './stockJob';
@@ -32,29 +32,6 @@ function readPrefs() {
   } catch {
     return DEFAULTS;
   }
-}
-
-function Choice({ value, options, onChange, label, disabled }) {
-  return (
-    <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button
-          key={String(v)}
-          type="button"
-          disabled={disabled}
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-          className={` px-2 py-1 text-sm tabular-nums disabled:opacity-40 ${
-            value === v
-              ? 'bg-(--fg) text-(--bg)!'
-              : 'text-(--dim) hover:bg-(--raise) hover:text-(--fg)'
-          }`}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function Row({ label, children }) {
@@ -279,7 +256,7 @@ export default function StockRender({
         and looks the same.
       </p>
       <Row label="Size">
-        <Choice
+        <Segmented
           label="Size"
           value={prefs.res}
           disabled={busy}
@@ -291,7 +268,7 @@ export default function StockRender({
         />
       </Row>
       <Row label="Frame rate">
-        <Choice
+        <Segmented
           label="Frame rate"
           value={prefs.fps}
           disabled={busy}
@@ -300,7 +277,7 @@ export default function StockRender({
         />
       </Row>
       <Row label="Shutter">
-        <Choice
+        <Segmented
           label="Shutter shape"
           value={prefs.trail}
           disabled={busy || !Number(quality.blur)}
@@ -312,7 +289,7 @@ export default function StockRender({
         />
       </Row>
       <Row label="Samples">
-        <Choice
+        <Segmented
           label="Moments per frame"
           value={prefs.samples}
           disabled={busy || !Number(quality.blur)}
@@ -321,7 +298,7 @@ export default function StockRender({
         />
       </Row>
       <Row label="Nebula passes">
-        <Choice
+        <Segmented
           label="Nebula marches per frame"
           value={prefs.nebulaPasses}
           disabled={busy || !Number(quality.blur)}
@@ -333,7 +310,7 @@ export default function StockRender({
         />
       </Row>
       <Row label="Supersample">
-        <Choice
+        <Segmented
           label="Supersampling"
           value={prefs.ss}
           disabled={busy}
@@ -345,7 +322,7 @@ export default function StockRender({
         />
       </Row>
       <Row label="Format">
-        <Choice
+        <Segmented
           label="File format"
           value={prefs.format}
           disabled={busy}
@@ -388,9 +365,7 @@ export default function StockRender({
         </p>
       )}
       {progress && <ExportProgress {...progress} />}
-      <h3 className="mt-3 border-t border-(--line) pt-3 text-xs font-semibold text-(--dim)">
-        Queue
-      </h3>
+      <h3 className="mt-4 border-t border-(--line) pt-5">Queue</h3>
       <StockQueue
         design={design}
         designTitle={designTitle}
@@ -414,7 +389,7 @@ export default function StockRender({
               className="max-h-[calc(100vh-7rem)] max-w-full object-contain"
             />
             <div className="flex items-center gap-3 text-sm">
-              <Choice
+              <Segmented
                 label="Which render"
                 value={preview.show}
                 onChange={show => setPreview(p => ({ ...p, show }))}

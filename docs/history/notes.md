@@ -2650,7 +2650,7 @@ affected: its strip is picked by hand, and `instantMockupStore` already left lab
 The same day the builder stopped capping its photos (`maxViews` in `useMockup`; the 8 is for the shop's strip) and got a size picker
 (`slot.size`), shown only where sizes are photographed or printed differently. The bandana starts on M: S is a dog. The pillow's and the
 phone case's lifestyle photos are still not asked for: a group a size does not have fails the whole mockup.
-**Starting the next ad (2026-12-27):** New empties the builder but for format, size, timing and music, with an Undo until a piece is
+**Starting the next ad (2026-12-27):** New empties the builder but for format, size and timing (music went too from the same day, at Aaron's ask), with an Undo until a piece is
 picked. Picking another piece in an ad already saved or posted also starts a new one, keeping its products: Save used to write the new
 piece over the ad just posted.
 **The ad builder never loses work, and says why it can't post (2026-12-27, Aaron: "make the entire ad builder experience
@@ -2664,6 +2664,9 @@ through re-rolls. Post stays at the foot of the panel with the reason beside it 
 confirmation shows the cover, the caption and what is missing. Open is a grid of covers (`.ads/covers`, made after a save, or
 when an ad without one is opened) with Duplicate and Delete; deleting moves the ad to `.ads/deleted`. Every angle follows the
 products' photos until the slides are changed by hand (`feed.auto`).
+**The builder's spacing (2026-12-27, Aaron: "some of the text feels a bit tight").** The site's unlayered `.v2 p { margin: 0 }`
+beat every Tailwind margin on a paragraph, heading or list, so labels and notes had no gap at all; `adBuilder.css` gives those back
+with `revert-layer`. Its small print is 13px, the site's smallest, and every row of choices is the one `Segmented`.
 **On v2 the builder wears the site's look and Proof is the only motion style (2026-12-24, Aaron: "remove the old
 motion styles too").** Its page is `V2Root` + the parts in `src/v2/parts` (`ui.jsx` wraps them, `adBuilder.css` styles
 inputs and the frame). DELETED: `adComposer`, `blockType`, `captions`, `cutShader`, `explainComposer`, `lockup`,

@@ -886,6 +886,11 @@ export default function AdBuilder() {
   // seed, kept in the plan so the other lengths' takes, and the saved ad, are that song too.
   // The takes a re-roll or another link replaced, the last one first: the one before is often the better
   const [pastTakes, setPastTakes] = useState([]);
+  const noMusic = () => ({
+    music: { link: '', plan: null, audioUrl: null, duration: null },
+    buffer: null,
+    takes: new Map()
+  });
   const musicNow = () => ({ music, buffer: musicBuffer, takes: takes.current });
   const rememberTake = () => {
     if (!music.plan || !musicBuffer) return;
@@ -926,16 +931,12 @@ export default function AdBuilder() {
 
   const clearMusic = () => {
     const was = musicNow();
-    setMusicTo({
-      music: { link: '', plan: null, audioUrl: null, duration: null },
-      buffer: null,
-      takes: new Map()
-    });
+    setMusicTo(noMusic());
     offerUndo('Removed the music.', () => setMusicTo(was));
   };
 
   // ── Save, load, export ──────────────────────────────────────────────────────
-  // An empty ad in the same format, keeping what the next one is likely to share: size, timing and music.
+  // An empty ad in the same format, keeping its size and timing.
   const startNew = () => {
     pause();
     openToken.current++;
@@ -951,6 +952,8 @@ export default function AdBuilder() {
     setSlideIndex(0);
     setPost(DEFAULT_POST);
     setExplain(DEFAULT_EXPLAIN);
+    setMusicTo(noMusic());
+    setPastTakes([]);
     play.current.t = 0;
     // The Undo goes as soon as the new ad has a piece (chooseDesign): after that it would throw work away
     offerUndo(
@@ -1771,7 +1774,7 @@ export default function AdBuilder() {
         className="ad-scroll ad-panel will-change-transform"
       >
         <section className="ad-section">
-          <p className="data dim">{making}</p>
+          <p className="data dim mb-1">{making}</p>
           {!isFeed && (
             <Row name="Size">
               <Segmented
@@ -1802,8 +1805,8 @@ export default function AdBuilder() {
             </p>
           )}
           {myDesigns && (
-            <p className="mb-1.5 text-xs text-(--dim)">
-              {myDesigns.length} saved design{myDesigns.length === 1 ? '' : 's'}
+            <p className="mb-2 text-xs text-(--dim)">
+              {myDesigns.length} saved piece{myDesigns.length === 1 ? '' : 's'}
             </p>
           )}
           {myDesigns && (
@@ -1935,7 +1938,7 @@ export default function AdBuilder() {
               </Button>
             }
           >
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
               {slots.map((slot, i) => (
                 <ProductSlot
                   key={slot.uid}
@@ -1955,7 +1958,7 @@ export default function AdBuilder() {
             </div>
             {!design && (
               <p className="mt-2 text-xs text-(--dim)">
-                Choose a piece first: mockups are made from it.
+                Pick a piece first: mockups are made from it.
               </p>
             )}
           </Section>
@@ -2229,21 +2232,17 @@ export default function AdBuilder() {
               <Button className="shrink-0" disabled={!canExportFlight} onClick={downloadFlight}>
                 Download MP4
               </Button>
-              <span className="text-xs text-(--dim)">
-                {sz.width}×{sz.height} · {fmt(flightSeconds)} ·{' '}
-                {music.plan ? 'with music' : 'silent'}
-              </span>
             </div>
           ) : isFeed ? (
-            <div className="flex items-center gap-3">
-              <Button disabled={!canExportFeed} onClick={downloadSlides}>
+            <>
+              <Button className="shrink-0" disabled={!canExportFeed} onClick={downloadSlides}>
                 Download{' '}
                 {isFlightOnly(feedSlides) ? 'clip' : feedSlides.length === 1 ? 'image' : 'slides'}
               </Button>
-              <span className="text-xs text-(--dim)">
+              <p className="mt-3 text-xs text-(--dim)">
                 JPGs{feedSlides.some(s => s.type === 'flight') ? ' and a silent MP4' : ''}, in order
-              </span>
-            </div>
+              </p>
+            </>
           ) : (
             <div className="flex items-center gap-2">
               <Button disabled={!canExport} onClick={exportVideo}>
@@ -2341,7 +2340,7 @@ export default function AdBuilder() {
                 />
               ) : (
                 <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-(--dim)">
-                  Choose a piece to start.
+                  Pick a piece to start.
                 </p>
               )}
               {showIg && isReelSize && <InstagramOverlay />}
@@ -2423,7 +2422,7 @@ export default function AdBuilder() {
               {showIg && isReelSize && <InstagramOverlay />}
               {!flightDesign && (
                 <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-(--dim)">
-                  Choose a piece to start.
+                  Pick a piece to start.
                 </p>
               )}
               {previewState === 'building' && (
@@ -2446,7 +2445,7 @@ export default function AdBuilder() {
             <div className="relative pt-4">
               <div
                 ref={segsRef}
-                className="pointer-events-none absolute inset-x-0 top-0 flex text-[10px] text-(--dim)"
+                className="pointer-events-none absolute inset-x-0 top-0 flex text-[12px] text-(--dim)"
               >
                 {segments.map((s, i) => (
                   <span

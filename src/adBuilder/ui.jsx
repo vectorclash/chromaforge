@@ -32,13 +32,15 @@ export function Toggle({ on = false, className = '', ...rest }) {
   );
 }
 
-export function Segmented({ value, options, onChange, label }) {
+/** @param {{ value: any, options: any[], onChange: (v: any) => void, label: string, disabled?: boolean }} props */
+export function Segmented({ value, options, onChange, label, disabled = false }) {
   return (
     <div className="ad-seg" role="group" aria-label={label}>
       {options.map(([v, text]) => (
         <button
           key={String(v)}
           type="button"
+          disabled={disabled}
           aria-pressed={value === v}
           onClick={() => onChange(v)}
         >

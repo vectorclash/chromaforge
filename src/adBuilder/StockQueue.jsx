@@ -252,7 +252,7 @@ export default function StockQueue({
         </span>
         <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
           {[
-            ['geometry', 'Geometry', 'The geometry style, each in turn'],
+            ['geometry', 'Shapes', 'The shapes’ style, each in turn'],
             ['stars', 'Stars', 'Telescope and star style'],
             ['nebula', 'Nebula', 'Nebula shape and style'],
             ['colors', 'Colors', 'A palette of its own']
