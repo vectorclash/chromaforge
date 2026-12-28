@@ -50,6 +50,16 @@ export const starLook = rng => ({
   starsOnTop: true
 });
 
+// A look and the star sliders, for Shuffle and the Stars reroll. Apart from starLook, whose draws a saved ad's
+// wall is made from (adBuilder/proof/wall.js): one more there would change it.
+export const starDeal = rng => ({
+  ...starLook(rng),
+  starAmount: within(rng, 0.5, 2),
+  starSize: within(rng, 0.7, 1.5),
+  starDust: within(rng, 0, 6),
+  starCluster: rng() < 0.3 ? within(rng, 0.3, 1) : 0
+});
+
 /**
  * @param {{ colors: string[], geometry: object }} chosen the visitor's own settings
  * @returns {{ colors: string[] | null, geometry: object }} colors null = leave the palette alone
@@ -72,7 +82,7 @@ export function shuffleDesign(chosen, rng = Math.random) {
     };
   };
 
-  const stars = () => starLook(rng);
+  const stars = () => starDeal(rng);
 
   const first = pick([nebula, nebula, nebula, geometry, stars]);
   const second = rng() < SECOND_ODDS ? pick([nebula, geometry, stars].filter(f => f !== first)) : null;

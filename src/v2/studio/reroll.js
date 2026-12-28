@@ -4,7 +4,7 @@
 import tinycolor from 'tinycolor2';
 import { GEOMETRY_STYLES, SYMMETRY_MODES } from '../../render/designSettings';
 import { randomSeed } from '../../render/prng';
-import { nebulaLook, starLook } from '../../render/shuffleDesign';
+import { nebulaLook, starDeal } from '../../render/shuffleDesign';
 import { readySeed } from './seeds';
 
 export { rollColors } from '../../render/dealColors';
@@ -33,11 +33,7 @@ export const REROLL = {
   },
   stars: () => ({
     starSeed: randomSeed(),
-    ...starLook(Math.random),
-    starAmount: near(0.5, 2),
-    starSize: near(0.7, 1.5),
-    starDust: near(0, 6),
-    starCluster: Math.random() < 0.3 ? near(0.3, 1) : 0
+    ...starDeal(Math.random)
   }),
   nebula: () => {
     const { chance: _odds, ...look } = nebulaLook(Math.random);
