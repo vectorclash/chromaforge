@@ -14,6 +14,9 @@ import React from 'react';
 // This is the same split, for the same reason, that ColorField gives the jscolor swatch --
 // see the pointer-tracker comment at the top of that file.
 //
+// Safari sends no `change` after a tap by touch, only `input`, so a finger lifted with nothing committed
+// commits by itself.
+//
 // `onDrag` still fires throughout, so the parent keeps the value readout and the fill track
 // live: what waits for the release is the expensive work, not the control's own feedback.
 /** @extends {React.Component<any>} */
@@ -23,18 +26,35 @@ export default class SettingsRange extends React.Component {
     // Bound once so add/removeEventListener share the same reference -- .bind() returns a
     // new function every call, which is how ColorField once leaked its drag listeners.
     this.boundCommit = this.handleCommit.bind(this);
+    this.boundLift = this.handleLift.bind(this);
+    this.waiting = null; // moved to, and not committed yet
   }
 
   componentDidMount() {
     this.input?.addEventListener('change', this.boundCommit);
+    this.input?.addEventListener('touchend', this.boundLift);
   }
 
   componentWillUnmount() {
     this.input?.removeEventListener('change', this.boundCommit);
+    this.input?.removeEventListener('touchend', this.boundLift);
+    clearTimeout(this.lifted);
   }
 
   handleCommit(e) {
+    this.waiting = null;
     /** @type {any} */ (this).props.onCommit?.(Number(e.target.value));
+  }
+
+  handleLift() {
+    clearTimeout(this.lifted);
+    // Everyone else's `change` comes right after this
+    this.lifted = window.setTimeout(() => {
+      if (this.waiting === null) return;
+      const value = this.waiting;
+      this.waiting = null;
+      /** @type {any} */ (this).props.onCommit?.(value);
+    }, 50);
   }
 
   render() {
@@ -46,7 +66,10 @@ export default class SettingsRange extends React.Component {
         ref={el => {
           this.input = el;
         }}
-        onChange={e => onDrag?.(Number(e.target.value))}
+        onChange={e => {
+          this.waiting = Number(e.target.value);
+          onDrag?.(this.waiting);
+        }}
       />
     );
   }

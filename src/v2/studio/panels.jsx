@@ -513,19 +513,22 @@ export function Contact({ s }) {
           thumbs.delete(k);
         }
       for (const [i, k] of keys.entries()) {
+        if (!on) return;
         if (thumbs.has(k)) continue;
         const { seed, colors, settings } = recentDesigns[i].design;
-        const blob = await s.renderDesignBlob(build(seed, colors, settings), 256, 144, {
-          priority: 0,
-          highDensity: DRAWN,
-          nebulaPixels: NEBULA_PIXELS_LITE
-        });
-        if (!blob || thumbs.has(k)) continue;
-        thumbs.set(k, URL.createObjectURL(blob));
-        if (!on) return;
-        bump(n => n + 1);
+        const blob = await s
+          .renderDesignBlob(build(seed, colors, settings), 256, 144, {
+            priority: 0,
+            highDensity: DRAWN,
+            nebulaPixels: NEBULA_PIXELS_LITE
+          })
+          .catch(e => console.warn('Recent thumbnail failed:', e));
+        if (blob && !thumbs.has(k)) thumbs.set(k, URL.createObjectURL(blob));
+        // Said even when it was there already: the list before this one may have drawn it meanwhile, and that one
+        // is no longer listening
+        if (on) bump(n => n + 1);
       }
-    })().catch(e => console.warn('Recent thumbnails failed:', e));
+    })();
     return () => {
       on = false;
     };

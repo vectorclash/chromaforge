@@ -241,8 +241,10 @@ are marked. What a photo shows is measured, not read from its name: `shows` in `
 The one turn left is picking a second artwork for the hat's inside, whose photos do not exist until then.
 **Artwork to pick and the size guide slide open under the row that asked (Aaron, 2026-12-28), as Print options does:**
 `Grow follow` (parts.jsx) takes the page along. They used to replace the column, and on a phone the page jumped and the
-picker was off screen. Its pictures arrive as the gallery's do (`Bars`, SavedPic.jsx), and the first dozen are asked for
-before anyone presses (`readyWall`): blank tiles that all filled at once felt odd. A page's `scroll-padding` is stated in numbers: `html` is outside `V2Root` and has no variables.
+picker was off screen. Its pictures arrive as the gallery's do (`Bars`, SavedPic.jsx): blank tiles that all filled at once felt odd.
+**Twelve to a page, in place, under the gallery's color bar** (Aaron, same day: "Show more" was unusable with hundreds). All the
+pieces are read at once from `gallery/pieces.js` as the photo lands (`readyWall`; 299 were 22 KB), so any page or color is instant.
+A page's `scroll-padding` is stated in numbers: `html` is outside `V2Root` and has no variables.
 
 **The studio's artwork is never small (Aaron, 2026-12-24: "there should never be a state where the artwork is
 tiny").** Under 1280px wide, or in a window squarer than 6:5, it uses the phone's layout: the artwork fills the

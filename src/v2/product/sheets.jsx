@@ -1,48 +1,44 @@
 // What opens in the buying column, under the row that asked for it: a wall to pick artwork from, or the size guide.
 // The product wears whatever is picked, and nothing else on the page goes away.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useStudio } from '../../context/StudioContext';
-import { listMyDesigns, listPublicDesigns } from '../../lib/designs';
+import { listMyDesigns } from '../../lib/designs';
 import { humanError } from '../../lib/errorMessage';
 import { designFromRow } from '../../lib/linkedDesign';
 import { isSameDesign } from '../../render/designSettings';
-import { resolveDesignPalette } from '../../render/resolvedPalette';
+import Spectrum from '../gallery/Spectrum';
+import { last, load, nearest, read } from '../gallery/pieces';
 import { Button, Choice, Fold, Making, Tabs } from '../parts';
 import { Contact } from '../studio/panels';
-import { giveTitle, nameOf } from '../studio/pictures';
-import { build, toHex } from '../studio/usePiece';
+import { build } from '../studio/usePiece';
 import SavedPic from '../SavedPic';
 import { said } from './sizes';
+import { useSwipe } from './swipe';
 
-// The first of them, asked for before anyone presses, so there is something to open on. Shown at once, and brought
-// up to date each time.
-const firsts = new Map();
-const ask = (mine, me, before) => {
-  const which = { limit: PAGE, before, kind: 'image' };
-  return mine ? listMyDesigns(which) : listPublicDesigns({ ...which, excludeUserId: me });
-};
-const nameFor = (mine, me) => `${mine ? 'mine' : 'all'} ${me}`;
+// Three rows, and never more: sizes and the rest are right below. All of the pieces are read at once, as the gallery
+// does (they are small), so a page or a color is there as soon as it is asked for.
+const PAGE = 12;
+const yours = new Map(); // person -> their pieces, as last read
+const readYours = me =>
+  listMyDesigns({ kind: 'image' })
+    .then(read)
+    .then(list => {
+      yours.set(me, list);
+      return list;
+    });
+
+/** Before anyone presses, so there is something to open on */
 export function readyWall(me) {
-  for (const mine of me ? [true, false] : [false]) {
-    const key = nameFor(mine, me);
-    if (firsts.has(key)) continue;
-    firsts.set(key, []);
-    ask(mine, me, null).then(
-      rows => firsts.set(key, rows ?? []),
-      () => firsts.delete(key)
-    );
-  }
+  if (!last()) load().catch(() => {});
+  if (me && !yours.has(me)) readYours(me).catch(() => {});
 }
 
-const PAGE = 12; // three rows: sizes and the rest are right below
-
-function Sheet({ title, onClose, more = null, children }) {
+function Sheet({ title, onClose, children }) {
   return (
     <section className="sheet" aria-label={title}>
       {children}
       <footer>
-        {more}
         <Button kind="link" onClick={onClose}>
           Done
         </Button>
@@ -54,73 +50,112 @@ function Sheet({ title, onClose, more = null, children }) {
 function Wall({ mine, design, palette, onPick }) {
   const { user } = useAuth();
   const me = user?.id ?? null;
-  const key = nameFor(mine, me);
-  const [rows, setRows] = useState(() => firsts.get(key) ?? []);
-  // 'loading', 'more', 'end' or a sentence about what went wrong
-  const [state, setState] = useState(
-    !rows.length ? 'loading' : rows.length === PAGE ? 'more' : 'end'
-  );
-  const load = async after => {
-    // Bringing what is already shown up to date is not worth a word
-    const quiet = !after && rows.length > 0;
-    if (!quiet) setState('loading');
-    try {
-      const got = (await ask(mine, me, after)) ?? [];
-      if (!after) firsts.set(key, got);
-      // More may have been asked for while the first were brought up to date
-      setRows(r => (after ? [...r, ...got] : r.length > PAGE ? r : got));
-      if (!quiet) setState(got.length === PAGE ? 'more' : 'end');
-    } catch (e) {
-      if (!quiet) setState(humanError(e, 'We couldn’t load these. Try again.'));
-    }
+  const [all, setAll] = useState(() => (mine ? yours.get(me) : last()) ?? null);
+  const [failed, setFailed] = useState('');
+  const fetchAll = () => {
+    setFailed('');
+    // What was read before is shown meanwhile, and stays if this fails
+    (mine ? readYours(me) : load()).then(setAll, e =>
+      setFailed(all ? '' : humanError(e, 'We couldn’t load these. Try again.'))
+    );
   };
-  useEffect(() => {
-    load(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mine]);
-  const last = rows[rows.length - 1]?.created_at ?? null;
-  return (
-    <>
-      <div className="wall" aria-busy={state === 'loading'}>
-        {rows.map((row, i) => {
-          giveTitle(row.data.seed, row.title);
-          return (
-            <button
-              type="button"
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(fetchAll, []);
 
-              key={row.id}
-              aria-pressed={isSameDesign(row.data, design)}
-              aria-label={nameOf(row.data.seed)}
-              onClick={() => onPick({ row })}
-            >
-              <SavedPic
-                row={row}
-                palette={resolveDesignPalette(row.data).map(toHex)}
-                nth={i % PAGE}
-              />
-            </button>
-          );
-        })}
-        {/* the room they will take, so nothing below moves when they come */}
-        {state === 'loading' &&
-          !rows.length &&
-          Array.from({ length: PAGE }, (_, i) => <i key={i} />)}
-        <Making on={state === 'loading' && !rows.length} palette={palette} />
-      </div>
-      {state === 'end' && !rows.length && (
-        <p className="dim">Nothing saved yet. Pieces you save show up here.</p>
-      )}
-      {state === 'loading' && rows.length > 0 && <p className="dim">Loading</p>}
-      {state === 'more' && <Button onClick={() => load(last)}>Show more</Button>}
-      {!['loading', 'more', 'end'].includes(state) && (
+  const some = useMemo(
+    () => all?.filter(p => p.row.kind === 'image' && (mine || p.row.user_id !== me)) ?? [],
+    [all, mine, me]
+  );
+  const bar = useMemo(() => [...some].sort((a, b) => a.hue - b.hue), [some]);
+  const [want, setWant] = useState(null); // the piece whose color was picked
+  const picked = want ? bar.findIndex(p => p.id === want.id) : -1;
+  const list = useMemo(
+    () => (picked >= 0 ? nearest(some, bar[picked]) : some),
+    [some, bar, picked]
+  );
+  const [at, setAt] = useState(0);
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  const page = Math.min(at, pages - 1);
+  // Round from the last to the first, so the oldest are one press away
+  const turn = by => setAt((page + by + pages) % pages);
+  const here = list.slice(page * PAGE, (page + 1) * PAGE);
+  // The last page keeps the height of the others, and so does the wait for the first
+  const many = !all || pages > 1;
+  const spare = many ? PAGE - here.length : 0;
+  const wall = useRef(null);
+  useSwipe(wall, by => pages > 1 && turn(by));
+
+  return (
+    <div className="wall-of">
+      {failed && (
         <p>
-          {state}{' '}
-          <Button kind="link" onClick={() => load(last)}>
+          {failed}{' '}
+          <Button kind="link" onClick={fetchAll}>
             Try again
           </Button>
         </p>
       )}
-    </>
+      {all && !some.length && (
+        <p className="dim">Nothing saved yet. Pieces you save show up here.</p>
+      )}
+      {many && !failed && (
+        <div className="wall-bar">
+          {all && (
+            <Spectrum
+              pieces={bar}
+              picked={picked >= 0 ? picked : null}
+              over={null}
+              onPick={i => {
+                setWant(bar[i]);
+                setAt(0);
+              }}
+            />
+          )}
+        </div>
+      )}
+      {/* above the pictures, where a phone's Buy bar can't cover it */}
+      {many && !failed && (
+        <div className="pager" role="group" aria-label="Pages" inert={!all}>
+          <button type="button" aria-label="The page before" onClick={() => turn(-1)}>
+            ←
+          </button>
+          <button type="button" aria-label="The next page" onClick={() => turn(1)}>
+            →
+          </button>
+          <span className="data" role="status">
+            {all ? `${page + 1} / ${pages}` : ''}
+          </span>
+          {picked >= 0 && (
+            <Button
+              kind="link"
+              onClick={() => {
+                setWant(null);
+                setAt(0);
+              }}
+            >
+              Newest first
+            </Button>
+          )}
+        </div>
+      )}
+      <div className="wall" aria-busy={!all} ref={wall} hidden={!!failed}>
+        {here.map((p, i) => (
+          <button
+            type="button"
+            key={p.id}
+            aria-pressed={isSameDesign(p.data, design)}
+            aria-label={p.name}
+            onClick={() => onPick({ row: p.row })}
+          >
+            <SavedPic row={p.row} palette={p.palette} nth={i} />
+          </button>
+        ))}
+        {Array.from({ length: spare }, (_, i) => (
+          <i key={i} />
+        ))}
+        <Making on={!all && !failed} palette={palette} />
+      </div>
+    </div>
   );
 }
 

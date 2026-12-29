@@ -9,58 +9,6 @@
 .spec-hold[data-empty] {
   background: var(--raise);
 }
-.spectrum {
-  position: relative;
-  height: 100%;
-}
-.spectrum canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.v2 .spectrum input {
-  appearance: none;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: ew-resize;
-  touch-action: pan-y;
-}
-.spectrum:has(:focus-visible) {
-  outline: 2px solid var(--fg);
-  outline-offset: 4px;
-}
-.spec-mark {
-  position: absolute;
-  top: -8px;
-  bottom: -8px;
-  width: 3px;
-  margin-left: -1.5px;
-  background: var(--black);
-  outline: 1px solid var(--bg);
-  pointer-events: none;
-}
-.spec-mark span {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  padding: var(--s1) var(--s2);
-  background: var(--black);
-  color: var(--white);
-  white-space: nowrap;
-}
-.spec-mark i,
-.nearest i {
-  width: 12px;
-  height: 12px;
-  outline: 1px solid var(--line);
-}
 .gal-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -117,85 +65,7 @@
   height: 100%;
   object-fit: cover;
 }
-.gal-tabs .data {
-  display: inline-block;
-  min-width: 2ch;
-}
-.nearest {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  min-height: var(--hit);
-}
-.nearest button {
-  margin-left: var(--s2);
-}
-.v2 .gal-none {
-  min-height: 40vh;
-  padding: var(--s6) 0;
-}
-.pieces {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--s5) var(--s3);
-  margin-top: var(--s5) !important;
-  padding: 0;
-  list-style: none;
-}
-.pieces li {
-  min-width: 0;
-}
-.pieces .card {
-  display: block;
-  width: 100%;
-}
-.pieces .card > :is(.card-name, .data) {
-  display: block;
-}
-.pieces .pic,
-.opened-pic {
-  display: block;
-  aspect-ratio: 1;
-  background: var(--raise);
-}
-.pieces .pic img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* a piece on its way: bars of its own colors, standing up one tile after another, then off its picture */
-.bars {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  display: flex;
-}
-.bars i {
-  flex: 1;
-  margin-right: -1px;
-  transform-origin: 0 100%;
-  animation: bar-up var(--d-open) var(--glide) calc(var(--n) * var(--d-step) / 2) backwards;
-}
-.bars i:last-child {
-  margin: 0;
-}
-.bars[data-off] i {
-  transform-origin: 0 0;
-  animation: bar-off var(--d-open) var(--glide) calc(var(--at) * var(--d-step)) both;
-}
-@keyframes bar-up {
-  from {
-    transform: scaleY(0);
-  }
-}
-@keyframes bar-off {
-  to {
-    transform: scaleY(0);
-  }
-}
-.bars ~ img {
-  transition: none;
-}
+
 .gal-tabs .data {
   animation: appear var(--d-appear) linear;
 }
