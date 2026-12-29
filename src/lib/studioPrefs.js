@@ -91,7 +91,7 @@ function clampInt(value, min, max, fallback) {
 // Clamp ranges mirror the sliders in DisplayCanvas's Geometry tab exactly, so a restored
 // value can always be represented by the control that produced it -- a stored value outside
 // a slider's range would show a thumb pinned at an end while rendering something else.
-function sanitizeGeometry(geometry, randomDefaults = true, shapesAlways = true, symmetryDealt = true) {
+function sanitizeGeometry(geometry, randomDefaults = true, shapesAlways = true, symmetryLoose = true) {
   if (!geometry || typeof geometry !== 'object') return null;
   const d = DEFAULT_GEOMETRY_SETTINGS;
   const pointsMin = clampInt(geometry.pointsMin, 3, 12, d.pointsMin);
@@ -108,14 +108,13 @@ function sanitizeGeometry(geometry, randomDefaults = true, shapesAlways = true, 
     // The dual slider's own invariant: the two thumbs may meet but never cross.
     pointsMin: Math.min(pointsMin, pointsMax),
     pointsMax: Math.max(pointsMin, pointsMax),
-    // Dealt per piece until it is moved. Every entry holds a number, whether or not anyone moved the
-    // slider, so a 0 in one written before it was dealt (2026-12-27) is the old default, not a choice.
+    // 'random' is what picking a mode by hand sets. For a day (2026-12-27) it was also the default, so in an
+    // entry written before Symmetry was loose again it only counts beside a mode someone picked.
     coherence:
-      geometry.coherence === 0 && !symmetryDealt
-        ? STUDIO_DEFAULT_SYMMETRY
-        : typeof geometry.coherence === 'number'
-          ? clampNumber(geometry.coherence, 0, 1, d.coherence)
-          : STUDIO_DEFAULT_SYMMETRY,
+      geometry.coherence === 'random' &&
+      (symmetryLoose || SYMMETRY_MODES.includes(geometry.symmetryMode))
+        ? 'random'
+        : clampNumber(geometry.coherence, 0, 1, STUDIO_DEFAULT_SYMMETRY),
     symmetryMode: ['random', ...SYMMETRY_MODES].includes(geometry.symmetryMode)
       ? geometry.symmetryMode
       : STUDIO_DEFAULT_SYMMETRY_MODE,
@@ -192,7 +191,7 @@ export function readDesignPrefs() {
     stored.settings?.geometry,
     stored.randomDefaults === 1,
     stored.shapesAlways === 1,
-    stored.symmetryDealt === 1
+    stored.symmetryLoose === 1
   );
   return { colors, settings: geometry ? { geometry } : undefined };
 }
@@ -212,8 +211,8 @@ export function writeDesignPrefs({ colors, settings }) {
     randomDefaults: 1,
     // Written since every new piece has shapes: a chance of 0.9 here was chosen.
     shapesAlways: 1,
-    // Written since Symmetry is dealt: a 0 here was chosen.
-    symmetryDealt: 1
+    // Written since Symmetry starts at 0 again: a 'random' here was chosen.
+    symmetryLoose: 1
   });
 }
 

@@ -61,8 +61,9 @@ Vite + React, static, on Hostinger (LiteSpeed). Supabase (Postgres, Auth, Storag
   purpose. Shader noise goes through loops, or Windows takes half a minute to compile it.
 - Lattice is the original style: Mosaic is never dealt more often than it. New pieces: 40% curated palettes, always shapes and
   a nebula, never two colors.
-- **Only Lattice has symmetry modes** (`geometry.symmetryMode`; `latticeModes.js`): the seed deals Crystal 40, Sails 40,
-  Kaleidoscope 20, and 1 piece in 2 stays loose at Symmetry 0, the rest 70-100. An absent key is Original, which saved pieces
+- **Only Lattice has symmetry modes** (`geometry.symmetryMode`; `latticeModes.js`): new pieces start
+  loose at Symmetry 0, where every mode is the same picture. Raise it and the seed's mode shows (Crystal 40, Sails 40,
+  Kaleidoscope 20); pick a mode at 0 and it comes with 70-100. Shuffle deals them too. An absent key is Original, which saved pieces
   have and new ones never get unasked. Crystal and Kaleidoscope panels have heights and pass through each other: `foldShapes.js`
   cuts them for the picture and the SVG, the flight sorts them per pixel (`FOLDED`).
 - Every shapes/stars/nebula reroll is its own seed, saved with the piece.
@@ -224,8 +225,8 @@ and `.env.local`). What it found and why it matters later:
 - `Making` reached for a canvas it does not draw under reduced motion: Home crashed for those visitors on a slow piece.
 - A chunk aborted by LEAVING a page looks like a missing one, and `lazyWithReload`'s reload cancelled the visitor's own
   navigation (WebKit). It waits out a page that is being left now.
-- `useSheet` (parts.jsx) owns a sheet's focus and Escape: a new one needs `data-sheet-title` on its heading and
-  `data-opens` on its button.
+- `useSheet` (parts.jsx) owns a sheet's focus and Escape: a new one needs `data-opens` on its button, and
+  `data-sheet-title` on its heading if it takes the place of what was there.
 - `SavedPic` draws a piece whose thumbnail fails, on the first failure, so no card or picker tile is ever blank.
 **Animate through `animate` in `motion.jsx`, never `el.animate` (2026-12-25).** WebKit never frees an element that left
 the page with a Web Animation still on it (finished or not, any `fill`), nor a canvas inside it; `animate` cancels each
@@ -238,6 +239,10 @@ place; one it does not is said on the photo ("The back isn't in this photo. Show
 are marked. What a photo shows is measured, not read from its name: `shows` in `instantMockupIndex.js` (a panel from
 5% of the garment, a label from 0.8%), written by `scripts/calibrate-instant-mockup.mjs index` with no Printful tasks.
 The one turn left is picking a second artwork for the hat's inside, whose photos do not exist until then.
+**Artwork to pick and the size guide slide open under the row that asked (Aaron, 2026-12-28), as Print options does:**
+`Grow follow` (parts.jsx) takes the page along. They used to replace the column, and on a phone the page jumped and the
+picker was off screen. Its pictures arrive as the gallery's do (`Bars`, SavedPic.jsx), and the first dozen are asked for
+before anyone presses (`readyWall`): blank tiles that all filled at once felt odd. A page's `scroll-padding` is stated in numbers: `html` is outside `V2Root` and has no variables.
 
 **The studio's artwork is never small (Aaron, 2026-12-24: "there should never be a state where the artwork is
 tiny").** Under 1280px wide, or in a window squarer than 6:5, it uses the phone's layout: the artwork fills the

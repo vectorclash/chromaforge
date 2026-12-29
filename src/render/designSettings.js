@@ -309,12 +309,11 @@ export const STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 // probably never going to touch the studio, and it would be nice for people to get those options").
 export const STUDIO_DEFAULT_GEOMETRY_STYLE = 'random';
 export const STUDIO_DEFAULT_GEOMETRY_FINISH = 'random';
-// New Lattice work picks its symmetry mode per design, and how much of it there is (2026-12-27). Until then
-// every new piece had Symmetry 0, so Generate never showed what the slider could do. The other styles still
-// start at 0: a dealt Symmetry is only ever Lattice's.
+// New work is loose: every style starts at Symmetry 0 (2026-12-28, Aaron; for a day Lattice's was dealt). The
+// mode is still picked per design, and shows as soon as someone raises Symmetry.
 export const STUDIO_DEFAULT_SYMMETRY_MODE = 'random';
-/** @type {any} a number, or 'random' */
-export const STUDIO_DEFAULT_SYMMETRY = 'random';
+/** @type {any} a number, or 'random' (what picking a mode by hand at 0 sets: see dealSymmetry) */
+export const STUDIO_DEFAULT_SYMMETRY = 0;
 // New work has the layered stars (2026-12-10, Aaron: "I don't think we need to hold on to classic").
 // Since 2026-12-11 every stored design has them too (DEFAULT_GEOMETRY_SETTINGS.starType).
 export const STUDIO_DEFAULT_STAR_TYPE = 'hubble';
@@ -360,9 +359,7 @@ export function pickStyle(u) {
 // never dealt: it is there for the pieces that have it (see latticeModes.js for how these were picked).
 export const SYMMETRY_MODES = ['crystal', 'sails', 'kaleidoscope', 'original'];
 export const SYMMETRY_MODE_WEIGHTS = { crystal: 0.4, sails: 0.4, kaleidoscope: 0.2, original: 0 };
-// How often a new Lattice piece is loose (Symmetry 0), and where the others land. With a mode chosen by
-// hand none is: whoever picks Crystal wants to see one.
-export const LOOSE_CHANCE = 0.5;
+// Where Symmetry lands when a mode is picked by hand at 0: whoever picks Crystal wants to see one.
 export const DEALT_SYMMETRY = [0.7, 1];
 
 /** What a design's shapes are called: the style, or the mode of a Lattice whose symmetry shows. */
@@ -379,12 +376,11 @@ function pickMode(u) {
   return SYMMETRY_MODES[0];
 }
 
-function dealSymmetry(seed, { style, model, symmetryMode }) {
+function dealSymmetry(seed, { style, model }) {
   if (style !== 'lattice' || model !== 'lattice') return 0;
   const r = makeRng(`${seed}-symmetry`);
-  const loose = r() < LOOSE_CHANCE && symmetryMode === 'random';
   const [lo, hi] = DEALT_SYMMETRY;
-  return loose ? 0 : Math.round((lo + (hi - lo) * r()) * 100) / 100;
+  return Math.round((lo + (hi - lo) * r()) * 100) / 100;
 }
 
 const pickOne = (list, u) => list[Math.min(list.length - 1, Math.floor(u * list.length))];

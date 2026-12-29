@@ -1565,7 +1565,7 @@ var STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 var STUDIO_DEFAULT_GEOMETRY_STYLE = "random";
 var STUDIO_DEFAULT_GEOMETRY_FINISH = "random";
 var STUDIO_DEFAULT_SYMMETRY_MODE = "random";
-var STUDIO_DEFAULT_SYMMETRY = "random";
+var STUDIO_DEFAULT_SYMMETRY = 0;
 var STUDIO_DEFAULT_STAR_TYPE = "hubble";
 var STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   ...DEFAULT_GEOMETRY_SETTINGS,
@@ -1594,7 +1594,6 @@ function pickStyle(u) {
 }
 var SYMMETRY_MODES = ["crystal", "sails", "kaleidoscope", "original"];
 var SYMMETRY_MODE_WEIGHTS = { crystal: 0.4, sails: 0.4, kaleidoscope: 0.2, original: 0 };
-var LOOSE_CHANCE = 0.5;
 var DEALT_SYMMETRY = [0.7, 1];
 function pickMode(u) {
   let acc = 0;
@@ -1604,12 +1603,11 @@ function pickMode(u) {
   }
   return SYMMETRY_MODES[0];
 }
-function dealSymmetry(seed, { style, model, symmetryMode }) {
+function dealSymmetry(seed, { style, model }) {
   if (style !== "lattice" || model !== "lattice") return 0;
   const r = makeRng(`${seed}-symmetry`);
-  const loose = r() < LOOSE_CHANCE && symmetryMode === "random";
   const [lo, hi] = DEALT_SYMMETRY;
-  return loose ? 0 : Math.round((lo + (hi - lo) * r()) * 100) / 100;
+  return Math.round((lo + (hi - lo) * r()) * 100) / 100;
 }
 var pickOne = (list, u) => list[Math.min(list.length - 1, Math.floor(u * list.length))];
 function resolveGeometryStyle(seed, settings) {

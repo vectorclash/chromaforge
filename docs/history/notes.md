@@ -8010,3 +8010,7 @@ always came at Symmetry 0 (300 of 300 dealt), so Generate never showed any figur
   existing piece changes.
 - **Loose went from 1 in 4 to 1 in 2 (2026-12-28).** Aaron: the modes "pop up on default nearly all the time now". Half and half
   "for now"; the number is `LOOSE_CHANCE`. Studio Shuffle still always shows a mode when it picks Lattice.
+- **Symmetry 0 is the default again (2026-12-28, later that day).** Aaron: "the original lattice at zero symmetry should be the
+  default again as i was expecting", the modes being there by hand and in Shuffle. `LOOSE_CHANCE` is gone. A browser that held the
+  dealt default ('random' with no mode picked) goes back to 0; a mode or a number someone chose stays (`symmetryLoose`, which
+  replaces `symmetryDealt`).
