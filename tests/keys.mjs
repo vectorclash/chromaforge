@@ -154,8 +154,9 @@ try {
   await pick.focus();
   await p.keyboard.press('Enter');
   await p.waitForSelector('.sheet');
+  await p.keyboard.press('Tab');
   ok(
-    'focus goes into the picker',
+    'the next Tab is in the picker',
     await p.evaluate(() => !!document.activeElement.closest('.sheet, dialog'))
   );
   await p.keyboard.press('Escape');

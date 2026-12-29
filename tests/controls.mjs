@@ -17,7 +17,9 @@ const layer = n => async p => {
     .getByRole('tab', { name: n })
     .or(p.getByRole('button', { name: new RegExp(`^${n}`) }));
   if (await at.count()) await at.first().click();
-  for (const f of await p.locator('button[aria-expanded="false"]:not(.menu-key, .apart-tab)').all())
+  for (const f of await p
+    .locator('button[aria-expanded="false"]:not(.menu-key, .apart-tab, [data-opens])')
+    .all())
     if (await f.isVisible()) await f.click().catch(() => {});
 };
 // One piece with all of it strong, or a change to a layer could be there and not show

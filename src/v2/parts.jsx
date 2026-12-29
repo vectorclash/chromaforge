@@ -53,9 +53,10 @@ export function Button({ kind = 'plain', onClick, children, ...rest }) {
   );
 }
 
-// A column that turns into something else for a moment (artwork to pick, the size guide, Download). Focus goes to
-// its heading (`data-sheet-title`), Escape closes it, and focus comes back to the button that opened it
-// (`data-opens`): the button was replaced meanwhile, so it is found again by name.
+// Something opened for a moment: a panel in another's place (Download), or a section under what opened it (artwork
+// to pick, the size guide). Focus goes to its heading (`data-sheet-title`) if it has one, Escape closes it, and
+// focus comes back to the button that opened it (`data-opens`): that may have been replaced meanwhile, so it is
+// found again by name.
 export function useSheet(open, onClose) {
   const was = useRef(null);
   const close = useRef(onClose);
@@ -63,7 +64,9 @@ export function useSheet(open, onClose) {
   useEffect(() => {
     const to = open
       ? document.querySelector('[data-sheet-title]')
-      : was.current && document.querySelector(`[data-opens="${was.current}"]`);
+      : was.current
+        ? document.querySelector(`[data-opens="${was.current}"]`)
+        : null;
     was.current = open;
     /** @type {HTMLElement} */ (to)?.focus({ preventScroll: true });
     if (!open) return undefined;
@@ -453,14 +456,16 @@ export function Menu({ open, places, current, palette, piece = null, onGo, onClo
 }
 
 // Something in a column that is only there sometimes: it opens and closes by growing, and what is under it glides.
-// Wrap what is shown or not in this. What it held is kept until it has closed.
-export function Grow({ children }) {
+// Wrap what is shown or not in this. What it held is kept until it has closed. With `follow` the page glides along,
+// as it does for a Fold: up to show what opened, and back to the row above it, which opened it, once it shuts.
+export function Grow({ children, follow = false }) {
   const on = !!children;
   const held = useRef(null);
   if (on) held.current = children;
   const box = useRef(null);
   const run = useRef(null);
   const was = useRef(on);
+  const stop = useRef(() => {});
   const [shut, setShut] = useState(!on);
   useLayoutEffect(() => {
     const el = box.current;
@@ -476,6 +481,24 @@ export function Grow({ children }) {
     const closed = ['0px', `${gap}px`];
     const open = [`${el.offsetHeight}px`, '0px'];
     const frame = (/** @type {string[]} */ [height, marginBottom]) => ({ height, marginBottom });
+    stop.current();
+    if (follow) {
+      const page = document.scrollingElement;
+      const key = el.previousElementSibling.getBoundingClientRect();
+      // Room kept for the header, and at the foot for what stays there
+      const kept = getComputedStyle(page);
+      const top = key.top - (parseFloat(kept.scrollPaddingTop) || 0);
+      const below =
+        key.bottom + el.offsetHeight + (parseFloat(kept.scrollPaddingBottom) || 0) - innerHeight;
+      const by = on ? Math.max(0, Math.min(below, top)) : Math.min(0, top);
+      const start = page.scrollTop;
+      if (by)
+        stop.current = play(t => {
+          const p = calm() ? 1 : glide(t / time.open[0]);
+          page.scrollTop = start + by * p;
+          return p >= 1;
+        });
+    }
     el.style.overflow = 'hidden';
     const a = animate(
       el,
@@ -490,7 +513,8 @@ export function Grow({ children }) {
       el.style.overflow = '';
       return a.cancel();
     };
-  }, [on]);
+  }, [on, follow]);
+  useEffect(() => () => stop.current(), []);
   if (!on && shut) return null;
   return (
     <div className="grow" ref={box} inert={!on}>

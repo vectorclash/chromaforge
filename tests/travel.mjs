@@ -74,7 +74,7 @@ try {
   await p.getByRole('button', { name: 'Pick another', exact: true }).first().click();
   await p.waitForTimeout(500);
   ok(
-    'the artwork picker is there, below the photo or beside it',
+    'the artwork picker is there, open under its row',
     await p.evaluate(() => {
       const e = document.querySelector('section.sheet');
       const at = e && getComputedStyle(e);

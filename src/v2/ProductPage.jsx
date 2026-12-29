@@ -53,7 +53,7 @@ import { plainTitle } from './product/Card';
 import { Dims } from './product/dims';
 import { firstChoices, heldOrder, holdOrder, printOptions, startOrder } from './product/order';
 import { usePhotos } from './product/photos';
-import { ArtworkSheet, SizeSheet } from './product/sheets';
+import { ArtworkSheet, SizeSheet, readyWall } from './product/sheets';
 import { useSwipe } from './product/swipe';
 import { NAMES } from './product/names';
 import { sizeFacts, useSizeGuide } from './product/sizes';
@@ -109,7 +109,8 @@ function Product({ id }) {
     return i ? build(i.seed, i.colors ?? [], i.settings ?? null) : null;
   }); // the piece picked for the other face, if any
   const [view, setView] = useState(null);
-  const [sheet, setSheet] = useState(null); // null, 'art', 'inside' or 'sizes'
+  const [sheet, setSheet] = useState(null); // artwork being picked: null, 'art' or 'inside'
+  const [measures, setMeasures] = useState(false); // the size guide is open
   const [picked, setPicked] = useState(0); // a size was just picked
   // A size is only ever one you chose: nobody should be sent the first in the list
   const [sized, setSized] = useState(!!kept);
@@ -171,6 +172,9 @@ function Product({ id }) {
     if (ready) recordRecentDesign(design);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, design]);
+  useEffect(() => {
+    if (ready && authResolved) readyWall(user?.id ?? null);
+  }, [ready, authResolved, user?.id]);
 
   // A change made with the photo scrolled away shows it small for a moment
   const shot = useRef(null);
@@ -223,6 +227,7 @@ function Product({ id }) {
     worn.shuffle();
   };
   const wear = ({ design: next, row }) => {
+    look();
     if (sheet === 'inside') {
       giveTitle(next.seed, row?.title);
       setInside(next);
@@ -438,13 +443,39 @@ function Product({ id }) {
 
   /* ---------- the page ---------- */
 
-  const top = useRef(null);
-  const show = s => {
-    setSheet(s);
-    // The column has a new length: start it from the top, with the photo in sight
-    if (top.current?.getBoundingClientRect().top < 0) top.current.scrollIntoView();
-  };
-  useSheet(sheet, () => show(null));
+  useSheet(sheet, () => setSheet(null));
+  useSheet(measures ? 'sizes' : null, () => setMeasures(false));
+  // Both open in place, as the print options do (Aaron, 2026-12-28): they used to take the column's place, and on
+  // a phone the page jumped and the picker could be out of sight
+  const opener = (which, name) => (
+    <Button
+      kind="link"
+      data-opens={which}
+      aria-expanded={sheet === which}
+      onClick={() => setSheet(sheet === which ? null : which)}
+    >
+      {sheet === which ? 'Done' : name}
+    </Button>
+  );
+  const wall = which => (
+    <Grow follow>
+      {sheet === which && (
+        <ArtworkSheet
+          title={
+            which === 'inside'
+              ? `${both.label} artwork`
+              : both
+                ? `${both.primaryLabel} artwork`
+                : 'Artwork'
+          }
+          design={which === 'inside' ? (inside ?? design) : design}
+          palette={palette}
+          onPick={wear}
+          onClose={() => setSheet(null)}
+        />
+      )}
+    </Grow>
+  );
   const measuring = at === 0 && !!variant && chosen && (near || picked > 0);
   const row = (d, label, actions) => (
     <div className="worn">
@@ -487,7 +518,7 @@ function Product({ id }) {
         palette={palette}
         piece={{ seed: design.seed, name: nameOf(design.seed), palette }}
       />
-      <main className="product" ref={top} data-wait={(!product && !error) || undefined}>
+      <main className="product" data-wait={(!product && !error) || undefined}>
         <div className="shots" data-one={(config && views.length < 2) || undefined}>
           <div className="shot" ref={shot}>
             <div className="shot-in">
@@ -547,228 +578,216 @@ function Product({ id }) {
           )}
         </div>
 
-        {sheet === 'sizes' ? (
-          <SizeSheet
-            guide={guide}
-            sizes={inColor.map(v => v.size)}
-            size={chosen ? variant.size : null}
-            words={sizeWords}
-            onPick={pickSize}
-            onClose={() => show(null)}
-          />
-        ) : sheet ? (
-          <ArtworkSheet
-            key={sheet}
-            title={
-              sheet === 'inside'
-                ? `${both.label} artwork`
-                : both
-                  ? `${both.primaryLabel} artwork`
-                  : 'Artwork'
-            }
-            design={sheet === 'inside' ? (inside ?? design) : design}
-            onPick={wear}
-            onClose={() => show(null)}
-          />
-        ) : (
-          <div className="buying" inert={busy}>
-            <div className="buying-head">
-              <Link className="link" to="/shop">
-                All products
-              </Link>
-              <h1>
-                <Set text={title} />
-              </h1>
-              <p className="price">{price ? money(price) : ''}</p>
-            </div>
-            <div className="wearing">
-              {row(
-                design,
-                both ? both.primaryLabel : 'Wearing',
-                <>
-                  <Button kind="link" onClick={generate}>
-                    Generate
-                  </Button>
-                  <Button kind="link" onClick={shuffle}>
-                    Shuffle
-                  </Button>
-                  <Button kind="link" data-opens="art" onClick={() => show('art')}>
-                    Change
-                  </Button>
-                </>
-              )}
-              {both && (
-                <>
-                  <Grow>
-                    {second &&
-                      row(
-                        second,
-                        both.label,
-                        <>
-                          <Button
-                            kind="link"
-                            onClick={() => {
-                              setInside(null);
-                              setView(null);
-                            }}
-                          >
-                            Same as {both.primaryLabel.toLowerCase()}
-                          </Button>
-                          <Button kind="link" data-opens="inside" onClick={() => show('inside')}>
-                            Change
-                          </Button>
-                        </>
-                      )}
-                  </Grow>
-                  <Grow>
-                    {!second && (
-                      <div className="worn-same">
-                        <span>
-                          <span className="dim">{both.label}</span> The same piece
-                        </span>
-                        <Button kind="link" data-opens="inside" onClick={() => show('inside')}>
-                          Pick another
-                        </Button>
-                      </div>
-                    )}
-                  </Grow>
-                </>
-              )}
-            </div>
-
-            <div className="field" role="group" aria-labelledby="size-name" ref={sizesAt}>
-              <div className="field-head">
-                <h3 id="size-name">{cfg.sizeLabel ?? 'Size'}</h3>
-                {guide && (
-                  <Button kind="link" data-opens="sizes" onClick={() => show('sizes')}>
-                    Size guide
-                  </Button>
-                )}
-              </div>
-              <div
-                className="sizes"
-                key={asked}
-                data-asked={asked > 0 || undefined}
-                data-long={long || undefined}
-                onPointerEnter={e => e.pointerType === 'mouse' && setNear(true)}
-                onPointerLeave={() => setNear(false)}
-              >
-                {inColor.map(v => (
-                  <button
-                    type="button"
-                    key={v.id}
-                    aria-pressed={chosen && v.id === variant.id}
-                    onClick={() => pickSize(v.size)}
-                  >
-                    {sizeWords(v.size)}
-                  </button>
-                ))}
-              </div>
-              <dl className="size-facts" aria-live="polite">
-                {!chosen && guide && <div className="dim">Pick one to see its measurements.</div>}
-                {facts.map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-
-            {colors.length > 1 && !finish && (
-              <Choice
-                label="Color"
-                value={variant.color}
-                options={colors.map(c => [c, c])}
-                onPick={pickColor}
-              />
+        <div className="buying" inert={busy}>
+          <div className="buying-head">
+            <Link className="link" to="/shop">
+              All products
+            </Link>
+            <h1>
+              <Set text={title} />
+            </h1>
+            <p className="price">{price ? money(price) : ''}</p>
+          </div>
+          <div className="wearing">
+            {row(
+              design,
+              both ? both.primaryLabel : 'Wearing',
+              <>
+                <Button kind="link" onClick={generate}>
+                  Generate
+                </Button>
+                <Button kind="link" onClick={shuffle}>
+                  Shuffle
+                </Button>
+                {opener('art', 'Change')}
+              </>
             )}
-            {panels.length > 0 && <Panels panels={panels} off={choices.off} onToggle={toggle} />}
+            {wall('art')}
+            {both && (
+              <>
+                <Grow>
+                  {second &&
+                    row(
+                      second,
+                      both.label,
+                      <>
+                        <Button
+                          kind="link"
+                          onClick={() => {
+                            setInside(null);
+                            setView(null);
+                          }}
+                        >
+                          Same as {both.primaryLabel.toLowerCase()}
+                        </Button>
+                        {opener('inside', 'Change')}
+                      </>
+                    )}
+                </Grow>
+                <Grow>
+                  {!second && (
+                    <div className="worn-same">
+                      <span>
+                        <span className="dim">{both.label}</span> The same piece
+                      </span>
+                      {opener('inside', 'Pick another')}
+                    </div>
+                  )}
+                </Grow>
+                {wall('inside')}
+              </>
+            )}
+          </div>
 
-            {said.length > 0 && (
-              <div className="print-options">
-                <Fold title="Print options" summary={summary}>
-                  {twoLegs && (
-                    <div>
-                      <Choice
-                        label="Artwork"
-                        value={choices.legs}
-                        options={Object.entries(LEGS).map(([k, [name]]) => [k, name])}
-                        onPick={legs => choose({ legs })}
-                      />
-                      <p className="hint">{LEGS[choices.legs][1]}</p>
-                    </div>
-                  )}
-                  {cfg.geometryScaleOptions && (
+          <div className="field" role="group" aria-labelledby="size-name" ref={sizesAt}>
+            <div className="field-head">
+              <h3 id="size-name">{cfg.sizeLabel ?? 'Size'}</h3>
+              {guide && (
+                <Button
+                  kind="link"
+                  data-opens="sizes"
+                  aria-expanded={measures}
+                  onClick={() => setMeasures(!measures)}
+                >
+                  Size guide
+                </Button>
+              )}
+            </div>
+            <Grow follow>
+              {measures && (
+                <SizeSheet
+                  guide={guide}
+                  sizes={inColor.map(v => v.size)}
+                  size={chosen ? variant.size : null}
+                  words={sizeWords}
+                  onPick={pickSize}
+                  onClose={() => setMeasures(false)}
+                />
+              )}
+            </Grow>
+            <div
+              className="sizes"
+              key={asked}
+              data-asked={asked > 0 || undefined}
+              data-long={long || undefined}
+              onPointerEnter={e => e.pointerType === 'mouse' && setNear(true)}
+              onPointerLeave={() => setNear(false)}
+            >
+              {inColor.map(v => (
+                <button
+                  type="button"
+                  key={v.id}
+                  aria-pressed={chosen && v.id === variant.id}
+                  onClick={() => pickSize(v.size)}
+                >
+                  {sizeWords(v.size)}
+                </button>
+              ))}
+            </div>
+            <dl className="size-facts" aria-live="polite">
+              {!chosen && guide && <div className="dim">Pick one to see its measurements.</div>}
+              {facts.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {colors.length > 1 && !finish && (
+            <Choice
+              label="Color"
+              value={variant.color}
+              options={colors.map(c => [c, c])}
+              onPick={pickColor}
+            />
+          )}
+          {panels.length > 0 && <Panels panels={panels} off={choices.off} onToggle={toggle} />}
+
+          {said.length > 0 && (
+            <div className="print-options">
+              <Fold title="Print options" summary={summary}>
+                {twoLegs && (
+                  <div>
                     <Choice
-                      label="Shape size"
-                      value={choices.scale}
-                      options={cfg.geometryScaleOptions.map(o => [o.key, o.label])}
-                      onPick={scale => choose({ scale })}
+                      label="Artwork"
+                      value={choices.legs}
+                      options={Object.entries(LEGS).map(([k, [name]]) => [k, name])}
+                      onPick={legs => choose({ legs })}
                     />
-                  )}
-                  {mirrors && (
-                    <div>
-                      <Choice
-                        label="Back"
-                        value={choices.mirror}
-                        options={[
-                          [true, 'Mirrored'],
-                          [false, 'Same as front']
-                        ]}
-                        onPick={mirror => {
-                          choose({ mirror });
-                          changed('back', 'The back');
-                        }}
-                      />
-                      <p className="hint">
-                        {choices.mirror
-                          ? 'The pattern carries on around the sides.'
-                          : 'The pattern starts again at each side.'}
-                      </p>
-                    </div>
-                  )}
-                  {canLogo && (
-                    <Check
-                      label="A small logo over the artwork"
-                      on={choices.logo}
-                      onToggle={logo => {
-                        choose({ logo });
-                        changed('label_outside', 'The logo');
+                    <p className="hint">{LEGS[choices.legs][1]}</p>
+                  </div>
+                )}
+                {cfg.geometryScaleOptions && (
+                  <Choice
+                    label="Shape size"
+                    value={choices.scale}
+                    options={cfg.geometryScaleOptions.map(o => [o.key, o.label])}
+                    onPick={scale => choose({ scale })}
+                  />
+                )}
+                {mirrors && (
+                  <div>
+                    <Choice
+                      label="Back"
+                      value={choices.mirror}
+                      options={[
+                        [true, 'Mirrored'],
+                        [false, 'Same as front']
+                      ]}
+                      onPick={mirror => {
+                        choose({ mirror });
+                        changed('back', 'The back');
                       }}
                     />
-                  )}
-                  {stitches && (
+                    <p className="hint">
+                      {choices.mirror
+                        ? 'The pattern carries on around the sides.'
+                        : 'The pattern starts again at each side.'}
+                    </p>
+                  </div>
+                )}
+                {canLogo && (
+                  <Check
+                    label="A small logo over the artwork"
+                    on={choices.logo}
+                    onToggle={logo => {
+                      choose({ logo });
+                      changed('label_outside', 'The logo');
+                    }}
+                  />
+                )}
+                {stitches && (
+                  <Choice
+                    label="Stitching"
+                    value={choices.stitch}
+                    options={Object.entries(stitches.values)}
+                    onPick={stitch => choose({ stitch })}
+                  />
+                )}
+                {finish && (
+                  <div>
                     <Choice
-                      label="Stitching"
-                      value={choices.stitch}
-                      options={Object.entries(stitches.values)}
-                      onPick={stitch => choose({ stitch })}
+                      label={cfg.colorLabel}
+                      value={variant.color}
+                      options={colors.map(c => [c, c])}
+                      onPick={pickColor}
                     />
-                  )}
-                  {finish && (
-                    <div>
-                      <Choice
-                        label={cfg.colorLabel}
-                        value={variant.color}
-                        options={colors.map(c => [c, c])}
-                        onPick={pickColor}
-                      />
-                      {cfg.colorHint && <p className="hint">{cfg.colorHint}</p>}
-                    </div>
-                  )}
-                </Fold>
-              </div>
-            )}
+                    {cfg.colorHint && <p className="hint">{cfg.colorHint}</p>}
+                  </div>
+                )}
+              </Fold>
+            </div>
+          )}
 
-            <p className="fine">
-              Shipping and tax are added at checkout. Printed when you order and shipped by
-              Printful. Custom prints can’t be returned for a change of mind, but we replace or
-              refund defects. By ordering, you agree to our <Link to="/terms">Terms</Link>.
-            </p>
-          </div>
-        )}
-        <div className="checkout" hidden={!!sheet}>
+          <p className="fine">
+            Shipping and tax are added at checkout. Printed when you order and shipped by Printful.
+            Custom prints can’t be returned for a change of mind, but we replace or refund defects.
+            By ordering, you agree to our <Link to="/terms">Terms</Link>.
+          </p>
+        </div>
+        <div className="checkout">
           <span className="quantity" role="group" aria-label="Quantity" inert={busy}>
             <button
               type="button"

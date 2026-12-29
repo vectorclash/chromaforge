@@ -1,5 +1,5 @@
-// What the buying column turns into for a moment: a wall to pick artwork from, or the size guide. The photo stays
-// beside it, wearing whatever is picked.
+// What opens in the buying column, under the row that asked for it: a wall to pick artwork from, or the size guide.
+// The product wears whatever is picked, and nothing else on the page goes away.
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useStudio } from '../../context/StudioContext';
@@ -7,48 +7,71 @@ import { listMyDesigns, listPublicDesigns } from '../../lib/designs';
 import { humanError } from '../../lib/errorMessage';
 import { designFromRow } from '../../lib/linkedDesign';
 import { isSameDesign } from '../../render/designSettings';
-import { Button, Choice, Fold, Tabs } from '../parts';
+import { resolveDesignPalette } from '../../render/resolvedPalette';
+import { Button, Choice, Fold, Making, Tabs } from '../parts';
 import { Contact } from '../studio/panels';
 import { giveTitle, nameOf } from '../studio/pictures';
-import { build } from '../studio/usePiece';
+import { build, toHex } from '../studio/usePiece';
 import SavedPic from '../SavedPic';
 import { said } from './sizes';
 
-const PAGE = 24;
+// The first of them, asked for before anyone presses, so there is something to open on. Shown at once, and brought
+// up to date each time.
+const firsts = new Map();
+const ask = (mine, me, before) => {
+  const which = { limit: PAGE, before, kind: 'image' };
+  return mine ? listMyDesigns(which) : listPublicDesigns({ ...which, excludeUserId: me });
+};
+const nameFor = (mine, me) => `${mine ? 'mine' : 'all'} ${me}`;
+export function readyWall(me) {
+  for (const mine of me ? [true, false] : [false]) {
+    const key = nameFor(mine, me);
+    if (firsts.has(key)) continue;
+    firsts.set(key, []);
+    ask(mine, me, null).then(
+      rows => firsts.set(key, rows ?? []),
+      () => firsts.delete(key)
+    );
+  }
+}
 
-export function Sheet({ title, onClose, children }) {
+const PAGE = 12; // three rows: sizes and the rest are right below
+
+function Sheet({ title, onClose, more = null, children }) {
   return (
     <section className="sheet" aria-label={title}>
-      <header>
-        <h2 tabIndex={-1} data-sheet-title="">
-          {title}
-        </h2>
+      {children}
+      <footer>
+        {more}
         <Button kind="link" onClick={onClose}>
           Done
         </Button>
-      </header>
-      {children}
+      </footer>
     </section>
   );
 }
 
-function Wall({ mine, design, onPick }) {
+function Wall({ mine, design, palette, onPick }) {
   const { user } = useAuth();
-  const [rows, setRows] = useState([]);
+  const me = user?.id ?? null;
+  const key = nameFor(mine, me);
+  const [rows, setRows] = useState(() => firsts.get(key) ?? []);
   // 'loading', 'more', 'end' or a sentence about what went wrong
-  const [state, setState] = useState('loading');
+  const [state, setState] = useState(
+    !rows.length ? 'loading' : rows.length === PAGE ? 'more' : 'end'
+  );
   const load = async after => {
-    setState('loading');
+    // Bringing what is already shown up to date is not worth a word
+    const quiet = !after && rows.length > 0;
+    if (!quiet) setState('loading');
     try {
-      const ask = { limit: PAGE, before: after, kind: 'image' };
-      const got =
-        (await (mine
-          ? listMyDesigns(ask)
-          : listPublicDesigns({ ...ask, excludeUserId: user?.id ?? null }))) ?? [];
-      setRows(r => (after ? [...r, ...got] : got));
-      setState(got.length === PAGE ? 'more' : 'end');
+      const got = (await ask(mine, me, after)) ?? [];
+      if (!after) firsts.set(key, got);
+      // More may have been asked for while the first were brought up to date
+      setRows(r => (after ? [...r, ...got] : r.length > PAGE ? r : got));
+      if (!quiet) setState(got.length === PAGE ? 'more' : 'end');
     } catch (e) {
-      setState(humanError(e, 'We couldn’t load these. Try again.'));
+      if (!quiet) setState(humanError(e, 'We couldn’t load these. Try again.'));
     }
   };
   useEffect(() => {
@@ -58,8 +81,8 @@ function Wall({ mine, design, onPick }) {
   const last = rows[rows.length - 1]?.created_at ?? null;
   return (
     <>
-      <div className="wall">
-        {rows.map(row => {
+      <div className="wall" aria-busy={state === 'loading'}>
+        {rows.map((row, i) => {
           giveTitle(row.data.seed, row.title);
           return (
             <button
@@ -70,15 +93,24 @@ function Wall({ mine, design, onPick }) {
               aria-label={nameOf(row.data.seed)}
               onClick={() => onPick({ row })}
             >
-              <SavedPic row={row} />
+              <SavedPic
+                row={row}
+                palette={resolveDesignPalette(row.data).map(toHex)}
+                nth={i % PAGE}
+              />
             </button>
           );
         })}
+        {/* the room they will take, so nothing below moves when they come */}
+        {state === 'loading' &&
+          !rows.length &&
+          Array.from({ length: PAGE }, (_, i) => <i key={i} />)}
+        <Making on={state === 'loading' && !rows.length} palette={palette} />
       </div>
       {state === 'end' && !rows.length && (
         <p className="dim">Nothing saved yet. Pieces you save show up here.</p>
       )}
-      {state === 'loading' && <p className="dim">Loading</p>}
+      {state === 'loading' && rows.length > 0 && <p className="dim">Loading</p>}
       {state === 'more' && <Button onClick={() => load(last)}>Show more</Button>}
       {!['loading', 'more', 'end'].includes(state) && (
         <p>
@@ -93,7 +125,7 @@ function Wall({ mine, design, onPick }) {
 }
 
 /** `onPick` gets { design, row? }: a whole design, and the gallery row it came from */
-export function ArtworkSheet({ title, design, onPick, onClose }) {
+export function ArtworkSheet({ title, design, palette, onPick, onClose }) {
   const { user } = useAuth();
   const { renderDesignBlob, recentDesigns } = useStudio();
   const [tab, setTab] = useState(recentDesigns.length > 1 ? 'recent' : user ? 'mine' : 'all');
@@ -110,12 +142,13 @@ export function ArtworkSheet({ title, design, onPick, onClose }) {
           s={{
             renderDesignBlob,
             design,
+            bars: true,
             recall: e =>
               onPick({ design: build(e.design.seed, e.design.colors, e.design.settings) })
           }}
         />
       ) : (
-        <Wall key={tab} mine={tab === 'mine'} design={design} onPick={pick} />
+        <Wall key={tab} mine={tab === 'mine'} design={design} palette={palette} onPick={pick} />
       )}
     </Sheet>
   );

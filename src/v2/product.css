@@ -1,6 +1,7 @@
 /* A product: its photo on the left, which stays while the column beside it scrolls. */
 html:has(.v2 .product) {
-  scroll-padding: calc(60px + var(--s4)) 0 calc(60px + var(--s6));
+  /* the header and the bar with Buy on it. In numbers: the variables start further in, at V2Root */
+  scroll-padding: 76px 0 92px; /* style-ok */
 }
 .product {
   display: grid;
@@ -380,9 +381,6 @@ html:has(.v2 .product) {
   padding: var(--s3) 0;
   background: var(--bg);
 }
-.checkout[hidden] {
-  display: none;
-}
 .checkout p {
   grid-column: 1 / -1;
   font: var(--t-label);
@@ -414,26 +412,29 @@ html:has(.v2 .product) {
   text-align: center;
 }
 
-/* ---------- what the column turns into ---------- */
+/* ---------- what opens in the column ---------- */
 
 .sheet {
   display: grid;
   align-content: start;
   gap: var(--s4);
   min-width: 0;
-  padding-bottom: var(--s6);
-  animation: appear var(--d-appear) linear;
+  padding-block: var(--s2) var(--s4);
 }
-.sheet > header {
+.sheet > footer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--fg);
+  justify-content: flex-end;
 }
 .wall {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s2);
+}
+.wall {
+  position: relative;
+}
+.wall > i {
+  aspect-ratio: 1;
 }
 .wall button {
   aspect-ratio: 1;

@@ -17,8 +17,10 @@ import { NEBULA_PIXELS_LITE } from '../../render/nebula';
 import { NEBULA_SHAPES } from '../../render/nebulaShapes';
 import { NEBULA_STYLES } from '../../render/nebulaStyles';
 import { PALETTE_PRESETS, isPresetPalette } from '../../render/palettePresets';
+import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { STAR_STYLES, TELESCOPES } from '../../render/starLayers';
 import { Button, Check, Choice, Fold, Grow, Shares, Slide, Stepper, useGlides } from '../parts';
+import { Bars } from '../SavedPic';
 import { color } from '../tokens';
 import { DRAWN, giveName, nameOf } from './pictures';
 import { suggest } from './reroll';
@@ -533,7 +535,7 @@ export function Contact({ s }) {
   useGlides(strip, recentDesigns.map(e => e.id).join());
   return (
     <div className="contact" ref={strip} role="group" aria-label="Recent pieces">
-      {recentDesigns.map(e => {
+      {recentDesigns.map((e, i) => {
         const url = thumbs.get(recentDesignKey(e.design));
         return (
           <button
@@ -544,6 +546,9 @@ export function Contact({ s }) {
             aria-label={`Back to ${nameOf(e.design.seed)}${e.savedId ? ', saved' : ''}`}
             onClick={() => s.recall(e)}
           >
+            {s.bars && (
+              <Bars id={e.id} palette={resolveDesignPalette(e.design).map(toHex)} nth={i} />
+            )}
             {url && <img src={url} alt="" />}
           </button>
         );

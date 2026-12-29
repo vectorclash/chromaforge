@@ -17,7 +17,7 @@ const met = new Set(); // pieces already seen this visit: they are just there
 const STAND = 1000 * (time.open[0] + time.step[0]);
 
 // Until its picture is in, a piece stands there as bars of its own colors; then they lift off it
-function Bars({ id, palette, nth }) {
+export function Bars({ id, palette, nth }) {
   const own = useRef(null);
   const [step, setStep] = useState(() => (met.has(id) || calm() ? 'gone' : 'up'));
   useLayoutEffect(() => {
