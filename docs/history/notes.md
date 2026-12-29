@@ -8027,3 +8027,10 @@ always came at Symmetry 0 (300 of 300 dealt), so Generate never showed any figur
   of them green. Now new ones on every call: in the gaps between the set's hues on the painter's wheel, vivid, deep, light or dusty,
   leaning to what the set already is, and never close to a color that is there. 15% green; 100 presses gave 100 colors. The studio's
   five hold still while the tray is open.
+
+**A flight left while it was being made ran on for good (2026-12-29).** `tests/contexts.mjs` failed now and then ("7 still counted").
+Not slow freeing: bare WebGL canvases left 0 of 30, flights left early up to 13 of 30, for as long as the tab was open. The preview
+lets go of its renderer, then waits for the scene's `ready` before disposing it; the nebula's bake (`prepare` in nebula3d.js) was
+waiting on a fence that a lost context never signals, asking hundreds of times a second (Chromium too). It stops on a lost context
+now. The check leaves at a different moment each visit and counts timers afterwards: it fails on the old build every time.
+Not the cause: three's `compileAsync`, whose 10ms checks end by themselves.

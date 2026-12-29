@@ -1081,12 +1081,16 @@ export function createNebula3d({ mode, seed, art, L, frameH, space, gradientUnif
     // has them), so none compiles on the flight's first visible frame.
     async prepare(renderer) {
       owner = renderer;
+      // Left while it was being made: the caller lets go of its renderer first and disposes this once it is
+      // ready, and a lost context never signals the bake's fence. It waited forever, hundreds of times a second,
+      // keeping the whole flight (2026-12-29).
+      const over = () => disposed || renderer.getContext().isContextLost();
       await neb.locate();
-      if (disposed) return;
+      if (over()) return;
       await Promise.all([neb.compile(renderer), compileInto(renderer, layer, [poolScene, compScene], space.orthoCam)]);
-      if (disposed) return;
+      if (over()) return;
       settle(renderer);
-      while (!disposed && !neb.bake(renderer, Infinity, true)) await new Promise(r => setTimeout(r, 0));
+      while (!over() && !neb.bake(renderer, Infinity, true)) await new Promise(r => setTimeout(r, 0));
     },
     // Draws the nebula onto `back` (the frame so far), writing the result into `out`.
     // `reuse` composites the layer the previous call marched instead of marching again (the stock

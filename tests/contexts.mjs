@@ -24,6 +24,12 @@ const there = async (name, path, canvas, press) => {
       const get = HTMLCanvasElement.prototype.getContext;
       const seen = new WeakSet();
       window.made = 0;
+      const wait = window.setTimeout;
+      window.timers = 0;
+      window.setTimeout = function (...a) {
+        window.timers++;
+        return wait.apply(window, a);
+      };
       HTMLCanvasElement.prototype.getContext = function (type, ...more) {
         const c = get.call(this, type, ...more);
         if (c && /webgl/.test(type) && !seen.has(c)) {
@@ -37,7 +43,8 @@ const there = async (name, path, canvas, press) => {
       await travel(p, path);
       await press?.(p);
       await up();
-      await p.waitForTimeout(150);
+      // Left at a different moment each time: a flight left while it was being made was kept for good
+      await p.waitForTimeout((i % 6) * 40);
       await travel(p, '/terms');
       await p.waitForTimeout(100);
       // These visits are quicker than anyone's, so what can be freed is freed as it would be in the time between
@@ -50,6 +57,14 @@ const there = async (name, path, canvas, press) => {
       await p.requestGC();
       await p.waitForTimeout(100);
     }
+    // Something still waiting for what has gone asks again and again
+    const [from, to] = await p.evaluate(async () => {
+      const at = window.timers;
+      const end = performance.now() + 1000;
+      while (performance.now() < end) await new Promise(r => requestAnimationFrame(r));
+      return [at, window.timers];
+    });
+    ok(`${name}: nothing goes on without it`, to - from < 100, `${to - from} timers in a second`);
     // How many the browser still counts: the limit, less what fits before it complains
     const before = warned;
     let fit = 0;
