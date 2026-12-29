@@ -52,9 +52,9 @@ function expandMonochromePalette(baseColor, rng, count = 3) {
   const colors = [base.toHexString()];
   for (let i = 1; i < count; i++) {
     const dir = i % 2 === 1 ? 1 : -1;
-    const step = Math.ceil(i / 2);
-    const hue = isGrey2 ? h : (h + dir * (8 + rng() * 14) * step + 360) % 360;
-    const lightness = clamp(l * 100 + dir * (10 + rng() * 14) * step, 12, 88);
+    const step2 = Math.ceil(i / 2);
+    const hue = isGrey2 ? h : (h + dir * (8 + rng() * 14) * step2 + 360) % 360;
+    const lightness = clamp(l * 100 + dir * (10 + rng() * 14) * step2, 12, 88);
     const saturation = isGrey2 ? 0 : clamp(s * 100 + (rng() - 0.5) * 20, 20, 95);
     colors.push(tinycolor({ h: hue, s: saturation, l: lightness }).toHexString());
   }
@@ -64,11 +64,11 @@ function randomPalette(rng, count, { minSpread = 8, maxSpread = 180, baseHue = n
   const spread2 = minSpread + rng() * (maxSpread - minSpread);
   const anchor = baseHue === null ? rng() * 360 : baseHue;
   const hueStart = centered ? anchor - spread2 / 2 : anchor;
-  const step = count > 1 ? spread2 / (count - 1) : 0;
+  const step2 = count > 1 ? spread2 / (count - 1) : 0;
   const colors = [];
   for (let i = 0; i < count; i++) {
-    const jitter = (rng() - 0.5) * step * 0.3;
-    const hue = (hueStart + step * i + jitter + 360) % 360;
+    const jitter = (rng() - 0.5) * step2 * 0.3;
+    const hue = (hueStart + step2 * i + jitter + 360) % 360;
     const saturation = 55 + rng() * 35;
     const lightness = 40 + rng() * 25;
     colors.push(tinycolor({ h: hue, s: saturation, l: lightness }).toHexString());
@@ -970,9 +970,9 @@ function lens(ctx, cx, cy, R, u, telescope, lv) {
     const r = R * (0.45 + i * 0.36 + i * i * 0.03);
     main.forEach((arm, j) => {
       const next = main[(j + 1) % n];
-      const step = (next.a - arm.a + TAU) % TAU || TAU;
-      const mid = arm.a + (i % 2 ? step / 2 : 0);
-      const half = step / 2 * [0.62, 0.78, 0.7, 0.85][i] * lerp(0.6, 1, k);
+      const step2 = (next.a - arm.a + TAU) % TAU || TAU;
+      const mid = arm.a + (i % 2 ? step2 / 2 : 0);
+      const half = step2 / 2 * [0.62, 0.78, 0.7, 0.85][i] * lerp(0.6, 1, k);
       const fat = R * [0.075, 0.075, 0.065, 0.045][i];
       ctx.beginPath();
       for (let q = -16; q <= 16; q++) ctx.lineTo(...at(cx, cy, mid + q / 16 * half, r + fat * 0.5 * Math.cos(q / 16 * (Math.PI / 2))));
@@ -1133,13 +1133,13 @@ vec2 bend(vec2 q) {
 // ../src/render/nebulaStyles.js
 var NEBULA_STYLES = ["photo", "contours", "lines", "halftone", "hexagons", "paper"];
 function halve(a, w, h) {
-  const W = w >> 1, H = h >> 1, out = new Float32Array(W * H);
-  for (let y = 0; y < H; y++)
+  const W = w >> 1, H2 = h >> 1, out = new Float32Array(W * H2);
+  for (let y = 0; y < H2; y++)
     for (let x = 0; x < W; x++) {
       const i = y * 2 * w + x * 2;
       out[y * W + x] = (a[i] + a[i + 1] + a[i + w] + a[i + w + 1]) / 4;
     }
-  return { a: out, w: W, h: H };
+  return { a: out, w: W, h: H2 };
 }
 function blurField(a, w, h, r) {
   const tmp = new Float32Array(a.length), out = Float32Array.from(a);
@@ -1177,9 +1177,9 @@ function blurField(a, w, h, r) {
 }
 var white2 = (a) => `rgba(255,255,255,${Math.min(1, Math.max(0, a)).toFixed(4)})`;
 var MIN_LINE2 = 1.15;
-function sampler(a, w, h, W, H) {
+function sampler(a, w, h, W, H2) {
   return (x, y) => {
-    const fx = Math.min(w - 1, Math.max(0, x / W * w - 0.5)), fy = Math.min(h - 1, Math.max(0, y / H * h - 0.5));
+    const fx = Math.min(w - 1, Math.max(0, x / W * w - 0.5)), fy = Math.min(h - 1, Math.max(0, y / H2 * h - 0.5));
     const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
     const tx = fx - x0, ty = fy - y0;
     const top = a[y0 * w + x0] + (a[y0 * w + x1] - a[y0 * w + x0]) * tx;
@@ -1190,16 +1190,16 @@ function sampler(a, w, h, W, H) {
 var CASES = [[], [3, 0], [0, 1], [3, 1], [1, 2], [3, 0, 1, 2], [0, 2], [3, 2], [2, 3], [2, 0], [0, 1, 2, 3], [2, 1], [1, 3], [1, 0], [0, 3], []];
 var PAD = 4;
 function outlines(a, w, h, levels) {
-  const W = w + PAD * 2, H = h + PAD * 2;
-  const b = new Float32Array(W * H);
-  for (let y = 1; y < H - 1; y++) {
+  const W = w + PAD * 2, H2 = h + PAD * 2;
+  const b = new Float32Array(W * H2);
+  for (let y = 1; y < H2 - 1; y++) {
     const sy = Math.min(h - 1, Math.max(0, y - PAD));
     for (let x = 1; x < W - 1; x++) b[y * W + x] = a[sy * w + Math.min(w - 1, Math.max(0, x - PAD))];
   }
-  const next = new Int32Array(W * H * 2).fill(-1);
+  const next = new Int32Array(W * H2 * 2).fill(-1);
   const trace = (level) => {
     const starts = [];
-    for (let y = 0; y < H - 1; y++) {
+    for (let y = 0; y < H2 - 1; y++) {
       for (let x = 0, i = y * W; x < W - 1; x++, i++) {
         const c = (b[i] >= level ? 1 : 0) | (b[i + 1] >= level ? 2 : 0) | (b[i + W + 1] >= level ? 4 : 0) | (b[i + W] >= level ? 8 : 0);
         if (!c || c === 15) continue;
@@ -1241,9 +1241,9 @@ function curve(ctx, pts, sx, sy) {
   ctx.closePath();
 }
 var STEPS = 18;
-function* contours(ctx, f, W, H, S, mask) {
+function* contours(ctx, f, W, H2, S, mask) {
   ctx.globalAlpha = 0.28;
-  ctx.drawImage(mask, 0, 0, W, H);
+  ctx.drawImage(mask, 0, 0, W, H2);
   ctx.globalAlpha = 1;
   const levels = Array.from({ length: STEPS - 1 }, (_, i) => (i + 1) / STEPS);
   const h2 = halve(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 180))), f.w, f.h);
@@ -1256,27 +1256,27 @@ function* contours(ctx, f, W, H, S, mask) {
     const v = levels[i];
     const loops = trace(v);
     ctx.beginPath();
-    for (const pts of loops) curve(ctx, pts, W / h2.w, H / h2.h);
+    for (const pts of loops) curve(ctx, pts, W / h2.w, H2 / h2.h);
     ctx.strokeStyle = white2(Math.min(1, 0.5 + v) * Math.max(0.5, w / px));
     ctx.stroke();
   }
 }
 var SHEETS = [0.22, 0.4, 0.58, 0.76];
-function* paper(ctx, f, W, H) {
+function* paper(ctx, f, W, H2) {
   const sheets = outlines(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, SHEETS);
   ctx.fillStyle = white2(0.42);
   for (const loops of sheets) {
     ctx.beginPath();
-    for (const pts of loops) curve(ctx, pts, W / f.w, H / f.h);
+    for (const pts of loops) curve(ctx, pts, W / f.w, H2 / f.h);
     ctx.fill();
     yield;
   }
 }
-function* lines(ctx, f, W, H, S) {
+function* lines(ctx, f, W, H2, S) {
   const c = S / 130;
-  const at3 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H);
+  const at3 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H2);
   const N = Math.max(24, Math.round(W / (c * 0.9))), STOPS = 48;
-  for (let row = -3; row * c < H + c; row++) {
+  for (let row = -3; row * c < H2 + c; row++) {
     const y = row * c;
     const top = [], bottom = [];
     const g = ctx.createLinearGradient(0, 0, W, 0);
@@ -1300,10 +1300,10 @@ function* lines(ctx, f, W, H, S) {
     if (row % 6 === 0) yield;
   }
 }
-function* halftone(ctx, f, W, H, S) {
+function* halftone(ctx, f, W, H2, S) {
   const c = S / 135, cs = Math.cos(0.35), sn = Math.sin(0.35);
-  const at3 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H);
-  const reach = Math.ceil(Math.hypot(W, H) / c / 2) + 1;
+  const at3 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 400))), f.w, f.h, W, H2);
+  const reach = Math.ceil(Math.hypot(W, H2) / c / 2) + 1;
   ctx.fillStyle = white2(1);
   ctx.beginPath();
   for (let j = -reach; j <= reach; j++) {
@@ -1313,8 +1313,8 @@ function* halftone(ctx, f, W, H, S) {
       ctx.beginPath();
     }
     for (let i = -reach; i <= reach; i++) {
-      const x = W / 2 + (i * cs - j * sn) * c, y = H / 2 + (i * sn + j * cs) * c;
-      if (x < -c || x > W + c || y < -c || y > H + c) continue;
+      const x = W / 2 + (i * cs - j * sn) * c, y = H2 / 2 + (i * sn + j * cs) * c;
+      if (x < -c || x > W + c || y < -c || y > H2 + c) continue;
       const r = Math.sqrt(at3(x, y)) * 0.62 * c;
       if (r < c * 0.1) continue;
       ctx.moveTo(x + r, y);
@@ -1323,14 +1323,14 @@ function* halftone(ctx, f, W, H, S) {
   }
   ctx.fill();
 }
-function* hexagons(ctx, f, W, H, S) {
+function* hexagons(ctx, f, W, H2, S) {
   const s = S / 56, dx = s * Math.sqrt(3), dy = s * 1.5;
-  const at3 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 170))), f.w, f.h, W, H);
-  const rows = Math.ceil(H / dy / 2) + 1, cols = Math.ceil(W / dx / 2) + 1;
+  const at3 = sampler(blurField(f.a, f.w, f.h, Math.max(1, Math.round(f.short / 170))), f.w, f.h, W, H2);
+  const rows = Math.ceil(H2 / dy / 2) + 1, cols = Math.ceil(W / dx / 2) + 1;
   for (let j = -rows; j <= rows; j++) {
     if (j > -rows && (j + rows) % 4 === 0) yield;
     for (let i = -cols; i <= cols; i++) {
-      const x = W / 2 + (i + (j & 1) / 2) * dx, y = H / 2 + j * dy;
+      const x = W / 2 + (i + (j & 1) / 2) * dx, y = H2 / 2 + j * dy;
       const v = at3(x, y);
       if (v < 0.04) continue;
       ctx.beginPath();
@@ -1343,15 +1343,15 @@ function* hexagons(ctx, f, W, H, S) {
 }
 var STYLES2 = { contours, lines, halftone, hexagons, paper };
 var isDrawnStyle = (style) => style in STYLES2;
-function styleSteps(ctx, style, field, mask, W, H) {
+function styleSteps(ctx, style, field, mask, W, H2) {
   const { rgba, w, h } = field;
   const a = new Float32Array(w * h);
   for (let k = 0; k < a.length; k++) a[k] = rgba[k * 4 + 3] / 255;
-  return STYLES2[style](ctx, { a, w, h, short: Math.min(w, h) }, W, H, Math.min(W, H), mask);
+  return STYLES2[style](ctx, { a, w, h, short: Math.min(w, h) }, W, H2, Math.min(W, H2), mask);
 }
-function drawNebulaStyle(ctx, style, field, mask, W, H) {
+function drawNebulaStyle(ctx, style, field, mask, W, H2) {
   ctx.save();
-  for (const _ of styleSteps(ctx, style, field, mask, W, H)) ;
+  for (const _ of styleSteps(ctx, style, field, mask, W, H2)) ;
   ctx.restore();
 }
 
@@ -1487,6 +1487,16 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   // stored Flower design keeps its figure; new studio work gets it on
   // (STUDIO_DEFAULT_GEOMETRY_BLOOM). Means nothing to the other styles.
   bloom: false,
+  // Flower: 'clear' is the same circles with one panel in every spot (Canvas/flowerFigure.js, 2026-12-29);
+  // 'layered' is what every Flower saved before then has, bloom or not. Part of a design's identity. All new
+  // work is 'clear' (forNewWork). Means nothing to the other styles.
+  petals: "layered",
+  // Mosaic: 'balanced' is the best balanced of several of its layouts (buildBalancedMosaic, 2026-12-29); 'original' is what every Mosaic saved before then has.
+  // Works as `petals` does, and means nothing to the other styles.
+  mosaic: "original",
+  // How Mosaic, Flower and Golden lie on the piece: 'dealt' is solid or subtle, by the seed (generateArtwork,
+  // 2026-12-29); 'any' is one of all eight blend modes, as everything saved before then has. Works as `petals`.
+  lay: "any",
   // Lattice: what Symmetry builds toward (Canvas/latticeModes.js, 2026-12-27) -- 'crystal', 'sails',
   // 'kaleidoscope', or 'original', the web of panels every Lattice saved before then has. Part of a
   // design's identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
@@ -1562,6 +1572,9 @@ var STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP = true;
 var STUDIO_DEFAULT_GEOMETRY_MODEL = "lattice";
 var STUDIO_DEFAULT_GEOMETRY_OUTER_RING = true;
 var STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
+var STUDIO_DEFAULT_PETALS = "clear";
+var STUDIO_DEFAULT_MOSAIC = "balanced";
+var STUDIO_DEFAULT_LAY = "dealt";
 var STUDIO_DEFAULT_GEOMETRY_STYLE = "random";
 var STUDIO_DEFAULT_GEOMETRY_FINISH = "random";
 var STUDIO_DEFAULT_SYMMETRY_MODE = "random";
@@ -1579,6 +1592,9 @@ var STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   starsOnTop: STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP,
   outerRing: STUDIO_DEFAULT_GEOMETRY_OUTER_RING,
   bloom: STUDIO_DEFAULT_GEOMETRY_BLOOM,
+  petals: STUDIO_DEFAULT_PETALS,
+  mosaic: STUDIO_DEFAULT_MOSAIC,
+  lay: STUDIO_DEFAULT_LAY,
   symmetryMode: STUDIO_DEFAULT_SYMMETRY_MODE,
   coherence: STUDIO_DEFAULT_SYMMETRY
 };
@@ -1873,7 +1889,7 @@ function cutPanels(firsts, turns = 0) {
   });
   const names = Math.max(1, 2 * turns);
   const total = names * points.length + 1;
-  const nameOf = (v, mirrored, t) => {
+  const nameOf2 = (v, mirrored, t) => {
     if (where[v] === MIDDLE) return 0;
     if (!turns) return v + 1;
     if (mirrored && where[v] === FIRST) mirrored = false;
@@ -1883,7 +1899,7 @@ function cutPanels(firsts, turns = 0) {
     }
     return 1 + v * names + 2 * ((t % turns + turns) % turns) + (mirrored ? 1 : 0);
   };
-  const place = (v, mirrored, t) => {
+  const place2 = (v, mirrored, t) => {
     const [x, y] = points[v];
     return turns ? copyOf(x, y, mirrored, t, turns) : [x, y];
   };
@@ -1915,7 +1931,7 @@ function cutPanels(firsts, turns = 0) {
       for (let e = 0; e < loop.length; e++) {
         let a = loop[e], b = loop[(e + 1) % loop.length];
         if (mirrored) [a, b] = [b, a];
-        const A = nameOf(a, mirrored, t), B = nameOf(b, mirrored, t);
+        const A = nameOf2(a, mirrored, t), B = nameOf2(b, mirrored, t);
         const back = edges.get(B * total + A);
         if (back) {
           if (!--back.times) edges.delete(B * total + A);
@@ -1939,7 +1955,7 @@ function cutPanels(firsts, turns = 0) {
       for (const list of from.values())
         while (list.length) {
           const loop = [];
-          for (let e = list.pop(); e; e = from.get(e.B)?.pop()) loop.push(place(e.v, e.mirrored, e.t));
+          for (let e = list.pop(); e; e = from.get(e.B)?.pop()) loop.push(place2(e.v, e.mirrored, e.t));
           const corners = cornersOf(loop);
           if (corners.length > 2) loops.push(corners);
         }
@@ -2180,6 +2196,130 @@ function kaleidoscope({ sides, rings: rings2, reach, r }) {
 var MODES = { crystal, sails, kaleidoscope };
 var latticeFigure = (mode, figure) => MODES[mode](figure);
 
+// ../src/components/Canvas/flowerFigure.js
+var SIX = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+var H = Math.sqrt(3) / 2;
+var step = ([a, b], i) => {
+  const [da, db] = SIX[(i + 6) % 6];
+  return [a + da, b + db];
+};
+var nameOf = (...points) => points.map(String).sort().join("|");
+var turnOnce = ([a, b]) => [-b, a + b];
+var turnTwice = (p) => turnOnce(turnOnce(p));
+function flowerPanels(centres, r) {
+  const triangles = /* @__PURE__ */ new Map();
+  const edges = /* @__PURE__ */ new Map();
+  for (const o of centres) {
+    for (let i = 0; i < 6; i++) {
+      const [p, q] = [step(o, i), step(o, i + 1)];
+      triangles.set(nameOf(o, p, q), [o, p, q]);
+      edges.set(nameOf(o, p), [o, p]);
+      edges.set(nameOf(p, q), [p, q]);
+    }
+  }
+  const chosen = new Set(centres.map(String));
+  const turned = centres.every((c) => chosen.has(String(turnOnce(c))));
+  const turns = (t) => turned ? [t, t.map(turnTwice), t.map((p) => turnTwice(turnTwice(p)))] : [t];
+  const orbit2 = (t) => turns(t).map((c) => nameOf(...c)).sort()[0];
+  const pointsUp = (t) => {
+    const low = Math.min(...t.map((p) => p[0]));
+    return t.filter((p) => p[0] === low).length === 2;
+  };
+  const across = (t) => [0, 1, 2].map((i) => {
+    const [x, y, z] = [t[i], t[(i + 1) % 3], t[(i + 2) % 3]];
+    return { x, y, other: [
+      x,
+      y,
+      /** @type {Point} */
+      [x[0] + y[0] - z[0], x[1] + y[1] - z[1]]
+    ] };
+  }).filter((s) => triangles.has(nameOf(...s.other)));
+  const mixed = (list) => {
+    const out = list.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+  const mates = /* @__PURE__ */ new Map();
+  const pair = (t, seen) => {
+    for (const { x, y, other } of mixed(across(t))) {
+      const key = orbit2(other);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const had = mates.get(key);
+      if (had && !pair(had.t, seen)) continue;
+      mates.set(key, { t, x, y, other });
+      return true;
+    }
+    return false;
+  };
+  const firsts = /* @__PURE__ */ new Map();
+  for (const t of triangles.values()) if (pointsUp(t) && !firsts.has(orbit2(t))) firsts.set(orbit2(t), t);
+  for (const t of mixed([...firsts.values()])) pair(t, /* @__PURE__ */ new Set());
+  const owner = /* @__PURE__ */ new Map();
+  const under = [];
+  const over = [];
+  const petal = (x, y, family) => {
+    const i = SIX.findIndex(([a, b]) => a === y[0] - x[0] && b === y[1] - x[1]);
+    return { a: x, b: y, tips: [step(x, i + 1), step(x, i - 1)], family };
+  };
+  for (const { t, x, y, other } of mates.values()) {
+    const [xs, ys, others] = [turns([x]), turns([y]), turns(other)];
+    turns(t).forEach((c, i) => {
+      const p = petal(xs[i][0], ys[i][0], orbit2(t));
+      over.push(p);
+      owner.set(nameOf(...c), p);
+      owner.set(nameOf(...others[i]), p);
+    });
+  }
+  for (const [key, t] of triangles) {
+    if (owner.has(key)) continue;
+    const { x, y } = across(t)[0];
+    const p = petal(x, y, orbit2(t));
+    owner.set(key, p);
+    under.push(p);
+  }
+  const petals = [...under, ...over];
+  const place2 = new Map(petals.map((p, i) => [p, i]));
+  const slims = [...edges.values()].map(([a, b]) => {
+    const { tips } = petal(a, b, "");
+    const of = [...new Set(tips.map((c) => owner.get(nameOf(a, b, c))).filter(Boolean))].map((p) => place2.get(p));
+    return { a, b, tips, of };
+  });
+  return { petals, slims };
+}
+var SEEN = 0.62;
+var SPOTS = [];
+for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (Math.hypot(x, y) <= 6.2) SPOTS.push([x / 10, y / 10]);
+function lopsided(circles, target) {
+  const near = circles.filter((c) => Math.hypot(c.x, c.y) < SEEN + c.k);
+  const sides = [0, 0, 0, 0];
+  const all = [0, 0, 0, 0];
+  let [covered, mx, my, middle, middles] = [0, 0, 0, 0, 0];
+  for (const [x, y] of SPOTS) {
+    const on = near.some((c) => (c.x - x) ** 2 + (c.y - y) ** 2 < c.k * c.k) ? 1 : 0;
+    const side = (x < 0 ? 0 : 1) + (y < 0 ? 0 : 2);
+    all[side]++;
+    sides[side] += on;
+    covered += on;
+    mx += on * x;
+    my += on * y;
+    if (Math.hypot(x, y) < 0.27) {
+      middles++;
+      middle += on;
+    }
+  }
+  if (!covered) return 9;
+  const thin = Math.min(...sides.map((n, i) => n / all[i]));
+  return Math.abs(covered / SPOTS.length - target) + 2.5 * Math.hypot(mx, my) / covered / SEEN + 2 * Math.max(0, 0.25 - thin) + Math.max(0, 0.45 - middle / middles);
+}
+var place = ([a, b], k, turned) => {
+  const [x, y] = [(a + b / 2) * k, b * H * k];
+  return turned ? [-y, x] : [x, y];
+};
+
 // ../src/components/Canvas/GenerateGeometricShape.js
 var SPREAD_MAX_GAIN = 3;
 function cellKey(v) {
@@ -2221,6 +2361,11 @@ var OUTER_CAP = 0.45;
 var OUTER_OUT = 1.3;
 var OUTER_CLUSTER = 3;
 var BLOOM_COLOUR_DRIFT = 90;
+var CLEAR_DRIFT = 30;
+var LAYOUT_TRIES = 16;
+var TRACED = 0.6;
+var TRACE_FADE = [0.9, 0.72, 0.54, 0.38, 0.24];
+var TRACED_FAR = 0.5;
 var GenerateGeometricShape = class {
   constructor(width, height, shapeNum, colors = [], rng = Math.random, settings = null, geometryLayout = null, sizeFrame = null, geometryScale = 1, latticeRng = null) {
     const geometry = getGeometrySettings(settings);
@@ -2361,9 +2506,10 @@ var GenerateGeometricShape = class {
     if (g.style === "mosaic" || g.style === "flower" || g.style === "golden") {
       this.rng = side;
       const short = half * 2 * geometryScale;
-      if (g.style === "mosaic") config.shapes = this.buildMosaic(width, height, scale, short, g);
+      if (g.style === "mosaic")
+        config.shapes = g.mosaic === "balanced" ? this.buildBalancedMosaic(scale, short, g) : this.buildMosaic(width, height, scale, short, g);
       else if (g.style === "flower")
-        config.shapes = g.bloom ? this.buildBloom(width, height, scale, short, g) : this.buildFlower(width, height, scale, short, g);
+        config.shapes = g.petals !== "layered" ? this.buildClear(scale, short, g) : g.bloom ? this.buildBloom(width, height, scale, short, g) : this.buildFlower(width, height, scale, short, g);
       else config.shapes = this.buildGolden(width, height, scale, short, g);
       return config;
     }
@@ -2499,6 +2645,77 @@ var GenerateGeometricShape = class {
     }
     return outer.concat(shapes);
   }
+  // MOSAIC, BALANCED (2026-12-29, after Flower): the same grid and clusters, the best balanced of LAYOUT_TRIES
+  // layouts (flowerFigure.js, lopsided). Gated on `settings.geometry.mosaic`, which no design saved before
+  // then carries. Only the layout kept is coloured. Scale, Shapes and Symmetry mean what they do in buildMosaic.
+  buildBalancedMosaic(scale, short, g) {
+    const seed = String(this.rng());
+    const coarse = 0.08 * Math.pow(6, scale);
+    const grids = [coarse, Math.max(coarse / 3, 0.04)].map((k) => ({ k, cells: this.isoCells(STYLE_DOMAIN / k + 1) }));
+    const layout = (n, symmetry, density) => {
+      this.rng = makeRng(`${seed}-tiles-${n}`);
+      const turned2 = this.rng() < 0.5;
+      const fills = [0.2 + this.rng() * 0.2, 0.1 + this.rng() * 0.1];
+      const layers2 = grids.map(({ k, cells }, i) => {
+        this.rng = makeRng(`${seed}-tiles-${n}-${i}`);
+        const fill = fills[i] * density;
+        const chosen = this.growClusters(
+          cells,
+          fill,
+          2 + Math.floor(this.rng() * 3),
+          symmetry,
+          0.35 / k,
+          STYLE_CORE / k,
+          STYLE_RING / k
+        );
+        return { k, cells, fill, chosen };
+      });
+      return { turned: turned2, layers: layers2 };
+    };
+    const target = 0.32 + makeRng(`${seed}-cover`)() * 0.3;
+    let best = 0;
+    let least = Infinity;
+    for (let n = 0; n < LAYOUT_TRIES; n++) {
+      const { turned: turned2, layers: layers2 } = layout(n, 0, 1);
+      const spots = layers2.flatMap(
+        ({ k, chosen }) => chosen.map(({ v }) => {
+          const p = this.isoPoints(v, k, turned2);
+          return { x: (p[0][0] + p[1][0] + p[2][0]) / 3, y: (p[0][1] + p[1][1] + p[2][1]) / 3, k: 0.371 * k };
+        })
+      );
+      const score = lopsided(spots, target);
+      if (score < least) [best, least] = [n, score];
+    }
+    const { turned, layers } = layout(best, g.coherence, g.density);
+    const color = (cells, k) => cells.map(({ v }) => this.buildShape(this.isoPoints(v, k * short, turned)));
+    const shapes = layers.flatMap(({ k, chosen }, i) => {
+      this.rng = makeRng(`${seed}-colors-${i}`);
+      return color(chosen, k);
+    });
+    if (!g.outerRing || g.coherence <= OUTER_FROM) return shapes;
+    const t = (g.coherence - OUTER_FROM) / (1 - OUTER_FROM);
+    const reach = Math.max(
+      ...layers.map(({ k, chosen }) => {
+        const ds = chosen.map((c) => c.d).sort((a, b) => a - b);
+        return (ds.length ? ds[Math.min(ds.length - 1, Math.floor(ds.length * OUTER_BODY))] : 0) * k;
+      })
+    );
+    const from = Math.min(reach, OUTER_CAP);
+    const outer = layers.flatMap(({ k, cells, fill, chosen }, i) => {
+      this.rng = makeRng(`${seed}-ring-${i}`);
+      const ring = this.growRing(
+        cells,
+        fill * t,
+        from / k,
+        Math.max(from + 0.3, OUTER_OUT) / k,
+        new Set(chosen.map((c) => cellKey(c.v))),
+        (key) => cellNeighbours(cells.get(key).v),
+        (key) => cellKey(key.split("|").map((p) => p.split(",").map(Number)).map(([a, b]) => [-b, a + b]))
+      );
+      return color(ring, k);
+    });
+    return outer.concat(shapes);
+  }
   // OUTER RING (Mosaic and Flower): six-fold clusters seeded in the annulus [from, to] (lattice
   // units) until `fill` of its nodes are taken -- the figure's rings, carried out past the edges
   // of the frame. `cells` maps key -> { d }; `neighbours(key)` and `turn(key)` (a sixth of a
@@ -2567,7 +2784,7 @@ var GenerateGeometricShape = class {
       { R: big / 3, fill: (0.08 + r() * 0.08) * g.density }
     ];
     const shapes = [];
-    const SIX = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+    const SIX2 = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
     for (const layer of layers) {
       const { R, fill } = layer;
       const at3 = (a, b) => {
@@ -2592,7 +2809,7 @@ var GenerateGeometricShape = class {
         near: short * 0.3 / R,
         core: short * STYLE_CORE / R,
         ring: short * STYLE_RING / R,
-        neighbours: ({ a, b }) => SIX.map(([da, db]) => `${a + da},${b + db}`),
+        neighbours: ({ a, b }) => SIX2.map(([da, db]) => `${a + da},${b + db}`),
         turn: (key) => {
           const [a, b] = key.split(",").map(Number);
           return `${-b},${a + b}`;
@@ -2604,7 +2821,7 @@ var GenerateGeometricShape = class {
       const petals = (list, out) => {
         for (const { a, b } of list) {
           const A = at3(a, b);
-          for (const [da, db] of SIX) {
+          for (const [da, db] of SIX2) {
             const pair = [`${a},${b}`, `${a + da},${b + db}`].sort().join("|");
             if (done.has(pair)) continue;
             done.add(pair);
@@ -2641,7 +2858,7 @@ var GenerateGeometricShape = class {
         layer.taken,
         (key) => {
           const [a, b] = key.split(",").map(Number);
-          return SIX.map(([da, db]) => `${a + da},${b + db}`);
+          return SIX2.map(([da, db]) => `${a + da},${b + db}`);
         },
         (key) => {
           const [a, b] = key.split(",").map(Number);
@@ -2690,7 +2907,7 @@ var GenerateGeometricShape = class {
     const original = keep > 0 ? this.buildFlower(width, height, scale, short, { ...g, density: g.density * keep }) : [];
     if (g.coherence <= 0) return original;
     const turned = r() < 0.5;
-    const H = Math.sqrt(3) / 2;
+    const H2 = Math.sqrt(3) / 2;
     const radius = 0.08 + 0.25 * scale;
     const layers = [
       { k: radius, fill: (0.3 + r() * 0.2) * g.density, ring: true },
@@ -2715,9 +2932,9 @@ var GenerateGeometricShape = class {
       if (mirrored) group.push(mul(rot, mirror2));
     }
     const apply = (M, [x, y]) => [M[0] * x + M[1] * y, M[2] * x + M[3] * y];
-    const cart = (a, b) => [a + b / 2, b * H];
+    const cart = (a, b) => [a + b / 2, b * H2];
     const axial = ([x, y]) => {
-      const b = Math.round(y / H);
+      const b = Math.round(y / H2);
       return [Math.round(x - b / 2), b];
     };
     const DIRS = [
@@ -2735,7 +2952,7 @@ var GenerateGeometricShape = class {
     for (const layer of layers) {
       const R = short * layer.k;
       const domain = (layer.ring ? STYLE_DOMAIN : STYLE_RING) / layer.k + 1;
-      const n = Math.ceil(domain / H) + Math.ceil(domain) + 2;
+      const n = Math.ceil(domain / H2) + Math.ceil(domain) + 2;
       const edges = /* @__PURE__ */ new Map();
       for (let b = -n; b <= n; b++) {
         for (let a = -n; a <= n; a++) {
@@ -2838,8 +3055,8 @@ var GenerateGeometricShape = class {
           const M0 = [(P2[0] + Q[0]) / 2, (P2[1] + Q[1]) / 2];
           const px = -(Q[1] - P2[1]);
           const py = Q[0] - P2[0];
-          let T1 = [M0[0] + px * H, M0[1] + py * H];
-          let T2 = [M0[0] - px * H, M0[1] - py * H];
+          let T1 = [M0[0] + px * H2, M0[1] + py * H2];
+          let T2 = [M0[0] - px * H2, M0[1] - py * H2];
           if (Math.hypot(...T1) > Math.hypot(...T2)) [T1, T2] = [T2, T1];
           const { colors } = this.buildShape([
             [0, 0],
@@ -2879,6 +3096,173 @@ var GenerateGeometricShape = class {
       draw(orbits, layer.ring ? body : heart);
     }
     return original.concat(behind, body, heart);
+  }
+  // FLOWER, CLEAR (2026-12-29, Aaron: the circles were right, "i just really hated how washed out it all looked
+  // with too much overlapping pieces"). The original's circles, grown by its own rules, but with one panel in
+  // every spot (flowerFigure.js), and the best balanced of LAYOUT_TRIES layouts. Gated on
+  // `settings.geometry.petals`, which no design saved before then carries. Every panel is `single`: it takes
+  // the place of what it lies on. Scale, Shapes and Symmetry mean what they do in buildFlower.
+  buildClear(scale, short, g) {
+    const seed = String(this.rng());
+    const radius = 0.08 + 0.25 * scale;
+    const lattices = [radius, radius / 3].map((k) => {
+      const reach = STYLE_DOMAIN / k + 1;
+      const n = Math.ceil(reach / 0.866) + Math.ceil(reach) + 2;
+      const centres = /* @__PURE__ */ new Map();
+      for (let b = -n; b <= n; b++) {
+        for (let a = -n; a <= n; a++) {
+          const d = Math.hypot(...place([a, b], 1, false));
+          if (d <= reach) centres.set(`${a},${b}`, { a, b, d });
+        }
+      }
+      return { k, centres };
+    });
+    const pointOf = (key) => key.split(",").map(Number);
+    const turn = (key) => String(turnOnce(pointOf(key)));
+    const layout = (n, symmetry, density) => {
+      this.rng = makeRng(`${seed}-circles-${n}`);
+      const turned2 = this.rng() < 0.5;
+      const fills = [0.22 + this.rng() * 0.12, 0.08 + this.rng() * 0.08];
+      const layers2 = lattices.map(({ k, centres }, i) => {
+        this.rng = makeRng(`${seed}-circles-${n}-${i}`);
+        const chosen = this.growGraph(centres, {
+          fill: fills[i] * density,
+          seeds: 2 + Math.floor(this.rng() * 3),
+          symmetry,
+          near: 0.3 / k,
+          core: STYLE_CORE / k,
+          ring: STYLE_RING / k,
+          neighbours: ({ a, b }) => SIX.map(([da, db]) => `${a + da},${b + db}`),
+          turn,
+          turns: 6
+        });
+        return { k, centres, fill: fills[i] * density, chosen };
+      });
+      return { turned: turned2, layers: layers2 };
+    };
+    const target = 0.45 + makeRng(`${seed}-cover`)() * 0.35;
+    let best = 0;
+    let least = Infinity;
+    for (let n = 0; n < LAYOUT_TRIES; n++) {
+      const { turned: turned2, layers: layers2 } = layout(n, 0, 1);
+      const circles = layers2.flatMap(
+        ({ k, chosen }) => chosen.map(({ a, b }) => {
+          const [x, y] = place([a, b], k, turned2);
+          return { x, y, k };
+        })
+      );
+      const score = lopsided(circles, target);
+      if (score < least) [best, least] = [n, score];
+    }
+    const { turned, layers } = layout(best, g.coherence, g.density);
+    if (g.outerRing && g.coherence > OUTER_FROM) {
+      const t = (g.coherence - OUTER_FROM) / (1 - OUTER_FROM);
+      const reach = Math.max(
+        ...layers.map(({ k, chosen }) => {
+          const ds = chosen.map((c) => c.d).sort((x, y) => x - y);
+          return ds[Math.min(ds.length - 1, Math.floor(ds.length * OUTER_BODY))] * k;
+        })
+      );
+      const from = Math.min(reach, OUTER_CAP);
+      layers.forEach((layer, i) => {
+        this.rng = makeRng(`${seed}-ring-${i}`);
+        const taken = new Set(layer.chosen.map((c) => `${c.a},${c.b}`));
+        const neighbours = (key) => SIX.map((_, d) => String(step(pointOf(key), d)));
+        layer.chosen = layer.chosen.concat(
+          this.growRing(layer.centres, layer.fill * t, from / layer.k, Math.max(from + 0.3, OUTER_OUT) / layer.k, taken, neighbours, turn)
+        );
+      });
+    }
+    const light = (c) => tinycolor2(c).getLuminance();
+    const lightest = (colors) => colors.reduce((c, d) => light(d) > light(c) ? d : c);
+    const darkest = (colors) => colors.reduce((c, d) => light(d) < light(c) ? d : c);
+    const shapes = [];
+    layers.forEach(({ k, chosen }, i) => {
+      const R = k * short;
+      const at3 = (p) => place(p, R, turned);
+      const lens2 = (A, B, P2, Q, colors, points) => shapes.push({
+        colors,
+        points: points ?? [P2, [(P2[0] + Q[0]) / 2, (P2[1] + Q[1]) / 2], Q],
+        path: [["M", P2[0], P2[1]], shortArc(A, R, P2, Q), shortArc(B, R, Q, P2)],
+        curve: { discs: [[A, R], [B, R]] },
+        single: true
+      });
+      const { petals, slims } = flowerPanels(chosen.map(({ a, b }) => [a, b]), makeRng(`${seed}-pairs-${i}`));
+      this.rng = makeRng(`${seed}-colors-${i}`);
+      const families = {};
+      const drawn = petals.map(({ a, b, tips, family }) => {
+        let colors = families[family];
+        if (colors) {
+          const hue = makeRng(`${seed}-drift-${i}-${a}|${b}`);
+          colors = colors.map((c) => tinycolor2(c).spin((hue() * 2 - 1) * CLEAR_DRIFT).toHexString());
+        } else colors = families[family] = this.buildShape([null, null, null]).colors.slice(0, 3);
+        lens2(at3(a), at3(b), at3(tips[0]), at3(tips[1]), colors);
+        return { colors, points: shapes[shapes.length - 1].points };
+      });
+      for (const { a, b, tips, of } of slims) {
+        const [x, y] = of.map((n) => drawn[n]);
+        const colors = y ? [lightest(x.colors), tinycolor2.mix(lightest(x.colors), lightest(y.colors), 50).saturate(20).toHexString(), darkest(y.colors)] : x.colors.map((c) => (light(c) > 0.45 ? tinycolor2(c).darken(9) : tinycolor2(c).lighten(9)).toHexString());
+        lens2(at3(tips[0]), at3(tips[1]), at3(a), at3(b), colors, y ? void 0 : x.points);
+      }
+    });
+    return this.traceCircles(layers, turned, short, seed, g.density).concat(shapes);
+  }
+  // The pattern carried on past a clear Flower's filled circles, as the thin circles it is drawn from
+  // (2026-12-29). They only show in the open, since the filled ones are drawn over them.
+  traceCircles(layers, turned, short, seed, density) {
+    const r = makeRng(`${seed}-traced`);
+    if (r() >= TRACED) return [];
+    const { k, chosen } = layers[r() < 0.7 ? 0 : 1];
+    const filled = new Set(chosen.map((c) => `${c.a},${c.b}`));
+    const same = [...filled].every((key) => filled.has(String(turnOnce(key.split(",").map(Number)))));
+    const near = chosen.filter((c) => c.d * k < STYLE_CORE);
+    const far = r() < TRACED_FAR;
+    const reach = far ? TRACE_FADE.length : 3;
+    const want = Math.round((k > 0.12 ? 6 + r() * 7 : 10 + r() * 16) * (far ? 2.8 : 1) * density) * (same ? 2 : 1);
+    if (!near.length) return [];
+    const from = near.map(({ a, b }) => ({ p: [a, b], steps: 0 }));
+    const traced = /* @__PURE__ */ new Map();
+    for (let guard = 0; traced.size < want && guard < 1500; guard++) {
+      const { p, steps } = from[Math.floor(r() * from.length)];
+      let next = step(p, Math.floor(r() * 6));
+      if (steps === reach || filled.has(String(next)) || traced.has(String(next))) continue;
+      from.push({ p: next, steps: steps + 1 });
+      for (let t = 0; t < (same ? 6 : 1); t++) {
+        traced.set(String(next), { p: next, steps });
+        next = turnOnce(next);
+      }
+    }
+    this.rng = makeRng(`${seed}-traced-colors`);
+    const dealt = [0, 1, 2].flatMap(() => this.buildShape([null, null, null]).colors.slice(0, 3));
+    const pale = dealt.reduce((sum, c) => sum + tinycolor2(c).getLuminance(), 0) / dealt.length > 0.42;
+    const colors = dealt.slice(0, 3).map((c) => {
+      const { h, s } = tinycolor2(c).toHsl();
+      return tinycolor2({ h, s, l: pale ? 0.34 : 0.72 }).toHexString();
+    });
+    const R = k * short;
+    const half = short * (8e-4 + r() * 5e-4);
+    const [inner, outer] = [R - half, R + half];
+    const shapes = [];
+    for (const { p, steps } of traced.values()) {
+      const [x, y] = place(p, R, turned);
+      const on = (q, a) => [x + q * Math.cos(a), y + q * Math.sin(a)];
+      for (const [a0, a1, own2] of [[0, Math.PI, colors], [Math.PI, 2 * Math.PI, colors.slice().reverse()]]) {
+        shapes.push({
+          colors: own2,
+          points: [on(R, a0), [x, y], on(R, a1)],
+          path: [
+            ["M", ...on(outer, a0)],
+            ["A", x, y, outer, a0, a1, false],
+            ["L", ...on(inner, a1)],
+            ["A", x, y, inner, a1, a0, true]
+          ],
+          curve: { discs: [[[x, y], outer]], hole: [[x, y], inner], sector: [a0, a1] },
+          single: true,
+          alpha: TRACE_FADE[steps]
+        });
+      }
+    }
+    return shapes;
   }
   // GOLDEN STYLE (2026-11-20, Aaron; "Nautilus" in the mockups, renamed for the golden ratio).
   // A golden spiral: quarter-circle wedges, each smaller than the last by the golden ratio and
@@ -3007,8 +3391,8 @@ var GenerateGeometricShape = class {
   // the local x span is the canvas HEIGHT). Lattice point (a, b) sits at a*e1 + b*e2 with
   // e1 = (1, 0), e2 = (1/2, sqrt(3)/2); cell keys are those integer coordinates.
   isoCells(domain) {
-    const H = Math.sqrt(3) / 2;
-    const n = Math.ceil(domain / H) + Math.ceil(domain) + 2;
+    const H2 = Math.sqrt(3) / 2;
+    const n = Math.ceil(domain / H2) + Math.ceil(domain) + 2;
     const cells = /* @__PURE__ */ new Map();
     for (let b = -n; b <= n; b++) {
       for (let a = -n; a <= n; a++) {
@@ -3017,7 +3401,7 @@ var GenerateGeometricShape = class {
           let sx = 0, sy = 0;
           for (const [p, q] of v) {
             sx += p + q / 2;
-            sy += q * H;
+            sy += q * H2;
           }
           const d = Math.hypot(sx / 3, sy / 3);
           if (d > domain) continue;
@@ -3721,11 +4105,11 @@ function nebulaColour(config, linked) {
     const base = (bgHue + 180 + (palRng() - 0.5) * 100 + 360) % 360;
     colors = randomPalette(palRng, count, { minSpread: 120, maxSpread: 220, baseHue: base, centered: true });
   }
-  const W = config.width, H = config.height, r = Math.hypot(W, H) / 2;
+  const W = config.width, H2 = config.height, r = Math.hypot(W, H2) / 2;
   const dx = Math.cos(angle) * r, dy = Math.sin(angle) * r;
   return {
     mode: "own",
-    gradient: { width: W, height: H, colors: [...colors, colors[colors.length - 1]], gradientDirection: { x1: W / 2 - dx, y1: H / 2 - dy, x2: W / 2 + dx, y2: H / 2 + dy } }
+    gradient: { width: W, height: H2, colors: [...colors, colors[colors.length - 1]], gradientDirection: { x1: W / 2 - dx, y1: H2 / 2 - dy, x2: W / 2 + dx, y2: H2 / 2 + dy } }
   };
 }
 function generateNebula(config, { linked = false, amount: want = "auto", shape = "cloud", style = "photo", size = 1, edges = 0, seed = "" } = {}) {
@@ -3798,8 +4182,8 @@ var ALPHAQ = [
   1
 ];
 function hisCurveKnots(L) {
-  const step = Math.max(1, Math.floor(L.length / 2e4)), sample2 = [];
-  for (let k = 0; k < L.length; k += step) sample2.push(L[k]);
+  const step2 = Math.max(1, Math.floor(L.length / 2e4)), sample2 = [];
+  for (let k = 0; k < L.length; k += step2) sample2.push(L[k]);
   sample2.sort((a, b) => a - b);
   const q = (r) => sample2[Math.min(sample2.length - 1, Math.floor(r * (sample2.length - 1)))];
   return Array.from({ length: 33 }, (_, i) => q(i / 32));
@@ -3984,6 +4368,9 @@ var BLEND_MODES = [
   "soft-light",
   "source-over"
 ];
+var SOLID = 0.5;
+var SUBTLE_ON_DARK = ["screen", "lighten", "overlay"];
+var SUBTLE_ON_LIGHT = ["multiply", "overlay"];
 function randomBlendMode(rng) {
   return BLEND_MODES[Math.floor(rng() * BLEND_MODES.length)];
 }
@@ -4106,8 +4493,15 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
   if (hasGeometry) {
     const shapesFrom = (from, own2) => {
       config.thirdBlend = randomBlendMode(from);
+      const dealt = geometry.lay === "dealt" && geometry.model === "lattice" && geometry.style !== "lattice";
+      const deal = makeRng(`${own2}-lay`);
+      const solid = dealt && deal() < SOLID;
+      if (dealt) {
+        const subtle = backgroundLuminance > BRIGHT_BACKDROP ? SUBTLE_ON_LIGHT : SUBTLE_ON_DARK;
+        config.thirdBlend = solid ? "source-over" : subtle[Math.floor(deal() * subtle.length)];
+      }
       const shapeNum = 10 + Math.round(from() * 30);
-      return new GenerateGeometricShape(
+      const made = new GenerateGeometricShape(
         width,
         height,
         shapeNum,
@@ -4119,6 +4513,8 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
         geometryScale,
         makeRng(`${own2}-lattice`)
       );
+      if (solid && geometry.style === "mosaic") for (const shape of made.shapes) shape.single = true;
+      return made;
     };
     let geometryConfig = shapesFrom(rng, seed);
     if (geometry.shapeSeed)
@@ -4497,7 +4893,8 @@ function buildShape(shapeConfig) {
     fill.graphics.lineTo(shapeConfig.points[0][0], shapeConfig.points[0][1]);
   }
   fill.graphics.endFill();
-  fill.compositeOperation = "hard-light";
+  fill.compositeOperation = shapeConfig.single ? "source-over" : "hard-light";
+  if (shapeConfig.alpha) fill.alpha = shapeConfig.alpha;
   return fill;
 }
 function addContainer(stage, shapes, { x, y, flip = false }) {

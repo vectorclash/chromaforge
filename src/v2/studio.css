@@ -848,15 +848,16 @@
 .over:not([data-tucked]) .away {
   translate: 0 calc(100% + 30px);
 }
-.v2 .away .pause {
-  flex: none;
+.v2 .over .pause {
+  position: absolute;
+  z-index: 5;
+  top: var(--s2);
+  left: var(--s2);
   height: var(--hit);
-  margin-left: auto;
   padding: 0 var(--s4);
   background: var(--black);
   color: var(--white);
   font: var(--t-label);
-  pointer-events: auto;
 }
 /* its button says so here, and the panel lies over the corner this is in */
 .over:not([data-sheet]) .flight-note:not(.flight-broken) {
@@ -919,6 +920,10 @@
   .away {
     right: var(--s4);
     bottom: var(--s4);
+    left: var(--s4);
+  }
+  .v2 .over .pause {
+    top: var(--s4);
     left: var(--s4);
   }
 }

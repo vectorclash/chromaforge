@@ -149,6 +149,16 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   // stored Flower design keeps its figure; new studio work gets it on
   // (STUDIO_DEFAULT_GEOMETRY_BLOOM). Means nothing to the other styles.
   bloom: false,
+  // Flower: 'clear' is the same circles with one panel in every spot (Canvas/flowerFigure.js, 2026-12-29);
+  // 'layered' is what every Flower saved before then has, bloom or not. Part of a design's identity. All new
+  // work is 'clear' (forNewWork). Means nothing to the other styles.
+  petals: 'layered',
+  // Mosaic: 'balanced' is the best balanced of several of its layouts (buildBalancedMosaic, 2026-12-29); 'original' is what every Mosaic saved before then has.
+  // Works as `petals` does, and means nothing to the other styles.
+  mosaic: 'original',
+  // How Mosaic, Flower and Golden lie on the piece: 'dealt' is solid or subtle, by the seed (generateArtwork,
+  // 2026-12-29); 'any' is one of all eight blend modes, as everything saved before then has. Works as `petals`.
+  lay: 'any',
   // Lattice: what Symmetry builds toward (Canvas/latticeModes.js, 2026-12-27) -- 'crystal', 'sails',
   // 'kaleidoscope', or 'original', the web of panels every Lattice saved before then has. Part of a
   // design's identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
@@ -304,6 +314,10 @@ export const STUDIO_DEFAULT_GEOMETRY_OUTER_RING = true;
 // New Flower work is a bloom; stored Flower designs, which never state it, keep the original.
 // Test it for `undefined`, never for falsiness (as outerRing).
 export const STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
+// There is no control for it: new Flowers are clear, whatever piece the settings came from (forNewWork).
+export const STUDIO_DEFAULT_PETALS = 'clear';
+export const STUDIO_DEFAULT_MOSAIC = 'balanced'; // the same
+export const STUDIO_DEFAULT_LAY = 'dealt'; // the same
 
 // New work picks its Style and its Finish per design (2026-12-08, Aaron: "a lot of people are
 // probably never going to touch the studio, and it would be nice for people to get those options").
@@ -330,6 +344,9 @@ export const STUDIO_DEFAULT_GEOMETRY_SETTINGS = {
   starsOnTop: STUDIO_DEFAULT_GEOMETRY_STARS_ON_TOP,
   outerRing: STUDIO_DEFAULT_GEOMETRY_OUTER_RING,
   bloom: STUDIO_DEFAULT_GEOMETRY_BLOOM,
+  petals: STUDIO_DEFAULT_PETALS,
+  mosaic: STUDIO_DEFAULT_MOSAIC,
+  lay: STUDIO_DEFAULT_LAY,
   symmetryMode: STUDIO_DEFAULT_SYMMETRY_MODE,
   coherence: STUDIO_DEFAULT_SYMMETRY
 };
@@ -502,6 +519,9 @@ export function getStudioGeometrySettings(settings) {
   const finish = settings?.geometry?.finish;
   if (finish === undefined || finish === 'legacy') resolved.finish = STUDIO_DEFAULT_GEOMETRY_FINISH;
   resolved.starColors = true;
+  resolved.petals = STUDIO_DEFAULT_PETALS;
+  resolved.mosaic = STUDIO_DEFAULT_MOSAIC;
+  resolved.lay = STUDIO_DEFAULT_LAY;
   return resolved;
 }
 
@@ -617,6 +637,9 @@ export const LAYER_SEEDS = ['shapeSeed', 'starSeed', 'nebulaSeed'];
 export function forNewWork(geometry) {
   const out = { ...geometry };
   for (const key of LAYER_SEEDS) out[key] = '';
+  out.petals = STUDIO_DEFAULT_PETALS;
+  out.mosaic = STUDIO_DEFAULT_MOSAIC;
+  out.lay = STUDIO_DEFAULT_LAY;
   return out;
 }
 

@@ -8034,3 +8034,24 @@ lets go of its renderer, then waits for the scene's `ready` before disposing it;
 waiting on a fence that a lost context never signals, asking hundreds of times a second (Chromium too). It stops on a lost context
 now. The check leaves at a different moment each visit and counts timers afterwards: it fails on the old build every time.
 Not the cause: three's `compileAsync`, whose 10ms checks end by themselves.
+
+**Flower, Mosaic and Golden (2026-12-29).** Aaron on Flower: "isn't producing compositions that i'd want to wear... the overlapping
+looks weird and ruins the colors". Its circles stacked about 3.5 see-through panels deep, landed anywhere, and the whole layer was
+then laid on the background in one of eight blends, several of which nearly hid it.
+- **Flower is clear** (`geometry.petals: 'clear'`, `buildClear`, geometry in `flowerFigure.js`): the original's circles by the
+  original's rules, every circle whole, one panel in every spot. Small circles cover big ones instead of blending.
+- **Balance:** 16 layouts a seed, the least `lopsided` kept (weight near the middle, no empty side, something in the middle).
+  Mosaic has the same (`geometry.mosaic: 'balanced'`); only the winning layout is colored, or it takes 55 ms instead of 11.
+- **Traced circles** (Flower only): the pattern carried on as thin circles behind the filled ones, on 60% of pieces, half of those a
+  full web. 1 to 1.5 mm wide on a tee. They are the figure's own construction; Mosaic has no such thing, so it gets none.
+- **How the layer is laid** (`geometry.lay: 'dealt'`, all three): half solid, half a subtle blend (screen, lighten, overlay on dark;
+  multiply, overlay on light). Always solid was "too far"; hard-light is as bold as solid, soft-light vanishes. Lattice untouched.
+- The three keys are absent on saved pieces, which means the old look. Picking a style or rerolling shapes writes today's.
+- **Tried and dropped, do not re-propose.** Flower: slim petals only (Inlay, Bloom, Filled), petals cut to fit or tucked (broke the
+  figure), wide or sheer petals, petal fragments round one whole flower, solid discs, nested circles, broken rings. "Things looked
+  better made from circles." Golden: groups of spirals and other cuts; its shapes are "fine".
+- No version bump: no saved piece changes. The Fly service has to have it before the site.
+
+**The studio's Play/Pause has a corner of its own on phones (2026-12-29).** With the controls away, name, Pause and Generate shared a
+line: "just too packed". It is upper left on the artwork whether the panel is out or away, so it never moves. The Save, Download,
+Wear it row was looked at the same day and stays.

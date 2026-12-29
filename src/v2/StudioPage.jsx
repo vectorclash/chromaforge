@@ -48,6 +48,9 @@ import { EncoderUnsupportedError } from '../lib/videoEncode';
 import { colorsForNewWork } from '../render/autoPalette';
 import {
   STUDIO_DEFAULT_GEOMETRY_SETTINGS,
+  STUDIO_DEFAULT_PETALS,
+  STUDIO_DEFAULT_MOSAIC,
+  STUDIO_DEFAULT_LAY,
   forNewWork,
   getGeometrySettings,
   isSameDesign,
@@ -109,7 +112,19 @@ const LATTICE = [
 ];
 const KEYS = {
   color: ['finish'],
-  shapes: ['shapeSeed', ...LATTICE, 'chance', 'size', 'spread', 'model', 'outerRing', 'bloom'],
+  shapes: [
+    'shapeSeed',
+    ...LATTICE,
+    'chance',
+    'size',
+    'spread',
+    'model',
+    'outerRing',
+    'bloom',
+    'petals',
+    'mosaic',
+    'lay'
+  ],
   stars: [
     'starSeed',
     'starType',
@@ -280,7 +295,11 @@ function Studio({ first }) {
     ...geo,
     ...patch,
     // A design from before the lattice model becomes one with the first edit to it
-    ...(LATTICE.some(k => k in patch) ? { model: 'lattice' } : null)
+    ...(LATTICE.some(k => k in patch) ? { model: 'lattice' } : null),
+    // Shapes picked or rerolled now are today's, on an old piece too
+    ...('style' in patch || 'shapeSeed' in patch
+      ? { petals: STUDIO_DEFAULT_PETALS, mosaic: STUDIO_DEFAULT_MOSAIC, lay: STUDIO_DEFAULT_LAY }
+      : null)
   });
   const committed = useRef(true);
   const s = {
@@ -663,10 +682,11 @@ function Studio({ first }) {
       </div>
     </div>
   );
-  // Pressing the animation does it too, but on a phone that puts the controls away
+  // Pressing the animation does it too, but over the artwork that puts the controls away. There it has a corner of
+  // its own, the same one with the controls out or away
   const pause = (
     <Shutter>
-      {flying && (
+      {flying && !(over && up) && (
         <button type="button" className="pause shutter" onClick={() => setPaused(v => !v)}>
           <Set text={paused ? 'Play' : 'Pause'} />
         </button>
@@ -681,7 +701,7 @@ function Studio({ first }) {
       <button type="button" aria-pressed={flying} onClick={() => mode(true)}>
         Animation
       </button>
-      {pause}
+      {!over && pause}
     </div>
   );
   const tabs = (
@@ -844,12 +864,12 @@ function Studio({ first }) {
           data-sheet={!stage.full || undefined}
         >
           {plate}
+          {pause}
           <div className="away" inert={!tucked || !!up}>
             <span>
               <Emblem seed={f.seed} palette={f.palette} size={22} />
               <Set text={f.name} />
             </span>
-            {pause}
             {makes}
           </div>
           <div

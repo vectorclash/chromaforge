@@ -18,7 +18,7 @@ import { drawnShapes } from './foldShapes';
 //    is cut off"). Large and high-spread shapes run well past the canvas edge, and the canvas
 //    clips them; here they come out whole. The coordinates stay the artwork's own -- only the
 //    viewBox moves -- so the shapes are exactly where they would be in the piece;
-//  - every shape composites 'hard-light' onto the ones before it. `isolation: isolate` keeps
+//  - every shape composites 'hard-light' onto the ones before it, or replaces them (`single`). `isolation: isolate` keeps
 //    that blending inside the layer, which is what drawing it on its own transparent canvas
 //    does. The layer's blend with the rest of the artwork (config.thirdBlend) is deliberately
 //    NOT applied: this file is the layer alone, on a transparent background.
@@ -106,7 +106,7 @@ export function geometrySvg(config, options = {}) {
     const d = shape.path
       ? shapePathData(shape, num)
       : `M${num(p0[0])} ${num(p0[1])}L${num(p1[0])} ${num(p1[1])}L${num(p2[0])} ${num(p2[1])}Z`;
-    paths.push(`<path d="${d}" fill="url(#g${i})" style="mix-blend-mode:hard-light"/>`);
+    paths.push(`<path d="${d}" fill="url(#g${i})"${shape.alpha ? ` opacity="${shape.alpha}"` : ''}${shape.single ? '' : ' style="mix-blend-mode:hard-light"'}/>`);
   });
 
   const body = paths.join('\n');

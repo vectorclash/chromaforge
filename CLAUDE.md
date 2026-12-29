@@ -66,6 +66,9 @@ Vite + React, static, on Hostinger (LiteSpeed). Supabase (Postgres, Auth, Storag
   Kaleidoscope 20); pick a mode at 0 and it comes with 70-100. Shuffle deals them too. An absent key is Original, which saved pieces
   have and new ones never get unasked. Crystal and Kaleidoscope panels have heights and pass through each other: `foldShapes.js`
   cuts them for the picture and the SVG, the flight sorts them per pixel (`FOLDED`).
+- **Flower, Mosaic and Golden** (12/29): new Flower is `petals: 'clear'` (whole circles, one panel per spot, thin traced circles
+  behind on 60%), new Mosaic `mosaic: 'balanced'`; both keep the most balanced of 16 layouts. `lay: 'dealt'` on all three: half
+  solid, half a subtle blend. Absent keys are the old look, which saved pieces keep. What was rejected is a long list: see the notes.
 - Every shapes/stars/nebula reroll is its own seed, saved with the piece.
 - 3D: only the camera moves, one lens, one depth warp, one haze; the loop closes exactly. `exact: true` for files. Free every
   WebGL context with `dispose()` and `forceContextLoss()`.
@@ -122,7 +125,7 @@ with no colors chosen `pinned` writes down 4-6 (one in six: 3) dealt by `render/
 (2026-12-25: every layer then had only those, and 43% of new pieces came out in one color against v1's 12%; now 14%);
 a design from before the lattice model gets `model: 'lattice'` with its first lattice edit; "Reset shapes" (etc.)
 and "Reset everything" act at once with an Undo, and keep the seed. Phones: the artwork is the whole screen, one
-panel lies on it, and dragging a slider clears everything else away.
+panel lies on it, and dragging a slider clears everything else away. Play/Pause is upper left on the artwork, controls out or away.
 
 **Product pages (`/shop/<id>`, `src/v2/ProductPage.jsx` + `src/v2/product/`).**
 One page for every product, from its own data. `order.js` holds every choice and turns it into print options; the

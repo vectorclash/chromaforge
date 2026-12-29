@@ -462,7 +462,7 @@ function plateTriangles(config) {
     const cut = shape.cut ? flip(shape.cut) : null;
     const area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]);
     if (Math.abs(area) < 1e-3) continue;
-    tris.push({ p, g, orient: Math.sign(area), colors, fold, cut });
+    tris.push({ p, g, orient: Math.sign(area), colors, fold, cut, single: shape.single ? 1 : 0 });
   }
   return tris;
 }
@@ -500,6 +500,7 @@ function curveItem(shape, g, colors, flip) {
   const binDiscs = [[C1[0], C1[1], r1]];
   if (discs[1]) binDiscs.push([C2[0], C2[1], discs[1][1]]);
   return {
+    single: shape.single ? (shape.alpha ?? 1) : 0,
     curve: {
       normals,
       entry0: [C1[0], C1[1], r1, second ? second[1] : 0],
@@ -518,7 +519,7 @@ function curveItem(shape, g, colors, flip) {
 //                         needs only these two reads and no orientation sign
 //     2: gradient origin p0.xy, axis d/|d|^2 (so t = dot(q - p0, axis)) -- the ORIGINAL p0
 //        and p2, since GeometricShape.js runs the gradient from point 0 to point 2
-//     3: c0.rgb        4: c1.rgb        5: c2.rgb
+//     3: c0.rgb        4: c1.rgb        5: c2.rgb, and how strongly it replaces what is under it (`single`)
 //     A folded panel also has its plane: slope x and y in 1.zw, height at the centre in 3.w. A cut one has
 //     the line it is cut along in 1.zw: the side of the centre that way is there.
 //   cellTex: per plate content, GRID*GRID texels of (listStart, listCount), then the list
@@ -559,7 +560,7 @@ function packPlateData(contents) {
       tri.set([g0[0], g0[1], dx / dd, dy / dd], o + 8);
       tri.set([...t.colors[0], t.fold ? t.fold[2] : 0], o + 12);
       tri.set([...t.colors[1], 0], o + 16);
-      tri.set([...t.colors[2], 0], o + 20);
+      tri.set([...t.colors[2], t.single || 0], o + 20);
     });
     c.half = half * 1.001;
     // Bin EXACTLY: a triangle goes in a cell only if it really overlaps it (separating-axis
@@ -737,11 +738,15 @@ const PLATE_FRAG = /* glsl */ `
     vec4 gr = fetch(b + 2.0);
     vec3 c0 = fetch(b + 3.0).rgb;
     vec3 c1 = fetch(b + 4.0).rgb;
-    vec3 c2 = fetch(b + 5.0).rgb;
+    vec4 last = fetch(b + 5.0);
+    vec3 c2 = last.rgb;
     float t = clamp(dot(q - gr.xy, gr.zw), 0.0, 1.0);
     vec3 cs = t < 0.5 ? mix(c0, c1, t * 2.0) : mix(c1, c2, t * 2.0 - 1.0);
     vec3 cb = A > 0.0 ? C / A : vec3(0.0);
-    C = cs * cov * (1.0 - A) + C * (1.0 - cov) + cov * A * hardLight(cb, cs);
+    // A panel that replaces what is under it (a clear Flower, a balanced Mosaic) instead of blending with it
+    vec3 on = last.w > 0.0 ? cs : hardLight(cb, cs);
+    if (last.w > 0.0) cov *= last.w;
+    C = cs * cov * (1.0 - A) + C * (1.0 - cov) + cov * A * on;
     A = cov + A * (1.0 - cov);
   }
 #ifdef FOLDED

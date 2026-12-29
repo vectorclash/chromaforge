@@ -27,7 +27,9 @@ function buildShape(shapeConfig) {
 
   fill.graphics.endFill();
 
-  fill.compositeOperation = 'hard-light';
+  // `single` (a clear Flower, a balanced Mosaic): the panel replaces what is under it
+  fill.compositeOperation = shapeConfig.single ? 'source-over' : 'hard-light';
+  if (shapeConfig.alpha) fill.alpha = shapeConfig.alpha;
 
   return fill;
 }

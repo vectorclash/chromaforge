@@ -8,6 +8,7 @@ import {
 } from '../../render/scale';
 import { getGeometrySettings } from '../../render/designSettings';
 import { latticeFigure } from './latticeModes';
+import { SIX, flowerPanels, lopsided, place, step, turnOnce } from './flowerFigure';
 
 // How much further than the original generator the top of the Spread slider reaches. Set by
 // eye from rendered sheets at the real studio resolution, not from the arithmetic -- see
@@ -101,6 +102,16 @@ const OUTER_CLUSTER = 3;
 //                       Shared colours read as uniform; copies coloured independently (the
 //                       original's way) dissolved the mandala at Symmetry 1 into a colour field.
 const BLOOM_COLOUR_DRIFT = 90;
+// As BLOOM_COLOUR_DRIFT, for a clear Flower's turned petals: less, or a green and red piece picks up purple
+const CLEAR_DRIFT = 30;
+// How many of its style's own layouts a clear Flower or a balanced Mosaic tries before it keeps the best
+const LAYOUT_TRIES = 16;
+// A clear Flower's thin circles: how many pieces have them, and how strong one is by how many steps it is from
+// a filled circle. They are drawn behind and fade out: on top and at full strength they took the piece over.
+const TRACED = 0.6;
+const TRACE_FADE = [0.9, 0.72, 0.54, 0.38, 0.24];
+// How many of those pieces have a lot of them, reaching further out
+const TRACED_FAR = 0.5;
 
 export default class GenerateGeometricShape {
   constructor(
@@ -473,9 +484,14 @@ export default class GenerateGeometricShape {
     if (g.style === 'mosaic' || g.style === 'flower' || g.style === 'golden') {
       this.rng = side;
       const short = half * 2 * geometryScale;
-      if (g.style === 'mosaic') config.shapes = this.buildMosaic(width, height, scale, short, g);
+      if (g.style === 'mosaic')
+        config.shapes = g.mosaic === 'balanced'
+          ? this.buildBalancedMosaic(scale, short, g)
+          : this.buildMosaic(width, height, scale, short, g);
       else if (g.style === 'flower')
-        config.shapes = g.bloom
+        config.shapes = g.petals !== 'layered'
+          ? this.buildClear(scale, short, g)
+          : g.bloom
           ? this.buildBloom(width, height, scale, short, g)
           : this.buildFlower(width, height, scale, short, g);
       else config.shapes = this.buildGolden(width, height, scale, short, g);
@@ -629,6 +645,72 @@ export default class GenerateGeometricShape {
       );
       for (const cell of chosen) outer.push(this.buildShape(this.isoPoints(cell.v, layer.side, turned)));
     }
+    return outer.concat(shapes); // behind the figure
+  }
+
+  // MOSAIC, BALANCED (2026-12-29, after Flower): the same grid and clusters, the best balanced of LAYOUT_TRIES
+  // layouts (flowerFigure.js, lopsided). Gated on `settings.geometry.mosaic`, which no design saved before
+  // then carries. Only the layout kept is coloured. Scale, Shapes and Symmetry mean what they do in buildMosaic.
+  buildBalancedMosaic(scale, short, g) {
+    const seed = String(this.rng());
+    // Cell sides in short edges, so that no choice below depends on pixels
+    const coarse = 0.08 * Math.pow(6, scale);
+    const grids = [coarse, Math.max(coarse / 3, 0.04)].map(k => ({ k, cells: this.isoCells(STYLE_DOMAIN / k + 1) }));
+    const layout = (n, symmetry, density) => {
+      this.rng = makeRng(`${seed}-tiles-${n}`);
+      const turned = this.rng() < 0.5;
+      const fills = [0.2 + this.rng() * 0.2, 0.1 + this.rng() * 0.1];
+      const layers = grids.map(({ k, cells }, i) => {
+        this.rng = makeRng(`${seed}-tiles-${n}-${i}`);
+        const fill = fills[i] * density;
+        const chosen = this.growClusters(
+          cells, fill, 2 + Math.floor(this.rng() * 3), symmetry, 0.35 / k, STYLE_CORE / k, STYLE_RING / k
+        );
+        return { k, cells, fill, chosen };
+      });
+      return { turned, layers };
+    };
+    const target = 0.32 + makeRng(`${seed}-cover`)() * 0.3;
+    let best = 0;
+    let least = Infinity;
+    for (let n = 0; n < LAYOUT_TRIES; n++) {
+      // At Symmetry 0 and full Shapes, as buildClear, so neither slider swaps the layout for another
+      const { turned, layers } = layout(n, 0, 1);
+      const spots = layers.flatMap(({ k, chosen }) =>
+        chosen.map(({ v }) => {
+          const p = this.isoPoints(v, k, turned);
+          // A triangle, near enough: a disc of its area
+          return { x: (p[0][0] + p[1][0] + p[2][0]) / 3, y: (p[0][1] + p[1][1] + p[2][1]) / 3, k: 0.371 * k };
+        })
+      );
+      const score = lopsided(spots, target);
+      if (score < least) [best, least] = [n, score];
+    }
+    const { turned, layers } = layout(best, g.coherence, g.density);
+    const color = (cells, k) => cells.map(({ v }) => this.buildShape(this.isoPoints(v, k * short, turned)));
+    const shapes = layers.flatMap(({ k, chosen }, i) => {
+      this.rng = makeRng(`${seed}-colors-${i}`);
+      return color(chosen, k);
+    });
+    if (!g.outerRing || g.coherence <= OUTER_FROM) return shapes;
+    // The outer ring, as buildMosaic's
+    const t = (g.coherence - OUTER_FROM) / (1 - OUTER_FROM);
+    const reach = Math.max(
+      ...layers.map(({ k, chosen }) => {
+        const ds = chosen.map(c => c.d).sort((a, b) => a - b);
+        return (ds.length ? ds[Math.min(ds.length - 1, Math.floor(ds.length * OUTER_BODY))] : 0) * k;
+      })
+    );
+    const from = Math.min(reach, OUTER_CAP);
+    const outer = layers.flatMap(({ k, cells, fill, chosen }, i) => {
+      this.rng = makeRng(`${seed}-ring-${i}`);
+      const ring = this.growRing(
+        cells, fill * t, from / k, Math.max(from + 0.3, OUTER_OUT) / k, new Set(chosen.map(c => cellKey(c.v))),
+        key => cellNeighbours(cells.get(key).v),
+        key => cellKey(key.split('|').map(p => p.split(',').map(Number)).map(([a, b]) => [-b, a + b]))
+      );
+      return color(ring, k);
+    });
     return outer.concat(shapes); // behind the figure
   }
 
@@ -1061,6 +1143,190 @@ export default class GenerateGeometricShape {
       draw(orbits, layer.ring ? body : heart);
     }
     return original.concat(behind, body, heart); // the original behind the mandala
+  }
+
+  // FLOWER, CLEAR (2026-12-29, Aaron: the circles were right, "i just really hated how washed out it all looked
+  // with too much overlapping pieces"). The original's circles, grown by its own rules, but with one panel in
+  // every spot (flowerFigure.js), and the best balanced of LAYOUT_TRIES layouts. Gated on
+  // `settings.geometry.petals`, which no design saved before then carries. Every panel is `single`: it takes
+  // the place of what it lies on. Scale, Shapes and Symmetry mean what they do in buildFlower.
+  buildClear(scale, short, g) {
+    const seed = String(this.rng());
+    const radius = 0.08 + 0.25 * scale;
+    const lattices = [radius, radius / 3].map(k => {
+      const reach = STYLE_DOMAIN / k + 1;
+      const n = Math.ceil(reach / 0.866) + Math.ceil(reach) + 2;
+      const centres = new Map();
+      for (let b = -n; b <= n; b++) {
+        for (let a = -n; a <= n; a++) {
+          const d = Math.hypot(...place([a, b], 1, false));
+          if (d <= reach) centres.set(`${a},${b}`, { a, b, d });
+        }
+      }
+      return { k, centres };
+    });
+    const pointOf = key => key.split(',').map(Number);
+    const turn = key => String(turnOnce(pointOf(key)));
+    // All in lattice units, never pixels, so every product grows the same circles
+    const layout = (n, symmetry, density) => {
+      this.rng = makeRng(`${seed}-circles-${n}`);
+      const turned = this.rng() < 0.5;
+      const fills = [0.22 + this.rng() * 0.12, 0.08 + this.rng() * 0.08];
+      const layers = lattices.map(({ k, centres }, i) => {
+        // A stream each, so what one does with Symmetry or Shapes never moves the other
+        this.rng = makeRng(`${seed}-circles-${n}-${i}`);
+        const chosen = this.growGraph(centres, {
+          fill: fills[i] * density,
+          seeds: 2 + Math.floor(this.rng() * 3),
+          symmetry,
+          near: 0.3 / k,
+          core: STYLE_CORE / k,
+          ring: STYLE_RING / k,
+          neighbours: ({ a, b }) => SIX.map(([da, db]) => `${a + da},${b + db}`),
+          turn,
+          turns: 6
+        });
+        return { k, centres, fill: fills[i] * density, chosen };
+      });
+      return { turned, layers };
+    };
+    // Judged at Symmetry 0 and full Shapes, so moving either slider never swaps the layout for another
+    const target = 0.45 + makeRng(`${seed}-cover`)() * 0.35;
+    let best = 0;
+    let least = Infinity;
+    for (let n = 0; n < LAYOUT_TRIES; n++) {
+      const { turned, layers } = layout(n, 0, 1);
+      const circles = layers.flatMap(({ k, chosen }) =>
+        chosen.map(({ a, b }) => {
+          const [x, y] = place([a, b], k, turned);
+          return { x, y, k };
+        })
+      );
+      const score = lopsided(circles, target);
+      if (score < least) [best, least] = [n, score];
+    }
+    const { turned, layers } = layout(best, g.coherence, g.density);
+    if (g.outerRing && g.coherence > OUTER_FROM) {
+      // The outer ring, as buildFlower's
+      const t = (g.coherence - OUTER_FROM) / (1 - OUTER_FROM);
+      const reach = Math.max(
+        ...layers.map(({ k, chosen }) => {
+          const ds = chosen.map(c => c.d).sort((x, y) => x - y);
+          return ds[Math.min(ds.length - 1, Math.floor(ds.length * OUTER_BODY))] * k;
+        })
+      );
+      const from = Math.min(reach, OUTER_CAP);
+      layers.forEach((layer, i) => {
+        this.rng = makeRng(`${seed}-ring-${i}`);
+        const taken = new Set(layer.chosen.map(c => `${c.a},${c.b}`));
+        const neighbours = key => SIX.map((_, d) => String(step(pointOf(key), d)));
+        layer.chosen = layer.chosen.concat(
+          this.growRing(layer.centres, layer.fill * t, from / layer.k, Math.max(from + 0.3, OUTER_OUT) / layer.k, taken, neighbours, turn)
+        );
+      });
+    }
+
+    const light = c => tinycolor(c).getLuminance();
+    const lightest = colors => colors.reduce((c, d) => (light(d) > light(c) ? d : c));
+    const darkest = colors => colors.reduce((c, d) => (light(d) < light(c) ? d : c));
+    const shapes = [];
+    layers.forEach(({ k, chosen }, i) => {
+      const R = k * short;
+      const at = p => place(p, R, turned);
+      // The overlap of the circles about A and B, whose tips are P and Q
+      const lens = (A, B, P, Q, colors, points) =>
+        shapes.push({
+          colors,
+          points: points ?? [P, [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2], Q],
+          path: [['M', P[0], P[1]], shortArc(A, R, P, Q), shortArc(B, R, Q, P)],
+          curve: { discs: [[A, R], [B, R]] },
+          single: true
+        });
+      const { petals, slims } = flowerPanels(chosen.map(({ a, b }) => [a, b]), makeRng(`${seed}-pairs-${i}`));
+      this.rng = makeRng(`${seed}-colors-${i}`);
+      const families = {};
+      const drawn = petals.map(({ a, b, tips, family }) => {
+        // A turned petal has its family's colours, each a little further round (CLEAR_DRIFT)
+        let colors = families[family];
+        if (colors) {
+          const hue = makeRng(`${seed}-drift-${i}-${a}|${b}`);
+          colors = colors.map(c => tinycolor(c).spin((hue() * 2 - 1) * CLEAR_DRIFT).toHexString());
+        } else colors = families[family] = this.buildShape([null, null, null]).colors.slice(0, 3);
+        lens(at(a), at(b), at(tips[0]), at(tips[1]), colors);
+        return { colors, points: shapes[shapes.length - 1].points };
+      });
+      for (const { a, b, tips, of } of slims) {
+        const [x, y] = of.map(n => drawn[n]);
+        // Inside one petal: its own colours a shade off, so the circle's line still shows.
+        // Where two cross: from the one's lightest to the other's darkest.
+        const colors = y
+          ? [lightest(x.colors), tinycolor.mix(lightest(x.colors), lightest(y.colors), 50).saturate(20).toHexString(), darkest(y.colors)]
+          : x.colors.map(c => (light(c) > 0.45 ? tinycolor(c).darken(9) : tinycolor(c).lighten(9)).toHexString());
+        lens(at(tips[0]), at(tips[1]), at(a), at(b), colors, y ? undefined : x.points);
+      }
+    });
+    return this.traceCircles(layers, turned, short, seed, g.density).concat(shapes);
+  }
+
+  // The pattern carried on past a clear Flower's filled circles, as the thin circles it is drawn from
+  // (2026-12-29). They only show in the open, since the filled ones are drawn over them.
+  traceCircles(layers, turned, short, seed, density) {
+    const r = makeRng(`${seed}-traced`);
+    if (r() >= TRACED) return [];
+    const { k, chosen } = layers[r() < 0.7 ? 0 : 1];
+    const filled = new Set(chosen.map(c => `${c.a},${c.b}`));
+    const same = [...filled].every(key => filled.has(String(turnOnce(key.split(',').map(Number)))));
+    const near = chosen.filter(c => c.d * k < STYLE_CORE);
+    const far = r() < TRACED_FAR;
+    const reach = far ? TRACE_FADE.length : 3;
+    const want = Math.round((k > 0.12 ? 6 + r() * 7 : 10 + r() * 16) * (far ? 2.8 : 1) * density) * (same ? 2 : 1);
+    if (!near.length) return [];
+    const from = near.map(({ a, b }) => ({ p: [a, b], steps: 0 }));
+    const traced = new Map();
+    for (let guard = 0; traced.size < want && guard < 1500; guard++) {
+      const { p, steps } = from[Math.floor(r() * from.length)];
+      let next = step(p, Math.floor(r() * 6));
+      if (steps === reach || filled.has(String(next)) || traced.has(String(next))) continue;
+      from.push({ p: next, steps: steps + 1 });
+      // Round a figure that turns into itself, they turn with it
+      for (let t = 0; t < (same ? 6 : 1); t++) {
+        traced.set(String(next), { p: next, steps });
+        next = turnOnce(next);
+      }
+    }
+    this.rng = makeRng(`${seed}-traced-colors`);
+    // The piece's own hues, lighter than a dark piece and darker than a pale one
+    const dealt = [0, 1, 2].flatMap(() => this.buildShape([null, null, null]).colors.slice(0, 3));
+    const pale = dealt.reduce((sum, c) => sum + tinycolor(c).getLuminance(), 0) / dealt.length > 0.42;
+    const colors = dealt.slice(0, 3).map(c => {
+      const { h, s } = tinycolor(c).toHsl();
+      return tinycolor({ h, s, l: pale ? 0.34 : 0.72 }).toHexString();
+    });
+    const R = k * short;
+    const half = short * (0.0008 + r() * 0.0005);
+    const [inner, outer] = [R - half, R + half];
+    const shapes = [];
+    for (const { p, steps } of traced.values()) {
+      const [x, y] = place(p, R, turned);
+      const on = (q, a) => [x + q * Math.cos(a), y + q * Math.sin(a)];
+      // Two half turns, the most a sector can be (render/shapePath.js), their colours meeting at both ends
+      for (const [a0, a1, own] of [[0, Math.PI, colors], [Math.PI, 2 * Math.PI, colors.slice().reverse()]]) {
+        shapes.push({
+          colors: own,
+          points: [on(R, a0), [x, y], on(R, a1)],
+          path: [
+            ['M', ...on(outer, a0)],
+            ['A', x, y, outer, a0, a1, false],
+            ['L', ...on(inner, a1)],
+            ['A', x, y, inner, a1, a0, true]
+          ],
+          curve: { discs: [[[x, y], outer]], hole: [[x, y], inner], sector: [a0, a1] },
+          single: true,
+          alpha: TRACE_FADE[steps]
+        });
+      }
+    }
+    return shapes;
   }
 
   // GOLDEN STYLE (2026-11-20, Aaron; "Nautilus" in the mockups, renamed for the golden ratio).

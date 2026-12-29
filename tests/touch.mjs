@@ -41,17 +41,17 @@ try {
     return !a.equals(await p.screenshot({ clip }));
   };
   ok('the animation plays', await moves());
-  await p.locator('.mode .pause').tap();
+  await p.locator('.over .pause').tap();
   await p.waitForTimeout(500);
   ok('Pause stops it', !(await moves()));
   await tap();
   ok('it stays stopped with the controls away', (await away()) === 1 && !(await moves()));
-  await p.locator('.away .pause').tap();
+  await p.locator('.over .pause').tap();
   await p.waitForTimeout(500);
   ok('and plays from there', await moves());
   // Paused, then Still: the flight must not set off again before it is covered
   await tap();
-  await p.locator('.mode .pause').tap();
+  await p.locator('.over .pause').tap();
   await p.waitForTimeout(500);
   const began = await p.evaluate(async () => {
     const words = new Set();
@@ -69,7 +69,7 @@ try {
   await p.waitForTimeout(5000);
   ok('and it plays the next time', await moves());
   // A new piece, asked for while it is stopped, plays
-  await p.locator('.mode .pause').tap();
+  await p.locator('.over .pause').tap();
   await p.waitForTimeout(400);
   await p.locator('.actions .btn-main').tap();
   await p.waitForTimeout(6000);

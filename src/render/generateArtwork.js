@@ -256,6 +256,15 @@ const BLEND_MODES = [
   'source-over'
 ];
 
+// How new Mosaic, Flower and Golden shapes lie on the piece (2026-12-29, `settings.geometry.lay`). Any of the
+// eight modes, as before, too often faded them out; always solid went too far (Aaron: "i did like when it was
+// more subtle at times"). So this share is solid, and the rest take a mode that is soft but still shows on
+// what is behind them: screen vanishes on a pale piece, multiply on a dark one, and soft-light on most;
+// hard-light is as bold as solid.
+const SOLID = 0.5;
+const SUBTLE_ON_DARK = ['screen', 'lighten', 'overlay'];
+const SUBTLE_ON_LIGHT = ['multiply', 'overlay'];
+
 function randomBlendMode(rng) {
   return BLEND_MODES[Math.floor(rng() * BLEND_MODES.length)];
 }
@@ -509,12 +518,21 @@ export function generateArtwork(
   if (hasGeometry) {
     const shapesFrom = (from, own) => {
       config.thirdBlend = randomBlendMode(from);
+      // The draw above is still taken. The new one has its own stream.
+      const dealt = geometry.lay === 'dealt' && geometry.model === 'lattice' && geometry.style !== 'lattice';
+      const deal = makeRng(`${own}-lay`);
+      const solid = dealt && deal() < SOLID;
+      if (dealt) {
+        const subtle = backgroundLuminance > BRIGHT_BACKDROP ? SUBTLE_ON_LIGHT : SUBTLE_ON_DARK;
+        config.thirdBlend = solid ? 'source-over' : subtle[Math.floor(deal() * subtle.length)];
+      }
       // Unscaled -- exactly one rng() draw, matching pre-fix behavior. GenerateGeometricShape
       // itself builds this many shapes (fixed, size-independent rng() consumption) and only
       // keeps a size-scaled subset -- see its own comment for why the trip count can't vary
       // by size directly.
       const shapeNum = 10 + Math.round(from() * 30);
-      return new GenerateGeometricShape(
+      /** @type {any} The constructor returns its config */
+      const made = new GenerateGeometricShape(
         width,
         height,
         shapeNum,
@@ -526,6 +544,9 @@ export function generateArtwork(
         geometryScale,
         makeRng(`${own}-lattice`)
       );
+      // A solid Mosaic's small triangles cover its large ones
+      if (solid && geometry.style === 'mosaic') for (const shape of made.shapes) shape.single = true;
+      return made;
     };
     // Constructed unconditionally (same rng() consumption whether or not it ends up
     // attached below) so a design rendered with includeGeometry=false on one placement
