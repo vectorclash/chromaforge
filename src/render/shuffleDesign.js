@@ -5,9 +5,9 @@
 // Not a roll of every setting: everything changed at once comes out as a mess, and a first-time
 // visitor may only press this once or twice. Each shuffle makes one bold change to one layer,
 // sometimes a second to another, from combinations that are known to look good.
+import { AUTO_PALETTE_CHANCE } from './autoPalette';
 import { PALETTE_PRESETS } from './palettePresets';
 
-const PALETTE_ODDS = 0.45;
 const SECOND_ODDS = 0.5;
 
 const pickFrom = (rng, list) => list[Math.floor(rng() * list.length)];
@@ -87,7 +87,7 @@ export function shuffleDesign(chosen, rng = Math.random) {
   const first = pick([nebula, nebula, nebula, geometry, stars]);
   const second = rng() < SECOND_ODDS ? pick([nebula, geometry, stars].filter(f => f !== first)) : null;
   return {
-    colors: rng() < PALETTE_ODDS ? pick(PALETTE_PRESETS).colors.slice() : null,
+    colors: rng() < AUTO_PALETTE_CHANCE ? pick(PALETTE_PRESETS).colors.slice() : null,
     geometry: { ...chosen.geometry, ...(second ? second() : null), ...first() }
   };
 }

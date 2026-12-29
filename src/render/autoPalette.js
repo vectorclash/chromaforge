@@ -13,8 +13,9 @@
 import { makeRng } from './prng';
 import { PALETTE_PRESETS } from './palettePresets';
 
-// 0.15 until 2026-12-26: most of what people keep has a curated palette (Aaron: "a little less than half").
-export const AUTO_PALETTE_CHANCE = 0.4;
+// 0.15 until 2026-12-26, then 0.4 until 2026-12-29, when the same dozen came up too often (Aaron: "a bit too uniform").
+// Shuffle deals them as often (shuffleDesign.js).
+export const AUTO_PALETTE_CHANCE = 0.2;
 
 // The curated palette a fresh auto-colour design with this seed lands on, or null (most seeds).
 export function rollAutoPalette(seed) {

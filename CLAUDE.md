@@ -59,7 +59,7 @@ Vite + React, static, on Hostinger (LiteSpeed). Supabase (Postgres, Auth, Storag
   a tinycolor object); Fly does not.
 - Rendering happens in a worker (`renderOffThread`), the page being the fallback. Chromium's worker canvases draw on the CPU on
   purpose. Shader noise goes through loops, or Windows takes half a minute to compile it.
-- Lattice is the original style: Mosaic is never dealt more often than it. New pieces: 40% curated palettes, always shapes and
+- Lattice is the original style: Mosaic is never dealt more often than it. New pieces: 20% curated palettes (Generate and Shuffle alike, one roll each), always shapes and
   a nebula, never two colors.
 - **Only Lattice has symmetry modes** (`geometry.symmetryMode`; `latticeModes.js`): new pieces start
   loose at Symmetry 0, where every mode is the same picture. Raise it and the seed's mode shows (Crystal 40, Sails 40,
@@ -118,7 +118,7 @@ A bare `git stash pop` is never safe here. Work he rejected is in the history: d
 `usePiece.js` makes the artwork (one picture per press), `plate.jsx` prints it, `panels.jsx` holds the controls,
 `files.js` makes every download. Rules: the panel shows the piece on screen and only an edit makes its settings
 yours; a loaded or saved piece never goes through `pinned` (it would redraw differently), new work always does;
-with no colors chosen `pinned` writes down 4-6 (one in six: 3) dealt by `render/dealColors.js` from the seed, NEVER the background's own three
+with no colors chosen `pinned` writes down 4-6 (one in six: 3) dealt by `render/dealColors.js` from the seed (six `LOOKS`, hues on a painter's wheel), NEVER the background's own three
 (2026-12-25: every layer then had only those, and 43% of new pieces came out in one color against v1's 12%; now 14%);
 a design from before the lattice model gets `model: 'lattice'` with its first lattice edit; "Reset shapes" (etc.)
 and "Reset everything" act at once with an Undo, and keep the seed. Phones: the artwork is the whole screen, one

@@ -41,7 +41,8 @@ export function newWork(seed, own) {
 export function shuffled(mine) {
   const p = shuffleDesign(mine);
   const seed = readySeed(p.geometry);
-  const list = p.colors ?? colorsForNewWork(seed, mine.colors).colors;
+  // No second roll for a curated palette: Shuffle has had its own, and two made it two pieces in three
+  const list = p.colors ?? mine.colors;
   const design = pinned(seed, list, { geometry: p.geometry });
   if (!mine.colors.length) design.autoPalette = true;
   return { design, taken: overrides(p, mine), mine };

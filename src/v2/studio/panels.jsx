@@ -69,6 +69,7 @@ function Tray({ inks, at, was, setDraft, commit, onRemove, onMove, onDone }) {
     setText(c);
     setHsl(v => (toHex(v) === c ? v : tinycolor(c).toHsl()));
   }, [c]);
+  // New ones each time the tray opens or another color changes, and still while it is open
   const others = useMemo(
     () => suggest(inks, at),
     [at, inks.filter((_, i) => i !== at).join()] // eslint-disable-line react-hooks/exhaustive-deps
@@ -185,7 +186,7 @@ export function ColorPanel({ s }) {
     s.recolorAll(palette.map((v, i) => (i === at ? c : v)));
   };
   const add = () => {
-    s.recolorAll([...palette, suggest(palette, -1)[0]]);
+    s.recolorAll([...palette, suggest(palette, -1, 1)[0]]);
     setAt(palette.length);
     setWas(null);
   };

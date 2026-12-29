@@ -8014,3 +8014,16 @@ always came at Symmetry 0 (300 of 300 dealt), so Generate never showed any figur
   default again as i was expecting", the modes being there by hand and in Shuffle. `LOOSE_CHANCE` is gone. A browser that held the
   dealt default ('random' with no mode picked) goes back to 0; a mode or a number someone chose stays (`symmetryLoose`, which
   replaces `symmetryDealt`).
+
+**New pieces' colors are less alike (2026-12-29).** Aaron: "a bit too uniform with our curated palettes so often coming up".
+- Curated palettes: 40% -> 20% of Generate. Shuffle rolled for one twice (its own 45%, then Generate's 40% on a miss), so 67% of its
+  pieces had one; now one roll, 20%. Over colors someone chose, Shuffle swaps them for a palette 20% of the time, not 45%.
+- Dealt colors: one recipe made them all (90% of colors over 0.8 saturation, 80% within 0.42-0.68 lightness). Now six `LOOKS`:
+  wheel, spark, split, deep, pale, dusty. Hues are dealt on a painter's wheel: evenly round the screen's, a fifth were neon green.
+  Dark yellows become brown or deep green.
+- Measured on 200 dealt pieces, the same seeds before and after: mostly green 21% -> 10%, one color (80% of the chroma within 60
+  degrees of the painter's wheel) 16.5% -> 14%. A first version with narrower hue gaps raised one-color pieces; keep the gaps wide.
+- **One color's reroll, and the studio's suggestions** (`suggest` in studio/reroll.js, same day): it was the same five every time, 31%
+  of them green. Now new ones on every call: in the gaps between the set's hues on the painter's wheel, vivid, deep, light or dusty,
+  leaning to what the set already is, and never close to a color that is there. 15% green; 100 presses gave 100 colors. The studio's
+  five hold still while the tray is open.
