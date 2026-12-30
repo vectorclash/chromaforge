@@ -17,10 +17,12 @@ import Footer from './Footer';
 import Header from './Header';
 import Favorite from './Favorite';
 import Shirt from './Shirt';
+import { isChaos } from './found';
 import { inkOn, inksOf } from './ink';
 import { Set as Words } from './motion';
 import { Button, Emblem, Ink, Marks, Note, Shares, Shutter, V2Root, useTurns } from './parts';
 import { PALETTE_PRESETS, isPresetPalette } from '../render/palettePresets';
+import { randomSeed } from '../render/prng';
 import Film from './Film';
 import { usePhone } from './phone';
 import Card from './product/Card';
@@ -102,19 +104,20 @@ function Hero({ site, onSave, saveWord, saving, onInks }) {
     if (design.autoPalette) made.autoPalette = true;
     site.make('tune', made);
   };
+  const chaotic = isChaos(design);
   const reroll = layer =>
     tune(
       layer,
-      layer === 'color' ? rollColors(site.inks.length) : design.colors,
+      layer === 'color' && !chaotic ? rollColors(site.inks.length) : design.colors,
       layer === 'color'
-        ? null
+        ? chaotic && { colorSeed: randomSeed() }
         : {
             ...REROLL[layer](),
             // A layer asked for is there: no coin is tossed again
             ...(layer === 'shapes' ? { present: true, model: 'lattice' } : null)
           }
     );
-  const change = i => tune('color', recolor(inks, i), null);
+  const change = i => tune('color', recolor(inks, i), chaotic ? { coloring: 'wild' } : null);
 
   const inked = phase !== 'plot';
   const kept = useKept(site, f);

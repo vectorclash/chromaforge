@@ -6,7 +6,7 @@ import { geometrySvgBlob } from '../../render/geometrySvg';
 import { generateLogoMark } from '../../render/generateLogoMark';
 import { darkInkFor, logoBackdrop3D } from '../../render/logoInk';
 import { prepareNebula } from '../../render/nebula';
-import { resolveDesignPalette } from '../../render/resolvedPalette';
+import { paletteOf } from '../found';
 import { densityFloorSize } from '../../render/scale';
 import { GEOMETRY_SVG_ARTWORK } from '../../lib/downloadOptions';
 import { encodeMp4, exportBitrate } from '../../lib/videoEncode';
@@ -51,7 +51,7 @@ export function shapesFile(design, title) {
 // file has the one the preview showed.
 const marks = new Map();
 export function logoFor(design, seconds) {
-  const palette = resolveDesignPalette(design);
+  const palette = paletteOf(design);
   const key = `${design.seed}|${palette}|${JSON.stringify(design.settings ?? null)}|${seconds}`;
   if (!marks.has(key)) {
     if (marks.size > 8) marks.clear();

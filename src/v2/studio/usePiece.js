@@ -1,12 +1,13 @@
 // The piece on the plate and how it comes to be there. A press asks for one with `make`; the plate reports each
 // phase of printing it (`onPhase`); the rest of the page reads from here which piece is drawn, inked and at rest.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
 import { useStudio } from '../../context/StudioContext';
 import { colorsForNewWork } from '../../render/autoPalette';
 import { dealColors } from '../../render/dealColors';
 import { generateArtwork } from '../../render/generateArtwork';
 import { resolveDesignPalette } from '../../render/resolvedPalette';
+import { paletteOf, usePalette } from '../found';
 import { inksOf } from '../ink';
 import { forNewWork } from '../../render/designSettings';
 import { shuffleDesign } from '../../render/shuffleDesign';
@@ -118,8 +119,8 @@ export function usePiece(first) {
       what === 'hack'
         ? {
             ...m.taken,
-            ink: inksOf(resolveDesignPalette(next))[0],
-            inks: inksOf(resolveDesignPalette(next)),
+            ink: inksOf(paletteOf(next))[0],
+            inks: inksOf(paletteOf(next)),
             now: settingsOf(m.taken, m.mine, next)
           }
         : null
@@ -134,7 +135,7 @@ export function usePiece(first) {
     run();
   }, [waiting]);
 
-  const inks = useMemo(() => resolveDesignPalette(inked).map(toHex), [inked]);
+  const inks = usePalette(inked);
   return {
     design,
     shown: drawn,

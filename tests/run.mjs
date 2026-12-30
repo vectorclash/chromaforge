@@ -26,6 +26,7 @@ for (const e of quick ? ['chromium'] : ['chromium', 'webkit', 'firefox'])
   ])
     jobs.push(['setups', e, part]);
 for (const e of quick ? ['chromium'] : ['chromium', 'webkit', 'firefox']) jobs.push(['window', e]);
+for (const at of quick ? both.slice(0, 1) : both) jobs.push(['chaos', ...at]);
 jobs.push(['menu', 'webkit', 390]);
 jobs.push(['contexts', 'webkit', 390]);
 for (const at of quick ? both.slice(0, 1) : both) jobs.push(['film', ...at]);

@@ -4,7 +4,7 @@ import tinycolor from 'tinycolor2';
 import { listPublicDesigns } from '../../lib/designs';
 import { factsDesign, is3DAnimation } from '../../lib/savedAnimation';
 import { getGeometryPresence, getGeometrySettings } from '../../render/designSettings';
-import { resolveDesignPalette } from '../../render/resolvedPalette';
+import { isChaos, paletteOf } from '../found';
 import { inksOf } from '../ink';
 import { giveTitle, nameOf } from '../studio/pictures';
 
@@ -40,9 +40,7 @@ export function nearest(list, want) {
 
 const known = new Map(); // row id -> piece
 function piece(row, d) {
-  const palette = (d.colors?.length > 1 ? d.colors : resolveDesignPalette(d)).map(c =>
-    tinycolor(c).toHexString()
-  );
+  const palette = (d.colors?.length > 1 && !isChaos(d) ? d.colors : paletteOf(d)).map(c => tinycolor(c).toHexString());
   const g = getGeometrySettings(d.settings);
   giveTitle(d.seed, row.title);
   const main = inksOf(palette)[0];

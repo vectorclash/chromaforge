@@ -1,10 +1,10 @@
 // A product in the current piece, on its way to its page. Pointed at, it turns round.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useInstantBlank, useInstantMockup } from '../../hooks/useInstantMockup';
 import { instantCardViewId, instantViews } from '../../lib/instantMockupStore';
 import { stableDefaultMockupOptions } from '../../lib/mockupDefaults';
-import { resolveDesignPalette } from '../../render/resolvedPalette';
+import { usePalette } from '../found';
 import { Marks } from '../parts';
 import Shot from './Shot';
 import { NAMES } from './names';
@@ -37,7 +37,7 @@ export default function Card({ id, title = NAMES[id], design }) {
   // Which piece the other side may be made for ahead of a visit
   const [ahead, setAhead] = useState(null);
 
-  const palette = useMemo(() => (worn ? resolveDesignPalette(worn) : []), [worn]);
+  const palette = usePalette(worn);
   const options = stableDefaultMockupOptions(id);
   const front = useInstantMockup(worn ? id : null, worn, options, { background: true });
   const other = over || (near && ahead === worn) ? otherSide(id) : null;

@@ -10,6 +10,7 @@
 // Pure functions over the list plus a guarded localStorage read/write, so it runs in plain Node.
 // Deliberately no import of render/compactDesign (it pulls in the whole generator).
 import { compactSettings, isSameDesign } from '../render/designSettings';
+import { remember, withFound } from '../render/foundColors';
 
 export const RECENT_STORAGE_KEY = 'cf-studio:recent';
 const KEY = RECENT_STORAGE_KEY;
@@ -28,7 +29,7 @@ export function recentDesignOf(design) {
   // Colours auto colour rolled (render/autoPalette.js), so a recalled tile leaves the swatches
   // on Auto as the original did.
   if (design.autoPalette) out.autoPalette = true;
-  return out;
+  return withFound(out);
 }
 
 function validEntry(e) {
@@ -51,7 +52,7 @@ export function readRecentDesigns() {
     return raw.entries
       .filter(validEntry)
       .slice(-RECENT_MAX)
-      .map(e => ({ id: e.id, design: e.design, savedId: e.savedId ?? null, savedTitle: e.savedTitle ?? null }));
+      .map(e => ({ id: e.id, design: remember(e.design), savedId: e.savedId ?? null, savedTitle: e.savedTitle ?? null }));
   } catch {
     return [];
   }

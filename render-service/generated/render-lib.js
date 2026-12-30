@@ -309,7 +309,7 @@ function gatherer(seed, width, height, cluster) {
   };
 }
 var GenerateStarField = class {
-  constructor(width, height, colors = [], rng = Math.random, backgroundHue = null, sizeFrame = null, backgroundLuminance = 0.5, seed = "", exact = false, colourful = false, { amount = 1, size: grown = 1, dust = 1, cluster = 0 } = {}) {
+  constructor(width, height, colors = [], rng = Math.random, backgroundHue = null, sizeFrame = null, backgroundLuminance = 0.5, seed = "", exact = false, colourful = false, { amount = 1, size: grown = 1, dust = 1, cluster = 0, chaos = null } = {}) {
     let config = {};
     const starRng = makeRng(`${seed}-stars`);
     config.width = width;
@@ -333,6 +333,11 @@ var GenerateStarField = class {
     );
     if (colourful && auto && starHueBias !== null)
       gradientConfig.colors = colourfulStops(makeRng(`${seed}-star-colors`), starHueBias) || gradientConfig.colors;
+    if (chaos) {
+      const own2 = makeRng(chaos.key);
+      const hue = (chaos.hue + 180 + (own2() - 0.5) * 60 + 360) % 360;
+      gradientConfig.colors = colourfulStops(own2, hue) || randomPalette(own2, 3, { baseHue: hue, centered: true, minSpread: 10, maxSpread: 35 });
+    }
     const contrastStrength = 0.6 + starRng() * 0.4;
     gradientConfig.colors = contrastPalette(
       gradientConfig.colors,
@@ -1497,6 +1502,14 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   // How Mosaic, Flower and Golden lie on the piece: 'any' is one of all eight blend modes; 'dealt' is solid or
   // subtle, by the seed, which new work had for a few hours on 2026-12-29 and what was saved then keeps (generateArtwork).
   lay: "any",
+  // How the piece uses its colors (2026-12-29). 'palette': every layer keeps to them. 'wild': three colors at random for
+  // every shape, the other layers keep to them. 'chaos': no layer does, each finding its own, as pieces made with no
+  // colors stated had until v2; the piece's colors stay on file, unused.
+  // No shape or star moves between them. Generate does what it is set to; only Shuffle deals it (shuffleDesign).
+  coloring: "palette",
+  // Set by a reroll of a chaos piece's colors: what its random colors are dealt from. Kept when it turns wild, so its
+  // shapes keep theirs.
+  colorSeed: "",
   // Lattice: what Symmetry builds toward (Canvas/latticeModes.js, 2026-12-27) -- 'crystal', 'sails',
   // 'kaleidoscope', or 'original', the web of panels every Lattice saved before then has. Part of a
   // design's identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
@@ -2377,6 +2390,8 @@ var GenerateGeometricShape = class {
     if (geometryLayout) config.legLayout = geometryLayout;
     this.rng = rng;
     this.colors = colors;
+    this.wild = geometry.coloring === "wild" || geometry.coloring === "chaos";
+    this.wildKey = `wild${geometry.colorSeed}`;
     this.shapeVertices = geometry.pointsMin + Math.round(rng() * (geometry.pointsMax - geometry.pointsMin));
     if (geometry.model === "lattice") {
       return this.buildLattice(config, width, height, shapeNum, geometry, sizeFrame, geometryScale, latticeRng || rng);
@@ -3559,6 +3574,14 @@ var GenerateGeometricShape = class {
         this.points[randomPoints[2]]
       );
     }
+    const shared = this.rng;
+    let first;
+    if (this.wild)
+      this.rng = () => {
+        const v = shared();
+        first ??= v;
+        return v;
+      };
     if (this.colors.length > 0) {
       const spun = this.shuffleColors(this.colors);
       if (spun.length === 2) {
@@ -3578,6 +3601,11 @@ var GenerateGeometricShape = class {
       );
     }
     this.shuffle(shape.colors);
+    if (this.wild) {
+      this.rng = shared;
+      const own2 = makeRng(`${first}-${this.wildKey}`);
+      shape.colors = shape.colors.map(() => randomColorHex(own2));
+    }
     return shape;
   }
   // Pure -- returns a new array, same length, each entry independently spun +-10 degrees.
@@ -4429,7 +4457,9 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
     paletteColors.slice(),
     rng
   );
-  config.nebulaConfig = generateNebula(config, {
+  const chaos = geometry.coloring === "chaos" ? `${seed}-chaos-${geometry.colorSeed}` : null;
+  if (chaos) config.gradientBackgroundConfig.colors = randomPalette(makeRng(`${chaos}-ground`), 3);
+  config.nebulaConfig = generateNebula(chaos ? { ...config, colors: [] } : config, {
     linked: geometry.nebulaLinked,
     amount: geometry.nebulaAmount,
     shape: geometry.nebulaShape,
@@ -4450,6 +4480,11 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
       paletteColors.slice(),
       rng
     );
+    if (chaos) {
+      const own2 = makeRng(`${chaos}-clouds`);
+      for (const blob of config.radialFieldConfig.radGradients)
+        blob.colors = randomPalette(own2, 2 + Math.round(own2() * 3));
+    }
   }
   const backgroundLuminance = meanLuminance(config.gradientBackgroundConfig.colors);
   config.secondBlend = starBlendMode(rng, backgroundLuminance);
@@ -4470,7 +4505,11 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
       amount: geometry.starAmount,
       size: geometry.starSize,
       dust: geometry.starDust,
-      cluster: geometry.starCluster
+      cluster: geometry.starCluster,
+      chaos: chaos && {
+        key: `${chaos}-stars-${own2}`,
+        hue: tinycolor5(config.gradientBackgroundConfig.colors[0]).toHsl().h
+      }
     }
   );
   config.starFieldConfig = starsFrom(rng, seed);
@@ -4535,7 +4574,7 @@ function generateArtwork(seed = randomSeed(), width, height, colorValues = [], s
     finish2 = overlayChance >= 0.7 && paletteColors.length > 0 ? pickFinish(makeRng(`${seed}-finish-kind`)()) : "none";
   }
   if (FINISHES.includes(finish2)) {
-    const finishPalette = paletteColors.length > 0 ? paletteColors : config.gradientBackgroundConfig.colors;
+    const finishPalette = paletteColors.length > 0 && !chaos ? paletteColors : config.gradientBackgroundConfig.colors;
     config.finishConfig = generateFinish(seed, finish2, finishPalette, width, height);
   }
   Object.defineProperty(config, "generatedBy", {

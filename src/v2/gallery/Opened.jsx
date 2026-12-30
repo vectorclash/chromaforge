@@ -5,9 +5,9 @@ import { useStudio } from '../../context/StudioContext';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { getThumbnailUrl } from '../../lib/designs';
 import { storedVideo } from '../../lib/savedAnimation';
-import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { copyText } from '../../utils/clipboard';
 import { buildStudioShareUrl } from '../../utils/urlConfig';
+import { isChaos, usePalette } from '../found';
 import { inkOn } from '../ink';
 import { Set, animate, calm, tempo } from '../motion';
 import { Button, Emblem, Marks, Shares } from '../parts';
@@ -47,7 +47,7 @@ function Picture({ piece, design, onShares, from }) {
     const px = Math.min(1600, Math.ceil(box.current.clientWidth * Math.min(2, devicePixelRatio)));
     renderDesignBlob(design, px, px, { highDensity: true, signal: gone.signal })
       .then(async blob => {
-        const m = measure(await createImageBitmap(blob), resolveDesignPalette(design));
+        const m = measure(await createImageBitmap(blob), design);
         if (gone.signal.aborted) return;
         url = URL.createObjectURL(blob);
         setSharp(url);
@@ -316,6 +316,8 @@ export default function Opened(props) {
       landed ? build(piece.data.seed, piece.data.colors ?? [], piece.data.settings ?? null) : null,
     [landed, piece.data]
   );
+  // Of a chaos piece, those found in the picture its shares are measured on
+  const found = usePalette(design ?? piece.data);
   // While it is up here its place on the wall is empty
   useLayoutEffect(() => {
     const tile = tileOf(piece.id);
@@ -377,7 +379,7 @@ export default function Opened(props) {
             {/* One for all of them: it changes flights without starting over */}
             {flight && design && <Flight design={design} flight={flight} onUp={setUp} />}
           </div>
-          <Shares palette={piece.palette} shares={shares} />
+          <Shares palette={shares && isChaos(design) ? found : piece.palette} shares={shares} />
         </div>
         {design ? (
           <Side

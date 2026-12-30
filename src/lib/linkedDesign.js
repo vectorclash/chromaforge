@@ -18,6 +18,7 @@
 import { supabase } from './supabase';
 import { printableRow } from './savedAnimation';
 import { getDesignIdFromUrl } from '../utils/urlConfig';
+import { remember } from '../render/foundColors';
 import { generateArtwork } from '../render/generateArtwork';
 
 const OWN_LOADERS = new Set(['/', '/studio']);
@@ -56,6 +57,7 @@ export function loadLinkedDesign() {
 export function designFromRow(row) {
   const data = printableRow(row)?.data;
   if (!data?.seed) return null;
+  remember(data);
   const design = generateArtwork(data.seed, 1080, 1080, data.colors ?? [], data.settings ?? null);
   return { id: row.id, title: row.title ?? null, design };
 }

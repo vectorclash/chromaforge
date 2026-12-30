@@ -10,7 +10,7 @@ import GenerateLargeRadialField from '../components/Canvas/GenerateLargeRadialFi
 import { getElementSizeScale } from './scale';
 import GenerateStarField from '../components/Canvas/GenerateStarField';
 import GenerateGeometricShape from '../components/Canvas/GenerateGeometricShape';
-import { makeRng, randomSeed, expandMonochromePalette, meanLuminance, BRIGHT_BACKDROP } from './prng';
+import { makeRng, randomPalette, randomSeed, expandMonochromePalette, meanLuminance, BRIGHT_BACKDROP } from './prng';
 import {
   getGeometrySettings,
   getGeometryPresence,
@@ -414,8 +414,13 @@ export function generateArtwork(
     rng
   );
 
+  // CHAOS (settings.geometry.coloring): every layer is still made with the piece's colors, so it takes the draws it
+  // always did and nothing moves, then given colors of its own from streams of their own.
+  const chaos = geometry.coloring === 'chaos' ? `${seed}-chaos-${geometry.colorSeed}` : null;
+  if (chaos) config.gradientBackgroundConfig.colors = randomPalette(makeRng(`${chaos}-ground`), 3);
+
   // Pure: side streams only, so it moves nothing in the shared sequence (see the v15 note).
-  config.nebulaConfig = generateNebula(config, {
+  config.nebulaConfig = generateNebula(chaos ? { ...config, colors: [] } : config, {
     linked: geometry.nebulaLinked,
     amount: geometry.nebulaAmount,
     shape: geometry.nebulaShape,
@@ -442,6 +447,12 @@ export function generateArtwork(
       paletteColors.slice(),
       rng
     );
+    // Never drawn here, but the 3D flight's first clouds
+    if (chaos) {
+      const own = makeRng(`${chaos}-clouds`);
+      for (const blob of config.radialFieldConfig.radGradients)
+        blob.colors = randomPalette(own, 2 + Math.round(own() * 3));
+    }
   }
 
   // How bright the backdrop the star field lands on actually LOOKS (sRGB relative luminance,
@@ -484,7 +495,11 @@ export function generateArtwork(
         amount: geometry.starAmount,
         size: geometry.starSize,
         dust: geometry.starDust,
-        cluster: geometry.starCluster
+        cluster: geometry.starCluster,
+        chaos: chaos && {
+          key: `${chaos}-stars-${own}`,
+          hue: tinycolor(config.gradientBackgroundConfig.colors[0]).toHsl().h
+        }
       }
     );
   config.starFieldConfig = starsFrom(rng, seed);
@@ -606,7 +621,7 @@ export function generateArtwork(
   }
   if (FINISHES.includes(finish)) {
     // The design's own palette: the chosen colours, or on Auto the ones the background rolled.
-    const finishPalette = paletteColors.length > 0 ? paletteColors : config.gradientBackgroundConfig.colors;
+    const finishPalette = paletteColors.length > 0 && !chaos ? paletteColors : config.gradientBackgroundConfig.colors;
     config.finishConfig = generateFinish(seed, finish, finishPalette, width, height);
   }
 

@@ -17,7 +17,7 @@ import { NEBULA_PIXELS_LITE } from '../../render/nebula';
 import { NEBULA_SHAPES } from '../../render/nebulaShapes';
 import { NEBULA_STYLES } from '../../render/nebulaStyles';
 import { PALETTE_PRESETS, isPresetPalette } from '../../render/palettePresets';
-import { resolveDesignPalette } from '../../render/resolvedPalette';
+import { paletteOf } from '../found';
 import { STAR_STYLES, TELESCOPES } from '../../render/starLayers';
 import { Button, Check, Choice, Fold, Grow, Shares, Slide, Stepper, useGlides } from '../parts';
 import { Bars } from '../SavedPic';
@@ -235,11 +235,24 @@ export function ColorPanel({ s }) {
           )}
         </Grow>
       </>
-      <Check
-        label="Keep these colors for the next piece"
-        on={s.panel.colors.length > 0}
-        onToggle={on => s.keepColors(on ? palette : [])}
+      <Choice
+        label="Chaotic colors"
+        value={s.panel.geo.coloring}
+        options={[
+          ['palette', 'None'],
+          ['wild', 'Shapes'],
+          ['chaos', 'Everything']
+        ]}
+        onPick={coloring => s.edit({ coloring })}
       />
+      {/* Everything chaotic keeps to no colors, so there are none to keep */}
+      {s.panel.geo.coloring !== 'chaos' && (
+        <Check
+          label="Keep these colors for the next piece"
+          on={s.panel.colors.length > 0}
+          onToggle={on => s.keepColors(on ? palette : [])}
+        />
+      )}
       <>
         <div className="ctl palettes" role="group" aria-label="Palettes">
           <span className="ctl-name">Palettes</span>
@@ -551,7 +564,7 @@ export function Contact({ s }) {
             onClick={() => s.recall(e)}
           >
             {s.bars && (
-              <Bars id={e.id} palette={resolveDesignPalette(e.design).map(toHex)} nth={i} />
+              <Bars id={e.id} palette={paletteOf(e.design).map(toHex)} nth={i} />
             )}
             {url && <img src={url} alt="" />}
           </button>

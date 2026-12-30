@@ -14,7 +14,7 @@ import {
 import { TEXTURE_SIZE, composeShirtSheet } from '../components/tshirtSheet';
 import { NEBULA_PIXELS_LITE } from '../render/nebula';
 import { PRIORITY_SHIRT } from '../render/renderOffThread';
-import { resolveDesignPalette } from '../render/resolvedPalette';
+import { paletteOf } from './found';
 import { inksOf } from './ink';
 import { animate, calm, play, tempo } from './motion';
 import { color, time } from './tokens';
@@ -470,7 +470,7 @@ export default function Shirt({ size, design, hit = null, renderDesignBlob, onCl
   useEffect(() => {
     if (!scene || !ready) return undefined;
     const print = () => {
-      if (!fx.hit) scene.inks(inksOf(resolveDesignPalette(design)));
+      if (!fx.hit) scene.inks(inksOf(paletteOf(design)));
       scene.load(ready);
       if (calm()) {
         scene.wear();

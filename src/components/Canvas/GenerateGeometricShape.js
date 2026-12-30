@@ -151,6 +151,8 @@ export default class GenerateGeometricShape {
 
     this.rng = rng;
     this.colors = colors;
+    this.wild = geometry.coloring === 'wild' || geometry.coloring === 'chaos';
+    this.wildKey = `wild${geometry.colorSeed}`;
 
     this.shapeVertices =
       geometry.pointsMin + Math.round(rng() * (geometry.pointsMax - geometry.pointsMin));
@@ -1661,6 +1663,17 @@ export default class GenerateGeometricShape {
       );
     }
 
+    // Wild and chaos (settings.geometry.coloring): every draw below is still taken, so no shape moves. The new colors have
+    // a stream of their own, named by the first of those draws, so they stay with their shape when a color changes.
+    const shared = this.rng;
+    let first;
+    if (this.wild)
+      this.rng = () => {
+        const v = shared();
+        first ??= v;
+        return v;
+      };
+
     if (this.colors.length > 0) {
       // A fresh spin of the ORIGINAL palette every call -- shuffleColors used to mutate
       // this.colors in place, so each call spun whatever the PREVIOUS call had already
@@ -1698,6 +1711,11 @@ export default class GenerateGeometricShape {
     }
 
     this.shuffle(shape.colors);
+    if (this.wild) {
+      this.rng = shared;
+      const own = makeRng(`${first}-${this.wildKey}`);
+      shape.colors = shape.colors.map(() => randomColorHex(own));
+    }
 
     return shape;
   }

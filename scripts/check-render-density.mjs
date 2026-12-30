@@ -57,6 +57,9 @@ const LATTICE = ['lattice', 'mosaic', 'flower', 'golden'].flatMap(style => [0, 1
 ))), ['crystal', 'sails', 'kaleidoscope'].flatMap(symmetryMode => [0.4, 1].map(coherence => (
   // Lattice's symmetry modes (latticeModes.js), which new studio work gets.
   { geometry:{ present:true, model:'lattice', style:'lattice', symmetryMode, coherence } }
+))), ['wild', 'chaos'].flatMap(coloring => ['lattice', 'mosaic', 'flower', 'golden'].map(style => (
+  // Chaotic colors: they must not move or add anything.
+  { geometry:{ present:true, model:'lattice', style, coherence:0.5, coloring } }
 ))));
 const SETTINGS = [null, { geometry:{ present:true, coherence:0, spread:0.7 } }, { geometry:{ present:false } }, ...LATTICE];
 

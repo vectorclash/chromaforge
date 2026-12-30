@@ -32,7 +32,7 @@ const cap = v => v.charAt(0).toUpperCase() + v.slice(1);
 export function overrides(p, mine) {
   const other = (...keys) => keys.some(k => p.geometry[k] !== mine.geometry[k]);
   return {
-    color: Boolean(p.colors),
+    color: Boolean(p.colors) || other('coloring'),
     shapes: other('style', 'symmetryMode', 'coherence', 'scaleMin', 'scaleMax'),
     stars: other('starStyle', 'starType', 'starLength'),
     nebula: other('nebulaShape', 'nebulaStyle', 'nebulaAmount')
@@ -47,7 +47,7 @@ export function settingsOf(taken, mine, design) {
   // The nebula's look if that is what changed, otherwise its form
   const styled = g.nebulaStyle !== mine.geometry.nebulaStyle && g.nebulaStyle !== 'photo';
   return {
-    color: preset ? preset.name : colors.length ? `${colors.length} colors` : 'Auto',
+    color: g.coloring === 'wild' || g.coloring === 'chaos' ? 'Chaotic' : preset ? preset.name : colors.length ? `${colors.length} colors` : 'Auto',
     shapes: g.present === false ? 'None' : cap(figureOf(g)),
     stars: cap(g.starStyle),
     nebula: cap(styled ? g.nebulaStyle : g.nebulaShape)

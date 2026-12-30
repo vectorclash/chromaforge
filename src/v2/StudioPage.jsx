@@ -9,7 +9,6 @@
 import React, {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore
@@ -56,7 +55,7 @@ import {
   isSameDesign,
   isSameSettings
 } from '../render/designSettings';
-import { resolveDesignPalette } from '../render/resolvedPalette';
+import { randomSeed } from '../render/prng';
 import { copyText } from '../utils/clipboard';
 import { isMobileDevice } from '../utils/device';
 import { isChunkLoadError, reloadForNewBuild } from '../utils/staleChunk';
@@ -64,6 +63,7 @@ import { buildStudioShareUrl, getDesignIdFromUrl } from '../utils/urlConfig';
 import Header from './Header';
 import { Count, Set } from './motion';
 import { useOver, usePhone } from './phone';
+import { isChaos, usePalette } from './found';
 import { Button, Emblem, Marks, Note, Shares, Shutter, V2Root, useSheet } from './parts';
 import { flightFile, saveFile, shapesFile, stillFile } from './studio/files';
 import { Flight, RampPlot } from './studio/flight';
@@ -91,7 +91,7 @@ import { useStage } from './studio/stage';
 import { REROLL, rollColors } from './studio/reroll';
 import { readySeed } from './studio/seeds';
 import { Taken, Takeover } from './studio/shuffle';
-import { newest, build, newWork, pinned, shuffled, toHex, usePiece } from './studio/usePiece';
+import { newest, build, newWork, pinned, shuffled, usePiece } from './studio/usePiece';
 import './studio.css';
 
 const MOBILE = isMobileDevice();
@@ -111,7 +111,7 @@ const LATTICE = [
   'ringsMax'
 ];
 const KEYS = {
-  color: ['finish'],
+  color: ['finish', 'coloring', 'colorSeed'],
   shapes: [
     'shapeSeed',
     ...LATTICE,
@@ -239,7 +239,7 @@ function Studio({ first }) {
   const [tucked, setTucked] = useState(false);
   const [paused, setPaused] = useState(false); // the animation
   const card = useRef(null);
-  const palette = useMemo(() => resolveDesignPalette(design).map(toHex), [design]);
+  const palette = usePalette(design);
 
   // The gallery row this piece is, if it is one: a still, or a flight with its playback
   const [saved, setSaved] = useState(first.saved ?? null);
@@ -301,6 +301,7 @@ function Studio({ first }) {
       ? { petals: STUDIO_DEFAULT_PETALS, mosaic: STUDIO_DEFAULT_MOSAIC, lay: STUDIO_DEFAULT_LAY }
       : null)
   });
+  const chaotic = isChaos(design);
   const committed = useRef(true);
   const s = {
     ...site,
@@ -333,7 +334,14 @@ function Studio({ first }) {
     // Let go where it started: no change event comes, so take the line work down here
     dropPlot: () => window.setTimeout(() => !committed.current && setGuide(null), 60),
     addShapes: patch => tune({ ...panel, present: true, geo: patched(panel.geo, patch ?? {}) }),
-    recolorAll: list => tune({ ...panel, colors: list, inks: list }),
+    // Colors picked on a chaos piece are for its other layers; the shapes stay random
+    recolorAll: list =>
+      tune({
+        ...panel,
+        geo: chaotic ? { ...panel.geo, coloring: 'wild' } : panel.geo,
+        colors: list,
+        inks: list
+      }),
     keepColors: colors => keep({ ...panel, colors, edited: true }),
     recall: e => {
       if (isSameDesign(e.design, design)) return;
@@ -365,6 +373,8 @@ function Studio({ first }) {
   const reroll = layer => {
     if (layer === 'color') {
       // Only this piece's colors: whether they are kept for the next one stays as it was
+      if (chaotic)
+        return tune({ ...panel, geo: { ...panel.geo, colorSeed: randomSeed() } });
       const list = rollColors(palette.length);
       tune({ ...panel, colors: panel.colors.length ? list : [], inks: list });
     } else (layer === 'shapes' ? s.addShapes : s.edit)(REROLL[layer]());

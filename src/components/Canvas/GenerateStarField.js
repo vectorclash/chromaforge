@@ -1,6 +1,6 @@
 import GenerateLinearGradient from './GenerateLinearGradient';
 import { getElementSizeScale } from '../../render/scale';
-import { contrastPalette, makeRng, wheelPalette } from '../../render/prng';
+import { contrastPalette, makeRng, randomPalette, wheelPalette } from '../../render/prng';
 import { valueNoise } from '../../render/valueNoise';
 
 // _BASE = how many stars v9 generated from the shared rng; _TOTAL = how many v10 draws in all.
@@ -154,7 +154,7 @@ export default class GenerateStarField {
     seed = '',
     exact = false,
     colourful = false,
-    { amount = 1, size: grown = 1, dust = 1, cluster = 0 } = {}
+    { amount = 1, size: grown = 1, dust = 1, cluster = 0, chaos = null } = {}
   ) {
     let config = {};
 
@@ -266,6 +266,15 @@ export default class GenerateStarField {
     if (colourful && auto && starHueBias !== null)
       gradientConfig.colors =
         colourfulStops(makeRng(`${seed}-star-colors`), starHueBias) || gradientConfig.colors;
+
+    // Chaos (settings.geometry.coloring): colors of the stars' own from across the wheel from the background's
+    // `hue`, on a stream of their own
+    if (chaos) {
+      const own = makeRng(chaos.key);
+      const hue = (chaos.hue + 180 + (own() - 0.5) * 60 + 360) % 360;
+      gradientConfig.colors =
+        colourfulStops(own, hue) || randomPalette(own, 3, { baseHue: hue, centered: true, minSpread: 10, maxSpread: 35 });
+    }
 
     // The stars are TINTED by this gradient (StarField composites it through the sprite
     // alpha with destination-atop), so its colours are the stars' colours -- and with a user

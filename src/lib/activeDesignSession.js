@@ -20,6 +20,7 @@
 // "Saved" instead of offering a duplicate save. Rebuilt with the bundle's generateArtwork, exactly
 // as a saved row is. Anything unreadable is ignored and the visit opens on a fresh design.
 import { toCompactDesign } from '../render/compactDesign';
+import { remember, withFound } from '../render/foundColors';
 import { generateArtwork } from '../render/generateArtwork';
 import { takeKeepDesignOnce } from '../utils/staleChunk';
 
@@ -49,8 +50,9 @@ let lastWritten = null;
 export function writeActiveDesign(design, saved = {}) {
   const store = storage();
   if (!store || !design?.seed) return;
-  const { seed, colors, settings } = toCompactDesign(design);
+  const { seed, colors, settings, found } = withFound(toCompactDesign(design));
   const value = { v: VERSION, seed, colors: colors ?? [], settings: settings ?? null };
+  if (found) value.found = found;
   if (design.autoPalette) value.autoPalette = true;
   if (saved.id) {
     value.savedId = saved.id;
@@ -86,6 +88,7 @@ export function readActiveDesign() {
     const colors = Array.isArray(value.colors) ? value.colors : [];
     if (colors.length > 6 || !colors.every(c => typeof c === 'string' && HEX.test(c))) return outcome('unreadable');
     const settings = value.settings && typeof value.settings === 'object' ? value.settings : null;
+    remember({ ...value, colors, settings });
     const design = generateArtwork(value.seed, 1080, 1080, colors, settings);
     if (value.autoPalette) design.autoPalette = true;
     lastWritten = JSON.stringify(value);

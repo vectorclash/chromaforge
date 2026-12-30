@@ -1,12 +1,12 @@
 // The piece every page is wearing, for the pages that show it on something else.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStudio } from '../context/StudioContext';
 import { waitForLinkedDesign } from '../lib/linkedDesign';
 import { track } from '../lib/track';
-import { resolveDesignPalette } from '../render/resolvedPalette';
+import { useLookFor, usePalette } from './found';
 import { giveTitle, nameOf } from './studio/pictures';
 import { readySeed, stockSeeds } from './studio/seeds';
-import { newWork, shuffled, toHex } from './studio/usePiece';
+import { newWork, shuffled } from './studio/usePiece';
 
 // An address that names a piece (?id=) opens in it, not in one that is then swapped. False until it is known.
 export function useOpened() {
@@ -32,7 +32,8 @@ export function useWorn(surface) {
     savedDesignTitle
   } = useStudio();
   if (isCurrentDesignSaved && savedDesignTitle) giveTitle(design.seed, savedDesignTitle);
-  const palette = useMemo(() => resolveDesignPalette(design).map(toHex), [design]);
+  useLookFor(design);
+  const palette = usePalette(design);
   const amount = chosenSettings.geometry.nebulaAmount ?? 'auto';
   useEffect(() => stockSeeds([amount, 'full']), [design, amount]);
   return {

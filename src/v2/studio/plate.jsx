@@ -2,12 +2,12 @@
 // line work plots, color goes down under it, and the lines come away. One picture is made per press and the
 // whole reveal is played from it. Also here: the inspector that reads the picture, and the line work that
 // follows a slider before anything is printed.
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../../render/generateArtwork';
 import { NEBULA_PIXELS_LITE } from '../../render/nebula';
-import { resolveDesignPalette } from '../../render/resolvedPalette';
 import { shapeOutline } from '../../render/shapePath';
+import { paletteOf, usePalette } from '../found';
 import { inksOf } from '../ink';
 import { calm, clamp01, play, tempo } from '../motion';
 import { Making, Shutter } from '../parts';
@@ -68,7 +68,7 @@ export async function picture(design, w, h, renderDesignBlob, signal, priority =
     createImageBitmap(blob),
     createImageBitmap(blob, { resizeWidth: 240, resizeHeight: Math.round((240 * h) / w) })
   ]);
-  const m = measure(small, resolveDesignPalette(design));
+  const m = measure(small, design);
   small.close();
   return { img, m };
 }
@@ -104,7 +104,7 @@ export function Plate({
   const [probe, setProbe] = useState(null);
   const [rest, setRest] = useState(0);
   const [held, setHeld] = useState(false);
-  const palette = useMemo(() => resolveDesignPalette(design), [design]);
+  const palette = usePalette(design);
 
   useEffect(() => {
     let t = 0;
@@ -260,7 +260,7 @@ export function Plate({
           nebulaPixels: NEBULA_PIXELS_LITE
         })
       );
-      const { shares } = measure(small, resolveDesignPalette(design));
+      const { shares } = measure(small, design);
       small.close();
       return shares;
     };
@@ -314,7 +314,7 @@ export function Plate({
       air.ready(design).then(() => (up = true));
       if (cover) {
         if (!hacked) onPhase('plot', design);
-        g.fillStyle = hacked ? inksOf(resolveDesignPalette(design))[0] : color.bg[0];
+        g.fillStyle = hacked ? inksOf(paletteOf(design))[0] : color.bg[0];
         s.open = false;
         if (s.drawn) await lay(null, 0.16);
         else g.fillRect(0, 0, w, h);

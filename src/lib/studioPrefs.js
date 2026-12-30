@@ -159,6 +159,7 @@ function sanitizeGeometry(geometry, randomDefaults = true, shapesAlways = true, 
       : STUDIO_DEFAULT_GEOMETRY_STYLE,
     // Newer than every entry it reads, so an absent or unknown value takes the studio's Random.
     finish: ['none', 'random', ...FINISHES].includes(geometry.finish) ? geometry.finish : STUDIO_DEFAULT_GEOMETRY_FINISH,
+    coloring: ['wild', 'chaos'].includes(geometry.coloring) ? geometry.coloring : d.coloring,
     starType: ['random', ...TELESCOPES].includes(geometry.starType) ? geometry.starType : STUDIO_DEFAULT_STAR_TYPE,
     starStyle: ['random', ...STAR_STYLES].includes(geometry.starStyle) ? geometry.starStyle : d.starStyle,
     starColors: true,

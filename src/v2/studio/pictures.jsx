@@ -9,7 +9,7 @@ import renderArtwork from '../../render/renderArtwork';
 import { NEBULA_PIXELS_LITE, prepareNebula } from '../../render/nebula';
 import { shapeOutline } from '../../render/shapePath';
 import { drawLayeredStar, drawStarLinks } from '../../render/starLayers';
-import { resolveDesignPalette } from '../../render/resolvedPalette';
+import { isChaos, learn, paletteOf, usePalette } from '../found';
 import { animate } from '../motion';
 import { color, far, time } from '../tokens';
 
@@ -33,12 +33,12 @@ export const giveName = (seed, name) => names.set(seed, name);
 export const giveTitle = (seed, title) =>
   title && giveName(seed, title.replace(/-.*/, '').replace(/([a-z])([A-Z])/g, '$1 $2'));
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const hex = c => tinycolor(c).toHexString().toUpperCase();
 const STYLE = { lattice: 'Lattice', mosaic: 'Mosaic', flower: 'Flower', golden: 'Golden' };
 const SCOPE = { hubble: 'Hubble', webb: 'Webb', roman: 'Roman' };
 
 export function useFacts(design) {
-  return useMemo(() => {
+  const palette = usePalette(design);
+  const facts = useMemo(() => {
     const cfg = generateArtwork(design.seed, 1600, 900, design.colors, design.settings);
     const g = cfg.settings.geometry;
     const shapes = cfg.geometryConfig?.shapes ?? [];
@@ -46,7 +46,6 @@ export function useFacts(design) {
       cfg,
       name: nameOf(design.seed),
       seed: design.seed,
-      palette: resolveDesignPalette(design).map(hex),
       shapes: shapes.length,
       style: shapes.length ? (STYLE[g.style] ?? 'Lattice') : 'None',
       figure: shapes.length ? cap(figureOf(g)) : 'None',
@@ -58,17 +57,20 @@ export function useFacts(design) {
       nebulaShape: cap(g.nebulaShape)
     };
   }, [design]);
+  return useMemo(() => ({ ...facts, palette }), [facts, palette]);
 }
 
-// How much of the picture sits nearest each palette colour, counted over a small copy of it
-export function measure(img, palette) {
+// How much of the picture sits nearest each of the piece's colors, counted over a small copy of it. A chaos piece's
+// colors are found here first (found.js).
+export function measure(img, design) {
   const c = document.createElement('canvas');
   const w = (c.width = 240);
   const h = (c.height = Math.max(1, Math.round((240 * img.height) / img.width)));
   const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(img, 0, 0, w, h);
   const px = g.getImageData(0, 0, w, h);
-  const cols = palette.map(p => tinycolor(p).toRgb());
+  learn(design, px);
+  const cols = paletteOf(design).map(p => tinycolor(p).toRgb());
   const n = cols.map(() => 0);
   for (let i = 0; i < px.data.length; i += 16) {
     let best = 0;
@@ -252,7 +254,7 @@ export function GasPlot({ kept }) {
   const refs = useRising(
     // Not for new shapes or stars, which are not in it
     design &&
-      `${design.seed}${design.colors.join()}${JSON.stringify(
+      `${design.seed}${design.colors.join()}${isChaos(design) ? `chaos${design.settings.geometry.colorSeed}` : ''}${JSON.stringify(
         Object.entries(design.settings?.geometry ?? {}).filter(([k]) => /^nebula|^finish/.test(k))
       )}`,
     async () => {

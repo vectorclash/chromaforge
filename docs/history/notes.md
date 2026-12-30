@@ -8058,3 +8058,24 @@ then laid on the background in one of eight blends, several of which nearly hid 
 **The studio's Play/Pause has a corner of its own on phones (2026-12-29).** With the controls away, name, Pause and Generate shared a
 line: "just too packed". It is upper left on the artwork whether the panel is out or away, so it never moves. The Save, Download,
 Wear it row was looked at the same day and stays.
+
+**Chaotic colors are back (2026-12-29).** Aaron, looking at a v7 piece with no colors saved (`qos0t1c0`): "i kinda miss the full
+chaos like this". With an empty `colors` every shape takes three random colors of its own. v2 writes every new piece's colors down
+(2026-12-23), so nothing new could look like that any more; nobody had decided it. "i did not realize how important this was to my
+original intent."
+- `geometry.coloring`: absent or `palette`; `wild` ("Shapes": each shape three random colors); `chaos` ("Everything": background,
+  stars and nebula find their own too). Colors come from streams of their own (`wild...` keyed by the shape's first draw,
+  `<seed>-chaos-<colorSeed>`), so switching moves nothing, and 303 stored designs were unchanged. The colors on file stay as they
+  were, so None brings them back. `colorSeed` is Reroll's.
+- **A chaos piece's bar shows colors found in its picture.** It first showed the background's three, which the shapes can cover:
+  "it feels odd showing the color palette bar... if none of those colors are even present". `render/foundColors.js` finds them
+  (OKLab cells, by how far each stands out, largest first), as many as the piece has on file, NOT a fixed number: in Lattice and
+  Golden the number of colors moves shapes, so taking the found ones with another number would jump. Changing one moves the row to
+  Shapes. They are kept as `found` beside the design (saved rows, recent pictures, the session), never in what draws it and never in
+  an order. Stored ones are checked: a string where a color should be took the whole gallery down in the test.
+- **Generate does what the row says, only Shuffle deals chaos** (1 in 5 Shapes, 1 in 8 Everything). Tried and rejected the same day:
+  Palette / Wild / Chaos / Random ("random wild and chaos seem pretty much the same"), and None / Shapes / Everything with
+  Generate dealing it now and then ("if you have none selected it feels odd to change it sometimes"). "Shuffle is meant to bring the
+  chaos."
+- `tests/chaos.mjs` covers it. Known and left: an order's emblem in Account uses the background's colors for a chaos piece, unless
+  that piece was already seen on the visit, since orders do not carry `found`.

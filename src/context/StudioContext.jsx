@@ -3,6 +3,7 @@ import tinycolor from 'tinycolor2';
 import { generateArtwork } from '../render/generateArtwork';
 import { newSeed } from '../render/newSeed';
 import renderArtwork from '../render/renderArtwork';
+import { lookFor, withFound } from '../render/foundColors';
 import { prepareNebula } from '../render/nebula';
 import { yieldToPaint } from '../utils/yieldToPaint';
 import { renderOffThread, renderCancelled, logRender, PRIORITY_DEFAULT } from '../render/renderOffThread';
@@ -433,7 +434,10 @@ export function StudioProvider({ children }) {
       // alone can be several MB) and was the dominant driver of this project's Supabase
       // egress. toCompactDesign is idempotent, so this is a no-op for callers (DisplayCanvas's
       // own Save button) that already compact before calling this.
-      const compactData = data.animation ? compactAnimationData(data) : toCompactDesign(data);
+      const plain = data.animation ? compactAnimationData(data) : toCompactDesign(data);
+      // A chaos piece is saved with the colors found in it, for the pages that show them without its picture
+      await lookFor(plain.design ?? plain, renderDesignBlob);
+      const compactData = withFound(plain);
       const row = await saveDesign({ kind, data: compactData, title: title || FileName(), isPublic: true });
       if (kind === 'image') {
         setSavedDesign(data);

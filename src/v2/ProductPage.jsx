@@ -27,7 +27,7 @@ import { isVisibleLogo } from '../lib/printfulPlacements';
 import { track } from '../lib/track';
 import { toCompactDesign } from '../render/compactDesign';
 import { isSameDesign } from '../render/designSettings';
-import { resolveDesignPalette } from '../render/resolvedPalette';
+import { paletteOf } from './found';
 import Footer from './Footer';
 import Header from './Header';
 import { Set } from './motion';
@@ -479,7 +479,7 @@ function Product({ id }) {
   const measuring = at === 0 && !!variant && chosen && (near || picked > 0);
   const row = (d, label, actions) => (
     <div className="worn">
-      <Emblem seed={d.seed} palette={resolveDesignPalette(d).map(toHex)} size={44} />
+      <Emblem seed={d.seed} palette={paletteOf(d).map(toHex)} size={44} />
       <div>
         <span className="dim">{label}</span>
         <strong>
@@ -529,7 +529,7 @@ function Product({ id }) {
                   mask={bare?.mask}
                   palette={
                     second && views[at]?.name.includes(both.label)
-                      ? resolveDesignPalette(second)
+                      ? paletteOf(second)
                       : palette
                   }
                   waiting={!photo?.fresh}
@@ -852,7 +852,7 @@ function Product({ id }) {
             mask={smallBare?.mask}
             palette={
               second && views.find(v => v.id === small)?.name.includes(both.label)
-                ? resolveDesignPalette(second)
+                ? paletteOf(second)
                 : palette
             }
             waiting={!of(small)?.fresh}

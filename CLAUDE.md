@@ -69,6 +69,11 @@ Vite + React, static, on Hostinger (LiteSpeed). Supabase (Postgres, Auth, Storag
 - **Flower, Mosaic and Golden** (12/29): new Flower is `petals: 'clear'` (whole circles, one panel per spot, thin traced circles
   behind on 60%), new Mosaic `mosaic: 'balanced'`; both keep the most balanced of 16 layouts. The layer takes any of the
   eight blends (`lay: 'any'`); `'dealt'` (half solid) was live for hours and rolled back as too opaque. Absent keys are the old look, which saved pieces keep. What was rejected is a long list: see the notes.
+- **Chaotic colors** (`geometry.coloring`; None · Shapes · Everything in the Color panel): `wild` gives each shape random colors,
+  `chaos` every layer; absent is the palette. Nothing moves between them, and `colors` stays on file. **Generate does what the row
+  says; only Shuffle deals it.** A chaos piece's bar, emblem and swatches are colors found in its picture (`render/foundColors.js`,
+  `usePalette` in `v2/found.js`: never read `design.colors` for showing), as many as it has on file, or shapes would jump. They are
+  stored beside the design as `found`, checked on the way in, and never sent with an order.
 - Every shapes/stars/nebula reroll is its own seed, saved with the piece.
 - 3D: only the camera moves, one lens, one depth warp, one haze; the loop closes exactly. `exact: true` for files. Free every
   WebGL context with `dispose()` and `forceContextLoss()`.

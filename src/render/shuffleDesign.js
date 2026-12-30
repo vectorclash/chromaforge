@@ -9,6 +9,10 @@ import { AUTO_PALETTE_CHANCE } from './autoPalette';
 import { PALETTE_PRESETS } from './palettePresets';
 
 const SECOND_ODDS = 0.5;
+// How often a shuffle is chaotic, in its shapes alone or in everything (settings.geometry.coloring). Generate never is
+// unless it is set to be (Aaron, 2026-12-29: "shuffle is meant to bring the chaos").
+const WILD_ODDS = 1 / 5;
+const CHAOS_ODDS = 1 / 8;
 
 const pickFrom = (rng, list) => list[Math.floor(rng() * list.length)];
 const within = (rng, lo, hi) => Math.round((lo + rng() * (hi - lo)) * 100) / 100;
@@ -86,8 +90,9 @@ export function shuffleDesign(chosen, rng = Math.random) {
 
   const first = pick([nebula, nebula, nebula, geometry, stars]);
   const second = rng() < SECOND_ODDS ? pick([nebula, geometry, stars].filter(f => f !== first)) : null;
-  return {
-    colors: rng() < AUTO_PALETTE_CHANCE ? pick(PALETTE_PRESETS).colors.slice() : null,
-    geometry: { ...chosen.geometry, ...(second ? second() : null), ...first() }
-  };
+  const colors = rng() < AUTO_PALETTE_CHANCE ? pick(PALETTE_PRESETS).colors.slice() : null;
+  const settings = { ...chosen.geometry, ...(second ? second() : null), ...first() };
+  const u = rng();
+  if (u < WILD_ODDS + CHAOS_ODDS) settings.coloring = u < WILD_ODDS ? 'wild' : 'chaos';
+  return { colors, geometry: settings };
 }

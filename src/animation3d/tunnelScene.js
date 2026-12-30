@@ -2329,7 +2329,7 @@ export function createTunnelScene({ seed, colors = [], settings = null, duration
 
   // ── Radial field layer
   const radialScene = new THREE.Scene();
-  const blobs = buildBlobs(rng, seed, art.radialFieldConfig, paletteColors, L);
+  const blobs = buildBlobs(rng, seed, art.radialFieldConfig, geometry.coloring === 'chaos' ? [] : paletteColors, L);
   radialScene.add(blobs.mesh);
   disposables.push(blobs.geo, ...blobs.materials);
 

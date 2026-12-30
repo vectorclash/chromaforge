@@ -159,6 +159,14 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   // How Mosaic, Flower and Golden lie on the piece: 'any' is one of all eight blend modes; 'dealt' is solid or
   // subtle, by the seed, which new work had for a few hours on 2026-12-29 and what was saved then keeps (generateArtwork).
   lay: 'any',
+  // How the piece uses its colors (2026-12-29). 'palette': every layer keeps to them. 'wild': three colors at random for
+  // every shape, the other layers keep to them. 'chaos': no layer does, each finding its own, as pieces made with no
+  // colors stated had until v2; the piece's colors stay on file, unused.
+  // No shape or star moves between them. Generate does what it is set to; only Shuffle deals it (shuffleDesign).
+  coloring: 'palette',
+  // Set by a reroll of a chaos piece's colors: what its random colors are dealt from. Kept when it turns wild, so its
+  // shapes keep theirs.
+  colorSeed: '',
   // Lattice: what Symmetry builds toward (Canvas/latticeModes.js, 2026-12-27) -- 'crystal', 'sails',
   // 'kaleidoscope', or 'original', the web of panels every Lattice saved before then has. Part of a
   // design's identity. The studio's 'random' is resolved per seed, like Style (resolveGeometryStyle).
@@ -630,7 +638,7 @@ export function isSameDesign(a, b) {
 }
 
 // The nebula amounts the panel offers beside 'auto': nebula.js's AMOUNT_TIERS by name.
-export const LAYER_SEEDS = ['shapeSeed', 'starSeed', 'nebulaSeed'];
+export const LAYER_SEEDS = ['shapeSeed', 'starSeed', 'nebulaSeed', 'colorSeed'];
 
 // Settings for the next piece, from one on screen: a rerolled layer is that piece's alone, or every new
 // piece would come with the same stars.

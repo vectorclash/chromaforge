@@ -1,9 +1,16 @@
 import { supabase, isSupabaseConfigured } from './supabase';
+import { remember } from '../render/foundColors';
 
 // Data-access layer for saved designs. A design is stored seed-first: `data` holds the
 // canonical { generatorVersion, seed, colors, ... } payload (or { animation, frames } for
 // animations), reconstructable at any resolution. Relational columns carry ownership,
 // visibility, and like counts.
+
+// Every row read brings a chaos piece's found colors with it
+const read = rows => {
+  for (const row of rows) remember(row?.data);
+  return rows;
+};
 
 function client() {
   if (!isSupabaseConfigured) {
@@ -37,6 +44,7 @@ export async function saveDesign({ title = null, kind = 'image', data, isPublic 
 export async function getDesign(id) {
   const { data, error } = await client().from('designs').select('*').eq('id', id).single();
   if (error) throw error;
+  read([data]);
   return data;
 }
 
@@ -59,7 +67,7 @@ export async function listPublicDesigns({ limit = 30, before = null, kind = null
 
   const { data, error } = await query;
   if (error) throw error;
-  return data;
+  return read(data);
 }
 
 // Top-liked public designs for the homepage gallery preview, most-liked first.
@@ -71,7 +79,7 @@ export async function listTopLikedDesigns({ limit = 8 } = {}) {
     .order('likes_count', { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return data;
+  return read(data);
 }
 
 // The homepage's hand-picked designs (migration 0027), in the admin's chosen order (`position`,
@@ -87,7 +95,7 @@ export async function listFeaturedDesigns() {
     .order('position', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: true });
   if (error) throw error;
-  return data.map(row => row.designs).filter(Boolean);
+  return read(data.map(row => row.designs).filter(Boolean));
 }
 
 // Ids only, for the gallery's admin controls (which designs are currently picked).
@@ -140,7 +148,7 @@ export async function listMyDesigns({ limit = null, before = null, kind = null }
 
   const { data, error } = await query;
   if (error) throw error;
-  return data;
+  return read(data);
 }
 
 // Row count only (no rows fetched -- head:true) for the artwork-picker modal's
