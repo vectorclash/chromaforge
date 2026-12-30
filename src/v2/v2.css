@@ -54,6 +54,9 @@ body:has(.v2) {
 }
 
 /* motion */
+.set {
+  font-variant-ligatures: no-common-ligatures; /* a joined fi can't arrive a letter at a time */
+}
 .set-word {
   display: inline-block;
   white-space: nowrap;
@@ -68,6 +71,11 @@ body:has(.v2) {
 .set-word[data-long] {
   white-space: normal;
   word-break: break-all;
+}
+.set-plain {
+  position: absolute;
+  visibility: hidden;
+  white-space: nowrap;
 }
 .set-word > span {
   transition: opacity var(--d-block) linear;

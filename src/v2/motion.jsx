@@ -5,7 +5,7 @@
 //   3. Type is set in place: letters appear where they belong, in no order.
 //   4. At rest, one quiet thing moves at a time.
 // With reduced motion everything is simply there.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { time } from './tokens';
 
 let K = 1;
@@ -48,6 +48,48 @@ export const animate = (el, frames, secs, easing, fill = 'both') => {
   return a;
 };
 
+// Safari doesn't kern across boxes, so a title's letters drew together as they became plain text. Each box is moved to
+// where its letter will end up, read off a hidden copy set plain. The others kern them already, and a margin there
+// would stop it.
+const placesIn = words => {
+  const r = document.createRange();
+  return words.map(word =>
+    [...word.childNodes].flatMap(n => {
+      const node = n.firstChild ?? n;
+      let at = 0;
+      return [...node.data].map(c => {
+        r.setStart(node, at);
+        r.setEnd(node, (at += c.length));
+        return r.getBoundingClientRect();
+      });
+    }),
+  );
+};
+function kern(root) {
+  if (!root) return;
+  const words = [...root.querySelectorAll('.set-word')];
+  for (const word of words) for (const b of word.children) b.style.marginLeft = '';
+  const plain = document.createElement('span');
+  plain.className = 'set-plain';
+  words.forEach((word, w) => {
+    const copy = document.createElement('span');
+    copy.textContent = word.textContent;
+    plain.append(w ? ' ' : '', copy);
+  });
+  root.append(plain);
+  const to = placesIn([...plain.children]).flat();
+  const from = placesIn(words).flat();
+  const em = parseFloat(getComputedStyle(root).fontSize);
+  plain.remove();
+  // one that starts a line has nothing before it to be moved against
+  const off = to.map((r, i) =>
+    i && Math.abs(from[i].top - from[i - 1].top) < 1 ? r.left - to[i - 1].left - (from[i].left - from[i - 1].left) : 0,
+  );
+  if (!off.some(d => Math.abs(d) > em / 400)) return;
+  let i = 0;
+  for (const word of words) for (const b of word.children) b.style.marginLeft = `${off[i++] / em}em`;
+}
+
 // Text set in place. A change drops the old letters out and sets the new ones, both in no order.
 // Once they have landed it is plain text again: a word in boxes, a letter to each, can't be selected properly on iOS.
 export function Set({ text, delay = 0 }) {
@@ -83,12 +125,21 @@ export function Set({ text, delay = 0 }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
   const landed = !!shown.text && !shown.off;
+  const letters = useRef(null);
+  const words = shown.text || text;
+  useLayoutEffect(() => {
+    if (landed) return undefined;
+    const fit = () => kern(letters.current);
+    fit();
+    document.fonts?.addEventListener('loadingdone', fit);
+    return () => document.fonts?.removeEventListener('loadingdone', fit);
+  }, [words, landed]);
   let i = 0;
   return (
     <span className="set" data-landed={landed || undefined}>
       <span className="sr-only">{text}</span>
-      <span aria-hidden="true">
-        {(shown.text || text).split(' ').map((word, w) => (
+      <span ref={letters} aria-hidden="true">
+        {words.split(' ').map((word, w) => (
           <React.Fragment key={w}>
             {w > 0 && ' '}
             <span className="set-word" data-long={word.length > 16 || undefined}>
