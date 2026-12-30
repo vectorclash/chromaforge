@@ -156,8 +156,8 @@ export const DEFAULT_GEOMETRY_SETTINGS = {
   // Mosaic: 'balanced' is the best balanced of several of its layouts (buildBalancedMosaic, 2026-12-29); 'original' is what every Mosaic saved before then has.
   // Works as `petals` does, and means nothing to the other styles.
   mosaic: 'original',
-  // How Mosaic, Flower and Golden lie on the piece: 'dealt' is solid or subtle, by the seed (generateArtwork,
-  // 2026-12-29); 'any' is one of all eight blend modes, as everything saved before then has. Works as `petals`.
+  // How Mosaic, Flower and Golden lie on the piece: 'any' is one of all eight blend modes; 'dealt' is solid or
+  // subtle, by the seed, which new work had for a few hours on 2026-12-29 and what was saved then keeps (generateArtwork).
   lay: 'any',
   // Lattice: what Symmetry builds toward (Canvas/latticeModes.js, 2026-12-27) -- 'crystal', 'sails',
   // 'kaleidoscope', or 'original', the web of panels every Lattice saved before then has. Part of a
@@ -317,7 +317,7 @@ export const STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 // There is no control for it: new Flowers are clear, whatever piece the settings came from (forNewWork).
 export const STUDIO_DEFAULT_PETALS = 'clear';
 export const STUDIO_DEFAULT_MOSAIC = 'balanced'; // the same
-export const STUDIO_DEFAULT_LAY = 'dealt'; // the same
+export const STUDIO_DEFAULT_LAY = 'any'; // the same
 
 // New work picks its Style and its Finish per design (2026-12-08, Aaron: "a lot of people are
 // probably never going to touch the studio, and it would be nice for people to get those options").

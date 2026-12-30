@@ -50,10 +50,10 @@ const LATTICE = ['lattice', 'mosaic', 'flower', 'golden'].flatMap(style => [0, 1
   { geometry:{ present:true, model:'lattice', style:'flower', bloom:true, coherence, outerRing:true } }
 )), [0, 0.3, 0.5, 0.8, 1].flatMap(coherence => [0.4, 1].map(density => (
   // Flower with one panel in every spot (buildClear), which new studio work gets.
-  { geometry:{ present:true, model:'lattice', style:'flower', petals:'clear', lay:'dealt', coherence, density } }
+  { geometry:{ present:true, model:'lattice', style:'flower', petals:'clear', lay:'any', coherence, density } }
 ))), [0, 0.3, 0.5, 0.8, 1].flatMap(coherence => [0.4, 1].map(density => (
   // Mosaic with its best balanced layout (buildBalancedMosaic), the same.
-  { geometry:{ present:true, model:'lattice', style:'mosaic', mosaic:'balanced', lay:'dealt', coherence, density } }
+  { geometry:{ present:true, model:'lattice', style:'mosaic', mosaic:'balanced', lay:'any', coherence, density } }
 ))), ['crystal', 'sails', 'kaleidoscope'].flatMap(symmetryMode => [0.4, 1].map(coherence => (
   // Lattice's symmetry modes (latticeModes.js), which new studio work gets.
   { geometry:{ present:true, model:'lattice', style:'lattice', symmetryMode, coherence } }

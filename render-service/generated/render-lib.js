@@ -1494,8 +1494,8 @@ var DEFAULT_GEOMETRY_SETTINGS = {
   // Mosaic: 'balanced' is the best balanced of several of its layouts (buildBalancedMosaic, 2026-12-29); 'original' is what every Mosaic saved before then has.
   // Works as `petals` does, and means nothing to the other styles.
   mosaic: "original",
-  // How Mosaic, Flower and Golden lie on the piece: 'dealt' is solid or subtle, by the seed (generateArtwork,
-  // 2026-12-29); 'any' is one of all eight blend modes, as everything saved before then has. Works as `petals`.
+  // How Mosaic, Flower and Golden lie on the piece: 'any' is one of all eight blend modes; 'dealt' is solid or
+  // subtle, by the seed, which new work had for a few hours on 2026-12-29 and what was saved then keeps (generateArtwork).
   lay: "any",
   // Lattice: what Symmetry builds toward (Canvas/latticeModes.js, 2026-12-27) -- 'crystal', 'sails',
   // 'kaleidoscope', or 'original', the web of panels every Lattice saved before then has. Part of a
@@ -1574,7 +1574,7 @@ var STUDIO_DEFAULT_GEOMETRY_OUTER_RING = true;
 var STUDIO_DEFAULT_GEOMETRY_BLOOM = true;
 var STUDIO_DEFAULT_PETALS = "clear";
 var STUDIO_DEFAULT_MOSAIC = "balanced";
-var STUDIO_DEFAULT_LAY = "dealt";
+var STUDIO_DEFAULT_LAY = "any";
 var STUDIO_DEFAULT_GEOMETRY_STYLE = "random";
 var STUDIO_DEFAULT_GEOMETRY_FINISH = "random";
 var STUDIO_DEFAULT_SYMMETRY_MODE = "random";

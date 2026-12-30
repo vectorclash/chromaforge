@@ -8046,6 +8046,9 @@ then laid on the background in one of eight blends, several of which nearly hid 
   full web. 1 to 1.5 mm wide on a tee. They are the figure's own construction; Mosaic has no such thing, so it gets none.
 - **How the layer is laid** (`geometry.lay: 'dealt'`, all three): half solid, half a subtle blend (screen, lighten, overlay on dark;
   multiply, overlay on light). Always solid was "too far"; hard-light is as bold as solid, soft-light vanishes. Lattice untouched.
+  **Rolled back the same day** (Aaron: the shapes were too opaque against the background): new work is `lay: 'any'`, one of all eight
+  as before. He looked at soft-light on and off, side by side, and kept it: "actually fine". `'dealt'` stays in the code for
+  pieces saved in those hours.
 - The three keys are absent on saved pieces, which means the old look. Picking a style or rerolling shapes writes today's.
 - **Tried and dropped, do not re-propose.** Flower: slim petals only (Inlay, Bloom, Filled), petals cut to fit or tucked (broke the
   figure), wide or sheer petals, petal fragments round one whole flower, solid discs, nested circles, broken rings. "Things looked

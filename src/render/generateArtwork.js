@@ -256,8 +256,9 @@ const BLEND_MODES = [
   'source-over'
 ];
 
-// How new Mosaic, Flower and Golden shapes lie on the piece (2026-12-29, `settings.geometry.lay`). Any of the
-// eight modes, as before, too often faded them out; always solid went too far (Aaron: "i did like when it was
+// How Mosaic, Flower and Golden shapes lie on a piece saved with `settings.geometry.lay: 'dealt'`, which new work had
+// for a few hours on 2026-12-29. Aaron rolled it back as too opaque: new work takes any of the eight modes again.
+// The thinking then: any of the eight too often faded them out; always solid went too far (Aaron: "i did like when it was
 // more subtle at times"). So this share is solid, and the rest take a mode that is soft but still shows on
 // what is behind them: screen vanishes on a pale piece, multiply on a dark one, and soft-light on most;
 // hard-light is as bold as solid.

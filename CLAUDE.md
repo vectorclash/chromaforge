@@ -67,8 +67,8 @@ Vite + React, static, on Hostinger (LiteSpeed). Supabase (Postgres, Auth, Storag
   have and new ones never get unasked. Crystal and Kaleidoscope panels have heights and pass through each other: `foldShapes.js`
   cuts them for the picture and the SVG, the flight sorts them per pixel (`FOLDED`).
 - **Flower, Mosaic and Golden** (12/29): new Flower is `petals: 'clear'` (whole circles, one panel per spot, thin traced circles
-  behind on 60%), new Mosaic `mosaic: 'balanced'`; both keep the most balanced of 16 layouts. `lay: 'dealt'` on all three: half
-  solid, half a subtle blend. Absent keys are the old look, which saved pieces keep. What was rejected is a long list: see the notes.
+  behind on 60%), new Mosaic `mosaic: 'balanced'`; both keep the most balanced of 16 layouts. The layer takes any of the
+  eight blends (`lay: 'any'`); `'dealt'` (half solid) was live for hours and rolled back as too opaque. Absent keys are the old look, which saved pieces keep. What was rejected is a long list: see the notes.
 - Every shapes/stars/nebula reroll is its own seed, saved with the piece.
 - 3D: only the camera moves, one lens, one depth warp, one haze; the loop closes exactly. `exact: true` for files. Free every
   WebGL context with `dispose()` and `forceContextLoss()`.
