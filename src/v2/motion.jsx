@@ -49,6 +49,7 @@ export const animate = (el, frames, secs, easing, fill = 'both') => {
 };
 
 // Text set in place. A change drops the old letters out and sets the new ones, both in no order.
+// Once they have landed it is plain text again: a word in boxes, a letter to each, can't be selected properly on iOS.
 export function Set({ text, delay = 0 }) {
   const [shown, setShown] = useState({ text: '', off: null });
   const now = useRef('');
@@ -72,30 +73,36 @@ export function Set({ text, delay = 0 }) {
       const key = leaving + off.join();
       if (key !== last) {
         last = key;
-        setShown({ text: leaving ? old : text, off: p >= 1 && !leaving ? null : off });
+        setShown({ text: leaving ? old : text, off });
       }
-      return !leaving && p >= 1;
+      // the last letters finish fading in before the boxes go
+      if (leaving || s < OUT + time.set[0] + time.block[0]) return false;
+      setShown({ text, off: null });
+      return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
+  const landed = !!shown.text && !shown.off;
   let i = 0;
   return (
-    <span className="set">
+    <span className="set" data-landed={landed || undefined}>
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
         {(shown.text || text).split(' ').map((word, w) => (
           <React.Fragment key={w}>
             {w > 0 && ' '}
             <span className="set-word" data-long={word.length > 16 || undefined}>
-              {[...word].map((c, n) => {
-                const at = i++;
-                if (n === word.length - 1) i++;
-                return (
-                  <span key={n} data-off={!shown.text || shown.off?.[at] || undefined}>
-                    {c}
-                  </span>
-                );
-              })}
+              {landed
+                ? word
+                : [...word].map((c, n) => {
+                    const at = i++;
+                    if (n === word.length - 1) i++;
+                    return (
+                      <span key={n} data-off={!shown.text || shown.off?.[at] || undefined}>
+                        {c}
+                      </span>
+                    );
+                  })}
             </span>
           </React.Fragment>
         ))}

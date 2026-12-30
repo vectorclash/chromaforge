@@ -58,6 +58,13 @@ body:has(.v2) {
   display: inline-block;
   white-space: nowrap;
 }
+.set[data-landed] .set-word {
+  display: inline;
+}
+.set > .sr-only {
+  -webkit-user-select: none; /* or a selection takes the words twice */
+  user-select: none;
+}
 .set-word[data-long] {
   white-space: normal;
   word-break: break-all;
