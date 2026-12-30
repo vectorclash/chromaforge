@@ -765,8 +765,13 @@
   left: calc(-1 * var(--s4));
   width: calc(100% + 2 * var(--s4));
 }
+/* exactly the two margins across, or the cursor slides off the end of the run it stands on */
 .over .rule input::-webkit-slider-thumb {
-  width: 28px;
+  width: calc(2 * var(--s4));
+  height: 38px;
+}
+.over .rule input::-moz-range-thumb {
+  width: calc(2 * var(--s4));
   height: 38px;
 }
 .over .hsl {
