@@ -1,6 +1,7 @@
-// Layered stars (PROTOTYPE, 2026-12-10, Aaron): one star built from several layers, each of which
+// Layered stars (2026-12-10, Aaron): one star built from several layers, each of which
 // appears as the star gets nearer. Far off it is a dot. Closer, its diffraction spikes start and
 // then lengthen to a maximum; then its halo, then the ripple along the spikes, then the rings.
+// Photo is that star; the other styles are the same star with something else for a halo.
 //
 // WHAT "NEARER" MEANS: `u`, the star's size as a fraction of the piece's element size scale
 // (getElementSizeScale, carried on config.look). NEVER pixels. Every product sizes its stars off that
@@ -112,13 +113,6 @@ function withFade(cx, cy, r0, r1, tuning, draw) {
   } finally {
     FADE = null;
   }
-}
-
-function disc(ctx, cx, cy, r, a) {
-  ctx.fillStyle = ink(ctx, a);
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, TAU);
-  ctx.fill();
 }
 
 function polygon(ctx, cx, cy, n, r, off) {
@@ -312,225 +306,44 @@ function rings(ctx, cx, cy, R, telescope, k, strength, opts) {
   }
 }
 
-function photo(ctx, cx, cy, R, u, telescope, lv, tuning, opts) {
-  const coreR = R * coreFraction(u, tuning);
+// What every style is made on: the light round the star, and its telescope's spikes.
+function aura(ctx, cx, cy, R, lv) {
   glow(ctx, cx, cy, R * lerp(0.8, 0.95, lv.halo), 0.34 * lerp(0.6, 1, lv.spikes));
-  halo(ctx, cx, cy, R, telescope, lv.halo, lv.rings, opts);
-  withFade(cx, cy, R * 0.34, R * 1.1, tuning, () => rings(ctx, cx, cy, R, telescope, lv.rings, tuning.ripple, opts));
+}
+function beams(ctx, cx, cy, R, u, telescope, lv, tuning) {
   const s = SPIKE[telescope];
+  const r0 = R * coreFraction(u, tuning) * 0.5;
   // The second set waits for the halo, so a small Roman star is six spikes and a near one twelve.
   const full = R * lerp(0.75, tuning.length, lv.length);
   for (const arm of LAYOUT[telescope]) {
     const on = arm.set ? lv.halo : 1;
     const L = full * arm.len * lerp(0.35, 1, lv.spikes) * lerp(0.4, 1, on);
-    spike(ctx, cx, cy, R, arm.a, coreR * 0.5, L, s, arm.alpha * lv.spikes * on, lv.ripple * tuning.ripple);
+    spike(ctx, cx, cy, R, arm.a, r0, L, s, arm.alpha * lv.spikes * on, lv.ripple * tuning.ripple);
   }
-  core(ctx, cx, cy, R, coreR);
 }
 
-// ── Stylised stars ────────────────────────────────────────────────────────────────────────
-// The same four stages, drawn as something else. Tried and dropped: crystal (Aaron: "silly ... some
-// element on an old map"), contour (snowflakes on real art), spectrum (wind turbines). Below the spikes threshold every one of them is the
-// same dot. Straight thin spikes, for the styles that keep them.
-function rays(ctx, cx, cy, layout, r0, L, w, a, second = 1) {
-  for (const arm of layout) {
-    const k = arm.set ? second : 1;
-    if (k <= 0.01) continue;
-    const l = L * arm.len * k;
-    if (l <= r0) continue;
-    const p = at(cx, cy, arm.a, r0);
-    const q = at(cx, cy, arm.a, l);
-    const g = ctx.createLinearGradient(...p, ...q);
-    g.addColorStop(0, white(a * arm.alpha));
-    g.addColorStop(0.45, white(a * arm.alpha * 0.7));
-    g.addColorStop(1, white(0));
-    ctx.strokeStyle = g;
-    ctx.lineWidth = Math.max(MIN_LINE, w);
-    ctx.beginPath();
-    ctx.moveTo(...p);
-    ctx.lineTo(...q);
-    ctx.stroke();
-  }
+// PHOTO, the style the others are measured against.
+function photo(ctx, cx, cy, R, telescope, lv, tuning, opts) {
+  halo(ctx, cx, cy, R, telescope, lv.halo, lv.rings, opts);
+  withFade(cx, cy, R * 0.34, R * 1.1, tuning, () => rings(ctx, cx, cy, R, telescope, lv.rings, tuning.ripple, opts));
 }
+
+
+// ── The other styles ──────────────────────────────────────────────────────────────────────
+// Each is PHOTO'S OWN STAR -- its glow, its spikes, its core -- with something else where the halo and
+// rings would be (2026-12-31, Aaron: Photo "perfect as is", the rest "a bit too silly to fit the style of
+// the site"). They had flat hairline spikes, no glow, and extras as strong far out as close in, and on
+// real art they read as icons: Lens a radar target, Echo a wifi signal, Orbit an atom, Mirror a camera
+// badge, Pixel a game sprite. A new style starts from aura() and beams() and changes only what is between.
+// Tried and dropped: crystal (Aaron: "silly ... some element on an old map"), contour (snowflakes on real
+// art), spectrum (wind turbines); in the 2026-12-31 round, bars across the spikes (a TV antenna) and open
+// petals (a doily). Below the spikes threshold every one of them is the same dot.
 
 const sorted = layout => layout.slice().sort((p, q) => p.a - q.a);
-
-// CHORD: the spike tips joined by straight chords, like the lattice and the vectorclash mark.
-// Webb's are nested hexagons rather than the hexagram that joining every second tip would make.
-function chord(ctx, cx, cy, R, u, telescope, lv, tuning) {
-  const layout = LAYOUT[telescope];
-  const L = R * lerp(0.5, 1.25, lv.spikes);
-  const w = R * 0.022;
-  rays(ctx, cx, cy, layout, 0, R * lerp(0.7, tuning.length * 0.8, lv.length), w * 0.7, 0.75 * lv.spikes, lv.halo);
-  ctx.lineJoin = 'miter';
-  const a = 0.95 * lv.spikes;
-  let tips;
-  if (telescope === 'roman') {
-    tips = [...spread(6, 30), ...spread(6, 54)].map(d => d * DEG).sort((p, q) => p - q);
-    // Six tips first; the twelve-point web opens as it nears.
-    polygon(ctx, cx, cy, 6, L, 30 * DEG);
-    stroke(ctx, w, a * lerp(1, 0.35, lv.halo));
-    if (lv.halo > 0.01) {
-      ctx.beginPath();
-      tips.forEach((t, i) => {
-        ctx.moveTo(...at(cx, cy, t, L));
-        ctx.lineTo(...at(cx, cy, tips[(i + 5) % 12], L));
-      });
-      stroke(ctx, w * 0.8, a * lv.halo);
-    }
-    if (lv.ripple > 0.01) {
-      ctx.beginPath();
-      tips.forEach((t, i) => {
-        ctx.moveTo(...at(cx, cy, t, L));
-        ctx.lineTo(...at(cx, cy, tips[(i + 1) % 12], L));
-      });
-      stroke(ctx, w * 0.8, a * lv.ripple);
-    }
-  } else {
-    const n = telescope === 'hubble' ? 4 : 6;
-    const off = telescope === 'hubble' ? 0 : 30 * DEG;
-    tips = spread(n, off / DEG).map(d => d * DEG);
-    const inset = Math.cos(Math.PI / n);
-    const show = [1, lv.halo, lv.ripple, lv.rings];
-    for (let i = 0; i < 4; i++) {
-      if (show[i] <= 0.01) continue;
-      polygon(ctx, cx, cy, n, L * Math.pow(inset, i), off + (i * Math.PI) / n);
-      stroke(ctx, w * (i ? 0.8 : 1), a * show[i] * (i ? 0.8 : 1));
-    }
-  }
-  if (lv.halo > 0.01) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.3, 0, TAU);
-    stroke(ctx, w, 0.9 * lv.halo);
-  }
-  if (lv.rings > 0.01) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, L, 0, TAU);
-    stroke(ctx, w * 0.6, 0.6 * lv.rings);
-  }
-  for (const t of tips) disc(ctx, ...at(cx, cy, t, L), Math.max(0.6, w * 1.4), a * lv.halo);
-}
-
-// MIRROR: the star drawn as the mirror that saw it -- Hubble's disc and four vanes, Webb's eighteen
-// hexagons, Roman's disc with its six struts set off centre.
-function mirror(ctx, cx, cy, R, u, telescope, lv, tuning) {
-  const layout = LAYOUT[telescope];
-  const w = R * 0.022;
-  const out = R * lerp(0.4, 0.86, lv.spikes);
-  rays(ctx, cx, cy, layout, out * 1.04, R * lerp(0.9, tuning.length * 0.85, lv.length), w * 0.8, 0.8 * lv.spikes, lv.halo);
-  const a = lv.spikes;
-  if (telescope === 'webb') {
-    // One ring of six, then the outer twelve.
-    const deep = lv.halo;
-    const cell = out / lerp(2.6, 4.3, deep);
-    for (const h of honeycomb(2)) {
-      const on = h.ring === 2 ? deep : 1;
-      if (on <= 0.01) continue;
-      polygon(ctx, cx + h.x * cell, cy + h.y * cell, 6, cell * 0.92, h.off);
-      // Facets catching the light unevenly, as the real segments do.
-      ctx.fillStyle = ink(ctx, a * on * (0.16 + 0.5 * (0.5 + 0.5 * Math.sin(h.x * 2.1 + h.y * 1.3))));
-      ctx.fill();
-      stroke(ctx, w * 0.7, 0.85 * a * on);
-    }
-    return;
-  }
-  const hole = out * (telescope === 'roman' ? 0.36 : 0.26);
-  // The mirror's quarters (or sixths), alternately lit.
-  const n = telescope === 'hubble' ? 4 : 6;
-  const base = telescope === 'hubble' ? 0 : 30 * DEG;
-  for (let i = 0; i < n; i++) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, out, base + (i * TAU) / n, base + ((i + 1) * TAU) / n);
-    ctx.arc(cx, cy, hole, base + ((i + 1) * TAU) / n, base + (i * TAU) / n, true);
-    ctx.closePath();
-    ctx.fillStyle = ink(ctx, a * lv.halo * (i % 2 ? 0.2 : 0.46));
-    ctx.fill();
-  }
-  ctx.beginPath();
-  ctx.arc(cx, cy, out, 0, TAU);
-  stroke(ctx, w, 0.95 * a);
-  if (lv.halo > 0.01) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, hole, 0, TAU);
-    stroke(ctx, w, 0.9 * lv.halo);
-    ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      const t = base + (i * TAU) / n;
-      // Roman's struts miss the centre, which is why its spikes come in two sets.
-      const skew = telescope === 'roman' ? (i % 2 ? -12 : 12) * DEG : 0;
-      ctx.moveTo(...at(cx, cy, t, out));
-      ctx.lineTo(...at(cx, cy, t + skew, hole));
-    }
-    stroke(ctx, w * 1.5, 0.95 * lv.halo);
-  }
-  if (lv.ripple > 0.01)
-    for (const r of [0.72, 0.5]) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, out * r, 0, TAU);
-      stroke(ctx, w * 0.5, 0.5 * lv.ripple);
-    }
-  if (lv.rings > 0.01) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, out * 1.12, 0, TAU);
-    stroke(ctx, w * 0.6, 0.6 * lv.rings);
-  }
-}
-
-// ORBIT: rings broken by the spikes, each carrying a small world. More rings as it nears.
-function orbit(ctx, cx, cy, R, u, telescope, lv, tuning, opts) {
-  const layout = LAYOUT[telescope];
-  const w = R * 0.02;
-  rays(ctx, cx, cy, layout, R * 0.22, R * lerp(0.7, tuning.length * 0.85, lv.length), w * 0.8, 0.8 * lv.spikes, lv.halo);
-  const show = [lv.spikes, lv.halo, lv.ripple, lv.rings];
-  const list = sorted(layout.filter(x => !x.set || lv.halo > 0.5));
-  const gap = telescope === 'roman' ? 4 * DEG : 8 * DEG;
-  show.forEach((k, i) => {
-    if (k <= 0.01) return;
-    const r = R * [0.42, 0.68, 1, 1.4][i];
-    ctx.beginPath();
-    list.forEach((arm, j) => {
-      const next = list[(j + 1) % list.length];
-      const end = j + 1 < list.length ? next.a : next.a + TAU;
-      if (end - arm.a < gap * 2.2) return;
-      ctx.moveTo(...at(cx, cy, arm.a + gap, r));
-      ctx.arc(cx, cy, r, arm.a + gap, end - gap);
-    });
-    stroke(ctx, w * [1.3, 1, 0.8, 0.6][i], k * [0.95, 0.8, 0.65, 0.5][i]);
-    // Its world, at an angle that is this star's own.
-    const turn = own(opts.seed, i) * TAU;
-    disc(ctx, ...at(cx, cy, turn, r), Math.max(0.8, R * [0.05, 0.065, 0.05, 0.075][i]), k);
-  });
-}
-
-// ECHO: the ripple on its own. Each spike is a run of short arcs going out from the core, like a
-// wave leaving it; more of them the nearer it is.
-function echo(ctx, cx, cy, R, u, telescope, lv, tuning) {
-  const layout = LAYOUT[telescope];
-  const w = R * 0.026;
-  const L = R * lerp(0.6, tuning.length * 0.75, lv.length);
-  const wide = { hubble: 26, webb: 17, roman: 7.5 }[telescope] * DEG;
-  ctx.lineCap = 'round';
-  for (const arm of layout) {
-    const on = arm.set ? lv.halo : 1;
-    if (on <= 0.01) continue;
-    const end = L * arm.len * on;
-    // Fixed spacing, so the arcs of neighbouring spikes line up into broken rings.
-    for (let r = R * 0.36, i = 0; r < end; i++, r = R * (0.36 + i * 0.15)) {
-      const t = r / L;
-      const half = wide * Math.pow(1 - t, 0.75) * (arm.set ? 0.7 : 1);
-      if (half * r < 0.6) break;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, arm.a - half, arm.a + half);
-      stroke(ctx, w * lerp(1.2, 0.6, t), lv.spikes * on * arm.alpha * lerp(1, 0.4, t));
-    }
-  }
-  ctx.lineCap = 'butt';
-  if (lv.rings > 0.01) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.27, 0, TAU);
-    stroke(ctx, w * 0.6, 0.7 * lv.rings);
-  }
-}
+// The spikes a style is built on, in order round the star: all twelve of Roman's, and Webb's six without
+// its short pair. stepTo is the angle from one to the next.
+const mains = telescope => sorted(LAYOUT[telescope].filter(x => !x.set || telescope === 'roman'));
+const stepTo = (list, j) => ((list[(j + 1) % list.length].a - list[j].a + TAU) % TAU) || TAU;
 
 // A number in [0, 1) that is this star's own, the same at every render size.
 const own = (seed, k) => {
@@ -538,97 +351,236 @@ const own = (seed, k) => {
   return v - Math.floor(v);
 };
 
-// PIXEL: the star as the detector records it, in square cells. The nearer it is the more cells it
-// gets, so it resolves from a few blocks into a full star.
-function pixel(ctx, cx, cy, R, u, telescope, lv, tuning) {
-  const layout = LAYOUT[telescope];
-  const per = Math.round(lerp(3, 9, smooth(0.015, 0.13, u * tuning.detail)));
-  const cell = R / per;
-  const full = R * lerp(0.8, tuning.length * 0.8, lv.length) * lerp(0.6, 1, lv.spikes);
-  const reach = Math.ceil(full / cell);
-  const gap = cell * 0.1;
-  for (let j = -reach; j <= reach; j++)
-    for (let i = -reach; i <= reach; i++) {
-      const x = i * cell;
-      const y = j * cell;
-      const r = Math.hypot(x, y);
-      if (r > full) continue;
-      let v = r < R * 0.2 ? 1 : fadeAt(r) * (lv.halo * (r < R * 0.42 ? 0.75 : 0) + 0.4 * Math.max(0, 1 - r / (R * 0.85)));
-      for (const arm of layout) {
-        const L = full * arm.len * (arm.set ? lv.halo : 1);
-        const along = x * Math.cos(arm.a) + y * Math.sin(arm.a);
-        const off = Math.abs(-x * Math.sin(arm.a) + y * Math.cos(arm.a));
-        if (along < 0 || along > L || off > cell * 0.56) continue;
-        const wave = 1 - 0.55 * lv.ripple * tuning.ripple * (0.5 - 0.5 * Math.cos((TAU * along) / (R * 0.42)));
-        v = Math.max(v, Math.pow(1 - along / L, 0.9) * wave * arm.alpha);
-      }
-      if (lv.rings > 0.01 && Math.abs(r - R * 0.8) < cell * 0.5) v = Math.max(v, 0.6 * fadeAt(r) * lv.rings);
-      // Five steps of brightness, like a sensor with very few bits.
-      v = Math.round(v * 5) / 5;
-      if (v <= 0) continue;
-      ctx.fillStyle = white(v * lerp(0.6, 1, lv.spikes));
-      ctx.fillRect(cx + x - cell / 2 + gap / 2, cy + y - cell / 2 + gap / 2, cell - gap, cell - gap);
+// For a fill with a falloff of its own: what the Effects and Fade out sliders do to it `t` of the way out,
+// against what they do at their defaults (where it is 1, and the numbers below are as they were judged).
+function kept(t, tuning) {
+  const left = s => s.extras * (1 - s.fade * Math.pow(t, 0.75));
+  return left(tuning) / left(STAR_TUNING);
+}
+
+// Strokes the current path, its strength running through `stops` ([[t, alpha], ...]) from p to q.
+function lit(ctx, p, q, w, stops) {
+  const px = Math.max(MIN_LINE, w);
+  const dim = Math.max(0.35, Math.min(1, w / px));
+  const g = ctx.createLinearGradient(...p, ...q);
+  for (const [t, a] of stops) g.addColorStop(t, white(a * dim));
+  ctx.lineWidth = px;
+  ctx.strokeStyle = g;
+  ctx.stroke();
+}
+
+// An arc of light: brightest in its middle, gone at its ends. `half` up to about 80 degrees.
+function softArc(ctx, cx, cy, r, mid, half, w, a) {
+  if (a <= 0.004 || half * r < 0.6) return;
+  const k = a * fadeAt(r);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, mid - half, mid + half);
+  lit(ctx, at(cx, cy, mid - half, r), at(cx, cy, mid + half, r), w, [
+    [0, 0],
+    [0.12, k * 0.12],
+    [0.3, k * 0.6],
+    [0.5, k],
+    [0.7, k * 0.6],
+    [0.88, k * 0.12],
+    [1, 0]
+  ]);
+}
+
+// An arc that is `fat` across its middle and comes to a point at each end.
+function crescent(ctx, cx, cy, r, mid, half, fat, a) {
+  if (a <= 0.01) return;
+  const f = Math.max(MIN_LINE, fat);
+  const side = (q, way) => at(cx, cy, mid + (q / 16) * half, r + way * f * 0.5 * Math.cos((q / 16) * (Math.PI / 2)));
+  ctx.beginPath();
+  for (let q = -16; q <= 16; q++) ctx.lineTo(...side(q, 1));
+  for (let q = 16; q >= -16; q--) ctx.lineTo(...side(q, -1));
+  ctx.closePath();
+  ctx.fillStyle = white(a * fadeAt(r) * Math.min(1, fat / f));
+  ctx.fill();
+}
+
+// CHORD: straight chords strung from each spike to the next, as the lattice and the vectorclash mark are
+// made of straight lines. Their edge curves in, so it is a star and never a polygon (or, on Webb, the
+// hexagram that joining every second tip makes). Twice the chords with each step nearer.
+function chord(ctx, cx, cy, R, u, telescope, lv) {
+  const list = mains(telescope);
+  const L = R * lerp(0.6, 1.7, lv.spikes);
+  const M = 8;
+  list.forEach((arm, j) => {
+    const next = list[(j + 1) % list.length];
+    for (let k = 1; k < M; k++) {
+      const on = 0.9 * (k % 4 === 0 ? lv.spikes : k % 2 === 0 ? lv.halo : lv.ripple);
+      if (on <= 0.009) continue;
+      const r0 = (L * k) / M;
+      const r1 = (L * (M - k)) / M;
+      const p = at(cx, cy, arm.a, r0);
+      const q = at(cx, cy, next.a, r1);
+      // Brightest where it leaves a spike.
+      const s0 = on * fadeAt(r0);
+      const s1 = on * fadeAt(r1);
+      ctx.beginPath();
+      ctx.moveTo(...p);
+      ctx.lineTo(...q);
+      lit(ctx, p, q, R * 0.013, [[0, s0], [0.5, (s0 + s1) * 0.24], [1, s1]]);
+    }
+  });
+}
+
+// MIRROR: the star out of focus, which is a picture of the mirror that saw it. Hubble's disc, Webb's
+// eighteen hexagons, Roman's disc with its hole: soft glass, clearing outward to a fine rim. As wide as
+// Photo's halo while the star is small, opening out as it nears.
+function mirror(ctx, cx, cy, R, u, telescope, lv, tuning) {
+  const out = R * (lerp(0.3, 0.36, lv.spikes) + 0.14 * lv.halo + 0.16 * lv.ripple + 0.16 * lv.rings);
+  const on = lv.spikes * lerp(0.6, 1, lv.halo);
+  if (telescope === 'webb') {
+    // One ring of six, then the outer twelve. Each is lit from the star's side.
+    const cell = (out * 1.08) / 4.3;
+    for (const h of honeycomb(2)) {
+      const d = Math.hypot(h.x, h.y);
+      const k = on * (h.ring === 2 ? lv.halo : 1) * fadeAt(d * cell);
+      if (k <= 0.004) continue;
+      const end = way => [cx + (h.x + (way * h.x) / d) * cell, cy + (h.y + (way * h.y) / d) * cell];
+      const g = ctx.createLinearGradient(...end(-1), ...end(1));
+      g.addColorStop(0, white(0.72 * k));
+      g.addColorStop(1, white(0.2 * k));
+      polygon(ctx, cx + h.x * cell, cy + h.y * cell, 6, cell * 0.91, h.off);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    return;
+  }
+  const roman = telescope === 'roman';
+  const hole = roman ? 0.44 : 0.02;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, out + 1);
+  for (const [t, a] of [
+    [0, roman ? 0.1 : 0.62],
+    [hole, roman ? 0.14 : 0.6],
+    [hole + 0.02, 0.58],
+    [0.6, 0.34],
+    [0.9, 0.15],
+    [0.96, 0.17],
+    [0.985, 0.42],
+    [1, 0]
+  ])
+    g.addColorStop(t, white(a * on * kept(t, tuning)));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, out + 1, 0, TAU);
+  ctx.fill();
+  // The fine rings in an out-of-focus star.
+  [0.9, 0.79, 0.66, 0.52].forEach((share, i) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, out * share, 0, TAU);
+    stroke(ctx, R * 0.007, (0.5 - i * 0.06) * lv.ripple);
+  });
+}
+
+// ORBIT: points of light going round, each leaving a trail as in a long exposure. More of them as it
+// nears, each star's at angles of its own.
+function orbit(ctx, cx, cy, R, u, telescope, lv, tuning, opts) {
+  const TURN = 0.72 * TAU;
+  const PARTS = 8;
+  [lv.spikes, lv.halo, lv.ripple, lv.ripple, lv.rings].forEach((k, i) => {
+    if (k <= 0.01) return;
+    const r = R * (0.38 + i * 0.22 + i * i * 0.018);
+    const head = (own(opts.seed, 0) + i * 0.382 + 0.1 * own(opts.seed, i + 3)) * TAU;
+    const a = k * fadeAt(r) * 1.1;
+    // No canvas here has a gradient that goes round, so the trail is short arcs, each fading into the next.
+    const back = j => head - (TURN * j) / PARTS;
+    const left = j => a * Math.pow(1 - j / PARTS, 1.5);
+    for (let j = 0; j < PARTS; j++) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, back(j + 1), back(j));
+      lit(ctx, at(cx, cy, back(j), r), at(cx, cy, back(j + 1), r), R * 0.02, [[0, left(j)], [1, left(j + 1)]]);
+    }
+    const p = at(cx, cy, head, r);
+    glow(ctx, ...p, R * 0.08, 0.55 * a);
+    ctx.fillStyle = white(a * 1.1);
+    ctx.beginPath();
+    ctx.arc(...p, Math.max(0.6, R * 0.022), 0, TAU);
+    ctx.fill();
+  });
+}
+
+// ECHO: wavefronts leaving the star, each brightest where it crosses a spike and gone between them. More
+// of them, further apart, the nearer it is.
+function echo(ctx, cx, cy, R, u, telescope, lv) {
+  const list = mains(telescope);
+  const n = list.length;
+  [lv.spikes, lv.halo, lv.halo, lv.ripple, lv.ripple, lv.rings, lv.rings, lv.rings].forEach((k, i) => {
+    const r = R * (0.32 + i * 0.13 + i * i * 0.014);
+    list.forEach((arm, j) => {
+      const half = Math.min(stepTo(list, j), stepTo(list, (j + n - 1) % n)) * 0.56;
+      softArc(ctx, cx, cy, r, arm.a, half, R * lerp(0.022, 0.012, i / 7), k * lerp(1.15, 0.75, i / 7));
+    });
+  });
+}
+
+// PIXEL: the halo coming apart into blocks as it goes out -- the blocks the site makes a piece with. Few and
+// large on a small star, or they are grit.
+function pixel(ctx, cx, cy, R, u, telescope, lv, tuning, opts) {
+  const cell = R / Math.round(lerp(4, 11, smooth(0.02, 0.13, u * (tuning.detail ?? 1))));
+  const out = R * lerp(0.45, 1.1, (lv.halo + lv.rings) / 2);
+  const n = Math.ceil(out / cell);
+  const gap = Math.max(0.3, cell * 0.1);
+  for (let j = -n; j <= n; j++)
+    for (let i = -n; i <= n; i++) {
+      const t = Math.hypot(i, j) * (cell / out);
+      if (t > 1) continue;
+      // Each block's own luck: whether it is still there this far out, and how bright it is.
+      if (own(opts.seed, i * 31.7 + j * 57.3) < smooth(0.25, 1, t) * 0.98) continue;
+      const b = own(opts.seed, i * 11.1 - j * 91.9 + 5);
+      const w = (cell - gap) * (b > 0.72 && t > 0.45 ? 0.5 : 1);
+      ctx.fillStyle = white(0.92 * lv.spikes * (0.18 + 0.72 * b) * (1 - 0.72 * t) * kept(t, tuning));
+      ctx.fillRect(cx + i * cell - w / 2, cy + j * cell - w / 2, w, w);
     }
 }
 
-// SPIRO: looping single-line curves with a point for every spike, as a spirograph draws them. Each
-// step nearer adds curves inside the last.
-function spiro(ctx, cx, cy, R, u, telescope, lv, tuning) {
+// SPIRO: looping single-line curves with a point for every spike, as a spirograph draws them, another
+// inside the last with each step nearer. Roman's alternate between its two sets of six.
+function spiro(ctx, cx, cy, R, u, telescope, lv) {
   const n = telescope === 'hubble' ? 4 : 6;
-  const turns = telescope === 'hubble' ? [0] : telescope === 'webb' ? [30 * DEG] : [30 * DEG, 54 * DEG];
-  const L = R * lerp(0.55, 1.45, lv.spikes);
-  rays(ctx, cx, cy, LAYOUT[telescope], 0, R * lerp(0.8, tuning.length * 0.8, lv.length), R * 0.016, 0.8 * lv.spikes, lv.halo);
-  const show = [lv.spikes, lv.halo, lv.halo, lv.ripple, lv.ripple, lv.rings, lv.rings];
-  turns.forEach((turn, ti) => {
-    const second = ti ? lv.halo : 1;
-    show.forEach((k, i) => {
-      const strength = k * second;
-      if (strength <= 0.01) return;
-      const share = 0.18 + i * 0.1;
-      const A = L * (1 - share);
-      const B = L * share;
-      ctx.beginPath();
-      for (let j = 0; j <= 360; j++) {
-        const t = (j / 360) * TAU;
-        const x = A * Math.cos(t + turn) + B * Math.cos((1 - n) * t + turn);
-        const y = A * Math.sin(t + turn) + B * Math.sin((1 - n) * t + turn);
-        if (j) ctx.lineTo(cx + x, cy + y);
-        else ctx.moveTo(cx + x, cy + y);
-      }
-      ctx.closePath();
-      stroke(ctx, R * 0.013, strength * (0.9 - i * 0.07));
-    });
+  const L = R * lerp(0.55, 1.25, lv.spikes);
+  [lv.spikes, lv.halo, lv.ripple, lv.rings].forEach((k, i) => {
+    if (k <= 0.01) return;
+    const roman = telescope === 'roman';
+    const share = roman ? [0.16, 0.16, 0.36, 0.36][i] : 0.16 + i * 0.13;
+    const turn = (telescope === 'hubble' ? 0 : roman && i % 2 ? 54 : 30) * DEG;
+    const A = L * (1 - share);
+    const B = L * share;
+    ctx.beginPath();
+    for (let j = 0; j <= 360; j++) {
+      const t = j * DEG;
+      ctx.lineTo(
+        cx + A * Math.cos(t + turn) + B * Math.cos((1 - n) * t + turn),
+        cy + A * Math.sin(t + turn) + B * Math.sin((1 - n) * t + turn)
+      );
+    }
+    ctx.closePath();
+    stroke(ctx, R * 0.014, k * (1 - i * 0.08));
   });
 }
 
-// LENS: a gravitational lens -- the light behind the star bent into arcs round it. Four arcs make
-// Hubble's Einstein cross; each step nearer adds a wider set, set between the last.
-function lens(ctx, cx, cy, R, u, telescope, lv) {
-  const main = sorted(LAYOUT[telescope].filter(x => !x.set || telescope === 'roman'));
-  const n = main.length;
-  const show = [lv.spikes, lv.halo, lv.ripple, lv.rings];
-  show.forEach((k, i) => {
-    if (k <= 0.01) return;
-    const r = R * (0.45 + i * 0.36 + i * i * 0.03);
-    main.forEach((arm, j) => {
-      const next = main[(j + 1) % n];
-      const step = ((next.a - arm.a + TAU) % TAU) || TAU;
-      const mid = arm.a + (i % 2 ? step / 2 : 0);
-      const half = (step / 2) * [0.62, 0.78, 0.7, 0.85][i] * lerp(0.6, 1, k);
-      const fat = R * [0.075, 0.075, 0.065, 0.045][i];
-      ctx.beginPath();
-      for (let q = -16; q <= 16; q++) ctx.lineTo(...at(cx, cy, mid + (q / 16) * half, r + fat * 0.5 * Math.cos((q / 16) * (Math.PI / 2))));
-      for (let q = 16; q >= -16; q--) ctx.lineTo(...at(cx, cy, mid + (q / 16) * half, r - fat * 0.5 * Math.cos((q / 16) * (Math.PI / 2))));
-      ctx.closePath();
-      ctx.fillStyle = ink(ctx, k * [0.95, 0.75, 0.6, 0.45][i]);
-      ctx.fill();
-    });
-  });
+// LENS: a gravitational lens -- one thin ring, with the light of what is behind the star smeared along it
+// and, nearer, just outside it. Where the light falls is each star's own, so no two are alike.
+function lens(ctx, cx, cy, R, u, telescope, lv, tuning, opts) {
+  const r = R * lerp(0.36, 0.62, lv.spikes);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, TAU);
+  stroke(ctx, R * 0.01, 0.5 * lv.spikes);
+  const a0 = own(opts.seed, 1) * TAU;
+  crescent(ctx, cx, cy, r, a0, 62 * DEG, R * 0.06, 0.95 * lv.halo);
+  crescent(ctx, cx, cy, r, a0 + Math.PI + 0.3, 34 * DEG, R * 0.045, 0.85 * lv.halo);
+  for (let i = 0; i < 7; i++) {
+    const q = own(opts.seed, i + 3);
+    const far = R * (0.82 + 0.1 * i + 0.06 * q);
+    crescent(ctx, cx, cy, far, a0 + i * 2.399 + q, (26 - i * 2.4) * DEG, R * 0.026, 0.75 * (i < 3 ? lv.ripple : lv.rings));
+  }
 }
 
 const STYLES = { chord, mirror, orbit, echo, pixel, spiro, lens };
-// How far out each style's extras go, in half-sizes: where they are faintest.
-const REACH = { chord: 1.3, mirror: 1.4, orbit: 1.5, echo: 2.2, pixel: 1.2, spiro: 1.5, lens: 1.85 };
+// How far out each style's extras go, in half-sizes: where they are faintest. (Pixel melts by itself.)
+const REACH = { chord: 1.7, mirror: 1, orbit: 1.7, echo: 2.2, spiro: 1.4, lens: 1.6 };
 
 // CONSTELLATION LINES, for any style: each star near enough to have spikes is joined to its nearest
 // neighbours, two lines far off and up to four up close. Everything is measured against `scale`, so
@@ -704,15 +656,12 @@ export function drawLayeredStar(ctx, cx, cy, size, u, opts = {}) {
   const lv = starLevels(u, tuning);
   const draw = STYLES[opts.style];
   ctx.globalAlpha = 1;
-  if (!draw) {
-    photo(ctx, cx, cy, R, u, telescope, lv, tuning, opts);
-    return;
-  }
-  // Dot first, easing into the style's own centre.
-  if (lv.spikes < 1) glow(ctx, cx, cy, R * 0.8, 0.2 * (1 - lv.spikes));
-  if (lv.spikes > 0.01)
+  aura(ctx, cx, cy, R, lv);
+  if (!draw) photo(ctx, cx, cy, R, telescope, lv, tuning, opts);
+  else if (lv.spikes > 0.01)
     withFade(cx, cy, R * 0.2, R * (REACH[opts.style] || 1.4), tuning, () => draw(ctx, cx, cy, R, u, telescope, lv, tuning, opts));
-  core(ctx, cx, cy, R, R * coreFraction(u, tuning) * lerp(1, 0.8, lv.halo));
+  beams(ctx, cx, cy, R, u, telescope, lv, tuning);
+  core(ctx, cx, cy, R, R * coreFraction(u, tuning));
 }
 
 // The far star: a soft dot, built once and blitted (see buildSmallStarSprite for why the fine field

@@ -121,6 +121,11 @@ try {
     .getByText('Everything', { exact: true })
     .click();
   await p.waitForTimeout(3500);
+  // Its found colors come after it, and its tile was lost for that. (Where the controls lie over the artwork they are behind a tab, and made when it opens)
+  const tiles = await p
+    .locator('.contact .pic')
+    .evaluateAll(l => l.map(b => !!b.querySelector('img')?.naturalWidth));
+  ok('every recent piece has its picture', tiles.every(Boolean) && (tiles.length > 1 || !!(await p.locator('.over').count())), tiles);
   await press(/^Generate/);
   ok('and is when set to be', (await mode()) === 'Everything', await mode());
   const last = await swatches();

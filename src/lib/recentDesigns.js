@@ -22,15 +22,16 @@ const HEX = /^#[0-9a-f]{3,8}$/i;
 
 // The stored form of a design: what toCompactDesign keeps, minus generatorVersion (a record of
 // when a design was saved, never a rendering instruction -- and an entry is not saved anywhere).
-export function recentDesignOf(design) {
+const plainOf = design => {
   const out = { seed: design.seed, colors: [...(design.colors || [])] };
   const settings = compactSettings(design.settings);
   if (settings) out.settings = settings;
   // Colours auto colour rolled (render/autoPalette.js), so a recalled tile leaves the swatches
   // on Auto as the original did.
   if (design.autoPalette) out.autoPalette = true;
-  return withFound(out);
-}
+  return out;
+};
+export const recentDesignOf = design => withFound(plainOf(design));
 
 function validEntry(e) {
   return (
@@ -122,7 +123,9 @@ export function markRecentDeleted(entries, id) {
   return entries.map(e => (e.savedId === id ? { ...e, savedId: null, savedTitle: null } : e));
 }
 
-// Cache key for an entry's thumbnail: changes whenever the design it shows does.
+// Cache key for an entry's thumbnail: changes whenever the design it shows does, and never otherwise. Not with a chaos
+// piece's found colors, which come a moment after it: its thumbnail was kept under the key without them and looked for
+// under the one with them, so its tile stayed blank (Aaron, 2026-12-31).
 export function recentDesignKey(design) {
-  return JSON.stringify(recentDesignOf(design));
+  return JSON.stringify(plainOf(design));
 }

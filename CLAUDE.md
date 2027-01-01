@@ -74,6 +74,8 @@ Vite + React, static, on Hostinger (LiteSpeed). Supabase (Postgres, Auth, Storag
   says; only Shuffle deals it.** A chaos piece's bar, emblem and swatches are colors found in its picture (`render/foundColors.js`,
   `usePalette` in `v2/found.js`: never read `design.colors` for showing), as many as it has on file, or shapes would jump. They are
   stored beside the design as `found`, checked on the way in, and never sent with an order.
+- **Stars** (`starLayers.js`, 12/31): Photo is "perfect as is". The other seven styles are Photo's own glow, spikes and core with
+  something else for a halo; with flat spikes and no glow they read as icons. A new one starts from that and changes only the halo.
 - Every shapes/stars/nebula reroll is its own seed, saved with the piece.
 - 3D: only the camera moves, one lens, one depth warp, one haze; the loop closes exactly. `exact: true` for files. Free every
   WebGL context with `dispose()` and `forceContextLoss()`.

@@ -8079,3 +8079,26 @@ original intent."
   chaos."
 - `tests/chaos.mjs` covers it. Known and left: an order's emblem in Account uses the background's colors for a chaos piece, unless
   that piece was already seen on the visit, since orders do not carry `found`.
+
+**The star styles were tuned to sit with Photo (2026-12-31).** Aaron: Photo on all three telescopes is "perfect as is", he loves all
+the styles, "but some of them are a bit too silly to fit the style of the site".
+- **What was wrong, on real art:** they read as icons. Lens was a radar target, Echo a wifi signal, Orbit an atom, Mirror a camera
+  badge, Pixel a game sprite. Three faults in common: flat hairline spikes where Photo's taper and ripple, no glow (so the core was a
+  bullseye), and extras as strong far out as close in.
+- **Now every style is Photo's `aura`, `beams` and core,** and only the halo differs. Chord: chords strung from spike to spike, so the
+  edge curves in. Mirror: soft glass with a fine rim. Orbit: points of light with trails. Echo: waves brightest where they cross a
+  spike. Pixel: a halo coming apart into blocks. Spiro: four curves, not seven. Lens: one thin ring with light smeared along it, each
+  star's own. Photo is unchanged to the pixel. Ripple now works on every style, so its slider is always there.
+- He chose from two takes of each, drawn live on gallery pieces: https://claude.ai/artifact/EdEkrHufSCXftYYbE5arpp (its `stars.js`
+  has all fourteen). Chord was the close one: he also likes the old nested squares and hexagons, and took the new one "so the entire
+  set has the same level across the board". The old chords are in git before this date.
+- **Saved pieces change with it** (his call). Stars only: `check-render-regression.mjs` shows nothing else moved, and it cannot see
+  this change, since it compares settings and not drawing. 10 public pieces had a style other than Photo; only those need thumbnails.
+- Tried and dropped before he saw them: ticks along each spike (thorns), bars across the spikes (a TV antenna), a twelve-lobed Spiro
+  (a cobweb), open petals (a doily).
+- Mockup and print are closer than they were: the light in a star at mockup size against print size went from 12% apart to 3% for Chord,
+  17% to 2% for Orbit, 13% to 4% for Spiro (Photo is 3%). Each style now costs about what Photo does to draw.
+
+**A chaos piece's tile in the studio's recents could stay blank (Aaron, 2026-12-31).** Its thumbnail was kept under a key without the
+found colors, which arrive a moment after the piece, and looked for under the key with them. `recentDesignKey` leaves them out now: they
+do not change the picture. There since chaotic colors went live (12/29). `tests/chaos.mjs` looks at every tile after picking Everything.

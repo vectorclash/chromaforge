@@ -418,19 +418,7 @@ export function StarPanel({ s }) {
           steps={10}
           format={times}
         />
-        <Grow>
-          {is('photo', 'pixel') && (
-            <Setting
-              s={s}
-              label="Ripple"
-              keys="starRipple"
-              min={0}
-              max={1}
-              steps={100}
-              format={pct}
-            />
-          )}
-        </Grow>
+        <Setting s={s} label="Ripple" keys="starRipple" min={0} max={1} steps={100} format={pct} />
         <Setting
           s={s}
           label="Effects"
