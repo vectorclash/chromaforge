@@ -3,6 +3,7 @@
 // Waiting for all of them left the product bare for over a second (Aaron: "a little unresponsive").
 import { useEffect, useMemo, useState } from 'react';
 import { useStudio } from '../../context/StudioContext';
+import { useKeptPhotos } from '../../hooks/useInstantMockup';
 import {
   instantMockupKey,
   instantThumbOf,
@@ -32,6 +33,7 @@ export function usePhotos(productId, design, options, config, view) {
   const first = shown && keyOf(shown);
   const all = views.map(v => keyOf(v.id)).join('\n');
   const [made, setMade] = useState(/** @type {Record<string, any>} */ ({}));
+  const keep = useKeptPhotos(); // what is in `made`, a slot for each view
 
   const ask = (id, signal) =>
     requestInstantMockup(
@@ -43,6 +45,7 @@ export function usePhotos(productId, design, options, config, view) {
     ).then(url => {
       if (!url || signal.aborted) return;
       const key = keyOf(id);
+      keep(id, url);
       setMade(m =>
         m[id]?.key === key ? m : { ...m, [id]: { key, url, thumb: instantThumbOf(url) || url } }
       );

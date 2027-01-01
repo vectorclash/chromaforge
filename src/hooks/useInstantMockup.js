@@ -1,14 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useStudio } from '../context/StudioContext';
 import {
   hasInstantMockup,
   instantMockupKey,
-  instantViews,
+  keepInstantMockup,
   peekInstantBlank,
   peekInstantMockup,
   requestInstantBlank,
   requestInstantMockup
 } from '../lib/instantMockupStore';
+
+// What a surface has up, so the store does not free it: `keep(slot, url)` takes the slot's new photo
+// and lets go of its last; no url just lets go. Everything is let go of when the surface leaves.
+// Call it where the photo lands, before React draws it: in an effect it would be too late.
+export function useKeptPhotos() {
+  const [kept] = useState(() => new Map()); // slot -> how to let go
+  useEffect(
+    () => () => {
+      kept.forEach(letGo => letGo());
+      kept.clear();
+    },
+    [kept]
+  );
+  return useCallback(
+    (slot, url = null) => {
+      const last = kept.get(slot);
+      if (url) kept.set(slot, keepInstantMockup(url));
+      else kept.delete(slot);
+      last?.();
+    },
+    [kept]
+  );
+}
 
 // The instant mockup (lib/instantMockup.js) of `productId` wearing `design`, as an image URL, or
 // null while it is being made or for a product with no calibration. While a NEW design is being
@@ -23,13 +46,16 @@ export function useInstantMockup(productId, design, options = null, { view = 'ca
     const cached = peekInstantMockup(key);
     return { key: cached ? key : null, url: cached };
   });
+  const keep = useKeptPhotos();
   useEffect(() => {
     if (!key) {
+      keep('photo');
       setState({ key: null, url: null });
       return undefined;
     }
     const cached = peekInstantMockup(key);
     if (cached) {
+      keep('photo', cached);
       setState({ key, url: cached });
       return undefined;
     }
@@ -40,7 +66,9 @@ export function useInstantMockup(productId, design, options = null, { view = 'ca
     // A failed photo still SETTLES the key, keeping the previous URL: a surface waiting on it
     // (ProductPhoto's loading state) must end rather than wait forever.
     requestInstantMockup(productId, design, options, renderDesignBlob, { view, background, config, detail, signal: abort.signal }).then(url => {
-      if (live) setState(prev => ({ key, url: url || prev.url }));
+      if (!live) return;
+      if (url) keep('photo', url); // failed: the previous one stays up, and kept
+      setState(prev => ({ key, url: url || prev.url }));
     });
     return () => {
       live = false;
@@ -52,37 +80,6 @@ export function useInstantMockup(productId, design, options = null, { view = 'ca
   // `settled`: the photo for THIS design, view and options has landed (or failed). Until then
   // `url` is the previous one's.
   return { url: key ? state.url : null, settled: !!key && state.key === key, supported: !!key };
-}
-
-// Every calibrated view at once, for the product page's filmstrip: [{ id, name, url }] in strip
-// order. The set changes as ONE -- the previous design's thumbnails stay until every view of the
-// new one is ready -- so the strip never shows two designs at once.
-export function useInstantMockupSet(productId, design, options = null, config = null) {
-  const { renderDesignBlob } = useStudio();
-  const views = hasInstantMockup(productId) ? instantViews(productId, config, { showsSecondary: !!options?.secondaryDesign }) : [];
-  const keys = views.map(v => instantMockupKey(productId, design, options, v.id, config, true));
-  const setKey = keys.join('\n');
-  const [state, setState] = useState({ setKey: null, urls: null });
-  useEffect(() => {
-    if (!views.length || keys.some(k => !k)) return undefined;
-    let live = true;
-    const abort = new AbortController();
-    Promise.all(
-      views.map(v => requestInstantMockup(productId, design, options, renderDesignBlob, { view: v.id, config, detail: true, signal: abort.signal }))
-    ).then(
-      urls => {
-        if (live && urls.every(Boolean)) setState({ setKey, urls });
-      }
-    );
-    return () => {
-      live = false;
-      abort.abort();
-    };
-    // `setKey` covers productId, design and options.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setKey]);
-  const set = state.urls ? views.map((v, i) => ({ ...v, url: state.urls[i] })) : null;
-  return { views: set, settled: !!set && state.setKey === setKey };
 }
 
 // The view's blank shirt and fabric mask ({ blank, mask } object URLs), made from the calibration

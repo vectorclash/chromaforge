@@ -8102,3 +8102,14 @@ the styles, "but some of them are a bit too silly to fit the style of the site".
 **A chaos piece's tile in the studio's recents could stay blank (Aaron, 2026-12-31).** Its thumbnail was kept under a key without the
 found colors, which arrive a moment after the piece, and looked for under the key with them. `recentDesignKey` leaves them out now: they
 do not change the picture. There since chaotic colors went live (12/29). `tests/chaos.mjs` looks at every tile after picking Everything.
+
+**A shop card that had turned to its back could not turn round again (2026-12-31).** Found by `tests/roam.mjs`, live since v2. The
+store keeps 48 finished photos and freed the oldest whoever had it up. A card takes a cached photo without asking for it again, so
+what it shows can be the oldest there is: the whole shop in one piece, three products, then the shop again was enough for seven cards.
+- **A photo is in use while it is being asked for or is up** (`keepInstantMockup` in the store, `useKeptPhotos` in the hook: a slot
+  for each thing a surface shows, taken as the photo lands, let go of when the next replaces it or the surface leaves). Only the rest
+  are freed, a second later, so nothing still drawing loses its picture. The limit is still 48: a page shows at most about 40.
+- `tests/photos.mjs`, Chromium, WebKit and Firefox. It was seen to fail on the old code (7 cards stuck) and on a version that never
+  lets go (316 photos after six pieces; 48 now). **A first version of it passed on the old code**: the order photos are made in decides
+  whether the fault shows, so the test holds back the other sides until the cards' own photos are the oldest.
+- `useInstantMockupSet` (v1's filmstrip) had the same fault and no users, and is gone.

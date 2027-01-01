@@ -28,7 +28,7 @@ import { fetchRetry } from '../utils/fetchRetry';
 // the same reason: at these sizes it cannot be told apart, and every surface then shares renders.
 const RENDER_LONG_EDGE = 1000;
 // Kept photos (object URLs of ~100KB JPEGs) and kept render sets (decoded pixels, a few MB each).
-// The oldest is released past these.
+// The oldest is released past these -- of the photos, the oldest that no surface is using (trimPhotos).
 const MAX_PHOTOS = 48;
 const MAX_RENDER_SETS = 4;
 
@@ -588,6 +588,38 @@ export function requestInstantBlank(productId, viewOrSurface = 'card', configId 
 
 const photos = new Map(); // key -> { promise, url, blob }
 
+// WHO STILL SHOWS A PHOTO. Past MAX_PHOTOS the oldest was freed whoever was showing it, and a shop
+// card that had turned to its back could not turn round again (2026-12-31). So a photo is in use
+// while anyone is asking for it (heldWork's holders: their signal has not aborted) or has it up, or
+// to fade from (keepInstantMockup), and only the rest are freed. What is in use is what one page
+// shows, so the total stays at MAX_PHOTOS unless a page alone shows more than that.
+// tests/photos.mjs checks both halves.
+const shownBy = new Map(); // photo URL -> how many surfaces have it up
+
+// Keeps a photo from being freed until the function this returns is called. Take it before letting
+// go of the signal the photo was asked for with.
+export function keepInstantMockup(url) {
+  shownBy.set(url, (shownBy.get(url) || 0) + 1);
+  let on = true;
+  return () => {
+    if (!on) return;
+    on = false;
+    const left = shownBy.get(url) - 1;
+    if (left) shownBy.set(url, left);
+    else shownBy.delete(url);
+    trimPhotos();
+  };
+}
+function trimPhotos() {
+  for (const [key, entry] of photos) {
+    if (photos.size <= MAX_PHOTOS) return;
+    if (entry.work.holders > 0 || shownBy.has(entry.url)) continue;
+    photos.delete(key);
+    // Not at once: a surface that has just let go may not have drawn its next picture yet.
+    if (entry.url) setTimeout(revokeWithThumb, 1000, entry.url);
+  }
+}
+
 // The finished photo's URL if it has already been made, else null -- lets a surface mount
 // already showing it instead of popping it in a frame later.
 export function peekInstantMockup(key) {
@@ -619,6 +651,7 @@ export function requestInstantMockup(
     photos.delete(key);
     photos.set(key, existing);
     hold(existing.work, signal, existing.drop);
+    signal?.addEventListener('abort', trimPhotos, { once: true });
     return existing.promise.catch(() => null);
   }
   const entry = { url: null, blob: null, promise: null, work: heldWork() };
@@ -626,6 +659,7 @@ export function requestInstantMockup(
     if (photos.get(key) === entry) photos.delete(key);
   };
   hold(entry.work, signal, entry.drop);
+  signal?.addEventListener('abort', trimPhotos, { once: true }); // after hold's own, which counts it out
   entry.promise = (async () => {
     const config = configOf(productId, configId);
     const viewId = resolveView(productId, view, config.id);
@@ -645,18 +679,19 @@ export function requestInstantMockup(
     );
     const sources = c.placements.map(p => (keys.includes(p.key) ? rendered[keys.indexOf(p.key)] : null));
     const blob = await composeView(productId, config.id, viewId, manifest, sources);
-    // Evicted while it was being made: nothing would ever release it.
+    // Let go of while it was being made: nothing would ever release it.
     if (photos.get(key) !== entry) return null;
     const url = URL.createObjectURL(blob);
     // The product page's photos are also its filmstrip's thumbnails: small copy first.
     if (detail) await addThumb(url, blob);
-    // Evicted while the copy was being made.
+    // Let go of while the copy was being made.
     if (photos.get(key) !== entry) {
       revokeWithThumb(url);
       return null;
     }
     entry.blob = blob;
     entry.url = url;
+    entry.work.done = true; // it is kept from here on, whoever lets go of it
     return entry.url;
   })();
   photos.set(key, entry);
@@ -668,10 +703,6 @@ export function requestInstantMockup(
       if (photos.get(key) === entry) photos.delete(key);
     }
   );
-  while (photos.size > MAX_PHOTOS) {
-    const [oldKey, old] = photos.entries().next().value;
-    photos.delete(oldKey);
-    if (old.url) revokeWithThumb(old.url);
-  }
+  trimPhotos();
   return entry.promise.catch(() => null);
 }

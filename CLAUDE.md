@@ -89,6 +89,8 @@ Vite + React, static, on Hostinger (LiteSpeed). Supabase (Postgres, Auth, Storag
   `tests/orders.mjs all --write`.
 - Product photos are made in the browser from measured maps of Printful's own (`public/instant-mockups/`). They are measured,
   never derived. No product page asks Printful for a preview.
+- A finished photo is in use while something shows it or may go back to it: take it with `useKeptPhotos` as it lands. The store
+  keeps 48 and frees the oldest that nothing has (`tests/photos.mjs`).
 - Buy: `create-checkout-session` checks price, placements and storage, writes a `pending` order, opens Stripe. `stripe-webhook`
   marks it paid, `process-order` renders on Fly and sends it to Printful's **v1** API. `order-watchdog` (every 5 minutes) resumes
   stuck orders, alerts, closes the store if it must, marks deliveries and writes the shipping email.
