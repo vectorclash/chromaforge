@@ -372,10 +372,10 @@ for (const w of [1440, 390])
   });
 
 // The small pictures of the stars and the nebula: one look, one picture, whatever was there before. A star is
-// see-through, and the last one used to stay behind it.
+// see-through, and the last one used to stay behind it. Always the same piece: in about one in a hundred the lines
+// between the stars are too faint in a picture this small to be told from rounding.
 add('a layer picture is its settings', {}, async (p, say) => {
-  await p.goto(`${BASE}/studio`);
-  await p.waitForTimeout(5000);
+  await p.goto(`${BASE}/studio?id=${uid(1)}`);
   // Drawn twice, a few pixels round differently
   const alike = (a, b) =>
     p.evaluate(
@@ -409,28 +409,39 @@ add('a layer picture is its settings', {}, async (p, say) => {
     ['Nebula', ['Lines', 'Halftone', 'Photo'], 'Swirl']
   ]) {
     const tab = p.locator('button', { hasText: new RegExp(`^${part}`) }).first();
-    const art = tab.locator('canvas.plot').last().locator('xpath=..');
-    // Once it has stopped changing
-    const picture = async () => {
-      await p.waitForTimeout(900);
-      let was = '';
-      let same = 0; // a machine with other things to do can stand still for a moment before it draws
-      for (let i = 0; i < 30; i++) {
-        const now = (await art.screenshot()).toString('base64');
-        same = now === was ? same + 1 : 0;
-        if (same === 4) return now;
-        was = now;
-        await p.waitForTimeout(350);
-      }
-      return was;
+    const top = tab.locator('canvas.plot').last();
+    const art = top.locator('xpath=..');
+    // Every new picture rises with an animation of its own, which stays on it until the next. So it is there when that
+    // is another one than before, and over; how long it takes is the piece's and the machine's business
+    const drawn = async (what, was) =>
+      p
+        .waitForFunction(
+          ([c, old]) => {
+            const a = c.getAnimations()[0];
+            return a && a !== old && a.playState === 'finished';
+          },
+          [await top.elementHandle(), was],
+          { timeout: 20000 }
+        )
+        .catch(() => {
+          throw new Error(`${part}: ${what} was never drawn`);
+        });
+    // Only for what changes the picture: a look already on draws nothing
+    const press = async x => {
+      const was = await top.evaluateHandle(c => c.getAnimations()[0]);
+      await pick(x);
+      await drawn(x, was);
+      return (await art.screenshot()).toString('base64');
     };
+    await drawn('the piece');
     await tab.click();
-    if (part === 'Nebula') await pick('Full');
+    if (part === 'Nebula') await press('Full');
     const first = {};
     let same = true;
-    for (const x of [...looks, ...looks.slice().reverse()]) {
-      await pick(x);
-      const now = await picture();
+    let before;
+    // Each one twice, after a different one each time
+    for (const x of [...looks, looks[1], looks[0], looks[2]]) {
+      const now = (before = await press(x));
       if (first[x]) same &&= await alike(first[x], now);
       else first[x] = now;
     }
@@ -440,9 +451,7 @@ add('a layer picture is its settings', {}, async (p, say) => {
       `${part}: each look has its own`,
       !(await alike(a, b)) && !(await alike(b, c)) && !(await alike(a, c))
     );
-    const before = await picture();
-    await pick(more);
-    say(`${part}: ${more} shows`, !(await alike(before, await picture())));
+    say(`${part}: ${more} shows`, !(await alike(before, await press(more))));
   }
 });
 
