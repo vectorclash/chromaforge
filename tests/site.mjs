@@ -179,9 +179,10 @@ export async function open(o = {}) {
     user: me
   });
   // What an engine says when a page is left while something of ours is still arriving (`health` looks for pictures
-  // that never came)
+  // that never came). The last is Playwright's own code in Firefox, about a worker's request cut off: the same from a
+  // file of ours still counts
   const LEFT =
-    /due to access control checks|WebKitBlobResource error 1|downloadable font: download failed/;
+    /due to access control checks|WebKitBlobResource error 1|downloadable font: download failed|^\[JavaScript Error: "NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\//;
   const noise = o.quiet ?? /^$/;
   p.on('console', m => {
     const said = `${m.text()} ${m.location().url}`;

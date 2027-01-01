@@ -686,19 +686,27 @@ add('products come in one way', {}, async (p, say) => {
   });
   await p.goto(`${BASE}/shop`);
   await p.waitForSelector('.card canvas');
-  // Whether what is on screen has its print: some of the middle of each is not white
+  // How much of each one's chest has color in it: nothing of a bare one, and most of a printed one whatever the
+  // piece (0.7 was the least in 56 loads). One spot of it can be gray, black or white with nothing wrong
   const printed = () =>
     p.evaluate(() =>
-      [...document.querySelectorAll('.card')].slice(0, 4).every(el => {
+      [...document.querySelectorAll('.card')].slice(0, 4).map(el => {
         const c = el.querySelector('canvas');
-        const [r, g, b] = c
-          .getContext('2d')
-          .getImageData(c.width * 0.45, c.height * 0.5, 1, 1).data;
-        return Math.max(r, g, b) - Math.min(r, g, b) > 12;
+        const [x, y, w, h] = [0.38, 0.4, 0.2, 0.2].map(v => Math.round(v * c.width));
+        const d = c.getContext('2d').getImageData(x, y, w, h).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4)
+          if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 12) n++;
+        return n / (w * h);
       })
     );
   await p.waitForTimeout(6000);
-  say('each one has its print', await printed());
+  const worn = await printed();
+  say(
+    'each one has its print',
+    worn.length === 4 && worn.every(v => v > 0.3),
+    worn.map(v => v.toFixed(2)).join(' ')
+  );
   say('no squares on an empty card', !(await p.evaluate(() => window.loose)));
   await p.getByRole('button', { name: 'Generate' }).click();
   await p.waitForSelector('.card-photo .making[data-masked]', { timeout: 3000 });
